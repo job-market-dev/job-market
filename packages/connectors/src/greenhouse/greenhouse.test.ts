@@ -25,7 +25,7 @@ import {
   greenhouseOnTestDb,
 } from './fake-greenhouse.test-utils.ts';
 import type { FakeGreenhouseBoards } from './fake-greenhouse.test-utils.ts';
-import { makeGreenhouse } from './greenhouse.ts';
+import { Greenhouse } from './greenhouse.ts';
 
 const PREFIX = 'test_connectors_greenhouse_';
 const BOARD = `${PREFIX}acme`;
@@ -61,9 +61,7 @@ function connect(
     boards,
     extractor,
     run: async (use) =>
-      succeeded(
-        makeGreenhouse.pipe(Effect.flatMap(use), Effect.provide(layer)),
-      ),
+      succeeded(Effect.flatMap(Greenhouse, use).pipe(Effect.provide(layer))),
   };
 }
 
@@ -192,17 +190,5 @@ describe('Greenhouse connector', () => {
       saved.map((vacancy) => vacancy.title),
       ['Account Development Manager'],
     );
-  });
-
-  test('an empty job is not_vacancy without calling the extractor', async () => {
-    const connected = connect([job(1, '2026-11-24T10:00:00Z')]);
-    const publication = await drainedPublication(connected);
-
-    const result = await connected.run((greenhouse) =>
-      greenhouse.mine({ ...publication, content: '🙂' }),
-    );
-
-    assert.deepEqual(result, { status: 'not_vacancy', vacancies: 0 });
-    assert.equal(connected.extractor.calls.length, 0);
   });
 });

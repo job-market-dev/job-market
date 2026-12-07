@@ -2,13 +2,15 @@ import type { Db } from '@job-market/db';
 import type { Extractor } from '@job-market/extractor';
 import { Effect, Layer } from 'effect';
 
-import { testDbLayer } from '../fixtures.test-utils.ts';
+import { noMining, storesOnTestDb } from '../connector.test-utils.ts';
+import type { PublicationStore } from '../publication-store.ts';
 import { GreenhouseBoards } from './greenhouse-boards.ts';
 import type {
   GreenhouseBoardsShape,
   GreenhouseJob,
 } from './greenhouse-boards.ts';
 import { GreenhouseRequestError } from './greenhouse-request-error.ts';
+import { Greenhouse } from './greenhouse.ts';
 
 export type FakeGreenhouseBoards = GreenhouseBoardsShape & {
   readonly boards: readonly string[];
@@ -56,13 +58,20 @@ export function greenhouseJob(
   };
 }
 
+export function greenhouseReading(
+  boards: GreenhouseBoardsShape,
+): Layer.Layer<Greenhouse, never, PublicationStore> {
+  return Greenhouse.layerWithoutDependencies.pipe(
+    Layer.provide([Layer.succeed(GreenhouseBoards, boards), noMining]),
+  );
+}
+
 export function greenhouseOnTestDb(
   boards: GreenhouseBoardsShape,
   extractor: Layer.Layer<Extractor>,
-): Layer.Layer<GreenhouseBoards | Extractor | Db> {
-  return Layer.mergeAll(
-    Layer.succeed(GreenhouseBoards, boards),
-    extractor,
-    testDbLayer,
+): Layer.Layer<Greenhouse | Db> {
+  return Greenhouse.layerWithoutDependencies.pipe(
+    Layer.provide([Layer.succeed(GreenhouseBoards, boards), extractor]),
+    Layer.provideMerge(storesOnTestDb),
   );
 }

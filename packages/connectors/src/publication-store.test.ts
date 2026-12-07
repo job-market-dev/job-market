@@ -14,7 +14,7 @@ import { Effect, Exit } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { contentHash } from './content-hash.ts';
-import type { PublicationLink, PublicationToStore } from './contract.ts';
+import type { ParsedPublication, PublicationLink } from './contract.ts';
 import {
   addSource,
   publicationRow,
@@ -22,8 +22,8 @@ import {
   onTestDb,
   sourceRow,
 } from './fixtures.test-utils.ts';
-import { savePublications } from './save-publications.ts';
-import type { PublicationsToStore } from './save-publications.ts';
+import { PublicationStore } from './publication-store.ts';
+import type { PublicationsToStore } from './publication-store.ts';
 
 const PREFIX = 'test_connectors_save_publications_';
 const AUTHOR = `${PREFIX}acme`;
@@ -37,8 +37,8 @@ function externalId(number: number): string {
 
 function publication(
   number: number,
-  overrides: Partial<PublicationToStore> = {},
-): PublicationToStore {
+  overrides: Partial<ParsedPublication> = {},
+): ParsedPublication {
   return {
     externalId: externalId(number),
     url: `https://job-boards.greenhouse.io/acme/jobs/${String(number)}`,
@@ -57,7 +57,7 @@ function publication(
 function withLinks(
   number: number,
   links: readonly PublicationLink[],
-): PublicationToStore {
+): ParsedPublication {
   const parsed = publication(number);
   return {
     ...parsed,
@@ -69,14 +69,19 @@ function save(batch: Partial<PublicationsToStore>) {
   return Effect.runPromiseExit(
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW.getTime());
-      return yield* savePublications({
+      const store = yield* PublicationStore;
+      return yield* store.save({
         connector: 'greenhouse',
         sourceId,
         cursor: null,
         publications: [],
         ...batch,
       });
-    }).pipe(Effect.provide(TestClock.layer()), Effect.provide(Db.layer)),
+    }).pipe(
+      Effect.provide(PublicationStore.layer),
+      Effect.provide(TestClock.layer()),
+      Effect.provide(Db.layer),
+    ),
   );
 }
 
@@ -162,7 +167,7 @@ const short: PublicationLink = {
   error: null,
 };
 
-describe('savePublications', () => {
+describe('PublicationStore', () => {
   test('writes new publications pending with their author and the cursor of the source', async () => {
     const ids = await saved({
       cursor: { publishedAfter: '2026-11-19T09:00:00.000Z' },
@@ -352,6 +357,27 @@ describe('savePublications', () => {
       ]),
       [[{ cursorId: 10 }, 2, nextRunAt, 'HTTP 503']],
     );
+  });
+
+  test('does not write a publication without letters but writes the cursor and a bare link', async () => {
+    const ids = await saved({
+      cursor: { cursorId: 12 },
+      publications: [
+        publication(1, { content: '🔥🔥🔥 👇 2026' }),
+        publication(2, { content: 'https://lnkd.in/abc' }),
+      ],
+    });
+
+    const rows = await writtenPublications();
+    assert.deepEqual(
+      rows.map((row) => row.externalId),
+      [externalId(2)],
+    );
+    assert.deepEqual(
+      ids,
+      rows.map((row) => row.id),
+    );
+    assert.deepEqual((await sourceRow(sourceId)).cursor, { cursorId: 12 });
   });
 
   test('writes nothing when the batch cannot be written', async () => {

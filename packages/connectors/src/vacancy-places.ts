@@ -1,3 +1,4 @@
+import { Db } from '@job-market/db';
 import type { NewVacancyLocationRow } from '@job-market/db';
 import type { ExtractedRole } from '@job-market/extractor';
 import { resolvePlaces } from '@job-market/geo/server';
@@ -23,11 +24,16 @@ type Outcome =
   | { readonly kind: 'anywhere' }
   | { readonly kind: 'dropped' };
 
-export const locateVacancyPlaces = Effect.fn('locateVacancyPlaces')(function* (
-  roles: readonly RoleToLocate[],
-) {
-  const resolved = yield* resolvePlaces(roles.flatMap((role) => role.places));
-  return locateRoles(roles, resolved);
+export const makePlaceLocator = Effect.gen(function* () {
+  const db = yield* Db;
+  return Effect.fn('locateVacancyPlaces')(function* (
+    roles: readonly RoleToLocate[],
+  ) {
+    const resolved = yield* resolvePlaces(
+      roles.flatMap((role) => role.places),
+    ).pipe(Effect.provideService(Db, db));
+    return locateRoles(roles, resolved);
+  });
 });
 
 export function locateRoles(

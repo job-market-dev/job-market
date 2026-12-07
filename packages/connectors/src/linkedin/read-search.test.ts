@@ -6,18 +6,17 @@ import {
   ActorRunError,
   ApifyRequestError,
 } from '@job-market/apify';
-import { Effect, Exit, Option } from 'effect';
-import { TestClock } from 'effect/testing';
 
+import { drainedAt } from '../connector.test-utils.ts';
 import { DEPTH_DAYS } from '../contract.ts';
 import type { SourceRead } from '../contract.ts';
 import {
   fakeLinkedinSearch,
   linkedinPost,
+  linkedinReading,
 } from './fake-linkedin.test-utils.ts';
 import type { FakeLinkedinSearch } from './fake-linkedin.test-utils.ts';
-import { LinkedinSearch } from './linkedin-search.ts';
-import { readSearch } from './read-search.ts';
+import { Linkedin } from './linkedin.ts';
 import type { LinkedinCursor } from './read-search.ts';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -26,33 +25,36 @@ const CONFIG = { queries: ['hiring react developer'], maxPosts: 50 };
 
 const post = (id: number, overrides = {}) => linkedinPost(id, NOW, overrides);
 
-function read(
+async function drain(
   search: FakeLinkedinSearch,
-  cursor: LinkedinCursor | null = null,
-  deadline = 90_000,
+  cursor: unknown = null,
+  deadlineIn = 90_000,
+  config: unknown = CONFIG,
 ) {
-  return Effect.runPromiseExit(
-    readSearch(
-      { key: 'manual', config: CONFIG, cursor, since: SINCE },
-      deadline,
-    ).pipe(
-      Effect.provideService(LinkedinSearch, search),
-      Effect.provide(TestClock.layer()),
-    ),
+  return drainedAt(
+    Linkedin,
+    linkedinReading(search),
+    { connector: 'linkedin', key: 'manual', config, cursor },
+    { now: NOW, deadline: NOW.getTime() + deadlineIn },
   );
 }
 
 async function readOk(
   search: FakeLinkedinSearch,
   cursor: LinkedinCursor | null = null,
-  deadline?: number,
-): Promise<SourceRead<LinkedinCursor>> {
-  const exit = await read(search, cursor, deadline);
-  assert.ok(Exit.isSuccess(exit), String(exit));
-  return exit.value;
+  deadlineIn?: number,
+): Promise<SourceRead> {
+  const { result, batch } = await drain(search, cursor, deadlineIn);
+  assert.ok(batch !== undefined, 'nothing is written');
+  return {
+    publications: batch.publications,
+    cursor: result.cursor,
+    more: result.status === 'more',
+    ...(result.status === 'failed' ? { error: result.error } : {}),
+  };
 }
 
-describe('readSearch', () => {
+describe('Linkedin reading', () => {
   test('a finished search gives its posts and no cursor', async () => {
     const search = fakeLinkedinSearch(
       Array.from({ length: 30 }, (_, index) => post(index)),
@@ -118,16 +120,25 @@ describe('readSearch', () => {
     });
   });
 
-  test('a search that does not start fails the read', async () => {
+  test('a search that does not start fails the poll, writes nothing and keeps the cursor', async () => {
     const refused = new ApifyRequestError({
       actorId: 'harvestapi~linkedin-post-search',
       statusCode: 402,
       cause: new Error('402'),
     });
 
-    const exit = await read(fakeLinkedinSearch([], { startFails: refused }));
+    const { result, batch } = await drain(
+      fakeLinkedinSearch([], { startFails: refused }),
+    );
 
-    assert.equal(Option.getOrUndefined(Exit.findErrorOption(exit)), refused);
+    assert.deepEqual(result, {
+      status: 'failed',
+      inserted: 0,
+      pendingIds: [],
+      cursor: null,
+      error: refused,
+    });
+    assert.equal(batch, undefined);
   });
 
   test('a run whose output cannot be read drops the cursor, so the next call starts a new search', async () => {

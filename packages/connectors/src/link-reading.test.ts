@@ -7,7 +7,11 @@ import type { Reader } from '@job-market/enricher';
 import { Effect, Layer } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { readLinks } from './link-reading.ts';
+import type { SourceRead } from './contract.ts';
+import { LinkReader } from './link-reading.ts';
+
+const readLinks = (read: SourceRead, deadline: number) =>
+  Effect.flatMap(LinkReader, (reader) => reader.readLinks(read, deadline));
 
 const JOB_URL = 'https://www.linkedin.com/jobs/view/4479627327';
 const POST_URL =
@@ -100,7 +104,11 @@ async function readText(
         cursor: null,
       },
       deadline,
-    ).pipe(Effect.provide(enricher), Effect.provide(TestClock.layer())),
+    ).pipe(
+      Effect.provide(LinkReader.layerWithoutDependencies),
+      Effect.provide(enricher),
+      Effect.provide(TestClock.layer()),
+    ),
   );
   assert.ok(publication?.linked !== undefined);
   return publication.linked;
@@ -211,7 +219,10 @@ describe('readLinks', () => {
 
     const empty = { publications: [], cursor: null };
     const read = await Effect.runPromise(
-      readLinks(empty, ENOUGH_TIME).pipe(Effect.provide(enricher)),
+      readLinks(empty, ENOUGH_TIME).pipe(
+        Effect.provide(LinkReader.layerWithoutDependencies),
+        Effect.provide(enricher),
+      ),
     );
 
     assert.equal(read, empty);

@@ -5,12 +5,16 @@ import {
   vacancyDuplicates,
   vacancyLocations,
 } from '@job-market/db';
-import type { NewVacancyDuplicateRow, NewVacancyRow } from '@job-market/db';
+import type {
+  NewVacancyDuplicateRow,
+  NewVacancyLocationRow,
+  NewVacancyRow,
+} from '@job-market/db';
 import type { ExtractedRole } from '@job-market/extractor';
 import { and, eq, getColumns, gte, inArray, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import { findDuplicates } from './vacancy-duplicates.ts';
+import { makeDuplicateFinder } from './vacancy-duplicates.ts';
 import type { LocatedPlaces } from './vacancy-places.ts';
 
 export type VacancyToSave = Omit<ExtractedRole, 'places'> & LocatedPlaces;
@@ -63,119 +67,49 @@ function vacancyRow(
   };
 }
 
-const lockCompanies = Effect.fn('lockCompanies')(function* (
-  companyIds: readonly (string | null)[],
-) {
-  const db = yield* Db;
-  const ids = [...new Set(companyIds.filter((id) => id !== null))].toSorted();
-  for (const id of ids) {
-    yield* db.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`company:${id}`}, 0))`,
-    );
-  }
-});
+type KeptRole = {
+  readonly role: VacancyToSave;
+  readonly companyId: string | null;
+};
 
-const matchCompanies = Effect.fn('matchCompanies')(function* (
-  roles: readonly VacancyToSave[],
-) {
-  const inputs = roles.map((role) => ({
-    company: role.company,
-    companyUrl: role.companyUrl,
-  }));
-  yield* lockKeys(
-    inputs.flatMap((input) => keysOf(input.company, input.companyUrl)),
-  );
-  const companyIds = yield* Effect.forEach(inputs, (input) =>
-    resolveCompany(input).pipe(Effect.map((match) => match?.companyId ?? null)),
-  );
-  yield* lockCompanies(companyIds);
-  return companyIds;
-});
+type RolesToWrite = {
+  readonly kept: readonly KeptRole[];
+  readonly summary: SaveSummary;
+  readonly duplicates: readonly NewVacancyDuplicateRow[];
+};
 
-const rolesToWrite = Effect.fn('rolesToWrite')(function* (
+function splitDuplicates(
   publicationId: string,
-  allRoles: readonly VacancyToSave[],
-) {
-  const allCompanyIds =
-    allRoles.length === 0 ? [] : yield* matchCompanies(allRoles);
-  const originals = yield* findDuplicates(
-    publicationId,
-    allRoles,
-    allCompanyIds,
-  );
-  const duplicates: NewVacancyDuplicateRow[] = allRoles.flatMap(
-    (role, index) => {
-      const originalId = originals[index] ?? null;
-      return originalId === null
-        ? []
-        : [{ publicationId, originalId, title: role.title }];
-    },
-  );
-  const kept = allRoles.flatMap((role, index) =>
+  roles: readonly VacancyToSave[],
+  companyIds: readonly (string | null)[],
+  originals: readonly (string | null)[],
+): RolesToWrite {
+  const duplicates: NewVacancyDuplicateRow[] = roles.flatMap((role, index) => {
+    const originalId = originals[index] ?? null;
+    return originalId === null
+      ? []
+      : [{ publicationId, originalId, title: role.title }];
+  });
+  const kept = roles.flatMap((role, index) =>
     originals[index] === null
-      ? [{ role, companyId: allCompanyIds[index] ?? null }]
+      ? [{ role, companyId: companyIds[index] ?? null }]
       : [],
   );
-  const summary: SaveSummary = {
-    saved: kept.length,
-    duplicateOf: duplicates.map((row) => row.originalId),
+  return {
+    kept,
+    summary: {
+      saved: kept.length,
+      duplicateOf: duplicates.map((row) => row.originalId),
+    },
+    duplicates,
   };
-  return { kept, summary, duplicates };
-});
+}
 
-const replaceDuplicates = Effect.fn('replaceDuplicates')(function* (
-  publicationId: string,
-  duplicates: readonly NewVacancyDuplicateRow[],
-) {
-  const db = yield* Db;
-  yield* db
-    .delete(vacancyDuplicates)
-    .where(eq(vacancyDuplicates.publicationId, publicationId));
-  if (duplicates.length > 0)
-    yield* db.insert(vacancyDuplicates).values([...duplicates]);
-});
-
-export const saveVacancies = Effect.fn('saveVacancies')(function* (
-  publicationId: string,
-  allRoles: readonly VacancyToSave[],
-) {
-  const { kept, summary, duplicates } = yield* rolesToWrite(
-    publicationId,
-    allRoles,
-  );
-  yield* replaceDuplicates(publicationId, duplicates);
-
-  const db = yield* Db;
-  yield* db
-    .delete(vacancies)
-    .where(
-      and(
-        eq(vacancies.publicationId, publicationId),
-        gte(vacancies.position, kept.length),
-      ),
-    );
-  if (kept.length === 0) return summary;
-
-  const saved = yield* db
-    .insert(vacancies)
-    .values(
-      kept.map(({ role, companyId }, position) =>
-        vacancyRow(publicationId, position, role, companyId),
-      ),
-    )
-    .onConflictDoUpdate({
-      target: [vacancies.publicationId, vacancies.position],
-      set: OVERWRITE,
-    })
-    .returning({ id: vacancies.id, position: vacancies.position });
-
-  yield* db.delete(vacancyLocations).where(
-    inArray(
-      vacancyLocations.vacancyId,
-      saved.map((row) => row.id),
-    ),
-  );
-  const places = saved.flatMap(({ id, position }) =>
+function placeRows(
+  saved: readonly { readonly id: string; readonly position: number }[],
+  kept: readonly KeptRole[],
+): NewVacancyLocationRow[] {
+  return saved.flatMap(({ id, position }) =>
     (kept[position]?.role.places ?? []).map((place, index) => ({
       vacancyId: id,
       position: index,
@@ -187,6 +121,104 @@ export const saveVacancies = Effect.fn('saveVacancies')(function* (
       raw: place.raw,
     })),
   );
-  if (places.length > 0) yield* db.insert(vacancyLocations).values(places);
-  return summary;
+}
+
+const makeCompanyMatcher = Effect.gen(function* () {
+  const db = yield* Db;
+
+  const lockCompanies = Effect.fn('lockCompanies')(function* (
+    companyIds: readonly (string | null)[],
+  ) {
+    const ids = [...new Set(companyIds.filter((id) => id !== null))].toSorted();
+    for (const id of ids) {
+      yield* db.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`company:${id}`}, 0))`,
+      );
+    }
+  });
+
+  return Effect.fn('matchCompanies')(function* (
+    roles: readonly VacancyToSave[],
+  ) {
+    const inputs = roles.map((role) => ({
+      company: role.company,
+      companyUrl: role.companyUrl,
+    }));
+    yield* lockKeys(
+      inputs.flatMap((input) => keysOf(input.company, input.companyUrl)),
+    ).pipe(Effect.provideService(Db, db));
+    const companyIds = yield* Effect.forEach(inputs, (input) =>
+      resolveCompany(input).pipe(
+        Effect.map((match) => match?.companyId ?? null),
+        Effect.provideService(Db, db),
+      ),
+    );
+    yield* lockCompanies(companyIds);
+    return companyIds;
+  });
+});
+
+export const makeVacancyWriter = Effect.gen(function* () {
+  const db = yield* Db;
+  const matchCompanies = yield* makeCompanyMatcher;
+  const findDuplicates = yield* makeDuplicateFinder;
+
+  const replaceDuplicates = Effect.fn('replaceDuplicates')(function* (
+    publicationId: string,
+    duplicates: readonly NewVacancyDuplicateRow[],
+  ) {
+    yield* db
+      .delete(vacancyDuplicates)
+      .where(eq(vacancyDuplicates.publicationId, publicationId));
+    if (duplicates.length > 0)
+      yield* db.insert(vacancyDuplicates).values([...duplicates]);
+  });
+
+  return Effect.fn('saveVacancies')(function* (
+    publicationId: string,
+    roles: readonly VacancyToSave[],
+  ) {
+    const companyIds = roles.length === 0 ? [] : yield* matchCompanies(roles);
+    const originals = yield* findDuplicates(publicationId, roles, companyIds);
+    const { kept, summary, duplicates } = splitDuplicates(
+      publicationId,
+      roles,
+      companyIds,
+      originals,
+    );
+    yield* replaceDuplicates(publicationId, duplicates);
+
+    yield* db
+      .delete(vacancies)
+      .where(
+        and(
+          eq(vacancies.publicationId, publicationId),
+          gte(vacancies.position, kept.length),
+        ),
+      );
+    if (kept.length === 0) return summary;
+
+    const saved = yield* db
+      .insert(vacancies)
+      .values(
+        kept.map(({ role, companyId }, position) =>
+          vacancyRow(publicationId, position, role, companyId),
+        ),
+      )
+      .onConflictDoUpdate({
+        target: [vacancies.publicationId, vacancies.position],
+        set: OVERWRITE,
+      })
+      .returning({ id: vacancies.id, position: vacancies.position });
+
+    yield* db.delete(vacancyLocations).where(
+      inArray(
+        vacancyLocations.vacancyId,
+        saved.map((row) => row.id),
+      ),
+    );
+    const places = placeRows(saved, kept);
+    if (places.length > 0) yield* db.insert(vacancyLocations).values(places);
+    return summary;
+  });
 });

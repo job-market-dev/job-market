@@ -1,30 +1,17 @@
 import { Effect, Schema } from 'effect';
 
 import type { ParsedPublication, SourceRead } from '../contract.ts';
-import type { DecodedSource } from '../decode-source.ts';
-import { boardCursorSchema, selectFresh } from '../job-board/poll.ts';
+import { selectFresh } from '../job-board/poll.ts';
 import type { BoardCursor } from '../job-board/poll.ts';
 import { AshbyBoards } from './ashby-boards.ts';
 import type { AshbyJob } from './ashby-boards.ts';
 import { jobContent } from './job-content.ts';
 
-const BOARD_ADDRESS = /^[A-Za-z0-9._-]+$/u;
-
-const ashbyConfigSchema = Schema.Struct({
+export const ashbyConfigSchema = Schema.Struct({
   company: Schema.Trim.check(Schema.isMinLength(1)),
-  board: Schema.optionalKey(
-    Schema.String.check(Schema.isPattern(BOARD_ADDRESS)),
-  ),
 });
 
 export type AshbyConfig = typeof ashbyConfigSchema.Type;
-
-export const ashbySchemas = {
-  config: ashbyConfigSchema,
-  cursor: boardCursorSchema,
-};
-
-type AshbySource = DecodedSource<AshbyConfig, BoardCursor>;
 
 const publishedAt = (job: AshbyJob): Date => new Date(job.publishedAt);
 
@@ -57,19 +44,22 @@ function toPublication(
   };
 }
 
-export const readBoard = Effect.fn('Ashby.readBoard')(function* (
-  source: AshbySource,
-) {
+export const makeBoardReader = Effect.gen(function* () {
   const boards = yield* AshbyBoards;
-  const board = source.config.board ?? source.key;
-  const jobs = yield* boards.fetchJobs(board);
-  const listed = jobs.filter((job) => job.listed);
-  const { fresh, cursor } = selectFresh(listed, source.cursor, publishedAt);
-  const id = board.toLowerCase();
-  return {
-    publications: fresh.map((job) =>
-      toPublication(id, source.config.company, job),
-    ),
-    cursor,
-  } satisfies SourceRead<BoardCursor>;
+  return Effect.fn('Ashby.readBoard')(function* (
+    board: string,
+    config: AshbyConfig,
+    cursor: BoardCursor | null,
+  ) {
+    const jobs = yield* boards.fetchJobs(board);
+    const listed = jobs.filter((job) => job.listed);
+    const fresh = selectFresh(listed, cursor, publishedAt);
+    const id = board.toLowerCase();
+    return {
+      publications: fresh.fresh.map((job) =>
+        toPublication(id, config.company, job),
+      ),
+      cursor: fresh.cursor,
+    } satisfies SourceRead;
+  });
 });

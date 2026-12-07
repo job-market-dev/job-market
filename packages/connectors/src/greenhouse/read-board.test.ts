@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Effect, Exit, Option } from 'effect';
-
+import { drainedAt } from '../connector.test-utils.ts';
 import type { SourceRead } from '../contract.ts';
 import type { BoardCursor } from '../job-board/poll.ts';
 import {
   fakeGreenhouseBoards,
   greenhouseJob,
+  greenhouseReading,
 } from './fake-greenhouse.test-utils.ts';
 import type { FakeGreenhouseBoards } from './fake-greenhouse.test-utils.ts';
-import { GreenhouseBoards } from './greenhouse-boards.ts';
 import type { GreenhouseJob } from './greenhouse-boards.ts';
 import { GreenhouseRequestError } from './greenhouse-request-error.ts';
-import { readBoard } from './read-board.ts';
-import type { GreenhouseConfig } from './read-board.ts';
+import { Greenhouse } from './greenhouse.ts';
+
+const NOW = new Date('2026-11-25T12:00:00.000Z');
 
 const job = (
   id: number,
@@ -31,35 +31,33 @@ const job = (
 const board = (jobs: readonly GreenhouseJob[]): FakeGreenhouseBoards =>
   fakeGreenhouseBoards(new Map([['wrike', jobs]]));
 
-function read(
+async function drain(
   boards: FakeGreenhouseBoards,
-  cursor: BoardCursor | null,
-  options: { readonly key?: string; readonly config?: GreenhouseConfig } = {},
-): Promise<Exit.Exit<SourceRead<BoardCursor>, GreenhouseRequestError>> {
-  return Effect.runPromiseExit(
-    readBoard({
-      key: options.key ?? 'wrike',
-      config: options.config ?? {},
-      cursor,
-      since: new Date('2026-11-18T12:00:00.000Z'),
-    }).pipe(Effect.provideService(GreenhouseBoards, boards)),
+  cursor: unknown,
+  config: unknown = {},
+) {
+  return drainedAt(
+    Greenhouse,
+    greenhouseReading(boards),
+    { connector: 'greenhouse', key: 'wrike', config, cursor },
+    { now: NOW },
   );
 }
 
 async function readOk(
   boards: FakeGreenhouseBoards,
   cursor: BoardCursor | null,
-  options: { readonly key?: string; readonly config?: GreenhouseConfig } = {},
-): Promise<SourceRead<BoardCursor>> {
-  const exit = await read(boards, cursor, options);
-  assert.ok(Exit.isSuccess(exit), String(exit));
-  return exit.value;
+): Promise<SourceRead> {
+  const { result, batch } = await drain(boards, cursor);
+  assert.equal(result.status, 'done');
+  assert.ok(batch !== undefined, 'nothing is written');
+  return { publications: batch.publications, cursor: result.cursor };
 }
 
-const ids = (result: SourceRead<BoardCursor>): string[] =>
+const ids = (result: SourceRead): string[] =>
   result.publications.map((publication) => publication.externalId);
 
-describe('readBoard of greenhouse', () => {
+describe('Greenhouse reading', () => {
   test('without a cursor takes every job of the board, older than the depth too', async () => {
     const result = await readOk(
       board([
@@ -138,37 +136,41 @@ describe('readBoard of greenhouse', () => {
     assert.equal(result.publications[0]?.author, null);
   });
 
-  test('reads the board from config, and from the source key without it', async () => {
-    const boards = fakeGreenhouseBoards(
-      new Map([
-        ['ahrefsjobs', [greenhouseJob()]],
-        ['wrike', [greenhouseJob()]],
-      ]),
-    );
-
-    const fromConfig = await readOk(boards, null, {
-      key: 'ahrefs',
-      config: { board: 'ahrefsjobs' },
+  test('a cursor of another shape is the first poll', async () => {
+    const result = await readOk(board([job(1, '2025-03-01T10:00:00Z')]), {
+      publishedAfter: 'yesterday',
     });
-    await readOk(boards, null);
 
-    assert.deepEqual(boards.boards, ['ahrefsjobs', 'wrike']);
-    assert.equal(
-      fromConfig.publications[0]?.externalId,
-      'ahrefsjobs/4664056005',
-    );
+    assert.deepEqual(ids(result), ['wrike/1']);
   });
 
-  test('fails with the error of the board', async () => {
-    const exit = await read(
+  test('a config with an unknown field fails without reading the board and keeps the cursor', async () => {
+    const boards = board([greenhouseJob()]);
+    const cursor = { publishedAfter: '2026-11-20T10:00:00.000Z' };
+
+    const { result, batch } = await drain(boards, cursor, {
+      board: 'ahrefsjobs',
+    });
+
+    assert.equal(result.status, 'failed');
+    assert.deepEqual(result.cursor, cursor);
+    assert.equal(batch, undefined);
+    assert.deepEqual(boards.boards, []);
+  });
+
+  test('a failed board fails the poll, writes nothing and keeps the cursor', async () => {
+    const cursor = { publishedAfter: '2026-11-20T10:00:00.000Z' };
+
+    const { result, batch } = await drain(
       fakeGreenhouseBoards(new Map([['wrike', [greenhouseJob()]]]), {
         failOnCall: 1,
       }),
-      null,
+      cursor,
     );
 
-    assert.ok(Exit.isFailure(exit));
-    const error = Option.getOrUndefined(Exit.findErrorOption(exit));
-    assert.ok(error instanceof GreenhouseRequestError);
+    assert.equal(result.status, 'failed');
+    assert.ok(result.error instanceof GreenhouseRequestError);
+    assert.deepEqual(result.cursor, cursor);
+    assert.equal(batch, undefined);
   });
 });

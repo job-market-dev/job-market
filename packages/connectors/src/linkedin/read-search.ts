@@ -6,7 +6,7 @@ import type {
   ParsedPublication,
   SourceRead,
 } from '../contract.ts';
-import type { DecodedSource } from '../decode-source.ts';
+import { readSince } from '../drain-steps.ts';
 import { LinkedinSearch } from './linkedin-search.ts';
 import type { LinkedinPost, LinkedinPostAuthor } from './parse-post.ts';
 
@@ -14,7 +14,7 @@ const MAX_POSTS = 100;
 
 const MAX_WAIT_SECS = 60;
 
-const linkedinConfigSchema = Schema.Struct({
+export const linkedinConfigSchema = Schema.Struct({
   queries: Schema.Array(Schema.Trim.check(Schema.isMinLength(1))).check(
     Schema.isMinLength(1),
   ),
@@ -27,20 +27,13 @@ const linkedinConfigSchema = Schema.Struct({
   sortBy: Schema.optionalKey(Schema.Literals(['relevance', 'date'])),
 });
 
-const linkedinCursorSchema = Schema.Struct({
+export const linkedinCursorSchema = Schema.Struct({
   runId: Schema.String.check(Schema.isMinLength(1)),
 });
 
 export type LinkedinConfig = typeof linkedinConfigSchema.Type;
 
 export type LinkedinCursor = typeof linkedinCursorSchema.Type;
-
-export const linkedinSchemas = {
-  config: linkedinConfigSchema,
-  cursor: linkedinCursorSchema,
-};
-
-type LinkedinSource = DecodedSource<LinkedinConfig, LinkedinCursor>;
 
 function authorId(author: LinkedinPostAuthor): string {
   if (author.publicIdentifier !== null) return `in/${author.publicIdentifier}`;
@@ -68,46 +61,47 @@ function toPublication(post: LinkedinPost): ParsedPublication {
   };
 }
 
-export const readSearch = Effect.fn('readSearch')(function* (
-  source: LinkedinSource,
-  deadline: number,
-): Effect.fn.Return<
-  SourceRead<LinkedinCursor>,
-  ApifyRequestError,
-  LinkedinSearch
-> {
-  if ((yield* Clock.currentTimeMillis) >= deadline) {
-    return { publications: [], cursor: source.cursor, more: true };
-  }
-
+export const makeSearchReader = Effect.gen(function* () {
   const search = yield* LinkedinSearch;
-  const runId = source.cursor?.runId ?? (yield* search.start(source.config));
-  const now = yield* Clock.currentTimeMillis;
-  const waitSecs = Math.min(
-    MAX_WAIT_SECS,
-    Math.max(0, Math.floor((deadline - now) / 1000)),
-  );
-  const collected = yield* search.collect(runId, waitSecs).pipe(Effect.result);
-  if (Result.isFailure(collected)) {
-    const { failure } = collected;
-    if (failure instanceof ApifyRequestError) return yield* failure;
+  return Effect.fn('Linkedin.readSearch')(function* (
+    config: LinkedinConfig,
+    cursor: LinkedinCursor | null,
+    deadline: number,
+  ): Effect.fn.Return<SourceRead, ApifyRequestError> {
+    const since = (yield* readSince).getTime();
+    if ((yield* Clock.currentTimeMillis) >= deadline) {
+      return { publications: [], cursor, more: true };
+    }
+
+    const runId = cursor?.runId ?? (yield* search.start(config));
+    const now = yield* Clock.currentTimeMillis;
+    const waitSecs = Math.min(
+      MAX_WAIT_SECS,
+      Math.max(0, Math.floor((deadline - now) / 1000)),
+    );
+    const collected = yield* search
+      .collect(runId, waitSecs)
+      .pipe(Effect.result);
+    if (Result.isFailure(collected)) {
+      const { failure } = collected;
+      if (failure instanceof ApifyRequestError) return yield* failure;
+      return {
+        publications: [],
+        cursor: null,
+        more: false,
+        error: failure,
+      };
+    }
+    const posts = collected.success;
+    if (posts === 'running')
+      return { publications: [], cursor: { runId }, more: true };
+
     return {
-      publications: [],
+      publications: posts
+        .filter((post) => post.postedAt.getTime() >= since)
+        .map((post) => toPublication(post)),
       cursor: null,
       more: false,
-      error: failure,
     };
-  }
-  const posts = collected.success;
-  if (posts === 'running')
-    return { publications: [], cursor: { runId }, more: true };
-
-  const since = source.since.getTime();
-  return {
-    publications: posts
-      .filter((post) => post.postedAt.getTime() >= since)
-      .map((post) => toPublication(post)),
-    cursor: null,
-    more: false,
-  };
+  });
 });

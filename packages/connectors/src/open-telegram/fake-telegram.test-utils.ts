@@ -1,10 +1,16 @@
 import type { Classifier } from '@job-market/classifier';
 import type { Db } from '@job-market/db';
-import type { Enricher } from '@job-market/enricher';
 import type { Extractor } from '@job-market/extractor';
 import { Effect, Layer } from 'effect';
 
-import { testDbLayer } from '../fixtures.test-utils.ts';
+import {
+  linkReaderWith,
+  linksAsRead,
+  noMining,
+  storesOnTestDb,
+} from '../connector.test-utils.ts';
+import type { PublicationStore } from '../publication-store.ts';
+import { OpenTelegram } from './open-telegram.ts';
 import type { TelegramMessage } from './parse-page.ts';
 import { TelegramPages } from './telegram-pages.ts';
 import type { TelegramPagesShape } from './telegram-pages.ts';
@@ -65,19 +71,29 @@ export function telegramMessage(
   };
 }
 
+export function openTelegramReading(
+  pages: TelegramPagesShape,
+): Layer.Layer<OpenTelegram, never, PublicationStore> {
+  return OpenTelegram.layerWithoutDependencies.pipe(
+    Layer.provide([Layer.succeed(TelegramPages, pages), linksAsRead, noMining]),
+  );
+}
+
 export function openTelegramOnTestDb(
   pages: TelegramPagesShape,
   models: {
     readonly classifier: Layer.Layer<Classifier>;
     readonly extractor: Layer.Layer<Extractor>;
-    readonly enricher: Layer.Layer<Enricher>;
+    readonly enrich?: Parameters<typeof linkReaderWith>[0];
   },
-): Layer.Layer<TelegramPages | Classifier | Extractor | Enricher | Db> {
-  return Layer.mergeAll(
-    Layer.succeed(TelegramPages, pages),
-    models.classifier,
-    models.extractor,
-    models.enricher,
-    testDbLayer,
+): Layer.Layer<OpenTelegram | Db> {
+  return OpenTelegram.layerWithoutDependencies.pipe(
+    Layer.provide([
+      Layer.succeed(TelegramPages, pages),
+      models.classifier,
+      models.extractor,
+      linkReaderWith(models.enrich),
+    ]),
+    Layer.provideMerge(storesOnTestDb),
   );
 }

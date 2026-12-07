@@ -3,6 +3,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 
 import { publications, vacancies, vacancyLocations } from '@job-market/db';
 import { asc, eq, getColumns, inArray } from 'drizzle-orm';
+import { Effect } from 'effect';
 
 import type { ProcessOutcome } from './contract.ts';
 import {
@@ -12,7 +13,11 @@ import {
   publicationRow,
   removeRows,
 } from './fixtures.test-utils.ts';
-import { saveMineOutcome } from './save-mine-outcome.ts';
+import {
+  MineOutcomeStore,
+  NO_ROLES_NOTE,
+  rolesOutcome,
+} from './mine-outcome-store.ts';
 
 const PREFIX = 'test_connectors_save_mine_outcome_';
 const COMPANY = `${PREFIX}Acme`;
@@ -43,7 +48,11 @@ async function addPublication(number: number): Promise<string> {
 }
 
 async function stored(publicationId: string, outcome: ProcessOutcome) {
-  return onTestDb(() => saveMineOutcome(publicationId, outcome));
+  return onTestDb(() =>
+    Effect.flatMap(MineOutcomeStore, (store) =>
+      store.save(publicationId, outcome),
+    ).pipe(Effect.provide(MineOutcomeStore.layer)),
+  );
 }
 
 async function vacanciesOf(publicationId: string) {
@@ -74,7 +83,7 @@ after(async () => {
   await removeRows(PREFIX);
 });
 
-describe('saveMineOutcome', () => {
+describe('MineOutcomeStore', () => {
   test('writes the roles with places resolved by the reference and marks the publication a vacancy', async () => {
     const publicationId = await addPublication(1);
 
@@ -142,20 +151,6 @@ describe('saveMineOutcome', () => {
     assert.equal((await vacanciesOf(publicationId)).length, 0);
   });
 
-  test('writes an empty publication as not_vacancy without a note', async () => {
-    const publicationId = await addPublication(1);
-
-    const result = await stored(publicationId, {
-      kind: 'not_vacancy',
-      reason: 'empty',
-    });
-
-    assert.deepEqual(result, { status: 'not_vacancy', vacancies: 0 });
-    const row = await publicationRow(publicationId);
-    assert.equal(row.notVacancyReason, 'empty');
-    assert.equal(row.note, null);
-  });
-
   test('clears the reason and the note of a previous outcome', async () => {
     const publicationId = await addPublication(1);
     await stored(publicationId, {
@@ -197,5 +192,21 @@ describe('saveMineOutcome', () => {
     assert.deepEqual(result, { status: 'vacancy', vacancies: 1 });
     const row = await publicationRow(copy);
     assert.equal(row.duplicateOfId, null);
+  });
+});
+
+describe('rolesOutcome', () => {
+  test('roles of the extractor are a vacancy', () => {
+    const role = extractedRole();
+
+    assert.deepEqual(rolesOutcome([role]), { kind: 'vacancy', roles: [role] });
+  });
+
+  test('no roles is trash with the note of the extractor', () => {
+    assert.deepEqual(rolesOutcome([]), {
+      kind: 'not_vacancy',
+      reason: 'trash',
+      note: NO_ROLES_NOTE,
+    });
   });
 });

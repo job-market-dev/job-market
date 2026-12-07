@@ -1,21 +1,13 @@
 import { Clock, Effect, Result, Schema } from 'effect';
 
 import type { ParsedPublication, SourceRead } from '../contract.ts';
-import type { DecodedSource } from '../decode-source.ts';
+import { readSince } from '../drain-steps.ts';
 import type { TelegramMessage } from './parse-page.ts';
 import { TelegramPages } from './telegram-pages.ts';
 
-const CHANNEL_NAME = /^\w+$/u;
-
-const telegramConfigSchema = Schema.Struct({
-  channel: Schema.optionalKey(
-    Schema.String.check(Schema.isPattern(CHANNEL_NAME)),
-  ),
-});
-
 const messageIdSchema = Schema.Int.check(Schema.isGreaterThan(0));
 
-const telegramCursorSchema = Schema.Union([
+export const telegramCursorSchema = Schema.Union([
   Schema.Struct({ cursorId: messageIdSchema }),
   Schema.Struct({
     cursorId: Schema.optionalKey(messageIdSchema),
@@ -24,20 +16,11 @@ const telegramCursorSchema = Schema.Union([
   }),
 ]);
 
-export type TelegramConfig = typeof telegramConfigSchema.Type;
-
 export type TelegramCursor = {
   readonly cursorId?: number;
   readonly passTopId?: number;
   readonly resumeBeforeId?: number;
 };
-
-export const telegramSchemas = {
-  config: telegramConfigSchema,
-  cursor: telegramCursorSchema,
-};
-
-type TelegramSource = DecodedSource<TelegramConfig, TelegramCursor>;
 
 type Pass = {
   readonly cursorId: number | null;
@@ -103,58 +86,60 @@ function toPublication(message: TelegramMessage): ParsedPublication {
   };
 }
 
-export const readChannel = Effect.fn('OpenTelegram.readChannel')(function* (
-  source: TelegramSource,
-  deadline: number,
-) {
+export const makeChannelReader = Effect.gen(function* () {
   const pages = yield* TelegramPages;
-  const name = source.config.channel ?? source.key;
-  const cutoff = source.since.getTime();
-  const cursorId = source.cursor?.cursorId ?? null;
-  let passTopId = source.cursor?.passTopId ?? null;
-  let before = source.cursor?.resumeBeforeId ?? null;
-  const publications: ParsedPublication[] = [];
+  return Effect.fn('OpenTelegram.readChannel')(function* (
+    channel: string,
+    cursor: TelegramCursor | null,
+    deadline: number,
+  ) {
+    const cutoff = (yield* readSince).getTime();
+    const cursorId = cursor?.cursorId ?? null;
+    let passTopId = cursor?.passTopId ?? null;
+    let before = cursor?.resumeBeforeId ?? null;
+    const publications: ParsedPublication[] = [];
 
-  for (let fetched = 0; ; fetched += 1) {
-    const cursor = cursorOf(cursorId, passTopId, before);
-    if ((yield* Clock.currentTimeMillis) >= deadline) {
-      return {
-        publications,
-        cursor,
-        more: true,
-      } satisfies SourceRead<TelegramCursor>;
-    }
+    for (let fetched = 0; ; fetched += 1) {
+      const current = cursorOf(cursorId, passTopId, before);
+      if ((yield* Clock.currentTimeMillis) >= deadline) {
+        return {
+          publications,
+          cursor: current,
+          more: true,
+        } satisfies SourceRead;
+      }
 
-    const page = yield* Effect.result(
-      pages.fetchPage(name, before ?? undefined),
-    );
-    if (Result.isFailure(page)) {
-      if (fetched === 0) return yield* Effect.fail(page.failure);
-      return {
-        publications,
-        cursor,
-        more: false,
-        error: page.failure,
-      } satisfies SourceRead<TelegramCursor>;
-    }
+      const page = yield* Effect.result(
+        pages.fetchPage(channel, before ?? undefined),
+      );
+      if (Result.isFailure(page)) {
+        if (fetched === 0) return yield* Effect.fail(page.failure);
+        return {
+          publications,
+          cursor: current,
+          more: false,
+          error: page.failure,
+        } satisfies SourceRead;
+      }
 
-    const plan = planPage(
-      page.success.messages,
-      { cursorId, passTopId },
-      cutoff,
-    );
-    publications.push(
-      ...plan.messages.map((message) => toPublication(message)),
-    );
-    if (plan.nextBefore === null) {
-      const top = Math.max(cursorId ?? 0, plan.passTopId ?? 0);
-      return {
-        publications,
-        cursor: cursorOf(top === 0 ? null : top, null, null),
-        more: false,
-      } satisfies SourceRead<TelegramCursor>;
+      const plan = planPage(
+        page.success.messages,
+        { cursorId, passTopId },
+        cutoff,
+      );
+      publications.push(
+        ...plan.messages.map((message) => toPublication(message)),
+      );
+      if (plan.nextBefore === null) {
+        const top = Math.max(cursorId ?? 0, plan.passTopId ?? 0);
+        return {
+          publications,
+          cursor: cursorOf(top === 0 ? null : top, null, null),
+          more: false,
+        } satisfies SourceRead;
+      }
+      ({ passTopId } = plan);
+      before = plan.nextBefore;
     }
-    ({ passTopId } = plan);
-    before = plan.nextBefore;
-  }
+  });
 });

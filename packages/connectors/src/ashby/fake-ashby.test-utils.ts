@@ -2,10 +2,12 @@ import type { Db } from '@job-market/db';
 import type { Extractor } from '@job-market/extractor';
 import { Effect, Layer } from 'effect';
 
-import { testDbLayer } from '../fixtures.test-utils.ts';
+import { noMining, storesOnTestDb } from '../connector.test-utils.ts';
+import type { PublicationStore } from '../publication-store.ts';
 import { AshbyBoards } from './ashby-boards.ts';
 import type { AshbyBoardsShape, AshbyJob } from './ashby-boards.ts';
 import { AshbyRequestError } from './ashby-request-error.ts';
+import { Ashby } from './ashby.ts';
 
 export type FakeAshbyBoards = AshbyBoardsShape & {
   readonly boards: readonly string[];
@@ -52,13 +54,20 @@ export function ashbyJob(overrides: Partial<AshbyJob> = {}): AshbyJob {
   };
 }
 
+export function ashbyReading(
+  boards: AshbyBoardsShape,
+): Layer.Layer<Ashby, never, PublicationStore> {
+  return Ashby.layerWithoutDependencies.pipe(
+    Layer.provide([Layer.succeed(AshbyBoards, boards), noMining]),
+  );
+}
+
 export function ashbyOnTestDb(
   boards: AshbyBoardsShape,
   extractor: Layer.Layer<Extractor>,
-): Layer.Layer<AshbyBoards | Extractor | Db> {
-  return Layer.mergeAll(
-    Layer.succeed(AshbyBoards, boards),
-    extractor,
-    testDbLayer,
+): Layer.Layer<Ashby | Db> {
+  return Ashby.layerWithoutDependencies.pipe(
+    Layer.provide([Layer.succeed(AshbyBoards, boards), extractor]),
+    Layer.provideMerge(storesOnTestDb),
   );
 }

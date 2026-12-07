@@ -19,7 +19,7 @@ import {
 } from '../fixtures.test-utils.ts';
 import type { FakeExtractor } from '../fixtures.test-utils.ts';
 import type { AshbyJob } from './ashby-boards.ts';
-import { makeAshby } from './ashby.ts';
+import { Ashby } from './ashby.ts';
 import {
   ashbyJob,
   ashbyOnTestDb,
@@ -60,7 +60,7 @@ function connect(
     boards,
     extractor,
     run: async (use) =>
-      succeeded(makeAshby.pipe(Effect.flatMap(use), Effect.provide(layer))),
+      succeeded(Effect.flatMap(Ashby, use).pipe(Effect.provide(layer))),
   };
 }
 

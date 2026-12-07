@@ -12,7 +12,6 @@ import {
   addSource,
   extractedRole,
   fakeClassifier,
-  fakeEnricher,
   fakeExtractor,
   minePublication,
   onTestDb,
@@ -26,7 +25,7 @@ import {
   telegramMessage,
 } from './fake-telegram.test-utils.ts';
 import type { FakeTelegramOptions } from './fake-telegram.test-utils.ts';
-import { makeOpenTelegram } from './open-telegram.ts';
+import { OpenTelegram } from './open-telegram.ts';
 
 const PREFIX = 'test_connectors_open_telegram_';
 const CHANNEL = `${PREFIX}acme`;
@@ -57,7 +56,7 @@ function connect(
   const layer = openTelegramOnTestDb(pages, {
     classifier: classifier.layer,
     extractor: extractor.layer,
-    enricher: fakeEnricher((text) =>
+    enrich: (text) =>
       text.includes('lnkd.in')
         ? {
             text: `${text}\n\n--- Вакансия по ссылке https://lnkd.in/abc\nДетали`,
@@ -72,14 +71,11 @@ function connect(
             ],
           }
         : { text, links: [] },
-    ),
   });
   const run = async <A, E>(
     use: (telegram: Connector) => Effect.Effect<A, E>,
   ): Promise<A> =>
-    succeeded(
-      makeOpenTelegram.pipe(Effect.flatMap(use), Effect.provide(layer)),
-    );
+    succeeded(Effect.flatMap(OpenTelegram, use).pipe(Effect.provide(layer)));
   return { pages, classifier, extractor, run };
 }
 

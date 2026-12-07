@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Effect, Exit, Option } from 'effect';
-
+import { drainedAt } from '../connector.test-utils.ts';
 import type { SourceRead } from '../contract.ts';
 import type { BoardCursor } from '../job-board/poll.ts';
-import { AshbyBoards } from './ashby-boards.ts';
 import type { AshbyJob } from './ashby-boards.ts';
 import { AshbyRequestError } from './ashby-request-error.ts';
-import { ashbyJob, fakeAshbyBoards } from './fake-ashby.test-utils.ts';
+import { Ashby } from './ashby.ts';
+import {
+  ashbyJob,
+  ashbyReading,
+  fakeAshbyBoards,
+} from './fake-ashby.test-utils.ts';
 import type { FakeAshbyBoards } from './fake-ashby.test-utils.ts';
-import { readBoard } from './read-board.ts';
-import type { AshbyConfig } from './read-board.ts';
+
+const NOW = new Date('2026-11-25T12:00:00.000Z');
+const CONFIG = { company: 'Perplexity' };
 
 const job = (
   id: string,
@@ -28,20 +32,23 @@ const job = (
 const board = (jobs: readonly AshbyJob[]): FakeAshbyBoards =>
   fakeAshbyBoards(new Map([['perplexity', jobs]]));
 
-type Options = { readonly key?: string; readonly config?: AshbyConfig };
+type Options = { readonly key?: string; readonly config?: unknown };
 
-function read(
+async function drain(
   boards: FakeAshbyBoards,
-  cursor: BoardCursor | null,
+  cursor: unknown,
   options: Options = {},
-): Promise<Exit.Exit<SourceRead<BoardCursor>, AshbyRequestError>> {
-  return Effect.runPromiseExit(
-    readBoard({
+) {
+  return drainedAt(
+    Ashby,
+    ashbyReading(boards),
+    {
+      connector: 'ashby',
       key: options.key ?? 'perplexity',
-      config: options.config ?? { company: 'Perplexity' },
+      config: options.config ?? CONFIG,
       cursor,
-      since: new Date('2026-11-18T12:00:00.000Z'),
-    }).pipe(Effect.provideService(AshbyBoards, boards)),
+    },
+    { now: NOW },
   );
 }
 
@@ -49,16 +56,17 @@ async function readOk(
   boards: FakeAshbyBoards,
   cursor: BoardCursor | null,
   options: Options = {},
-): Promise<SourceRead<BoardCursor>> {
-  const exit = await read(boards, cursor, options);
-  assert.ok(Exit.isSuccess(exit), String(exit));
-  return exit.value;
+): Promise<SourceRead> {
+  const { result, batch } = await drain(boards, cursor, options);
+  assert.equal(result.status, 'done');
+  assert.ok(batch !== undefined, 'nothing is written');
+  return { publications: batch.publications, cursor: result.cursor };
 }
 
-const ids = (result: SourceRead<BoardCursor>): string[] =>
+const ids = (result: SourceRead): string[] =>
   result.publications.map((publication) => publication.externalId);
 
-describe('readBoard of ashby', () => {
+describe('Ashby reading', () => {
   test('without a cursor takes every listed job, older than the depth too', async () => {
     const result = await readOk(
       board([
@@ -123,39 +131,50 @@ describe('readBoard of ashby', () => {
     });
   });
 
-  test('reads the board from config as written, ids take it in lower case', async () => {
+  test('reads the board by the source key as written, ids take it in lower case', async () => {
     const boards = fakeAshbyBoards(
-      new Map([
-        ['SKELAR', [ashbyJob({ id: 'a1' })]],
-        ['perplexity', [ashbyJob()]],
-      ]),
+      new Map([['SKELAR', [ashbyJob({ id: 'a1' })]]]),
     );
 
-    const fromConfig = await readOk(boards, null, {
-      key: 'skelar',
-      config: { company: 'SKELAR', board: 'SKELAR' },
+    const result = await readOk(boards, null, {
+      key: 'SKELAR',
+      config: { company: 'SKELAR' },
     });
-    await readOk(boards, null);
 
-    assert.deepEqual(boards.boards, ['SKELAR', 'perplexity']);
-    assert.equal(fromConfig.publications[0]?.externalId, 'skelar/a1');
-    assert.equal(fromConfig.publications[0].author?.externalId, 'skelar');
+    assert.deepEqual(boards.boards, ['SKELAR']);
+    assert.equal(result.publications[0]?.externalId, 'skelar/a1');
+    assert.equal(result.publications[0].author?.externalId, 'skelar');
     assert.equal(
-      fromConfig.publications[0].author.url,
+      result.publications[0].author.url,
       'https://jobs.ashbyhq.com/skelar',
     );
   });
 
-  test('fails with the error of the board', async () => {
-    const exit = await read(
+  test('a config with an unknown field fails without reading the board', async () => {
+    const boards = board([ashbyJob()]);
+
+    const { result, batch } = await drain(boards, null, {
+      config: { company: 'Perplexity', board: 'perplexity' },
+    });
+
+    assert.equal(result.status, 'failed');
+    assert.equal(batch, undefined);
+    assert.deepEqual(boards.boards, []);
+  });
+
+  test('a failed board fails the poll, writes nothing and keeps the cursor', async () => {
+    const cursor = { publishedAfter: '2026-11-20T10:00:00.000Z' };
+
+    const { result, batch } = await drain(
       fakeAshbyBoards(new Map([['perplexity', [ashbyJob()]]]), {
         failOnCall: 1,
       }),
-      null,
+      cursor,
     );
 
-    assert.ok(Exit.isFailure(exit));
-    const error = Option.getOrUndefined(Exit.findErrorOption(exit));
-    assert.ok(error instanceof AshbyRequestError);
+    assert.equal(result.status, 'failed');
+    assert.ok(result.error instanceof AshbyRequestError);
+    assert.deepEqual(result.cursor, cursor);
+    assert.equal(batch, undefined);
   });
 });

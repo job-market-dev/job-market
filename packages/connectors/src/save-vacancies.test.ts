@@ -18,9 +18,14 @@ import {
   onTestDb,
   removeRows,
 } from './fixtures.test-utils.ts';
-import { saveVacancies } from './save-vacancies.ts';
+import { makeVacancyWriter } from './save-vacancies.ts';
 import type { SaveSummary, VacancyToSave } from './save-vacancies.ts';
 import type { LocatedPlace } from './vacancy-places.ts';
+
+const saveVacancies = (
+  publicationId: string,
+  roles: readonly VacancyToSave[],
+) => Effect.flatMap(makeVacancyWriter, (write) => write(publicationId, roles));
 
 const PREFIX = 'test_connectors_save_vacancies_';
 const ACME = `${PREFIX}Acme`;

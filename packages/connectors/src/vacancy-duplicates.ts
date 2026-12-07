@@ -63,81 +63,37 @@ function fieldsOf(role: RoleToCompare): DuplicateFields {
   };
 }
 
-const postedAtOf = Effect.fn('postedAtOf')(function* (publicationId: string) {
-  const db = yield* Db;
-  const [publication] = yield* db
-    .select({ postedAt: publications.postedAt })
-    .from(publications)
-    .where(eq(publications.id, publicationId));
-  return publication?.postedAt.getTime();
-});
+type CandidateRow = Omit<Candidate, 'countries' | 'cities'> & {
+  readonly id: string;
+};
 
-const placesOf = Effect.fn('placesOf')(function* (
-  vacancyIds: readonly string[],
-) {
-  const db = yield* Db;
-  return yield* db
-    .select({
-      vacancyId: vacancyLocations.vacancyId,
-      countryCode: vacancyLocations.countryCode,
-      cityId: vacancyLocations.cityId,
-    })
-    .from(vacancyLocations)
-    .where(inArray(vacancyLocations.vacancyId, [...vacancyIds]));
-});
+type CandidatePlace = {
+  readonly vacancyId: string;
+  readonly countryCode: string | null;
+  readonly cityId: number | null;
+};
 
-const findCandidates = Effect.fn('findCandidates')(function* (
-  publicationId: string,
-  companyIds: readonly string[],
-) {
-  const postedAt = yield* postedAtOf(publicationId);
-  if (postedAt === undefined) return [];
-  const windowMs = DUPLICATE_WINDOW_DAYS * DAY_MS;
-  const db = yield* Db;
-  const rows = yield* db
-    .select({
-      id: vacancies.id,
-      publicationId: vacancies.publicationId,
-      companyId: vacancies.companyId,
-      title: vacancies.title,
-      seniority: vacancies.seniority,
-      workplace: vacancies.workplace,
-    })
-    .from(vacancies)
-    .innerJoin(publications, eq(publications.id, vacancies.publicationId))
-    .where(
-      and(
-        inArray(vacancies.companyId, [...companyIds]),
-        ne(vacancies.publicationId, publicationId),
-        gte(publications.postedAt, new Date(postedAt - windowMs)),
-        lte(publications.postedAt, new Date(postedAt + windowMs)),
-      ),
-    )
-    .orderBy(asc(vacancies.createdAt), asc(vacancies.id));
-  if (rows.length === 0) return [];
-  const places = yield* placesOf(rows.map((row) => row.id));
-  return rows.map((row): Candidate => {
-    const own = places.filter((place) => place.vacancyId === row.id);
-    return {
-      publicationId: row.publicationId,
-      companyId: row.companyId,
-      title: row.title,
-      seniority: row.seniority,
-      workplace: row.workplace,
-      countries: own.flatMap((place) => place.countryCode ?? []),
-      cities: own.flatMap((place) => place.cityId ?? []),
-    };
-  });
-});
+function candidateOf(
+  row: CandidateRow,
+  places: readonly CandidatePlace[],
+): Candidate {
+  const own = places.filter((place) => place.vacancyId === row.id);
+  return {
+    publicationId: row.publicationId,
+    companyId: row.companyId,
+    title: row.title,
+    seniority: row.seniority,
+    workplace: row.workplace,
+    countries: own.flatMap((place) => place.countryCode ?? []),
+    cities: own.flatMap((place) => place.cityId ?? []),
+  };
+}
 
-export const findDuplicates = Effect.fn('findDuplicates')(function* (
-  publicationId: string,
+function originalsOf(
   roles: readonly RoleToCompare[],
   companyIds: readonly (string | null)[],
-) {
-  const known = [...new Set(companyIds.filter((id) => id !== null))];
-  if (known.length === 0) return roles.map(() => null);
-  const candidates = yield* findCandidates(publicationId, known);
+  candidates: readonly Candidate[],
+): (string | null)[] {
   return roles.map((role, index) => {
     const companyId = companyIds[index] ?? null;
     if (companyId === null) return null;
@@ -147,5 +103,72 @@ export const findDuplicates = Effect.fn('findDuplicates')(function* (
         candidate.companyId === companyId && isSameRole(fields, candidate),
     );
     return original?.publicationId ?? null;
+  });
+}
+
+export const makeDuplicateFinder = Effect.gen(function* () {
+  const db = yield* Db;
+
+  const postedAtOf = Effect.fn('postedAtOf')(function* (publicationId: string) {
+    const [publication] = yield* db
+      .select({ postedAt: publications.postedAt })
+      .from(publications)
+      .where(eq(publications.id, publicationId));
+    return publication?.postedAt.getTime();
+  });
+
+  const findCandidates = Effect.fn('findCandidates')(function* (
+    publicationId: string,
+    companyIds: readonly string[],
+  ) {
+    const postedAt = yield* postedAtOf(publicationId);
+    if (postedAt === undefined) return [];
+    const windowMs = DUPLICATE_WINDOW_DAYS * DAY_MS;
+    const rows = yield* db
+      .select({
+        id: vacancies.id,
+        publicationId: vacancies.publicationId,
+        companyId: vacancies.companyId,
+        title: vacancies.title,
+        seniority: vacancies.seniority,
+        workplace: vacancies.workplace,
+      })
+      .from(vacancies)
+      .innerJoin(publications, eq(publications.id, vacancies.publicationId))
+      .where(
+        and(
+          inArray(vacancies.companyId, [...companyIds]),
+          ne(vacancies.publicationId, publicationId),
+          gte(publications.postedAt, new Date(postedAt - windowMs)),
+          lte(publications.postedAt, new Date(postedAt + windowMs)),
+        ),
+      )
+      .orderBy(asc(vacancies.createdAt), asc(vacancies.id));
+    if (rows.length === 0) return [];
+    const places = yield* db
+      .select({
+        vacancyId: vacancyLocations.vacancyId,
+        countryCode: vacancyLocations.countryCode,
+        cityId: vacancyLocations.cityId,
+      })
+      .from(vacancyLocations)
+      .where(
+        inArray(
+          vacancyLocations.vacancyId,
+          rows.map((row) => row.id),
+        ),
+      );
+    return rows.map((row) => candidateOf(row, places));
+  });
+
+  return Effect.fn('findDuplicates')(function* (
+    publicationId: string,
+    roles: readonly RoleToCompare[],
+    companyIds: readonly (string | null)[],
+  ) {
+    const known = [...new Set(companyIds.filter((id) => id !== null))];
+    if (known.length === 0) return roles.map(() => null);
+    const candidates = yield* findCandidates(publicationId, known);
+    return originalsOf(roles, companyIds, candidates);
   });
 });

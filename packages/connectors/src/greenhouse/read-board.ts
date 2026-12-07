@@ -1,27 +1,11 @@
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 
 import type { ParsedPublication, SourceRead } from '../contract.ts';
-import type { DecodedSource } from '../decode-source.ts';
-import { boardCursorSchema, selectFresh } from '../job-board/poll.ts';
+import { selectFresh } from '../job-board/poll.ts';
 import type { BoardCursor } from '../job-board/poll.ts';
 import { GreenhouseBoards } from './greenhouse-boards.ts';
 import type { GreenhouseJob } from './greenhouse-boards.ts';
 import { jobContent } from './job-content.ts';
-
-const BOARD_TOKEN = /^[A-Za-z0-9_-]+$/u;
-
-const greenhouseConfigSchema = Schema.Struct({
-  board: Schema.optionalKey(Schema.String.check(Schema.isPattern(BOARD_TOKEN))),
-});
-
-export type GreenhouseConfig = typeof greenhouseConfigSchema.Type;
-
-export const greenhouseSchemas = {
-  config: greenhouseConfigSchema,
-  cursor: boardCursorSchema,
-};
-
-type GreenhouseSource = DecodedSource<GreenhouseConfig, BoardCursor>;
 
 const publishedAt = (job: GreenhouseJob): Date =>
   new Date(job.firstPublished ?? job.updatedAt);
@@ -53,15 +37,17 @@ function toPublication(board: string, job: GreenhouseJob): ParsedPublication {
   };
 }
 
-export const readBoard = Effect.fn('Greenhouse.readBoard')(function* (
-  source: GreenhouseSource,
-) {
+export const makeBoardReader = Effect.gen(function* () {
   const boards = yield* GreenhouseBoards;
-  const board = source.config.board ?? source.key;
-  const jobs = yield* boards.fetchJobs(board);
-  const { fresh, cursor } = selectFresh(jobs, source.cursor, publishedAt);
-  return {
-    publications: fresh.map((job) => toPublication(board, job)),
-    cursor,
-  } satisfies SourceRead<BoardCursor>;
+  return Effect.fn('Greenhouse.readBoard')(function* (
+    board: string,
+    cursor: BoardCursor | null,
+  ) {
+    const jobs = yield* boards.fetchJobs(board);
+    const fresh = selectFresh(jobs, cursor, publishedAt);
+    return {
+      publications: fresh.fresh.map((job) => toPublication(board, job)),
+      cursor: fresh.cursor,
+    } satisfies SourceRead;
+  });
 });

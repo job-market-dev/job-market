@@ -24,7 +24,7 @@ import {
   linkedinPost,
 } from './fake-linkedin.test-utils.ts';
 import type { Collected } from './fake-linkedin.test-utils.ts';
-import { makeLinkedin } from './linkedin.ts';
+import { Linkedin } from './linkedin.ts';
 
 const PREFIX = 'test_connectors_linkedin_';
 const NOW = new Date();
@@ -82,9 +82,9 @@ function connect(
         : { text, links: [] },
   });
   const run = async <A, E>(
-    use: (linkedin: Effect.Success<typeof makeLinkedin>) => Effect.Effect<A, E>,
+    use: (linkedin: Linkedin['Service']) => Effect.Effect<A, E>,
   ): Promise<A> =>
-    succeeded(makeLinkedin.pipe(Effect.flatMap(use), Effect.provide(layer)));
+    succeeded(Effect.flatMap(Linkedin, use).pipe(Effect.provide(layer)));
   return { search, classifier, extractor, run };
 }
 

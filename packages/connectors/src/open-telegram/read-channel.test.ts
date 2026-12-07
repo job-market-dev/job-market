@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Duration, Effect, Exit } from 'effect';
+import { Duration } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { drainedAt } from '../connector.test-utils.ts';
 import { DEPTH_DAYS } from '../contract.ts';
 import type { SourceRead } from '../contract.ts';
 import {
   fakeTelegramPages,
+  openTelegramReading,
   telegramMessage,
 } from './fake-telegram.test-utils.ts';
 import type { FakeTelegramPages } from './fake-telegram.test-utils.ts';
+import { OpenTelegram } from './open-telegram.ts';
 import type { TelegramMessage } from './parse-page.ts';
-import { readChannel } from './read-channel.ts';
-import type { TelegramConfig, TelegramCursor } from './read-channel.ts';
-import { TelegramPages } from './telegram-pages.ts';
+import type { TelegramCursor } from './read-channel.ts';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
-const SINCE = new Date(NOW.getTime() - DEPTH_DAYS * 24 * 60 * 60 * 1000);
 const CHANNEL = 'forhr';
 
 function message(
@@ -38,39 +38,48 @@ const history = (
 ): TelegramMessage[] =>
   Array.from({ length }, (_, index) => message(index + 1, daysAgo(index)));
 
-function read(
+async function drain(
   pages: FakeTelegramPages,
-  cursor: TelegramCursor | null,
+  cursor: unknown,
   options: {
-    readonly deadline?: number;
-    readonly config?: TelegramConfig;
+    readonly deadlineIn?: number;
+    readonly config?: unknown;
   } = {},
 ) {
-  return Effect.runPromiseExit(
-    readChannel(
-      { key: CHANNEL, config: options.config ?? {}, cursor, since: SINCE },
-      options.deadline ?? Number.MAX_SAFE_INTEGER,
-    ).pipe(
-      Effect.provideService(TelegramPages, pages),
-      Effect.provide(TestClock.layer()),
-    ),
+  return drainedAt(
+    OpenTelegram,
+    openTelegramReading(pages),
+    {
+      connector: 'open-telegram',
+      key: CHANNEL,
+      config: options.config ?? {},
+      cursor,
+    },
+    {
+      now: NOW,
+      ...(options.deadlineIn === undefined
+        ? {}
+        : { deadline: NOW.getTime() + options.deadlineIn }),
+    },
   );
 }
 
 async function readOk(
   pages: FakeTelegramPages,
   cursor: TelegramCursor | null,
-  options: {
-    readonly deadline?: number;
-    readonly config?: TelegramConfig;
-  } = {},
-): Promise<SourceRead<TelegramCursor>> {
-  const exit = await read(pages, cursor, options);
-  assert.ok(Exit.isSuccess(exit), String(exit));
-  return exit.value;
+  options: { readonly deadlineIn?: number } = {},
+): Promise<SourceRead> {
+  const { result, batch } = await drain(pages, cursor, options);
+  assert.ok(batch !== undefined, 'nothing is written');
+  return {
+    publications: batch.publications,
+    cursor: result.cursor,
+    more: result.status === 'more',
+    ...(result.status === 'failed' ? { error: result.error } : {}),
+  };
 }
 
-const ids = (result: SourceRead<TelegramCursor>): string[] =>
+const ids = (result: SourceRead): string[] =>
   result.publications
     .map((publication) => publication.externalId)
     .toSorted((a, b) => Number(a.split('/')[1]) - Number(b.split('/')[1]));
@@ -78,7 +87,7 @@ const ids = (result: SourceRead<TelegramCursor>): string[] =>
 const idsOf = (...numbers: readonly number[]): string[] =>
   numbers.map((id) => `${CHANNEL}/${String(id)}`);
 
-describe('readChannel', () => {
+describe('OpenTelegram reading', () => {
   test('first pass takes everything within the depth, the next one only what is newer', async () => {
     const messages = history(10, (index) => (10 - index) / 2);
     const pages = fakeTelegramPages(new Map([[CHANNEL, messages]]));
@@ -147,15 +156,17 @@ describe('readChannel', () => {
     assert.deepEqual(result.cursor, { cursorId: 9 });
   });
 
-  test('fails when the first page fails', async () => {
-    const exit = await read(
+  test('a first page that fails writes nothing and keeps the cursor', async () => {
+    const { result, batch } = await drain(
       fakeTelegramPages(new Map([[CHANNEL, [message(1, 1)]]]), {
         failOnCall: 1,
       }),
       { cursorId: 5 },
     );
 
-    assert.ok(Exit.isFailure(exit));
+    assert.equal(result.status, 'failed');
+    assert.deepEqual(result.cursor, { cursorId: 5 });
+    assert.equal(batch, undefined);
   });
 
   test('after the deadline by the clock no page is fetched and the pass continues next time', async () => {
@@ -164,14 +175,14 @@ describe('readChannel', () => {
       onEachPage: TestClock.adjust(Duration.seconds(2)),
     });
 
-    const result = await readOk(slow, null, { deadline: 1000 });
+    const result = await readOk(slow, null, { deadlineIn: 1000 });
 
     assert.deepEqual(ids(result), idsOf(7, 8, 9));
     assert.deepEqual(result.cursor, { passTopId: 9, resumeBeforeId: 7 });
     assert.equal(result.more, true);
 
     const late = fakeTelegramPages(messages);
-    assert.deepEqual(await readOk(late, { cursorId: 4 }, { deadline: 0 }), {
+    assert.deepEqual(await readOk(late, { cursorId: 4 }, { deadlineIn: 0 }), {
       publications: [],
       cursor: { cursorId: 4 },
       more: true,
@@ -215,21 +226,36 @@ describe('readChannel', () => {
     ]);
   });
 
-  test('reads the channel from config, else from the source key', async () => {
+  test('a cursor of another shape is the first poll', async () => {
     const pages = fakeTelegramPages(
-      new Map([
-        ['forhr', [message(1, 1)]],
-        [
-          'geekjobs',
-          [telegramMessage('geekjobs', 1, { now: NOW, daysAgo: 1 })],
-        ],
-      ]),
+      new Map([[CHANNEL, history(3, (index) => 3 - index)]]),
     );
 
-    const result = await readOk(pages, null, {
-      config: { channel: 'geekjobs' },
-    });
+    const { result, batch } = await drain(pages, { cursorId: 'old' });
 
-    assert.deepEqual(ids(result), ['geekjobs/1']);
+    assert.deepEqual(
+      batch?.publications.map((publication) => publication.externalId),
+      idsOf(1, 2, 3),
+    );
+    assert.deepEqual(result.cursor, { cursorId: 3 });
+  });
+
+  test('a config with an unknown field fails without reading the channel and keeps the cursor', async () => {
+    const pages = fakeTelegramPages(new Map([[CHANNEL, [message(1, 1)]]]));
+
+    const { result, batch } = await drain(
+      pages,
+      { cursorId: 5 },
+      { config: { channel: 'geekjobs' } },
+    );
+
+    assert.equal(result.status, 'failed');
+    assert.equal(
+      result.error.message,
+      `Config of source ${CHANNEL} is invalid`,
+    );
+    assert.deepEqual(result.cursor, { cursorId: 5 });
+    assert.equal(batch, undefined);
+    assert.deepEqual(pages.calls, []);
   });
 });

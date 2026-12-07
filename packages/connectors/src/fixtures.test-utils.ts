@@ -10,8 +10,6 @@ import {
   sources,
 } from '@job-market/db';
 import type { PublicationRow } from '@job-market/db';
-import { Enricher } from '@job-market/enricher';
-import type { Enrichment } from '@job-market/enricher';
 import { Extractor } from '@job-market/extractor';
 import type { ExtractedRole } from '@job-market/extractor';
 import type { PublicationForModel } from '@job-market/publication-text';
@@ -147,15 +145,6 @@ export function fakeExtractor(roles: readonly ExtractedRole[]): FakeExtractor {
       }),
   });
   return { layer, calls };
-}
-
-export function fakeEnricher(
-  enrich: (text: string) => Enrichment = (text) => ({ text, links: [] }),
-): Layer.Layer<Enricher> {
-  return Layer.succeed(Enricher, {
-    enrich: (texts: readonly string[]) =>
-      Effect.succeed(texts.map((text) => enrich(text))),
-  });
 }
 
 export async function succeeded<A, E>(effect: Effect.Effect<A, E>): Promise<A> {

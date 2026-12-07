@@ -20,15 +20,6 @@ export type ParsedAuthor = {
   readonly headline: string | null;
 };
 
-export type ParsedPublication = {
-  readonly externalId: string;
-  readonly url: string;
-  readonly content: string;
-  readonly publishedAt: Date | null;
-  readonly author: ParsedAuthor | null;
-  readonly payload?: Readonly<Record<string, unknown>>;
-};
-
 export type PublicationLink = {
   readonly url: string;
   readonly targetUrl: string | null;
@@ -42,19 +33,26 @@ export type LinkedContent = {
   readonly links: readonly PublicationLink[];
 };
 
-export type PublicationToStore = ParsedPublication & {
+export type ParsedPublication = {
+  readonly externalId: string;
+  readonly url: string;
+  readonly content: string;
+  readonly publishedAt: Date | null;
+  readonly author: ParsedAuthor | null;
+  readonly payload?: Readonly<Record<string, unknown>>;
   readonly linked?: LinkedContent;
 };
 
-export type SourceRead<Cursor = unknown> = {
-  readonly publications: readonly PublicationToStore[];
-  readonly cursor: Cursor | null;
+export type SourceRead = {
+  readonly publications: readonly ParsedPublication[];
+  readonly cursor: unknown;
   readonly more?: boolean;
   readonly error?: Error;
 };
 
 export type DrainSource = {
   readonly id: string;
+  readonly connector: ConnectorId;
   readonly key: string;
   readonly config: unknown;
   readonly cursor: unknown;
@@ -76,7 +74,6 @@ export type DrainResult =
 
 export type ProcessOutcome =
   | { readonly kind: 'vacancy'; readonly roles: readonly ExtractedRole[] }
-  | { readonly kind: 'not_vacancy'; readonly reason: 'empty' }
   | {
       readonly kind: 'not_vacancy';
       readonly reason: 'trash';
@@ -103,7 +100,6 @@ export type MineError =
   | SqlError;
 
 export type Connector = {
-  readonly id: ConnectorId;
   readonly drain: (
     source: DrainSource,
     options: DrainOptions,

@@ -1,12 +1,18 @@
 import type { Classifier } from '@job-market/classifier';
 import type { Db } from '@job-market/db';
-import type { Enricher, Enrichment } from '@job-market/enricher';
 import type { Extractor } from '@job-market/extractor';
 import { Effect, Layer } from 'effect';
 
-import { fakeEnricher, testDbLayer } from '../fixtures.test-utils.ts';
+import {
+  linkReaderWith,
+  linksAsRead,
+  noMining,
+  storesOnTestDb,
+} from '../connector.test-utils.ts';
+import type { PublicationStore } from '../publication-store.ts';
 import { LinkedinSearch } from './linkedin-search.ts';
 import type { LinkedinSearchShape } from './linkedin-search.ts';
+import { Linkedin } from './linkedin.ts';
 import type { LinkedinPost } from './parse-post.ts';
 import type { LinkedinConfig } from './read-search.ts';
 
@@ -72,19 +78,33 @@ export function linkedinPost(
   };
 }
 
+export function linkedinReading(
+  search: LinkedinSearchShape,
+): Layer.Layer<Linkedin, never, PublicationStore> {
+  return Linkedin.layerWithoutDependencies.pipe(
+    Layer.provide([
+      Layer.succeed(LinkedinSearch, search),
+      linksAsRead,
+      noMining,
+    ]),
+  );
+}
+
 export function linkedinOnTestDb(
   search: LinkedinSearchShape,
   models: {
     readonly classifier: Layer.Layer<Classifier>;
     readonly extractor: Layer.Layer<Extractor>;
-    readonly enrich?: (text: string) => Enrichment;
+    readonly enrich?: Parameters<typeof linkReaderWith>[0];
   },
-): Layer.Layer<LinkedinSearch | Classifier | Extractor | Enricher | Db> {
-  return Layer.mergeAll(
-    Layer.succeed(LinkedinSearch, search),
-    models.classifier,
-    models.extractor,
-    fakeEnricher(models.enrich),
-    testDbLayer,
+): Layer.Layer<Linkedin | Db> {
+  return Linkedin.layerWithoutDependencies.pipe(
+    Layer.provide([
+      Layer.succeed(LinkedinSearch, search),
+      models.classifier,
+      models.extractor,
+      linkReaderWith(models.enrich),
+    ]),
+    Layer.provideMerge(storesOnTestDb),
   );
 }
