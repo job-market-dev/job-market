@@ -9,7 +9,11 @@ import {
   Select,
   TreeSelect,
 } from '@mantine/core';
-import type { ComboboxItem, ComboboxItemGroup, TreeNodeData } from '@mantine/core';
+import type {
+  ComboboxItem,
+  ComboboxItemGroup,
+  TreeNodeData,
+} from '@mantine/core';
 import type { ReactNode } from 'react';
 
 import type { VacancyFilters } from './filters.ts';
@@ -25,7 +29,6 @@ import {
   WORKPLACE_OPTIONS,
 } from './labels.ts';
 
-/** Начальные значения полей: Mantine ждёт изменяемые массивы. */
 export type FieldDefaults = {
   occupations: string[];
   seniorities: string[];
@@ -40,7 +43,6 @@ export type FieldDefaults = {
   posted: string | null;
 };
 
-/** Варианты полей из базы в форме, которую ждёт Mantine. */
 export type FieldData = {
   occupations: TreeNodeData[];
   places: ComboboxItemGroup<ComboboxItem>[];
@@ -57,8 +59,11 @@ export type FieldsProps = Readonly<{
   data: Readonly<FieldData>;
 }>;
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mantine ждёт изменяемые массивы в data и defaultValue
-export function RoleFields({ filters, defaults, data }: FieldsProps): ReactNode {
+export function RoleFields({
+  filters,
+  defaults,
+  data,
+}: FieldsProps): ReactNode {
   return (
     <>
       <TreeSelect
@@ -94,7 +99,6 @@ export function RoleFields({ filters, defaults, data }: FieldsProps): ReactNode 
   );
 }
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mantine ждёт изменяемые массивы в data и defaultValue
 export function SkillFields({ defaults, data }: FieldsProps): ReactNode {
   return (
     <>
@@ -123,8 +127,11 @@ export function SkillFields({ defaults, data }: FieldsProps): ReactNode {
   );
 }
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mantine ждёт изменяемые массивы в data и defaultValue
-export function LocationFields({ filters, defaults, data }: FieldsProps): ReactNode {
+export function LocationFields({
+  filters,
+  defaults,
+  data,
+}: FieldsProps): ReactNode {
   return (
     <>
       <Select
@@ -158,7 +165,12 @@ export function LocationFields({ filters, defaults, data }: FieldsProps): ReactN
         label="Только откуда угодно"
         defaultChecked={filters.remoteFromAnywhere}
       />
-      <Checkbox name="relocation" value="1" label="Релокация" defaultChecked={filters.relocation} />
+      <Checkbox
+        name="relocation"
+        value="1"
+        label="Релокация"
+        defaultChecked={filters.relocation}
+      />
       <Checkbox
         name="visa"
         value="1"
@@ -169,7 +181,6 @@ export function LocationFields({ filters, defaults, data }: FieldsProps): ReactN
   );
 }
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mantine ждёт изменяемые массивы в data и defaultValue
 export function SalaryFields({ filters, data }: FieldsProps): ReactNode {
   return (
     <>
@@ -216,13 +227,21 @@ export function SalaryFields({ filters, data }: FieldsProps): ReactNode {
           clearable
         />
       </Group>
-      <Checkbox name="equity" value="1" label="Доля или опционы" defaultChecked={filters.equity} />
+      <Checkbox
+        name="equity"
+        value="1"
+        label="Доля или опционы"
+        defaultChecked={filters.equity}
+      />
     </>
   );
 }
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mantine ждёт изменяемые массивы в data и defaultValue
-export function TermsFields({ filters, defaults, data }: FieldsProps): ReactNode {
+export function TermsFields({
+  filters,
+  defaults,
+  data,
+}: FieldsProps): ReactNode {
   return (
     <>
       <MultiSelect
@@ -264,7 +283,6 @@ export function TermsFields({ filters, defaults, data }: FieldsProps): ReactNode
   );
 }
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mantine ждёт изменяемые массивы в data и defaultValue
 export function PublicationFields({ defaults, data }: FieldsProps): ReactNode {
   return (
     <>

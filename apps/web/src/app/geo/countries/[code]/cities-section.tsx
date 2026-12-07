@@ -23,11 +23,13 @@ type CitiesSectionProps = Readonly<{
   countryCode: string;
   cities: CityPage;
   page: number;
-  /** Фильтр по названию из адреса. */
   name: string;
 }>;
 
-function CityRow({ city, position }: Readonly<{ city: CityItem; position: number }>): ReactNode {
+function CityRow({
+  city,
+  position,
+}: Readonly<{ city: CityItem; position: number }>): ReactNode {
   return (
     <TableTr>
       <TableTd>
@@ -80,8 +82,12 @@ function CitiesTable({
   );
 }
 
-/** Города страны от больших к меньшим, с фильтром по названию и страницами. */
-export function CitiesSection({ countryCode, cities, page, name }: CitiesSectionProps): ReactNode {
+export function CitiesSection({
+  countryCode,
+  cities,
+  page,
+  name,
+}: CitiesSectionProps): ReactNode {
   const pages = Math.max(1, Math.ceil(cities.total / CITIES_PAGE_SIZE));
   return (
     <Section title={`Города: ${formatNumber(cities.total)}`}>
@@ -102,13 +108,18 @@ export function CitiesSection({ countryCode, cities, page, name }: CitiesSection
       {cities.cities.length === 0 ? (
         <Text c="dimmed">Городов нет</Text>
       ) : (
-        <CitiesTable cities={cities.cities} offset={(page - 1) * CITIES_PAGE_SIZE} />
+        <CitiesTable
+          cities={cities.cities}
+          offset={(page - 1) * CITIES_PAGE_SIZE}
+        />
       )}
       {pages > 1 ? (
         <PageLinks
           page={page}
           total={pages}
-          query={name === '' ? '' : new URLSearchParams({ city: name }).toString()}
+          query={
+            name === '' ? '' : new URLSearchParams({ city: name }).toString()
+          }
         />
       ) : null}
     </Section>

@@ -6,7 +6,6 @@ import type { RegionMembers } from './hierarchy.ts';
 import { placeKey } from './place.ts';
 import type { Place } from './place.ts';
 
-/** Свой набор регионов: тесты не зависят от состава в regions.ts. */
 const REGIONS: readonly RegionMembers[] = [
   { code: 'europe', countries: ['AT', 'CH', 'DE', 'FR'] },
   { code: 'eu', countries: ['AT', 'DE', 'FR'] },
@@ -30,7 +29,10 @@ describe('ancestors', () => {
   });
 
   test('a country outside every region has only anywhere', () => {
-    assert.deepEqual(keys(ancestors({ kind: 'country', code: 'BR' }, REGIONS)), ['anywhere']);
+    assert.deepEqual(
+      keys(ancestors({ kind: 'country', code: 'BR' }, REGIONS)),
+      ['anywhere'],
+    );
   });
 
   test('a region is covered by regions with all its countries', () => {
@@ -41,7 +43,10 @@ describe('ancestors', () => {
   });
 
   test('an unknown region is covered only by anywhere', () => {
-    assert.deepEqual(keys(ancestors({ kind: 'region', code: 'mars' }, REGIONS)), ['anywhere']);
+    assert.deepEqual(
+      keys(ancestors({ kind: 'region', code: 'mars' }, REGIONS)),
+      ['anywhere'],
+    );
   });
 
   test('anywhere has no ancestors', () => {
@@ -59,13 +64,23 @@ describe('covers', () => {
 
   test('a place covers itself', () => {
     assert.ok(covers(dach, dach, REGIONS));
-    assert.ok(covers({ kind: 'city', id: 1 }, { kind: 'city', id: 1, countryCode: 'DE' }, REGIONS));
+    assert.ok(
+      covers(
+        { kind: 'city', id: 1 },
+        { kind: 'city', id: 1, countryCode: 'DE' },
+        REGIONS,
+      ),
+    );
   });
 
   test('a country covers its city, not a city elsewhere', () => {
     const country = { kind: 'country', code: 'DE' } as const;
-    assert.ok(covers(country, { kind: 'city', id: 1, countryCode: 'DE' }, REGIONS));
-    assert.ok(!covers(country, { kind: 'city', id: 2, countryCode: 'FR' }, REGIONS));
+    assert.ok(
+      covers(country, { kind: 'city', id: 1, countryCode: 'DE' }, REGIONS),
+    );
+    assert.ok(
+      !covers(country, { kind: 'city', id: 2, countryCode: 'FR' }, REGIONS),
+    );
   });
 });
 

@@ -38,7 +38,7 @@ jobs:
         run: |
           pnpm db:generate
           if [ -n "$(git status --porcelain packages/db/migrations)" ]; then
-            echo "Схема в packages/db/src изменилась без миграции: запустите pnpm db:generate и закоммитьте результат"
+            echo "Схема в packages/db/src/schema изменилась без миграции: запустите pnpm db:generate и закоммитьте результат"
             git status --porcelain packages/db/migrations
             exit 1
           fi

@@ -16,9 +16,8 @@
     "test": "node --test 'src/**/*.test.ts'"
   },
   "dependencies": {
-    "@job-market/errors": "workspace:*",
-    "@spotsccc/error-as-value": "0.16.0",
-    "apify-client": "2.26.0"
+    "apify-client": "2.26.0",
+    "effect": "4.1.4"
   },
   "devDependencies": {
     "@job-market/oxfmt-config": "workspace:*",

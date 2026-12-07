@@ -2,18 +2,16 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
 import {
+  Db,
   companies,
-  companyKeys,
-  db,
-  eq,
-  getDb,
-  like,
   publications,
-  saveVacancies,
   sources,
   vacancies,
+  vacancyLocations,
 } from '@job-market/db';
-import type { PlaceToSave, VacancyToSave } from '@job-market/db';
+import type { NewVacancyLocationRow, NewVacancyRow } from '@job-market/db';
+import { eq, like } from 'drizzle-orm';
+import { Effect, ManagedRuntime } from 'effect';
 
 import { EMPTY_FILTERS, parseFilters } from './filters.ts';
 import type { VacancyFilters } from './filters.ts';
@@ -21,9 +19,23 @@ import { getVacancy } from './get-vacancy.ts';
 import { searchVacancies } from './search-vacancies.ts';
 import type { VacancySearchResult } from './search-vacancies.ts';
 
-/** Тесты идут в тестовую базу из `.env.test`: `pnpm db:up && pnpm db:migrate:test`. */
+const runtime = ManagedRuntime.make(Db.layer);
+
+function onDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
+  return runtime.runPromise(effect);
+}
 
 const KEY = 'search-vacancies-test';
+
+type PlaceToSave = Omit<NewVacancyLocationRow, 'vacancyId' | 'position'>;
+
+type RoleToSave = Omit<
+  NewVacancyRow,
+  'publicationId' | 'position' | 'companyId'
+> & {
+  readonly places: readonly PlaceToSave[];
+  readonly companyName?: string;
+};
 
 const BERLIN_OFFICE: PlaceToSave = {
   role: 'office',
@@ -45,7 +57,7 @@ const HIRING_US: PlaceToSave = {
   raw: 'USA',
 };
 
-function role(title: string, fields: Partial<VacancyToSave> = {}): VacancyToSave {
+function role(title: string, fields: Partial<RoleToSave> = {}): RoleToSave {
   const places = fields.places ?? [];
   return {
     schemaVersion: 2,
@@ -61,39 +73,77 @@ function role(title: string, fields: Partial<VacancyToSave> = {}): VacancyToSave
   };
 }
 
-/** Заголовки найденных вакансий этого теста, в порядке выдачи. */
-async function run(filters: Partial<VacancyFilters>): Promise<VacancySearchResult> {
-  const result = await searchVacancies({ ...EMPTY_FILTERS, ...filters }, 1000);
-  assert.ok(!(result instanceof Error), result instanceof Error ? String(result.cause) : '');
-  return result;
+async function run(
+  filters: Partial<VacancyFilters>,
+): Promise<VacancySearchResult> {
+  return onDb(searchVacancies({ ...EMPTY_FILTERS, ...filters }, 1000));
 }
 
-/** Заголовки найденных вакансий этого теста, в порядке выдачи. */
 async function search(filters: Partial<VacancyFilters>): Promise<string[]> {
   const { items } = await run(filters);
-  return items.filter((item) => item.publicationUrl.includes(KEY)).map((item) => item.title);
+  return items
+    .filter((item) => item.publicationUrl.includes(KEY))
+    .map((item) => item.title);
 }
 
-async function companyIdOf(name: string): Promise<string> {
-  const [row] = await db.select().from(companies).where(eq(companies.name, name));
-  assert.ok(row !== undefined);
-  return row.id;
-}
+const companyIdOf = Effect.fn('companyIdOf')(function* (name: string) {
+  const db = yield* Db;
+  const [row] = yield* db
+    .select({ id: companies.id })
+    .from(companies)
+    .where(eq(companies.name, name));
+  if (row !== undefined) return row.id;
+  const [created] = yield* db
+    .insert(companies)
+    .values({ name })
+    .returning({ id: companies.id });
+  assert.ok(created !== undefined);
+  return created.id;
+});
 
-/** Вакансии пишутся в транзакции: сопоставление компаний блокирует их ключи. */
-async function save(publicationId: string, roles: readonly VacancyToSave[]): Promise<void> {
-  await db.transaction(async (tx) => saveVacancies(tx, publicationId, roles));
-}
+const save = Effect.fn('save')(function* (
+  publicationId: string,
+  roles: readonly RoleToSave[],
+) {
+  const db = yield* Db;
+  for (const [
+    position,
+    { places, companyName, ...fields },
+  ] of roles.entries()) {
+    const companyId =
+      companyName === undefined ? null : yield* companyIdOf(companyName);
+    const [vacancy] = yield* db
+      .insert(vacancies)
+      .values({ ...fields, publicationId, position, companyId })
+      .returning({ id: vacancies.id });
+    assert.ok(vacancy !== undefined);
+    if (places.length === 0) continue;
+    yield* db
+      .insert(vacancyLocations)
+      .values(
+        places.map((place, index) =>
+          Object.assign({ vacancyId: vacancy.id, position: index }, place),
+        ),
+      );
+  }
+});
 
-async function removeTestRows(): Promise<void> {
-  await db.delete(publications).where(like(publications.externalId, `${KEY}/%`));
-  await db.delete(sources).where(eq(sources.key, KEY));
-  await db.delete(companyKeys).where(like(companyKeys.value, `%${KEY}%`));
-  await db.delete(companies).where(like(companies.name, `%${KEY}%`));
-}
+const removeTestRows = Effect.fn('removeTestRows')(function* () {
+  const db = yield* Db;
+  yield* db
+    .delete(publications)
+    .where(like(publications.externalId, `${KEY}/%`));
+  yield* db.delete(sources).where(eq(sources.key, KEY));
+  yield* db.delete(companies).where(like(companies.name, `%${KEY}%`));
+});
 
-async function insertPublication(sourceId: string, n: number, postedAt: string): Promise<string> {
-  const [publication] = await db
+const insertPublication = Effect.fn('insertPublication')(function* (
+  sourceId: string,
+  n: number,
+  postedAt: string,
+) {
+  const db = yield* Db;
+  const [publication] = yield* db
     .insert(publications)
     .values({
       sourceId,
@@ -108,59 +158,79 @@ async function insertPublication(sourceId: string, n: number, postedAt: string):
     .returning({ id: publications.id });
   assert.ok(publication !== undefined);
   return publication.id;
-}
+});
+
+const seed = Effect.fn('seed')(function* () {
+  yield* removeTestRows();
+  const db = yield* Db;
+  const [source] = yield* db
+    .insert(sources)
+    .values({
+      connector: 'open-telegram',
+      key: KEY,
+      platform: 'geekjobs',
+      name: KEY,
+    })
+    .returning({ id: sources.id });
+  assert.ok(source !== undefined);
+  const older = yield* insertPublication(
+    source.id,
+    1,
+    '2026-11-18T10:00:00.000Z',
+  );
+  const newer = yield* insertPublication(
+    source.id,
+    2,
+    '2026-11-19T10:00:00.000Z',
+  );
+  yield* save(older, [
+    role('Ведущий разработчик', {
+      occupationId: 'backend',
+      company: `Ромашка ${KEY}`,
+      companyName: `Ромашка ${KEY}`,
+      skills: ['Go', 'PostgreSQL'],
+      experienceYearsMin: 5,
+      salaryMin: 50_000,
+      salaryMax: 60_000,
+      salaryCurrency: 'EUR',
+      places: [BERLIN_OFFICE, HIRING_US],
+      summary: 'Команда платёжных сервисов, писать бэкенд.',
+    }),
+  ]);
+  yield* save(newer, [
+    role('Senior Frontend Developer', {
+      occupationId: 'frontend',
+      company: `Acme ${KEY}`,
+      companyName: `Acme ${KEY}`,
+      skills: ['TypeScript'],
+      niceSkills: ['React'],
+      experienceYearsMin: 3,
+      salaryMin: 80_000,
+      salaryMax: 95_000,
+      salaryCurrency: 'EUR',
+      places: [HIRING_EU],
+      summary: 'Делать интерфейс для разработчиков.',
+    }),
+    role('QA Engineer', {
+      occupationId: 'qa',
+      skills: ['Playwright'],
+      salaryMin: 100_000,
+      salaryCurrency: 'USD',
+      places: [BERLIN_OFFICE],
+      summary: 'Тестировать React.',
+    }),
+    role('Support', { isRemoteFromAnywhere: true }),
+  ]);
+});
 
 describe('searchVacancies', () => {
   before(async () => {
-    await removeTestRows();
-    const [source] = await db
-      .insert(sources)
-      .values({ connector: 'open-telegram', key: KEY, platform: 'geekjobs', name: KEY })
-      .returning({ id: sources.id });
-    assert.ok(source !== undefined);
-    const older = await insertPublication(source.id, 1, '2026-11-18T10:00:00.000Z');
-    const newer = await insertPublication(source.id, 2, '2026-11-19T10:00:00.000Z');
-    await save(older, [
-      role('Ведущий разработчик', {
-        occupationId: 'backend',
-        company: `Ромашка ${KEY}`,
-        skills: ['Go', 'PostgreSQL'],
-        experienceYearsMin: 5,
-        salaryMin: 50_000,
-        salaryMax: 60_000,
-        salaryCurrency: 'EUR',
-        places: [BERLIN_OFFICE, HIRING_US],
-        summary: 'Команда платёжных сервисов, писать бэкенд.',
-      }),
-    ]);
-    await save(newer, [
-      role('Senior Frontend Developer', {
-        occupationId: 'frontend',
-        company: `Acme ${KEY}`,
-        skills: ['TypeScript'],
-        niceSkills: ['React'],
-        experienceYearsMin: 3,
-        salaryMin: 80_000,
-        salaryMax: 95_000,
-        salaryCurrency: 'EUR',
-        places: [HIRING_EU],
-        summary: 'Делать интерфейс для разработчиков.',
-      }),
-      role('QA Engineer', {
-        occupationId: 'qa',
-        skills: ['Playwright'],
-        salaryMin: 100_000,
-        salaryCurrency: 'USD',
-        places: [BERLIN_OFFICE],
-        summary: 'Тестировать React.',
-      }),
-      role('Support', { isRemoteFromAnywhere: true }),
-    ]);
+    await onDb(seed());
   });
 
   after(async () => {
-    await removeTestRows();
-    await getDb().$client.end();
+    await onDb(removeTestRows());
+    await runtime.dispose();
   });
 
   test('without filters returns all vacancies, newest publications first', async () => {
@@ -173,7 +243,10 @@ describe('searchVacancies', () => {
   });
 
   test('ranks a match in skills above a match in summary', async () => {
-    assert.deepEqual(await search({ q: 'react' }), ['Senior Frontend Developer', 'QA Engineer']);
+    assert.deepEqual(await search({ q: 'react' }), [
+      'Senior Frontend Developer',
+      'QA Engineer',
+    ]);
   });
 
   test('an occupation includes its subtree, root only itself', async () => {
@@ -185,7 +258,6 @@ describe('searchVacancies', () => {
   });
 
   test('work from a country: hiring region covers it, anywhere, office without hiring places', async () => {
-    // Ведущий разработчик: офис в Берлине, но нанимают только из США.
     assert.deepEqual(await search({ place: { kind: 'country', code: 'DE' } }), [
       'Senior Frontend Developer',
       'QA Engineer',
@@ -194,10 +266,13 @@ describe('searchVacancies', () => {
   });
 
   test('office in a region matches offices in its countries', async () => {
-    assert.deepEqual(await search({ place: { kind: 'region', code: 'eu' }, placeMode: 'office' }), [
-      'QA Engineer',
-      'Ведущий разработчик',
-    ]);
+    assert.deepEqual(
+      await search({
+        place: { kind: 'region', code: 'eu' },
+        placeMode: 'office',
+      }),
+      ['QA Engineer', 'Ведущий разработчик'],
+    );
   });
 
   test('work from a city: its country and covering regions count', async () => {
@@ -223,26 +298,32 @@ describe('searchVacancies', () => {
   });
 
   test('salary from compares with the top of the range in the chosen currency', async () => {
-    assert.deepEqual(await search({ salaryFrom: 90_000, salaryCurrency: 'EUR' }), [
-      'Senior Frontend Developer',
-    ]);
+    assert.deepEqual(
+      await search({ salaryFrom: 90_000, salaryCurrency: 'EUR' }),
+      ['Senior Frontend Developer'],
+    );
   });
 
   test('a company filter keeps only its vacancies and works with the query', async () => {
-    const companyId = await companyIdOf(`Acme ${KEY}`);
+    const companyId = await onDb(companyIdOf(`Acme ${KEY}`));
     const result = await run({ companyId });
     assert.deepEqual(result.company, { id: companyId, name: `Acme ${KEY}` });
     assert.deepEqual(
       result.items.map((item) => item.title),
       ['Senior Frontend Developer'],
     );
-    assert.deepEqual(await search({ companyId, q: 'react' }), ['Senior Frontend Developer']);
+    assert.deepEqual(await search({ companyId, q: 'react' }), [
+      'Senior Frontend Developer',
+    ]);
     assert.deepEqual(await search({ companyId, q: 'playwright' }), []);
   });
 
   test('a missing or malformed company gives no vacancies and no company', async () => {
     const empty = { items: [], total: 0, company: null };
-    assert.deepEqual(await run({ companyId: '00000000-0000-4000-8000-000000000000' }), empty);
+    assert.deepEqual(
+      await run({ companyId: '00000000-0000-4000-8000-000000000000' }),
+      empty,
+    );
     assert.deepEqual(await run({ companyId: 'not-a-uuid' }), empty);
   });
 
@@ -255,13 +336,15 @@ describe('searchVacancies', () => {
   });
 
   test('getVacancy returns the vacancy with the other roles of its publication', async () => {
-    const [frontend] = await db
-      .select({ id: vacancies.id })
-      .from(vacancies)
-      .where(eq(vacancies.title, 'Senior Frontend Developer'));
+    const { items } = await run({ q: 'frontend' });
+    const frontend = items.find(
+      (item) =>
+        item.title === 'Senior Frontend Developer' &&
+        item.publicationUrl.includes(KEY),
+    );
     assert.ok(frontend !== undefined);
-    const vacancy = await getVacancy(frontend.id);
-    assert.ok(vacancy !== null && !(vacancy instanceof Error), 'vacancy not loaded');
+    const vacancy = await onDb(getVacancy(frontend.id));
+    assert.ok(vacancy !== null, 'vacancy not loaded');
     assert.equal(vacancy.occupation, 'IT › Разработка › Frontend');
     assert.deepEqual(
       vacancy.siblings.map((sibling) => sibling.title),
@@ -270,8 +353,11 @@ describe('searchVacancies', () => {
   });
 
   test('getVacancy returns null for an unknown or malformed id', async () => {
-    assert.equal(await getVacancy('00000000-0000-0000-0000-000000000000'), null);
-    assert.equal(await getVacancy('not-a-uuid'), null);
+    assert.equal(
+      await onDb(getVacancy('00000000-0000-0000-0000-000000000000')),
+      null,
+    );
+    assert.equal(await onDb(getVacancy('not-a-uuid')), null);
   });
 });
 

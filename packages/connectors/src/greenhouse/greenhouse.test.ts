@@ -1,38 +1,38 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 
+import { authors, publications, sources, vacancies } from '@job-market/db';
+import type { PublicationRow } from '@job-market/db';
+import { asc, eq, like } from 'drizzle-orm';
+import { Effect } from 'effect';
+
+import type { Connector } from '../contract.ts';
 import {
-  asc,
-  authors,
-  db,
-  eq,
-  getDb,
-  like,
-  platforms,
-  publications,
-  sources,
-  vacancies,
-} from '@job-market/db';
-import type { PublicationRow, SourceRow } from '@job-market/db';
+  addSource,
+  extractedRole,
+  fakeExtractor,
+  minePublication,
+  onTestDb,
+  removeRows,
+  sourceRow,
+  succeeded,
+} from '../fixtures.test-utils.ts';
+import type { FakeExtractor } from '../fixtures.test-utils.ts';
+import { InvalidSourceConfig } from '../invalid-source-config.ts';
+import {
+  fakeGreenhouseBoards,
+  greenhouseJob,
+  greenhouseOnTestDb,
+} from './fake-greenhouse.test-utils.ts';
+import type { FakeGreenhouseBoards } from './fake-greenhouse.test-utils.ts';
+import { makeGreenhouse } from './greenhouse.ts';
 
-import type { Connector, DrainResult } from '../contract.ts';
-import { createConnectors, createLinkedinChannel } from '../index.ts';
-import { mockModel, roleOutput } from '../models.test-utils.ts';
-import { fakeTelegram } from '../open-telegram/fake-telegram.test-utils.ts';
-import type { GreenhouseJob } from './channel.ts';
-import { fakeGreenhouse, greenhouseJob } from './fake-greenhouse.test-utils.ts';
-import type { FakeGreenhouseOptions } from './fake-greenhouse.test-utils.ts';
-
-/**
- * Тесты идут в тестовую базу из `apps/web/.env.test`. Токен доски — префикс файла: с него
- * начинаются ключ источника, id публикаций и автора (E7).
- */
-const BOARD = 'test_connectors_greenhouse_wrike';
-const NOW = new Date('2026-11-25T12:00:00.000Z');
+const PREFIX = 'test_connectors_greenhouse_';
+const BOARD = `${PREFIX}acme`;
 
 let sourceId = '';
 
-const job = (id: number, firstPublished: string): GreenhouseJob =>
+const job = (id: number, firstPublished: string) =>
   greenhouseJob({
     id,
     absoluteUrl: `https://job-boards.greenhouse.io/wrike/jobs/${String(id)}`,
@@ -40,156 +40,169 @@ const job = (id: number, firstPublished: string): GreenhouseJob =>
     firstPublished,
   });
 
-function registry(
-  jobs: readonly GreenhouseJob[],
-  options: FakeGreenhouseOptions = {},
-): {
-  readonly connector: Connector;
-  readonly classifier: ReturnType<typeof mockModel>;
-  readonly extractor: ReturnType<typeof mockModel>;
-} {
-  const classifier = mockModel({ verdict: 'not_vacancy', note: 'Классификатор не нужен' });
-  const extractor = mockModel({
-    vacancies: [
-      roleOutput({ title: 'Account Development Manager', company: 'Wrike', occupation: 'root' }),
-    ],
-  });
-  const connectors = createConnectors({
-    telegram: fakeTelegram(new Map()),
-    linkedin: createLinkedinChannel({ token: 'test-token' }),
-    greenhouse: fakeGreenhouse(new Map([[BOARD, jobs]]), options),
-    models: { classifier, extractor },
-    readers: [],
-  });
-  const connector = connectors.get('greenhouse');
-  assert.ok(connector !== undefined);
-  return { connector, classifier, extractor };
+type Connected = {
+  readonly boards: FakeGreenhouseBoards;
+  readonly extractor: FakeExtractor;
+  readonly run: <A, E>(
+    use: (greenhouse: Connector) => Effect.Effect<A, E>,
+  ) => Promise<A>;
+};
+
+function connect(
+  jobs: ReturnType<typeof job>[],
+  options: { readonly failOnCall?: number } = {},
+): Connected {
+  const boards = fakeGreenhouseBoards(new Map([[BOARD, jobs]]), options);
+  const extractor = fakeExtractor([
+    extractedRole({ title: 'Account Development Manager' }),
+  ]);
+  const layer = greenhouseOnTestDb(boards, extractor.layer);
+  return {
+    boards,
+    extractor,
+    run: async (use) =>
+      succeeded(
+        makeGreenhouse.pipe(Effect.flatMap(use), Effect.provide(layer)),
+      ),
+  };
 }
 
-async function sourceRow(): Promise<SourceRow> {
-  const [found] = await db.select().from(sources).where(eq(sources.id, sourceId));
-  assert.ok(found !== undefined);
-  return found;
-}
-
-async function drain(connector: Connector): Promise<DrainResult> {
-  const result = await connector.drain(await sourceRow(), {
-    now: NOW,
-    deadline: Date.now() + 60_000,
-  });
-  assert.ok(!(result instanceof Error), result instanceof Error ? String(result.cause) : '');
-  return result;
+async function drain(connected: Connected) {
+  const source = await sourceRow(sourceId);
+  return connected.run((greenhouse) =>
+    greenhouse.drain(source, { deadline: Number.MAX_SAFE_INTEGER }),
+  );
 }
 
 async function boardPublications(): Promise<PublicationRow[]> {
-  return db
-    .select()
-    .from(publications)
-    .where(like(publications.externalId, `${BOARD}/%`))
-    .orderBy(asc(publications.externalId));
+  return onTestDb((db) =>
+    db
+      .select()
+      .from(publications)
+      .where(like(publications.externalId, `${BOARD}/%`))
+      .orderBy(asc(publications.externalId)),
+  );
 }
 
-async function removeRows(): Promise<void> {
-  await db.delete(publications).where(like(publications.externalId, `${BOARD}/%`));
-  await db.delete(authors).where(eq(authors.externalId, BOARD));
+async function drainedPublication(connected: Connected) {
+  await drain(connected);
+  const [row] = await boardPublications();
+  assert.ok(row !== undefined);
+  return minePublication(row);
+}
+
+async function clean(): Promise<void> {
+  await removeRows(PREFIX);
+  await onTestDb((db) =>
+    db.delete(authors).where(like(authors.externalId, `${PREFIX}%`)),
+  );
 }
 
 before(async () => {
-  await removeRows();
-  await db.delete(sources).where(eq(sources.key, BOARD));
-  await db.insert(platforms).values({ id: 'greenhouse', name: 'Greenhouse' }).onConflictDoNothing();
-  const [created] = await db
-    .insert(sources)
-    .values({ connector: 'greenhouse', key: BOARD, platform: 'greenhouse', name: 'Wrike' })
-    .returning({ id: sources.id });
-  assert.ok(created !== undefined);
-  sourceId = created.id;
+  await clean();
 });
 
 beforeEach(async () => {
-  await removeRows();
-  await db.update(sources).set({ cursor: null }).where(eq(sources.id, sourceId));
+  await clean();
+  sourceId = await addSource(PREFIX);
 });
 
 after(async () => {
-  await removeRows();
-  await db.delete(sources).where(eq(sources.id, sourceId));
-  await getDb().$client.end();
+  await clean();
 });
 
-describe('greenhouse connector', () => {
+describe('Greenhouse connector', () => {
   test('writes the new jobs of a board once, with the company as the author', async () => {
     const jobs = [
       job(1, '2025-03-01T10:00:00-05:00'),
-      job(2, '2026-10-01T10:00:00Z'),
-      job(3, '2026-11-24T10:00:00Z'),
+      job(2, '2026-11-24T10:00:00Z'),
     ];
 
-    const first = await drain(registry(jobs).connector);
+    const first = await drain(connect(jobs));
 
     assert.equal(first.status, 'done');
-    assert.equal(first.inserted, 3);
+    assert.equal(first.inserted, 2);
     const rows = await boardPublications();
-    assert.deepEqual(
-      rows.map((row) => [row.connector, row.status]),
-      [
-        ['greenhouse', 'pending'],
-        ['greenhouse', 'pending'],
-        ['greenhouse', 'pending'],
-      ],
+    const [author] = await onTestDb((db) =>
+      db.select().from(authors).where(eq(authors.externalId, BOARD)),
     );
-    const [author] = await db.select().from(authors).where(eq(authors.externalId, BOARD));
     assert.equal(author?.name, 'Wrike');
     assert.ok(rows.every((row) => row.authorId === author.id));
-    assert.deepEqual((await sourceRow()).cursor, {
+    assert.deepEqual((await sourceRow(sourceId)).cursor, {
       publishedAfter: '2026-11-24T10:00:00.000Z',
     });
 
-    const again = await drain(registry(jobs).connector);
+    const again = await drain(connect(jobs));
     assert.equal(again.inserted, 0);
 
-    const next = await drain(registry([...jobs, job(4, '2026-11-25T09:00:00Z')]).connector);
+    const next = await drain(
+      connect([...jobs, job(3, '2026-11-25T09:00:00Z')]),
+    );
     assert.equal(next.inserted, 1);
-    assert.equal((await boardPublications()).length, 4);
+    assert.equal((await boardPublications()).length, 3);
   });
 
   test('a board that does not answer fails the poll and keeps the cursor and publications', async () => {
     const jobs = [job(1, '2026-11-24T10:00:00Z')];
-    await drain(registry(jobs).connector);
-    const { cursor } = await sourceRow();
+    await drain(connect(jobs));
+    const { cursor } = await sourceRow(sourceId);
 
-    const failed = await drain(registry(jobs, { failOnCall: 1 }).connector);
+    const failed = await drain(connect(jobs, { failOnCall: 1 }));
 
     assert.equal(failed.status, 'failed');
     assert.equal(failed.inserted, 0);
-    assert.deepEqual((await sourceRow()).cursor, cursor);
+    assert.deepEqual(failed.cursor, cursor);
+    assert.deepEqual((await sourceRow(sourceId)).cursor, cursor);
     assert.equal((await boardPublications()).length, 1);
   });
 
-  test('mines a job with the extractor only, the company shown as the author', async () => {
-    const { connector, classifier, extractor } = registry([job(1, '2026-11-24T10:00:00Z')]);
-    await drain(connector);
-    const [row] = await boardPublications();
-    assert.ok(row !== undefined);
+  test('a config with an unknown field fails the poll without reading the board', async () => {
+    await onTestDb((db) =>
+      db
+        .update(sources)
+        .set({ config: { board: 'acme', token: 'x' } })
+        .where(eq(sources.id, sourceId)),
+    );
+    const connected = connect([job(1, '2026-11-24T10:00:00Z')]);
 
-    const result = await connector.mine({
-      id: row.id,
-      status: row.status,
-      connector: 'greenhouse',
-      content: row.content,
-      postedAt: row.postedAt,
-      author: { name: 'Wrike', url: `https://job-boards.greenhouse.io/${BOARD}`, headline: null },
-    });
+    const failed = await drain(connected);
+
+    assert.ok(failed.status === 'failed');
+    assert.ok(failed.error instanceof InvalidSourceConfig);
+    assert.deepEqual(connected.boards.boards, []);
+  });
+
+  test('mines a job with the extractor only', async () => {
+    const connected = connect([job(1, '2026-11-24T10:00:00Z')]);
+    const publication = await drainedPublication(connected);
+
+    const result = await connected.run((greenhouse) =>
+      greenhouse.mine(publication),
+    );
 
     assert.deepEqual(result, { status: 'vacancy', vacancies: 1 });
-    assert.equal(classifier.doGenerateCalls.length, 0);
-    const prompt = JSON.stringify(extractor.doGenerateCalls[0]?.prompt);
-    assert.match(prompt, /Источник: Доска вакансий компании/u);
-    assert.match(prompt, /Автор: Wrike/u);
-    const saved = await db.select().from(vacancies).where(eq(vacancies.publicationId, row.id));
+    assert.equal(connected.extractor.calls.length, 1);
+    const saved = await onTestDb((db) =>
+      db
+        .select({ title: vacancies.title })
+        .from(vacancies)
+        .where(eq(vacancies.publicationId, publication.id)),
+    );
     assert.deepEqual(
       saved.map((vacancy) => vacancy.title),
       ['Account Development Manager'],
     );
+  });
+
+  test('an empty job is not_vacancy without calling the extractor', async () => {
+    const connected = connect([job(1, '2026-11-24T10:00:00Z')]);
+    const publication = await drainedPublication(connected);
+
+    const result = await connected.run((greenhouse) =>
+      greenhouse.mine({ ...publication, content: '🙂' }),
+    );
+
+    assert.deepEqual(result, { status: 'not_vacancy', vacancies: 0 });
+    assert.equal(connected.extractor.calls.length, 0);
   });
 });

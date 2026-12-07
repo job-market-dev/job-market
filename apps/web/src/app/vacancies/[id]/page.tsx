@@ -15,6 +15,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { runQuery } from '../../../runtime.ts';
 import { Company } from '../company.tsx';
 import { getVacancy } from '../get-vacancy.ts';
 import type { VacancyDetails } from '../get-vacancy.ts';
@@ -34,9 +35,12 @@ const log = rootLog.with({ module: 'vacancies', action: 'getVacancy' });
 
 type VacancyPageProps = Readonly<{ params: Promise<Readonly<{ id: string }>> }>;
 
-export async function generateMetadata({ params }: VacancyPageProps): Promise<Metadata> {
-  const vacancy = await getVacancy((await params).id);
-  if (vacancy === null || vacancy instanceof Error) return { title: 'Вакансия — job-market' };
+export async function generateMetadata({
+  params,
+}: VacancyPageProps): Promise<Metadata> {
+  const vacancy = await runQuery(getVacancy((await params).id));
+  if (vacancy === null || vacancy instanceof Error)
+    return { title: 'Вакансия — job-market' };
   const name = vacancy.companyName ?? vacancy.company;
   const company = name === null ? '' : ` · ${name}`;
   return { title: `${vacancy.title}${company} — job-market` };
@@ -58,15 +62,18 @@ function Header({ vacancy }: Readonly<{ vacancy: VacancyDetails }>): ReactNode {
           </Badge>
         ) : null}
       </Group>
-      {vacancy.occupation === null ? null : <Text c="dimmed">{vacancy.occupation}</Text>}
+      {vacancy.occupation === null ? null : (
+        <Text c="dimmed">{vacancy.occupation}</Text>
+      )}
     </Stack>
   );
 }
 
-/** Страница вакансии: все поля вакансии, её места, публикация и служебные данные. */
-export default async function VacancyPage({ params }: VacancyPageProps): Promise<ReactNode> {
+export default async function VacancyPage({
+  params,
+}: VacancyPageProps): Promise<ReactNode> {
   const { id } = await params;
-  const vacancy = await getVacancy(id);
+  const vacancy = await runQuery(getVacancy(id));
   if (vacancy === null) notFound();
   if (vacancy instanceof Error) {
     log.error('Vacancy load failed', { err: vacancy, id });

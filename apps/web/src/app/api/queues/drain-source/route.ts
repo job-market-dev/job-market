@@ -1,53 +1,43 @@
 import { handleDrainSourceJob } from '@job-market/engine';
 import { log } from '@job-market/logger';
 import { handleCallback } from '@vercel/queue';
+import { Clock, Effect, Result, Schema } from 'effect';
 
-import { engineConnectors } from '../../../../engine/connectors.ts';
-import {
-  drainSourceMessageSchema,
-  drainSourceQueue,
-  mineQueue,
-} from '../../../../engine/job-queue.ts';
+import { DrainSourceMessage } from '../../../../engine/job-queue.ts';
+import { runEngine } from '../../../../engine/runtime.ts';
 
 const routeLog = log.with({ module: 'engine', step: 'drain-source-route' });
 
-/** Секунды. Опрос укладывается в `DRAIN_BUDGET_MS`, остальное — запас на чтение ссылок и базу. */
 export const maxDuration = 300;
 
-/**
- * Бюджет опроса: после него коннектор не начинает новый запрос к сервису. Запас до
- * `maxDuration` — чтение ссылок LinkedIn после дедлайна (до 60 с) и запись в базу.
- */
 const DRAIN_BUDGET_MS = 120_000;
 
-/**
- * Потребитель топика `drain-source` (триггер в `vercel.json`). Сбой базы или отправки —
- * исключение: сообщение не подтверждается, и очередь доставит его снова. Сбой сервиса —
- * обычный итог: его паузу решает движок, сообщение подтверждается.
- */
+const decodeMessage = Schema.decodeUnknownResult(DrainSourceMessage);
+
+const drainWithinBudget = Effect.fn('drainWithinBudget')(function* (
+  sourceId: string,
+) {
+  const now = yield* Clock.currentTimeMillis;
+  return yield* handleDrainSourceJob({
+    sourceId,
+    deadline: now + DRAIN_BUDGET_MS,
+  });
+});
+
 export const POST = handleCallback(
   async (message: unknown) => {
-    const parsed = drainSourceMessageSchema.safeParse(message);
-    if (!parsed.success) {
-      routeLog.error('Drain source message is invalid', { err: parsed.error, message });
+    const decoded = decodeMessage(message);
+    if (Result.isFailure(decoded)) {
+      routeLog.error('Drain source message is invalid', {
+        err: decoded.failure,
+        message,
+      });
       return;
     }
-    const connectors = engineConnectors();
-    if (connectors instanceof Error) {
-      routeLog.error('Engine connectors are not configured', { err: connectors });
-      throw connectors;
-    }
-    const now = new Date();
-    const result = await handleDrainSourceJob({
-      sourceId: parsed.data.sourceId,
-      connectors,
-      queue: drainSourceQueue(),
-      mineQueue: mineQueue(),
-      now,
-      deadline: now.getTime() + DRAIN_BUDGET_MS,
-    });
+    const { sourceId } = decoded.success;
+    const result = await runEngine(drainWithinBudget(sourceId));
     if (result instanceof Error) {
-      routeLog.error('Drain source job failed', { sourceId: parsed.data.sourceId, err: result });
+      routeLog.error('Drain source job failed', { sourceId, err: result });
       throw result;
     }
   },

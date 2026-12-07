@@ -26,8 +26,8 @@ services:
 
   # Grafana с дашбордом «Движок»: `pnpm grafana:up`, затем http://localhost:3001
   # (admin / admin). Дашборды — JSON, который собирает `packages/dashboards`. Grafana читает
-  # только базу прода на Neon, а не локальную: подключение — в docker/grafana/.env (README,
-  # раздел «Мониторинг»).
+  # только базу прода на Neon, а не локальную: подключение — в docker/grafana/.env
+  # (packages/dashboards/AGENTS.md, раздел «Команды»).
   grafana:
     image: grafana/grafana:13.3.1
     env_file:

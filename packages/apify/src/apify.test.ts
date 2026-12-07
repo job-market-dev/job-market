@@ -5,8 +5,9 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { after, before, beforeEach, describe, test } from 'node:test';
 
 import { ApifyApiError } from 'apify-client';
+import { Effect, Exit, Option } from 'effect';
 
-import { createApify, isOutOfCredits } from './apify.ts';
+import { Apify, isOutOfCredits } from './apify.ts';
 import { ActorRunError } from './errors/actor-run-error.ts';
 import { ApifyRequestError } from './errors/apify-request-error.ts';
 
@@ -18,17 +19,14 @@ type Recorded = {
   body: string;
 };
 
-/** Что отвечает поддельный Apify в текущем тесте. */
 type Scenario = {
   runStatus: string;
   items: unknown[];
-  /** Статус ответа на запуск актора; не 2xx — ошибка API. */
   startStatus: number;
 };
 
 const ACTOR_ID = 'apimaestro~linkedin-job-detail';
 const TOKEN = 'test-token';
-/** Страница датасета — один элемент, чтобы датасет из двух элементов листался. */
 const PAGE_SIZE = 1;
 
 let scenario: Scenario;
@@ -56,9 +54,15 @@ function sendJson(res: ServerResponse, status: number, data: unknown): void {
   res.setHeader('Content-Type', 'application/json').end(JSON.stringify(data));
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handle(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
   const body = await readBody(req);
-  const { pathname, searchParams } = new URL(req.url ?? '/', 'http://localhost');
+  const { pathname, searchParams } = new URL(
+    req.url ?? '/',
+    'http://localhost',
+  );
   recorded.push({
     method: req.method ?? '',
     pathname,
@@ -70,7 +74,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   if (req.method === 'POST' && pathname === `/v2/actors/${ACTOR_ID}/runs`) {
     if (scenario.startStatus >= 300) {
       sendJson(res, scenario.startStatus, {
-        error: { type: 'concurrent-runs-limit-exceeded', message: 'Too many runs' },
+        error: {
+          type: 'not-enough-usage',
+          message: 'Start failed',
+        },
       });
       return;
     }
@@ -91,7 +98,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     sendJson(res, 200, page);
     return;
   }
-  sendJson(res, 404, { error: { type: 'record-not-found', message: 'Not found' } });
+  sendJson(res, 404, {
+    error: { type: 'record-not-found', message: 'Not found' },
+  });
 }
 
 let server: Server;
@@ -117,29 +126,50 @@ beforeEach(() => {
   recorded.length = 0;
 });
 
-function apify(): ReturnType<typeof createApify> {
-  return createApify({ token: TOKEN, baseUrl, maxRetries: 0 });
+function apify(): Apify['Service'] {
+  return Apify.make({ token: TOKEN, baseUrl, maxRetries: 0 });
 }
 
-describe('createApify', () => {
+async function succeeds<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
+  const exit = await Effect.runPromiseExit(effect);
+  assert.ok(Exit.isSuccess(exit), String(exit));
+  return exit.value;
+}
+
+async function fails<A, E>(effect: Effect.Effect<A, E>): Promise<E> {
+  const exit = await Effect.runPromiseExit(effect);
+  assert.ok(Exit.isFailure(exit), String(exit));
+  return Option.getOrThrow(Exit.findErrorOption(exit));
+}
+
+describe('Apify', () => {
   test('runs the actor with the input and reads every dataset page in order', async () => {
     scenario.items = [{ n: 1 }, { n: 2 }];
 
-    const result = await apify().runActor(ACTOR_ID, { job_id: ['4479627327'] });
+    const result = await succeeds(
+      apify().runActor(ACTOR_ID, { job_id: ['4479627327'] }, { waitSecs: 60 }),
+    );
 
     assert.deepEqual(result, { runId: 'run-1', items: [{ n: 1 }, { n: 2 }] });
     const start = recorded.find((r) => r.method === 'POST');
     assert.ok(start);
     assert.deepEqual(JSON.parse(start.body), { job_id: ['4479627327'] });
     assert.equal(start.authorization, `Bearer ${TOKEN}`);
-    const pages = recorded.filter((r) => r.pathname === '/v2/datasets/dataset-1/items');
-    assert.ok(pages.length >= 2, `expected paging, got ${String(pages.length)} requests`);
+    const pages = recorded.filter(
+      (r) => r.pathname === '/v2/datasets/dataset-1/items',
+    );
+    assert.ok(
+      pages.length >= 2,
+      `expected paging, got ${String(pages.length)} requests`,
+    );
   });
 
   test('passes waitSecs to Apify', async () => {
-    await apify().runActor(ACTOR_ID, {}, { waitSecs: 60 });
+    await succeeds(apify().runActor(ACTOR_ID, {}, { waitSecs: 60 }));
 
-    const waits = recorded.map((r) => r.search.get('waitForFinish')).filter((w) => w !== null);
+    const waits = recorded
+      .map((r) => r.search.get('waitForFinish'))
+      .filter((w) => w !== null);
     assert.ok(waits.length > 0, 'no request carried waitForFinish');
     assert.ok(
       waits.every((w) => Number(w) <= 60),
@@ -147,28 +177,39 @@ describe('createApify', () => {
     );
   });
 
-  test('returns ActorRunError with the run id when the run did not succeed', async () => {
-    scenario.runStatus = 'FAILED';
+  test('runActor fails with ActorRunError RUNNING when the run is still going after waitSecs', async () => {
+    scenario.runStatus = 'RUNNING';
 
-    const result = await apify().runActor(ACTOR_ID, {});
+    const error = await fails(apify().runActor(ACTOR_ID, {}, { waitSecs: 1 }));
 
-    assert.ok(result instanceof ActorRunError);
-    assert.match(result.message, /run-1 finished with status FAILED/u);
+    assert.ok(error instanceof ActorRunError);
+    assert.equal(error.runId, 'run-1');
+    assert.equal(error.status, 'RUNNING');
     assert.ok(!recorded.some((r) => r.pathname.startsWith('/v2/datasets/')));
   });
 
-  test('returns ApifyRequestError with ApifyApiError as cause on API failure', async () => {
-    scenario.startStatus = 402;
+  test('fails with ActorRunError with the run id when the run did not succeed', async () => {
+    scenario.runStatus = 'FAILED';
 
-    const result = await apify().runActor(ACTOR_ID, {});
+    const error = await fails(apify().runActor(ACTOR_ID, {}, { waitSecs: 60 }));
 
-    assert.ok(result instanceof ApifyRequestError);
-    assert.ok(result.cause instanceof ApifyApiError);
-    assert.equal(result.cause.statusCode, 402);
-    assert.equal(result.cause.type, 'concurrent-runs-limit-exceeded');
+    assert.ok(error instanceof ActorRunError);
+    assert.match(error.message, /run-1 finished with status FAILED/u);
+    assert.ok(!recorded.some((r) => r.pathname.startsWith('/v2/datasets/')));
   });
 
-  test('returns ApifyRequestError when Apify is unreachable', async () => {
+  test('fails with ApifyRequestError carrying the status code and ApifyApiError as cause on API failure', async () => {
+    scenario.startStatus = 402;
+
+    const error = await fails(apify().runActor(ACTOR_ID, {}, { waitSecs: 60 }));
+
+    assert.ok(error instanceof ApifyRequestError);
+    assert.equal(error.actorId, ACTOR_ID);
+    assert.equal(error.statusCode, 402);
+    assert.ok(error.cause instanceof ApifyApiError);
+  });
+
+  test('fails with ApifyRequestError without a status code when Apify is unreachable', async () => {
     const closed = createServer();
     closed.listen(0, '127.0.0.1');
     await once(closed, 'listening');
@@ -177,17 +218,23 @@ describe('createApify', () => {
     closed.close();
     await once(closed, 'close');
 
-    const result = await createApify({
-      token: TOKEN,
-      baseUrl: `http://127.0.0.1:${String(address.port)}`,
-      maxRetries: 0,
-    }).runActor(ACTOR_ID, {});
+    const error = await fails(
+      Apify.make({
+        token: TOKEN,
+        baseUrl: `http://127.0.0.1:${String(address.port)}`,
+        maxRetries: 0,
+      }).runActor(ACTOR_ID, {}, { waitSecs: 60 }),
+    );
 
-    assert.ok(result instanceof ApifyRequestError);
+    assert.ok(error instanceof ApifyRequestError);
+    assert.equal(error.statusCode, undefined);
+    assert.equal(isOutOfCredits(error), false);
   });
 
   test('startActor returns the run id without waiting for the run', async () => {
-    const result = await apify().startActor(ACTOR_ID, { job_id: ['1'] });
+    const result = await succeeds(
+      apify().startActor(ACTOR_ID, { job_id: ['1'] }),
+    );
 
     assert.equal(result, 'run-1');
     assert.ok(!recorded.some((r) => r.pathname === '/v2/actor-runs/run-1'));
@@ -196,7 +243,7 @@ describe('createApify', () => {
   test('collectRun reports a run that is still going after waitSecs', async () => {
     scenario.runStatus = 'RUNNING';
 
-    const result = await apify().collectRun('run-1', 1);
+    const result = await succeeds(apify().collectRun('run-1', 1));
 
     assert.equal(result, 'running');
     assert.ok(!recorded.some((r) => r.pathname.startsWith('/v2/datasets/')));
@@ -205,26 +252,25 @@ describe('createApify', () => {
   test('collectRun reads the dataset of a finished run', async () => {
     scenario.items = [{ n: 1 }, { n: 2 }];
 
-    const result = await apify().collectRun('run-1', 60);
+    const result = await succeeds(apify().collectRun('run-1', 60));
 
     assert.deepEqual(result, { runId: 'run-1', items: [{ n: 1 }, { n: 2 }] });
   });
 
-  test('collectRun returns ActorRunError for a failed run', async () => {
+  test('collectRun fails with ActorRunError for a failed run', async () => {
     scenario.runStatus = 'FAILED';
 
-    const result = await apify().collectRun('run-1', 60);
+    const error = await fails(apify().collectRun('run-1', 60));
 
-    assert.ok(result instanceof ActorRunError);
+    assert.ok(error instanceof ActorRunError);
   });
 
   test('isOutOfCredits tells 402 from other API failures', async () => {
     scenario.startStatus = 402;
-    const outOfCredits = await apify().startActor(ACTOR_ID, {});
+    const outOfCredits = await fails(apify().startActor(ACTOR_ID, {}));
     scenario.startStatus = 404;
-    const notFound = await apify().startActor(ACTOR_ID, {});
+    const notFound = await fails(apify().startActor(ACTOR_ID, {}));
 
-    assert.ok(outOfCredits instanceof Error && notFound instanceof Error);
     assert.equal(isOutOfCredits(outOfCredits), true);
     assert.equal(isOutOfCredits(notFound), false);
   });

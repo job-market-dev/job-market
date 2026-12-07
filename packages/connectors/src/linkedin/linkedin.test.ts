@@ -1,192 +1,243 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 
 import { ActorRunError, ApifyRequestError } from '@job-market/apify';
-import type { RunningRun } from '@job-market/apify';
+import type { Classification } from '@job-market/classifier';
+import { authors, publicationLinks, publications } from '@job-market/db';
+import { asc, eq, like } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-import { DEPTH_DAYS } from '../contract.ts';
-import type { ParseResult, Processor } from '../contract.ts';
-import type { LinkedinChannel, LinkedinChannelError, SearchPostsOptions } from './channel.ts';
-import { linkedin } from './index.ts';
-import type { LinkedinPost } from './parse-post.ts';
-import type { LinkedinCursor } from './parse.ts';
+import {
+  addSource,
+  extractedRole,
+  fakeClassifier,
+  fakeExtractor,
+  minePublication,
+  onTestDb,
+  removeRows,
+  sourceRow,
+  succeeded,
+} from '../fixtures.test-utils.ts';
+import {
+  fakeLinkedinSearch,
+  linkedinOnTestDb,
+  linkedinPost,
+} from './fake-linkedin.test-utils.ts';
+import type { Collected } from './fake-linkedin.test-utils.ts';
+import { makeLinkedin } from './linkedin.ts';
 
-const NOW = new Date('2026-11-20T12:00:00.000Z');
-const SINCE = new Date(NOW.getTime() - DEPTH_DAYS * 24 * 60 * 60 * 1000);
+const PREFIX = 'test_connectors_linkedin_';
+const NOW = new Date();
 const CONFIG = { queries: ['hiring react developer'], maxPosts: 50 };
 
-const process: Processor = () => Promise.resolve(new Error('not used'));
+let sourceId = '';
 
-function post(id: number, overrides: Partial<LinkedinPost> = {}): LinkedinPost {
-  return {
-    id: String(7_330_988_768_578_920_000 + id),
-    url: `https://www.linkedin.com/posts/jane-doe_hiring-activity-${String(id)}`,
-    content: `Hiring #${String(id)}`,
-    postedAt: new Date(NOW.getTime() - 24 * 60 * 60 * 1000),
+const post = (id: number, content = `Hiring #${String(id)}`) =>
+  linkedinPost(id, NOW, {
+    id: `${PREFIX}${String(id)}`,
+    content,
     author: {
       name: 'Jane Doe',
-      url: 'https://www.linkedin.com/in/jane-doe',
+      url: `https://www.linkedin.com/in/${PREFIX}jane`,
       headline: 'Hiring at Acme',
-      publicIdentifier: 'jane-doe',
+      publicIdentifier: `${PREFIX}jane`,
     },
-    ...overrides,
-  };
-}
-
-type Collected = LinkedinChannelError | RunningRun | readonly LinkedinPost[];
-
-/** Поддельный канал: запуск отдаёт `run-1`, ожидание — заданный ответ. */
-function fakeChannel(collected: Collected): LinkedinChannel & {
-  readonly started: SearchPostsOptions[];
-  readonly collected: string[];
-} {
-  const started: SearchPostsOptions[] = [];
-  const collectedRuns: string[] = [];
-  return {
-    started,
-    collected: collectedRuns,
-    startSearch: (options) => {
-      started.push(options);
-      return Promise.resolve('run-1');
-    },
-    collectSearch: (runId) => {
-      collectedRuns.push(runId);
-      return Promise.resolve(collected);
-    },
-  };
-}
-
-async function parse(
-  channel: LinkedinChannel,
-  cursor: LinkedinCursor | null = null,
-  deadline = Date.now() + 60_000,
-): Promise<Error | ParseResult<LinkedinCursor>> {
-  return linkedin({ linkedin: channel, process }).parse({
-    config: CONFIG,
-    cursor,
-    key: 'manual',
-    since: SINCE,
-    deadline,
   });
+
+function connect(
+  collected: Collected,
+  options: {
+    readonly classification?: Classification;
+    readonly startFails?: ApifyRequestError;
+    readonly collectFails?: ActorRunError;
+  } = {},
+) {
+  const search = fakeLinkedinSearch(collected, {
+    startFails: options.startFails,
+    collectFails: options.collectFails,
+  });
+  const classifier = fakeClassifier(
+    options.classification ?? { kind: 'vacancy' },
+  );
+  const extractor = fakeExtractor([
+    extractedRole({ title: 'Frontend Developer' }),
+  ]);
+  const layer = linkedinOnTestDb(search, {
+    classifier: classifier.layer,
+    extractor: extractor.layer,
+    enrich: (text) =>
+      text.includes('lnkd.in')
+        ? {
+            text: `${text}\n\n--- Вакансия по ссылке https://lnkd.in/abc\nДетали`,
+            links: [
+              {
+                url: 'https://lnkd.in/abc',
+                target: 'https://www.linkedin.com/jobs/view/1',
+                status: 'read',
+                reader: 'linkedin-job',
+                error: null,
+              },
+            ],
+          }
+        : { text, links: [] },
+  });
+  const run = async <A, E>(
+    use: (linkedin: Effect.Success<typeof makeLinkedin>) => Effect.Effect<A, E>,
+  ): Promise<A> =>
+    succeeded(makeLinkedin.pipe(Effect.flatMap(use), Effect.provide(layer)));
+  return { search, classifier, extractor, run };
 }
 
-describe('linkedin parse', () => {
-  test('a finished search gives its posts and no cursor', async () => {
-    const channel = fakeChannel(Array.from({ length: 30 }, (_, index) => post(index)));
+type Connected = ReturnType<typeof connect>;
 
-    const result = await parse(channel);
+async function drain(connected: Connected) {
+  const source = await sourceRow(sourceId);
+  return connected.run((linkedin) =>
+    linkedin.drain(source, { deadline: Number.MAX_SAFE_INTEGER }),
+  );
+}
 
-    assert.ok(!(result instanceof Error));
-    assert.equal(result.publications.length, 30);
+async function searchPublications() {
+  return onTestDb((db) =>
+    db
+      .select()
+      .from(publications)
+      .where(like(publications.externalId, `${PREFIX}%`))
+      .orderBy(asc(publications.externalId)),
+  );
+}
+
+async function clean(): Promise<void> {
+  await removeRows(PREFIX);
+  await onTestDb((db) =>
+    db.delete(authors).where(like(authors.externalId, `in/${PREFIX}%`)),
+  );
+}
+
+before(async () => {
+  await clean();
+});
+
+beforeEach(async () => {
+  await clean();
+  sourceId = await addSource(PREFIX, { connector: 'linkedin', config: CONFIG });
+});
+
+after(async () => {
+  await clean();
+});
+
+describe('Linkedin connector', () => {
+  test('writes the posts of a finished search with their authors', async () => {
+    const result = await drain(connect([post(1), post(2)]));
+
+    assert.equal(result.status, 'done');
+    assert.equal(result.inserted, 2);
     assert.equal(result.cursor, null);
-    assert.equal(result.more, false);
-    assert.deepEqual(channel.started, [
-      { queries: CONFIG.queries, maxPosts: 50, postedLimit: undefined, sortBy: undefined },
-    ]);
+    const rows = await searchPublications();
+    assert.deepEqual(
+      rows.map((row) => row.content),
+      ['Hiring #1', 'Hiring #2'],
+    );
+    const written = await onTestDb((db) =>
+      db
+        .select()
+        .from(authors)
+        .where(like(authors.externalId, `in/${PREFIX}%`)),
+    );
+    assert.deepEqual(
+      written.map((author) => author.externalId),
+      [`in/${PREFIX}jane`],
+    );
   });
 
-  test('a search longer than the deadline returns its run id to wait for next time', async () => {
-    const channel = fakeChannel('running');
+  test('reads the links of the posts before writing them', async () => {
+    await drain(connect([post(1, 'Откликайтесь: https://lnkd.in/abc')]));
 
-    const result = await parse(channel);
-
-    assert.deepEqual(result, { publications: [], cursor: { runId: 'run-1' }, more: true });
+    const [row] = await searchPublications();
+    assert.match(row?.content ?? '', /--- Вакансия по ссылке/u);
+    const links = await onTestDb((db) =>
+      db
+        .select()
+        .from(publicationLinks)
+        .where(eq(publicationLinks.publicationId, row?.id ?? '')),
+    );
+    assert.deepEqual(
+      links.map((link) => [link.url, link.status]),
+      [['https://lnkd.in/abc', 'read']],
+    );
   });
 
-  test('a call with the run id waits for that run and does not start a new one', async () => {
-    const channel = fakeChannel([post(1)]);
+  test('a search still running keeps its run id for the next poll', async () => {
+    const result = await drain(connect('running'));
 
-    const result = await parse(channel, { runId: 'run-7' });
-
-    assert.ok(!(result instanceof Error));
-    assert.equal(result.publications.length, 1);
-    assert.equal(channel.started.length, 0);
-    assert.deepEqual(channel.collected, ['run-7']);
+    assert.equal(result.status, 'more');
+    assert.deepEqual(result.cursor, { runId: 'run-1' });
+    assert.deepEqual((await sourceRow(sourceId)).cursor, { runId: 'run-1' });
   });
 
-  test('a failed run drops the cursor, so the next call starts a new search', async () => {
-    const channel = fakeChannel(new ActorRunError({ runId: 'run-7', status: 'FAILED' }));
-
-    const result = await parse(channel, { runId: 'run-7' });
-
-    assert.ok(!(result instanceof Error));
-    assert.ok(result.error instanceof ActorRunError);
-    assert.equal(result.cursor, null);
-  });
-
-  test('a search that does not start is an Error', async () => {
-    const channel: LinkedinChannel = {
-      startSearch: () =>
-        Promise.resolve(
-          new ApifyRequestError({
-            actorId: 'harvestapi~linkedin-post-search',
-            cause: new Error('402'),
-          }),
-        ),
-      collectSearch: () => Promise.resolve([]),
-    };
-
-    assert.ok((await parse(channel)) instanceof ApifyRequestError);
-  });
-
-  test('after the deadline no search is started', async () => {
-    const channel = fakeChannel([post(1)]);
-
-    const result = await parse(channel, null, Date.now() - 1);
-
-    assert.deepEqual(result, { publications: [], cursor: null, more: true });
-    assert.equal(channel.started.length, 0);
-  });
-
-  test('maps a post: id without prefix, author by profile path with headline', async () => {
-    const company = post(2, {
-      author: {
-        name: 'Acme',
-        url: 'https://www.linkedin.com/company/acme/',
-        headline: null,
-        publicIdentifier: null,
-      },
+  test('the next poll waits for the running search and a failed run drops its id', async () => {
+    await drain(connect('running'));
+    const failing = connect([], {
+      collectFails: new ActorRunError({ runId: 'run-1', status: 'FAILED' }),
     });
-    const old = post(3, { postedAt: new Date(SINCE.getTime() - 1) });
 
-    const result = await parse(fakeChannel([post(1), company, old]));
+    const result = await drain(failing);
 
-    assert.ok(!(result instanceof Error));
-    assert.deepEqual(result.publications, [
-      {
-        externalId: post(1).id,
-        url: post(1).url,
-        content: 'Hiring #1',
-        publishedAt: post(1).postedAt,
-        author: {
-          externalId: 'in/jane-doe',
-          name: 'Jane Doe',
-          url: 'https://www.linkedin.com/in/jane-doe',
-          headline: 'Hiring at Acme',
-        },
-      },
-      {
-        externalId: company.id,
-        url: company.url,
-        content: 'Hiring #2',
-        publishedAt: company.postedAt,
-        author: {
-          externalId: 'company/acme',
-          name: 'Acme',
-          url: 'https://www.linkedin.com/company/acme/',
-          headline: null,
-        },
-      },
-    ]);
+    assert.equal(failing.search.started.length, 0);
+    assert.deepEqual(
+      failing.search.collected.map((run) => run.runId),
+      ['run-1'],
+    );
+    assert.equal(result.status, 'failed');
+    assert.equal(result.cursor, null);
+    assert.equal((await sourceRow(sourceId)).cursor, null);
   });
 
-  test('config takes 1 to 100 posts and at least one query', () => {
-    const { configSchema } = linkedin({ linkedin: fakeChannel([]), process });
+  test('a search that does not start fails the poll and writes nothing', async () => {
+    const result = await drain(
+      connect([post(1)], {
+        startFails: new ApifyRequestError({
+          actorId: 'harvestapi~linkedin-post-search',
+          statusCode: 402,
+          cause: new Error('402'),
+        }),
+      }),
+    );
 
-    assert.equal(configSchema.safeParse(CONFIG).success, true);
-    assert.equal(configSchema.safeParse({ ...CONFIG, maxPosts: 101 }).success, false);
-    assert.equal(configSchema.safeParse({ ...CONFIG, maxPosts: 0 }).success, false);
-    assert.equal(configSchema.safeParse({ ...CONFIG, queries: [] }).success, false);
-    assert.equal(configSchema.safeParse({}).success, false);
+    assert.equal(result.status, 'failed');
+    assert.equal(result.inserted, 0);
+    assert.equal((await searchPublications()).length, 0);
+  });
+
+  test('mines a post with the classifier and then the extractor', async () => {
+    const connected = connect([post(1)]);
+    await drain(connected);
+    const [row] = await searchPublications();
+    assert.ok(row !== undefined);
+
+    const result = await connected.run((linkedin) =>
+      linkedin.mine(minePublication(row)),
+    );
+
+    assert.deepEqual(result, { status: 'vacancy', vacancies: 1 });
+    assert.equal(connected.classifier.calls.length, 1);
+    assert.equal(connected.extractor.calls.length, 1);
+  });
+
+  test('a post the classifier rejects is not_vacancy without the extractor', async () => {
+    const connected = connect([post(1)], {
+      classification: { kind: 'not_vacancy', reason: 'trash', note: 'Резюме' },
+    });
+    await drain(connected);
+    const [row] = await searchPublications();
+    assert.ok(row !== undefined);
+
+    const result = await connected.run((linkedin) =>
+      linkedin.mine(minePublication(row)),
+    );
+
+    assert.deepEqual(result, { status: 'not_vacancy', vacancies: 0 });
+    assert.equal(connected.extractor.calls.length, 0);
   });
 });

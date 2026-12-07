@@ -5,12 +5,20 @@ import {
   SENIORITIES,
   WORKPLACES,
 } from '@job-market/db/values';
-import type { EmploymentType, LanguageLevel, Seniority, Workplace } from '@job-market/db/values';
+import type {
+  EmploymentType,
+  LanguageLevel,
+  Seniority,
+  Workplace,
+} from '@job-market/db/values';
 
 import { APPLY_METHODS, POSTED_WITHIN_DAYS, SALARY_TAXES } from './filters.ts';
-import type { ApplyMethod, HiringParty, SalaryPeriod, SalaryTax } from './filters.ts';
-
-/** Подписи значений полей вакансии: общие у карточки и фильтров. */
+import type {
+  ApplyMethod,
+  HiringParty,
+  SalaryPeriod,
+  SalaryTax,
+} from './filters.ts';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'стажёр',
@@ -27,13 +35,14 @@ export const WORKPLACE_LABELS: Readonly<Record<Workplace, string>> = {
   onsite: 'в офисе',
 };
 
-export const EMPLOYMENT_TYPE_LABELS: Readonly<Record<EmploymentType, string>> = {
-  full_time: 'полная занятость',
-  part_time: 'частичная занятость',
-  contract: 'контракт',
-  freelance: 'фриланс',
-  internship: 'стажировка',
-};
+export const EMPLOYMENT_TYPE_LABELS: Readonly<Record<EmploymentType, string>> =
+  {
+    full_time: 'полная занятость',
+    part_time: 'частичная занятость',
+    contract: 'контракт',
+    freelance: 'фриланс',
+    internship: 'стажировка',
+  };
 
 export const HIRING_PARTY_LABELS: Readonly<Record<HiringParty, string>> = {
   employer: 'работодатель',
@@ -41,7 +50,6 @@ export const HIRING_PARTY_LABELS: Readonly<Record<HiringParty, string>> = {
   unknown: 'не ясно',
 };
 
-/** Период зарплаты после суммы: «€5 000 в месяц». */
 export const SALARY_PERIOD_LABELS: Readonly<Record<SalaryPeriod, string>> = {
   year: 'в год',
   month: 'в месяц',
@@ -70,7 +78,6 @@ export const APPLY_METHOD_LABELS: Readonly<Record<ApplyMethod, string>> = {
   dm: 'написать автору',
 };
 
-/** Варианты выбора: значения по порядку и их подписи. */
 export function optionsOf<T extends string>(
   values: readonly T[],
   labels: Readonly<Record<T, string>>,
@@ -80,15 +87,16 @@ export function optionsOf<T extends string>(
 
 const yearsPlural = new Intl.PluralRules('ru');
 
-/** «от 1 года», «от 3 лет», «от 21 года»: после «от» — родительный падеж. */
 export function formatYearsFrom(years: number): string {
   return `от ${String(years)} ${yearsPlural.select(years) === 'one' ? 'года' : 'лет'}`;
 }
 
-/** Варианты полей фильтра со списком значений из кода. */
 export const SENIORITY_OPTIONS = optionsOf(SENIORITIES, SENIORITY_LABELS);
 export const WORKPLACE_OPTIONS = optionsOf(WORKPLACES, WORKPLACE_LABELS);
-export const EMPLOYMENT_OPTIONS = optionsOf(EMPLOYMENT_TYPES, EMPLOYMENT_TYPE_LABELS);
+export const EMPLOYMENT_OPTIONS = optionsOf(
+  EMPLOYMENT_TYPES,
+  EMPLOYMENT_TYPE_LABELS,
+);
 export const HIRING_OPTIONS = optionsOf(HIRING_PARTIES, HIRING_PARTY_LABELS);
 export const APPLY_OPTIONS = optionsOf(APPLY_METHODS, APPLY_METHOD_LABELS);
 export const PERIOD_OPTIONS = optionsOf(SALARY_PERIODS, SALARY_PERIOD_LABELS);
@@ -102,9 +110,11 @@ export const POSTED_OPTIONS = POSTED_WITHIN_DAYS.map((days) => ({
   label: days === 1 ? 'за сутки' : `за ${String(days)} дн.`,
 }));
 
-export const LOCATION_ROLE_LABELS = { office: 'офис', hiring: 'откуда работать' } as const;
+export const LOCATION_ROLE_LABELS = {
+  office: 'офис',
+  hiring: 'откуда работать',
+} as const;
 
-/** Итог сведения места к справочнику. */
 export const RESOLUTION_LABELS = {
   resolved: 'найдено',
   partial: 'только страна',
@@ -112,7 +122,6 @@ export const RESOLUTION_LABELS = {
   ambiguous: 'неоднозначно',
 } as const;
 
-/** Да, нет или «не сказано» для полей, где `null` — в тексте об этом ничего. */
 export function yesNo(value: boolean | null): string {
   if (value === null) return 'не сказано';
   return value ? 'да' : 'нет';

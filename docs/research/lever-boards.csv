@@ -1,0 +1,78 @@
+token,region,jobs,tech_titles,top_locations,found_via,list_company,name_mentions,in_plan,note
+veeva,global,873,277,Massachusetts - Boston; United Kingdom - London; New York - New York City,global,,,no,
+gopuff,global,747,0,"Louisville, KY; Lexington, KY; Miami, FL",lists,GoPuff,379,no,"склады и доставка, не айти"
+palantir,global,305,225,"New York, NY; Washington, D.C.; London, United Kingdom",global,,,no,
+zoox,global,247,164,"Foster City, CA; Hayward, CA; San Diego, CA",global,,,no,
+xsolla,global,186,112,Baku; Montreal; Remote USA,lists,Xsolla,623,yes,
+ajax,global,175,74,Kyiv; Istanbul; Lviv,global,,,no,
+kpler,global,106,53,London; United Kingdom; Athens,global,,,no,
+ion,global,99,56,New York; Milan; Noida,global,,,no,
+creatio,eu,95,26,Poland; Ukraine; Mexico City,lists,Creatio,212,yes,
+crypto,global,93,43,Hong Kong; London; Singapore,global,,,no,
+spotify,global,92,53,"London; New York, NY; Stockholm",global,,,no,
+veepee,global,84,27,Saint-Denis; Paris; Barcelona,global,,,no,
+ro,global,54,18,"New York, NY; Romeoville, IL; New York, NY or Remote",global,,,no,
+olx,eu,48,21,"Poznań, Poland; Lisbon, Portugal; Warsaw, Poland",lists,OLX,430,yes,
+reply,global,48,22,"Chicago, Illinois; Atlanta, Georgia; Bellevue, Washington",lists,Reply.io,0,no,не Reply.io: в текстах компания не названа
+unlimit,global,48,8,Belgrade; Hong Kong Office; Limassol,lists,Unlimit,351,yes,
+life,global,43,15,"Edmond, OK; United States; Central Office",lists,Seneka,0,no,чужая доска
+capital,global,35,10,"Warsaw, Mazowieckie, Poland; Dubai; Limassol, Cyprus",lists,Capital.com,22,yes,
+viseven,global,35,9,"Warszawa; Bucharest; Remote, Ukraine",lists,Viseven,116,yes,
+coinspaid,eu,33,15,Remote - European Region; Remote - Worldwide; Warsaw,lists,CoinsPaid,227,yes,
+kabam,global,32,8,Vancouver; Montreal; Los Angeles,global,,,no,
+jobandtalent,global,31,5,"Madrid HQ, ES; Madrid, ES; Barcelona, ES",global,,,no,
+nium,global,31,11,Mumbai; Singapore; San Francisco,global,,,no,
+quadcode,eu,31,8,Cyprus; Thailand; Belarus,lists,Quadcode,68,yes,
+zopa,global,31,17,London; Manchester,lists,Runa Capital,0,no,портфельная компания Runa Capital
+contentsquare,global,25,3,"Paris Area, France; London; New York, New York",global,,,no,
+swile,global,23,16,"Montpellier, France; Paris, France; São Paulo, Brazil",global,,,no,
+toptal,global,23,3,"United States; Canada; Canada, Europe, Central America, South America",global,,,no,
+moonpay,global,21,11,"New York - Hybrid; Bengaluru, Karnataka; United States - Remote",lists,MoonPay,122,yes,
+safe,global,20,17,"Bengaluru; New Delhi; Remote, Americas",global,,,no,
+anchorage,global,19,1,United States; Singapore; Cayman Islands,global,,,no,
+matillion,global,18,8,Manchester; Hyderabad; United States,global,,,no,
+perforce,global,18,13,"Pune, Maharashtra; Minneapolis, MN; Remote, USA",lists,ZeroTurnaround (JRebel),0,no,"владелец JRebel, а не компания из списка"
+wintermute-trading,global,18,9,London; New York; London/New York,lists,Wintermute,63,yes,
+eleks,global,17,11,United States; Remote (Ukraine); Remote (Croatia),lists,ELEKS,22,yes,
+minders,global,16,8,São Paulo; Buenos Aires; Bogotá,lists,Minders Studio,0,no,компания в текстах не названа
+outreach,global,15,6,"Seattle, WA; United States; Hyderabad",global,,,no,
+airslate,global,14,6,Poland; Tel Aviv; United States,lists,airSlate,134,yes,
+easybrain,global,12,6,Limassol; Warsaw,lists,Easybrain,11,yes,
+tala,global,12,7,India; Mexico; Philippines,global,,,no,
+offchainlabs,global,11,3,"Remote; New York City, NY; Europe",global,,,no,
+openx,global,11,4,"New York, NY; US - Remote; Los Angeles, CA",global,,,no,
+neon,global,10,3,Remoto; São Paulo,lists,Neon,84,no,"бразильский банк Neon, не Neon из списка"
+swissborg,global,9,2,Remote - Europe Timezone; Lausanne,global,,,no,
+truv,global,9,8,"Remote; Chile, Santiago; Portugal",lists,Truv,25,yes,
+cloudinary,global,8,3,Israel; United States; London,global,,,no,
+miteksystems-2,global,8,5,United States; Amsterdam; United Kingdom,lists,Mitek,50,yes,
+theathletic,global,8,2,United States; Remote; London,global,,,no,
+aero,global,7,0,"Van Nuys, CA; Opa-Locka, FL; US Remote",lists,Universal Hydrogen,0,no,чужая доска
+blablacar,global,6,3,"Paris, France; Paris or Remote from France; São Paulo, Brazil",global,,,no,
+people-ai,global,5,1,Remote; Toronto,lists,People AI,0,no,компания в текстах не названа
+1inch,global,4,3,UAE - Dubai; Poland,global,,,no,
+binance,global,4,1,"Asia; UAE, Dubai; Pakistan, Islamabad",global,,,no,
+planner5d,global,4,2,Belgrade; Warsaw,lists,Planner 5D,8,yes,
+tag,global,4,2,"Ashburn, VA",lists,TAG,14,no,название неоднозначно
+brilliant,global,3,3,"NYC, SF, Remote",global,,,no,
+superannotate,global,3,2,San Francisco,lists,SuperAnnotate,16,yes,
+Termius,global,2,2,Auckland; Remote first/Office after relocation,lists,Termius,6,yes,
+influ2,global,2,0,United States; Ukraine,lists,Influ2,7,yes,
+kaiko,eu,2,1,Paris; Singapore,global,,,no,
+zerion,global,1,1,Remote,lists,Zerion,9,yes,
+appfollow,global,0,0,,lists,AppFollow,0,no,нет вакансий
+docusign,global,0,0,,global,,,no,нет вакансий
+enki,global,0,0,,lists,Enki,0,no,нет вакансий
+form,global,0,0,,lists,Formlabs,0,no,нет вакансий
+genesis,global,0,0,,global,,,no,нет вакансий
+highspot,global,0,0,,global,,,no,нет вакансий
+jetbrains,global,0,0,,lists,Jetbrains,0,no,нет вакансий
+kraken,global,0,0,,global,,,no,нет вакансий
+lemon,global,0,0,,lists,Lemon AI,0,no,нет вакансий
+nielsen,global,0,0,,global,,,no,нет вакансий
+pipedrive,global,0,0,,lists,Pipedrive,0,no,нет вакансий
+qonto,global,0,0,,global,,,no,нет вакансий
+remofirst,global,0,0,,lists,Remofirst,0,no,нет вакансий
+shieldai,global,0,0,,global,,,no,нет вакансий
+surfshark,global,0,0,,lists,Surfshark,0,no,нет вакансий
+wealthsimple,global,0,0,,global,,,no,нет вакансий

@@ -24,14 +24,20 @@ import {
   WORKPLACE_LABELS,
   formatYearsFrom,
 } from './labels.ts';
-import type { VacancyPlace, VacancySearchItem } from './search-vacancies.ts';
+import type { VacancyPlace } from './load-places.ts';
+import type { VacancySearchItem } from './search-vacancies.ts';
 
 type VacancyProps = Readonly<{ vacancy: VacancySearchItem }>;
 
-// Карточка рендерится на сервере: часовой пояс задаём явно, чтобы дата не зависела от машины.
-const dateFormat = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeZone: 'UTC' });
+const dateFormat = new Intl.DateTimeFormat('ru', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+});
 
-function placeList(places: readonly VacancyPlace[], role: VacancyPlace['role']): string {
+function placeList(
+  places: readonly VacancyPlace[],
+  role: VacancyPlace['role'],
+): string {
   return places
     .filter((place) => place.role === role)
     .map((place) => place.label)
@@ -68,7 +74,6 @@ function Header({ vacancy }: VacancyProps): ReactNode {
 
 type PlaceLine = Readonly<{ label: string; text: string }>;
 
-/** Места: офис и откуда можно работать по справочнику; без мест справочника — как в тексте. */
 function Places({ vacancy }: VacancyProps): ReactNode {
   const office = placeList(vacancy.places, 'office');
   const hiring = placeList(vacancy.places, 'hiring');
@@ -101,7 +106,9 @@ export function Conditions({ vacancy }: VacancyProps): ReactNode {
         <Badge variant="light">{SENIORITY_LABELS[vacancy.seniority]}</Badge>
       )}
       {vacancy.experienceYearsMin === null ? null : (
-        <Badge variant="light">опыт {formatYearsFrom(vacancy.experienceYearsMin)}</Badge>
+        <Badge variant="light">
+          опыт {formatYearsFrom(vacancy.experienceYearsMin)}
+        </Badge>
       )}
       {vacancy.workplace === null ? null : (
         <Badge variant="light" color="teal">
@@ -121,7 +128,9 @@ export function Conditions({ vacancy }: VacancyProps): ReactNode {
       {vacancy.languages.map((language) => (
         <Badge key={language.code} variant="light" color="indigo">
           {language.code.toUpperCase()}
-          {language.level === null ? '' : ` ${LANGUAGE_LEVEL_LABELS[language.level]}`}
+          {language.level === null
+            ? ''
+            : ` ${LANGUAGE_LEVEL_LABELS[language.level]}`}
         </Badge>
       ))}
       {vacancy.relocation === true ? (
@@ -173,9 +182,10 @@ const SECTIONS = [
   { key: 'benefits', label: 'Условия' },
 ] as const;
 
-/** Разделы описания свёрнуты: карточки в списке остаются короткими. */
 function Sections({ vacancy }: VacancyProps): ReactNode {
-  const sections = SECTIONS.filter((section) => vacancy[section.key].length > 0);
+  const sections = SECTIONS.filter(
+    (section) => vacancy[section.key].length > 0,
+  );
   if (sections.length === 0) return null;
   return (
     <Accordion multiple variant="contained" chevronPosition="left">
@@ -187,8 +197,7 @@ function Sections({ vacancy }: VacancyProps): ReactNode {
           <AccordionPanel>
             <List size="sm" spacing={4}>
               {vacancy[section.key].map((point, index) => (
-                // Пункты могут повторяться: ключ — номер пункта.
-                // oxlint-disable-next-line react/no-array-index-key
+                // oxlint-disable-next-line react/no-array-index-key -- пункты могут повторяться
                 <ListItem key={index}>{point}</ListItem>
               ))}
             </List>
@@ -199,7 +208,6 @@ function Sections({ vacancy }: VacancyProps): ReactNode {
   );
 }
 
-/** Способы отклика; `withLabel` — подпись «Отклик:», когда над ними нет заголовка. */
 export function Apply({
   vacancy,
   withLabel = true,
@@ -240,21 +248,30 @@ export function Publication({ vacancy }: VacancyProps): ReactNode {
           {vacancy.authorUrl === null ? (
             vacancy.authorName
           ) : (
-            <Anchor href={vacancy.authorUrl} target="_blank" rel="noreferrer" inherit>
+            <Anchor
+              href={vacancy.authorUrl}
+              target="_blank"
+              rel="noreferrer"
+              inherit
+            >
               {vacancy.authorName}
             </Anchor>
           )}
           {' · '}
         </>
       )}
-      {/* «LinkedIn: ручной поиск» уже называет площадку, «forhr» — нет: «GeekJobs: forhr». */}
       {vacancy.sourceName.startsWith(vacancy.platformName)
         ? vacancy.sourceName
         : `${vacancy.platformName}: ${vacancy.sourceName}`}
       {' · '}
       {dateFormat.format(new Date(vacancy.postedAt))}
       {' · '}
-      <Anchor href={vacancy.publicationUrl} target="_blank" rel="noreferrer" inherit>
+      <Anchor
+        href={vacancy.publicationUrl}
+        target="_blank"
+        rel="noreferrer"
+        inherit
+      >
         открыть публикацию
       </Anchor>
     </Text>

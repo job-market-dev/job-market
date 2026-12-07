@@ -5,8 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./test-utils": "./src/test-utils.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
@@ -19,17 +18,14 @@
   "dependencies": {
     "@job-market/apify": "workspace:*",
     "@job-market/classifier": "workspace:*",
+    "@job-market/companies": "workspace:*",
     "@job-market/db": "workspace:*",
     "@job-market/enricher": "workspace:*",
-    "@job-market/errors": "workspace:*",
     "@job-market/extractor": "workspace:*",
     "@job-market/geo": "workspace:*",
-    "@job-market/http-client": "workspace:*",
-    "@job-market/logger": "workspace:*",
     "@job-market/publication-text": "workspace:*",
-    "@spotsccc/error-as-value": "0.16.0",
-    "ai": "7.0.178",
-    "zod": "4.6.7"
+    "drizzle-orm": "1.0.0-rc.5",
+    "effect": "4.1.4"
   },
   "devDependencies": {
     "@job-market/oxfmt-config": "workspace:*",

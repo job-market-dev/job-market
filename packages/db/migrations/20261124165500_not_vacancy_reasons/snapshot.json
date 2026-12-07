@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b1709e4e-7dea-4b36-bf6f-46953d047049",
+  "prevIds": [
+    "6910b93e-9425-4a13-a613-05db259d81f3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|ck|public.publications.publications_status_check"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "n|col|public.publications.status",
+        "e|col|public.publications.status"
+      ],
+      "sqlHash": "96e0960c82935f48"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"publications\",\"publications_status_check\"]",
+      "set": {
+        "value": "\"status\" IN ('pending', 'processing', 'vacancy', 'not_vacancy', 'duplicate', 'failed')"
+      }
+    }
+  ]
+}

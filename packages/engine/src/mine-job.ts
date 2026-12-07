@@ -1,135 +1,113 @@
-import type { Connector } from '@job-market/connectors';
-import { claimPublication, db, findOriginals, updatePublicationState } from '@job-market/db';
-import type { ClaimedPublication } from '@job-market/db';
-import type { Connector as ConnectorId } from '@job-market/db/values';
-import { log } from '@job-market/logger';
+import { Connectors } from '@job-market/connectors';
+import type { MineError } from '@job-market/connectors';
+import { Clock, Effect, Option, Result } from 'effect';
 
-import type { JobQueue, MineJob } from './job-queue.ts';
-import { CLAIM_TIMEOUT_MINUTES, mineJobKey, stateAfterMineError } from './mine-attempts.ts';
-
-const moduleLog = log.with({ module: 'engine' });
-
-const MINUTE_MS = 60 * 1000;
+import {
+  claimStaleBefore,
+  mineJobKey,
+  stateAfterMineError,
+} from './mine-attempts.ts';
+import {
+  claimPublication,
+  findOriginal,
+  updatePublicationState,
+} from './publications.ts';
+import type { ClaimedPublication } from './publications.ts';
+import { MineQueue } from './queues.ts';
 
 export type MineJobInput = {
   readonly publicationId: string;
-  /** Реестр коннекторов по id — `createConnectors` пакета коннекторов. */
-  readonly connectors: ReadonlyMap<string, Connector>;
-  /** Куда класть повтор разбора после сбоя (П4 разбора). */
-  readonly queue: JobQueue<MineJob>;
-  readonly now: Date;
 };
 
-/**
- * Итог задания разбора (П6 разбора): `vacancy`, `not_vacancy`, `duplicate` — итог разбора; `retrying` —
- * сбой `mine`, повтор в очереди; `failed` — сбой `mine` на последней попытке; `skipped` —
- * брать нечего.
- */
-export type MineJobResult = {
-  readonly status: 'vacancy' | 'not_vacancy' | 'duplicate' | 'retrying' | 'failed' | 'skipped';
-  /** Сколько вакансий записал `mine`. */
+type MineJobResult = {
+  readonly status:
+    | 'vacancy'
+    | 'not_vacancy'
+    | 'duplicate'
+    | 'retrying'
+    | 'failed'
+    | 'skipped';
   readonly vacancies: number;
 };
 
-/** Поля записи лога о разборе одной публикации. */
-type MineLogFields = {
-  readonly publicationId: string;
-  readonly connector: string;
-  readonly attempts: number;
-};
-
-/**
- * Копия разобранного текста (П2 разбора): у публикации есть оригинал с тем же `content_hash` — она
- * `duplicate` без вызова моделей. `undefined` — оригинала нет, разбирать публикацию.
- */
-async function markCopy(
-  publication: Pick<ClaimedPublication, 'id' | 'contentHash'>,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- `Date` глубоко readonly не сделать
-  now: Date,
-  fields: MineLogFields,
-): Promise<Error | MineJobResult | undefined> {
-  const originals = await findOriginals(db, [publication.contentHash]).catch(
-    (cause: unknown) =>
-      new Error(`Finding original of publication ${publication.id} failed`, { cause }),
-  );
-  if (originals instanceof Error) return originals;
-  const originalId = originals.get(publication.contentHash);
-  if (originalId === undefined) return undefined;
-  const saved = await updatePublicationState(db, publication.id, {
-    status: 'duplicate',
-    duplicateOfId: originalId,
-    processedAt: now,
-  });
-  if (saved instanceof Error) return saved;
-  moduleLog.info('Publication is a copy', { ...fields, originalId });
-  return { status: 'duplicate', vacancies: 0 };
-}
-
-/**
- * После сбоя `mine` (П4, П6 разбора): пишет состояние из `stateAfterMineError` и, если попытки не
- * кончились, кладёт повтор. Сбой `mine` — не `Error`: паузу и число попыток решает П4 разбора, а не
- * очередь. Ошибку `mine` пишет в лог здесь — тот, кто решает, что с ней делать.
- */
-async function afterMineError(
+const afterMineError = Effect.fn('afterMineError')(function* (
   publication: Pick<ClaimedPublication, 'id' | 'attempts'>,
-  error: Readonly<Error>,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- в задании `Date` и очередь, глубоко readonly их не сделать
-  input: Pick<MineJobInput, 'queue' | 'now'>,
-  fields: MineLogFields,
-): Promise<Error | MineJobResult> {
+  error: MineError,
+) {
+  const queue = yield* MineQueue;
+  const now = new Date(yield* Clock.currentTimeMillis);
   const { id, attempts } = publication;
-  const { state, retryDelaySeconds } = stateAfterMineError(attempts, error, input.now);
-  const saved = await updatePublicationState(db, id, state);
-  if (saved instanceof Error) return saved;
+  const { state, retryDelaySeconds } = stateAfterMineError(
+    attempts,
+    error,
+    now,
+  );
+  yield* updatePublicationState(id, state);
   if (retryDelaySeconds === undefined) {
-    moduleLog.warn('Publication mine failed', { ...fields, err: error });
-    return { status: 'failed', vacancies: 0 };
+    yield* Effect.logWarning('Publication mine failed', { err: error });
+    return { status: 'failed', vacancies: 0 } satisfies MineJobResult;
   }
-  // Повтор — после записи состояния: не отправился — публикация уже pending, и следующую
-  // попытку даст повтор этого задания очередью (E4 разбора).
-  const sent = await input.queue.enqueue([
+  yield* queue.enqueue([
     {
       publicationId: id,
       delaySeconds: retryDelaySeconds,
       idempotencyKey: mineJobKey(id, attempts),
     },
   ]);
-  if (sent instanceof Error) return sent;
-  moduleLog.warn('Publication mine retrying', { ...fields, retryDelaySeconds, err: error });
-  return { status: 'retrying', vacancies: 0 };
-}
-
-/**
- * Обработчик задания «разбери публикацию» (П1–П6 разбора). Берёт публикацию в разбор, ищет у неё
- * оригинал по тексту, зовёт `mine` её коннектора, а после сбоя `mine` пишет состояние и кладёт
- * повтор. Вызов может прийти повторно. `Error` — сбой базы или отправки повтора: такое задание
- * повторяет очередь.
- */
-export async function handleMineJob(
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- в задании `Date` и коннекторы, глубоко readonly их не сделать
-  input: MineJobInput,
-): Promise<Error | MineJobResult> {
-  const { publicationId, connectors, now } = input;
-
-  const publication = await claimPublication(db, publicationId, {
-    now,
-    staleBefore: new Date(now.getTime() - CLAIM_TIMEOUT_MINUTES * MINUTE_MS),
-    // Ключи реестра — id коннекторов: `createConnectors` и тесты кладут по `connector.id`.
-    connectorIds: [...connectors.values()].map((connector): ConnectorId => connector.id),
+  yield* Effect.logWarning('Publication mine retrying', {
+    retryDelaySeconds,
+    err: error,
   });
-  if (publication instanceof Error) return publication;
-  const connector = publication === undefined ? undefined : connectors.get(publication.connector);
-  if (publication === undefined || connector === undefined) {
-    moduleLog.info('Publication mine skipped', { publicationId });
-    return { status: 'skipped', vacancies: 0 };
-  }
+  return { status: 'retrying', vacancies: 0 } satisfies MineJobResult;
+});
 
-  const fields = { publicationId, connector: connector.id, attempts: publication.attempts };
-  const copy = await markCopy(publication, now, fields);
-  if (copy !== undefined) return copy;
+export const handleMineJob = Effect.fn('handleMineJob')(
+  function* (input: MineJobInput) {
+    const { publicationId } = input;
+    const connectors = yield* Connectors;
+    const now = new Date(yield* Clock.currentTimeMillis);
 
-  const mined = await connector.mine(publication);
-  if (mined instanceof Error) return afterMineError(publication, mined, input, fields);
-  moduleLog.info('Publication mined', { ...fields, ...mined });
-  return mined;
-}
+    const claimed = yield* claimPublication(publicationId, {
+      now,
+      staleBefore: claimStaleBefore(now),
+      connectorIds: connectors.ids,
+    });
+    const connector = Option.flatMap(claimed, (publication) =>
+      connectors.get(publication.connector),
+    );
+    if (Option.isNone(claimed) || Option.isNone(connector)) {
+      yield* Effect.logInfo('Publication mine skipped', { publicationId });
+      return { status: 'skipped', vacancies: 0 } satisfies MineJobResult;
+    }
+    const publication = claimed.value;
+    const fields = {
+      publicationId,
+      connector: connector.value.id,
+      attempts: publication.attempts,
+    };
+
+    const original = yield* findOriginal(publication.contentHash);
+    if (Option.isSome(original)) {
+      yield* updatePublicationState(publication.id, {
+        status: 'duplicate',
+        duplicateOfId: original.value,
+        processedAt: now,
+      });
+      yield* Effect.logInfo('Publication is a copy', {
+        ...fields,
+        originalId: original.value,
+      });
+      return { status: 'duplicate', vacancies: 0 } satisfies MineJobResult;
+    }
+
+    const mined = yield* Effect.result(connector.value.mine(publication));
+    if (Result.isFailure(mined)) {
+      return yield* afterMineError(publication, mined.failure).pipe(
+        Effect.annotateLogs(fields),
+      );
+    }
+    yield* Effect.logInfo('Publication mined', { ...fields, ...mined.success });
+    return mined.success satisfies MineJobResult;
+  },
+  Effect.annotateLogs({ module: 'engine' }),
+);

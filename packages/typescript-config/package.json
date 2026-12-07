@@ -3,11 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "files": [
-    "base.json",
-    "node.json",
-    "nextjs.json"
-  ],
   "type": "module",
   "scripts": {
     "check-types": "tsc --noEmit",

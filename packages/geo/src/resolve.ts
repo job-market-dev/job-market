@@ -1,32 +1,26 @@
-import { and, eq, geoAliases, geoCities, geoRegions, inArray, isNull } from '@job-market/db';
-import type { Database } from '@job-market/db';
+import { Db, geoAliases, geoCities, geoRegions } from '@job-market/db';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-import { GeoQueryError } from './errors/index.ts';
 import type { CityNames } from './format.ts';
 import { isCountryCode } from './generated/countries.ts';
 import type { CountryCode } from './generated/countries.ts';
 import { normalizeName } from './normalize.ts';
-import { isAnywhere } from './place.ts';
+import { isAnywhereName } from './place.ts';
 import type { Place, RegionCode } from './place.ts';
 
-/** Клиент базы или транзакция: справочник только читается. */
-export type GeoDb = Pick<Database, 'select' | 'selectDistinct'>;
+type PlaceField = 'city' | 'country' | 'region';
 
-/** Поле входа; места ищутся только среди своего вида (П10). */
-export type PlaceField = 'city' | 'country' | 'region';
-
-/** Место строками, как его написала модель или человек: «Питер», «UK», «EU». */
 export type PlaceInput = Readonly<Partial<Record<PlaceField, string | null>>>;
 
-export type UnresolvedReason = 'not_found' | 'ambiguous';
+type UnresolvedReason = 'not_found' | 'ambiguous';
 
-/**
- * Ответ на один вход (П11): `resolved` — место найдено по самому точному полю;
- * `partial` — более точное поле не распознано, место — по менее точному; `unresolved` —
- * не распознано ничего, причина — у самого точного поля. У города — его названия.
- */
 export type ResolvedPlace =
-  | { readonly status: 'resolved'; readonly place: Place; readonly city: CityNames | null }
+  | {
+      readonly status: 'resolved';
+      readonly place: Place;
+      readonly city: CityNames | null;
+    }
   | {
       readonly status: 'partial';
       readonly place: Place;
@@ -39,11 +33,13 @@ export type ResolvedPlace =
     }
   | { readonly status: 'unresolved'; readonly reason: UnresolvedReason };
 
-/** Город берётся, только если он больше следующего кандидата хотя бы во столько раз (П11). */
 const CITY_POPULATION_RATIO = 5;
 
-/** От точного поля к общему. */
-const FIELDS: readonly PlaceField[] = ['city', 'country', 'region'];
+const FIELDS_MOST_PRECISE_FIRST: readonly PlaceField[] = [
+  'city',
+  'country',
+  'region',
+];
 
 type City = CityNames & {
   readonly id: number;
@@ -51,22 +47,24 @@ type City = CityNames & {
   readonly population: number;
 };
 
-/** Места, на которые ведёт одно нормализованное название; каждое — один раз. */
 type Candidates = {
   readonly cities: readonly City[];
   readonly countries: readonly CountryCode[];
   readonly regions: readonly RegionCode[];
 };
 
-/** Кандидаты по нормализованному названию; `undefined` — такого названия нет. */
-type FindCandidates = (name: string) => Candidates | undefined;
+type CandidatesByName = ReadonlyMap<string, Candidates>;
 
-type FieldResult =
-  | { readonly place: Place; readonly city: CityNames | null }
-  | { readonly reason: UnresolvedReason };
+type FoundPlace = { readonly place: Place; readonly city: CityNames | null };
 
-/** Результат непустого поля. */
-type Outcome = { readonly field: PlaceField; readonly result: FieldResult };
+type FieldResult = FoundPlace | { readonly reason: UnresolvedReason };
+
+type FieldOutcome = {
+  readonly field: PlaceField;
+  readonly result: FieldResult;
+};
+
+type NormalizedNames = Readonly<Partial<Record<PlaceField, string>>>;
 
 type AliasRow = {
   readonly normalized: string;
@@ -80,33 +78,41 @@ type AliasRow = {
   readonly nameEn: string | null;
 };
 
-/**
- * Разбирает места пачкой (П10–П12): один запрос в `geo_aliases` на все входы, ответ на
- * каждый вход в том же порядке. Ненайденное место — не ошибка; `GeoQueryError` — только
- * сбой базы. Пустая пачка и входы только из «откуда угодно» в базу не ходят.
- */
-export async function resolvePlaces(
-  db: GeoDb,
+export const resolvePlaces = Effect.fn('resolvePlaces')(function* (
   inputs: readonly PlaceInput[],
-): Promise<readonly ResolvedPlace[] | GeoQueryError> {
+) {
+  const normalized = inputs.map((input) => ({
+    input,
+    names: normalizedNames(input),
+  }));
   const names = new Set(
-    inputs.flatMap((input) =>
-      FIELDS.map((field) => input[field] ?? '')
-        .filter((text) => !isAnywhere(text))
-        .map((text) => normalizeName(text))
-        .filter((name) => name !== ''),
+    normalized.flatMap(({ names: byField }) =>
+      FIELDS_MOST_PRECISE_FIRST.flatMap((field) => byField[field] ?? []).filter(
+        (name) => !isAnywhereName(name),
+      ),
     ),
   );
-  const find = names.size === 0 ? (): undefined => undefined : await lookup(db, [...names]);
-  if (find instanceof Error) return find;
-  return inputs.map((input) => resolveOne(input, find));
+  const candidates: CandidatesByName =
+    names.size === 0 ? new Map() : yield* lookup([...names]);
+  return normalized.map(({ input, names: byField }): ResolvedPlace =>
+    resolveOne(input, byField, candidates),
+  );
+});
+
+function normalizedNames(input: PlaceInput): NormalizedNames {
+  const names: Partial<Record<PlaceField, string>> = {};
+  for (const field of FIELDS_MOST_PRECISE_FIRST) {
+    const text = input[field];
+    if (text === null || text === undefined) continue;
+    const name = normalizeName(text);
+    if (name !== '') names[field] = name;
+  }
+  return names;
 }
 
-async function lookup(
-  db: GeoDb,
-  names: readonly string[],
-): Promise<FindCandidates | GeoQueryError> {
-  const rows = await db
+const lookup = Effect.fn('lookup')(function* (names: string[]) {
+  const db = yield* Db;
+  const rows = yield* db
     .select({
       normalized: geoAliases.normalized,
       countryCode: geoAliases.countryCode,
@@ -121,24 +127,24 @@ async function lookup(
     .from(geoAliases)
     .leftJoin(geoCities, eq(geoCities.id, geoAliases.cityId))
     .leftJoin(geoRegions, eq(geoRegions.code, geoAliases.regionCode))
-    // Архивные города и регионы не участвуют; у названий страны оба столбца — NULL.
     .where(
       and(
         inArray(geoAliases.normalized, names),
         isNull(geoCities.archivedAt),
         isNull(geoRegions.archivedAt),
       ),
-    )
-    .catch((cause: unknown) => new GeoQueryError({ cause }));
-  if (rows instanceof Error) return rows;
+    );
   return groupByName(rows);
-}
+});
 
-/** Один город приходит несколькими названиями и источниками: кандидаты — по месту. */
-function groupByName(rows: readonly AliasRow[]): FindCandidates {
+function groupByName(rows: readonly AliasRow[]): CandidatesByName {
   const groups = new Map<
     string,
-    { cities: Map<number, City>; countries: Set<CountryCode>; regions: Set<RegionCode> }
+    {
+      cities: Map<number, City>;
+      countries: Set<CountryCode>;
+      regions: Set<RegionCode>;
+    }
   >();
   for (const row of rows) {
     let group = groups.get(row.normalized);
@@ -153,16 +159,16 @@ function groupByName(rows: readonly AliasRow[]): FindCandidates {
     const city = cityOf(row);
     if (city !== undefined) group.cities.set(city.id, city);
   }
-  return (name) => {
-    const group = groups.get(name);
-    return group === undefined
-      ? group
-      : {
-          cities: [...group.cities.values()],
-          countries: [...group.countries],
-          regions: [...group.regions],
-        };
-  };
+  return new Map(
+    [...groups].map(([name, group]) => [
+      name,
+      {
+        cities: [...group.cities.values()],
+        countries: [...group.countries],
+        regions: [...group.regions],
+      },
+    ]),
+  );
 }
 
 function cityOf(row: AliasRow): City | undefined {
@@ -185,73 +191,82 @@ function cityOf(row: AliasRow): City | undefined {
   };
 }
 
-function resolveOne(input: PlaceInput, find: FindCandidates): ResolvedPlace {
-  const country = fieldResult(input.country, find, (found) =>
+function resolveOne(
+  input: PlaceInput,
+  names: NormalizedNames,
+  candidates: CandidatesByName,
+): ResolvedPlace {
+  const country = fieldResult(names.country, candidates, (found) =>
     pickOne(found.countries.map((code) => ({ kind: 'country', code }))),
   );
   const countryCode =
-    country !== undefined && 'place' in country && country.place.kind === 'country'
+    country !== undefined &&
+    'place' in country &&
+    country.place.kind === 'country'
       ? country.place.code
       : undefined;
-  const city = fieldResult(input.city, find, (found) => pickCity(found.cities, countryCode));
-  const region = fieldResult(input.region, find, (found) =>
+  const city = fieldResult(names.city, candidates, (found) =>
+    pickCity(found.cities, countryCode),
+  );
+  const region = fieldResult(names.region, candidates, (found) =>
     pickOne(found.regions.map((code) => ({ kind: 'region', code }))),
   );
   return combine(input, [
-    ...outcome('city', city),
-    ...outcome('country', country),
-    ...outcome('region', region),
+    ...filled('city', city),
+    ...filled('country', country),
+    ...filled('region', region),
   ]);
 }
 
-function outcome(field: PlaceField, result: FieldResult | undefined): Outcome[] {
+function filled(
+  field: PlaceField,
+  result: FieldResult | undefined,
+): FieldOutcome[] {
   return result === undefined ? [] : [{ field, result }];
 }
 
-/**
- * Ответ по непустым полям от точного к общему: место — по первому распознанному полю.
- * Всё, что раньше него, не распознано; тогда ответ — partial с самым точным из них.
- */
-function combine(input: PlaceInput, outcomes: readonly Outcome[]): ResolvedPlace {
-  const bestIndex = outcomes.findIndex(({ result }) => 'place' in result);
-  const best = outcomes[bestIndex]?.result;
-  const failed = outcomes[0];
-  if (best === undefined || !('place' in best)) {
-    const reason =
-      failed !== undefined && 'reason' in failed.result ? failed.result.reason : 'not_found';
-    return { status: 'unresolved', reason };
+function combine(
+  input: PlaceInput,
+  outcomesMostPreciseFirst: readonly FieldOutcome[],
+): ResolvedPlace {
+  const best = outcomesMostPreciseFirst
+    .map(({ result }) => result)
+    .find((result): result is FoundPlace => 'place' in result);
+  const mostPrecise = outcomesMostPreciseFirst[0];
+  const missed =
+    mostPrecise !== undefined && 'reason' in mostPrecise.result
+      ? { field: mostPrecise.field, reason: mostPrecise.result.reason }
+      : undefined;
+  if (best === undefined) {
+    return { status: 'unresolved', reason: missed?.reason ?? 'not_found' };
   }
-  if (bestIndex > 0 && failed !== undefined && 'reason' in failed.result) {
+  if (missed !== undefined) {
     return {
       status: 'partial',
       place: best.place,
       city: best.city,
       unresolved: {
-        field: failed.field,
-        text: input[failed.field] ?? '',
-        reason: failed.result.reason,
+        field: missed.field,
+        text: input[missed.field] ?? '',
+        reason: missed.reason,
       },
     };
   }
   return { status: 'resolved', place: best.place, city: best.city };
 }
 
-/** Результат одного поля; `undefined` — поле пустое. */
 function fieldResult(
-  text: string | null | undefined,
-  find: FindCandidates,
+  name: string | undefined,
+  candidates: CandidatesByName,
   pick: (found: Candidates) => FieldResult,
 ): FieldResult | undefined {
-  if (text === null || text === undefined) return undefined;
-  if (isAnywhere(text)) return { place: { kind: 'anywhere' }, city: null };
-  const name = normalizeName(text);
-  if (name === '') return undefined;
-  const found = find(name);
+  if (name === undefined) return undefined;
+  if (isAnywhereName(name)) return { place: { kind: 'anywhere' }, city: null };
+  const found = candidates.get(name);
   if (found === undefined) return { reason: 'not_found' };
   return pick(found);
 }
 
-/** Страна или регион: ровно один кандидат, иначе — неоднозначно. */
 function pickOne(places: readonly Place[]): FieldResult {
   const [first, ...rest] = places;
   if (first === undefined) return { reason: 'not_found' };
@@ -259,16 +274,20 @@ function pickOne(places: readonly Place[]): FieldResult {
   return { place: first, city: null };
 }
 
-/**
- * Город (П11): если страна во входе распознана — только среди её городов; самый
- * населённый берётся, если он больше следующего хотя бы в `CITY_POPULATION_RATIO` раз.
- */
-function pickCity(cities: readonly City[], countryCode: CountryCode | undefined): FieldResult {
+function pickCity(
+  cities: readonly City[],
+  countryCode: CountryCode | undefined,
+): FieldResult {
   const [first, second] = cities
-    .filter((city) => countryCode === undefined || city.countryCode === countryCode)
+    .filter(
+      (city) => countryCode === undefined || city.countryCode === countryCode,
+    )
     .toSorted((a, b) => b.population - a.population);
   if (first === undefined) return { reason: 'not_found' };
-  if (second !== undefined && first.population < second.population * CITY_POPULATION_RATIO) {
+  if (
+    second !== undefined &&
+    first.population < second.population * CITY_POPULATION_RATIO
+  ) {
     return { reason: 'ambiguous' };
   }
   return {

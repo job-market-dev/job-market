@@ -1,62 +1,83 @@
-import type { TelegramChannel, TelegramChannelError } from './channel.ts';
-import { TelegramRequestError } from './errors/telegram-request-error.ts';
-import type { ChannelPage, TelegramMessage } from './parse-page.ts';
+import type { Classifier } from '@job-market/classifier';
+import type { Db } from '@job-market/db';
+import type { Enricher } from '@job-market/enricher';
+import type { Extractor } from '@job-market/extractor';
+import { Effect, Layer } from 'effect';
+
+import { testDbLayer } from '../fixtures.test-utils.ts';
+import type { TelegramMessage } from './parse-page.ts';
+import { TelegramPages } from './telegram-pages.ts';
+import type { TelegramPagesShape } from './telegram-pages.ts';
+import { TelegramRequestError } from './telegram-request-error.ts';
 
 export type FakeTelegramOptions = {
-  /** Сколько сообщений на странице, по умолчанию 3. */
   readonly pageSize?: number;
-  /** Номер вызова `fetchPage`, на котором поддельный t.me отвечает 429. */
   readonly failOnCall?: number;
+  readonly onEachPage?: Effect.Effect<void>;
 };
 
-export type FakeTelegram = Pick<TelegramChannel, 'fetchPage'> & {
-  /** Сколько раз звали `fetchPage`. */
-  calls: number;
+export type FakeTelegramPages = TelegramPagesShape & {
+  readonly calls: readonly (number | undefined)[];
 };
 
-/**
- * Поддельный t.me: страницы по `pageSize` сообщений из списка, как у превью — самые новые с
- * номером меньше `before`, по возрастанию номера.
- */
-export function fakeTelegram(
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- в сообщении и публикации `Date`, глубоко readonly его не сделать
+export function fakeTelegramPages(
   messages: ReadonlyMap<string, readonly TelegramMessage[]>,
   options: FakeTelegramOptions = {},
-): FakeTelegram {
+): FakeTelegramPages {
   const pageSize = options.pageSize ?? 3;
-  const fake: FakeTelegram = {
-    calls: 0,
-    async fetchPage(channel: string, before?: number): Promise<TelegramChannelError | ChannelPage> {
-      // Ответ приходит в следующей задаче, как от настоящего t.me.
-      await Promise.resolve();
-      fake.calls += 1;
-      if (fake.calls === options.failOnCall) {
-        return new TelegramRequestError({ channel, cause: new Error('HTTP 429') });
-      }
-      const older = (messages.get(channel) ?? [])
-        // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- в сообщении и публикации `Date`, глубоко readonly его не сделать
-        .filter((item) => before === undefined || item.id < before)
-        // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- в сообщении и публикации `Date`, глубоко readonly его не сделать
-        .toSorted((left, right) => left.id - right.id);
-      return { messages: older.slice(-pageSize) };
-    },
+  const calls: (number | undefined)[] = [];
+  return {
+    calls,
+    fetchPage: (channel, before) =>
+      Effect.suspend(() => {
+        calls.push(before);
+        if (calls.length === options.failOnCall) {
+          return Effect.fail(
+            new TelegramRequestError({ channel, cause: new Error('HTTP 429') }),
+          );
+        }
+        const older = (messages.get(channel) ?? [])
+          .filter((item) => before === undefined || item.id < before)
+          .toSorted((left, right) => left.id - right.id);
+        return Effect.succeed({ messages: older.slice(-pageSize) });
+      }).pipe(Effect.tap(() => options.onEachPage ?? Effect.void)),
   };
-  return fake;
 }
 
-/** Сообщение канала `id`, опубликованное `daysAgo` дней до `now`. */
 export function telegramMessage(
   channel: string,
   id: number,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- в сообщении и публикации `Date`, глубоко readonly его не сделать
-  options: { readonly now: Date; readonly daysAgo: number; readonly content?: string },
+  options: {
+    readonly now: Date;
+    readonly daysAgo: number;
+    readonly content?: string;
+  },
 ): TelegramMessage {
   return {
     channel,
     id,
     url: `https://t.me/${channel}/${String(id)}`,
     content: options.content ?? `Вакансия ${String(id)}`,
-    postedAt: new Date(options.now.getTime() - options.daysAgo * 24 * 60 * 60 * 1000),
+    postedAt: new Date(
+      options.now.getTime() - options.daysAgo * 24 * 60 * 60 * 1000,
+    ),
     authorName: `Канал ${channel}`,
   };
+}
+
+export function openTelegramOnTestDb(
+  pages: TelegramPagesShape,
+  models: {
+    readonly classifier: Layer.Layer<Classifier>;
+    readonly extractor: Layer.Layer<Extractor>;
+    readonly enricher: Layer.Layer<Enricher>;
+  },
+): Layer.Layer<TelegramPages | Classifier | Extractor | Enricher | Db> {
+  return Layer.mergeAll(
+    Layer.succeed(TelegramPages, pages),
+    models.classifier,
+    models.extractor,
+    models.enricher,
+    testDbLayer,
+  );
 }

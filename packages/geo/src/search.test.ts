@@ -1,26 +1,16 @@
 import assert from 'node:assert/strict';
-import { after, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 
-import { getDb } from '@job-market/db';
-
-import { GeoQueryError } from './errors/index.ts';
+import { runOnTestDb, runOnUnreachableDb } from './db.test-utils.ts';
 import { placeKey } from './place.ts';
 import { searchPlaces } from './search.ts';
 import type { SearchOptions } from './search.ts';
-import { closedDb } from './test-db.ts';
 
-/** Тесты читают справочник в тестовой базе: `pnpm db:up && pnpm db:migrate:test`. */
-
-after(async () => {
-  await getDb().$client.end();
-});
-
-async function search(query: string, options: SearchOptions): Promise<string[]> {
-  const suggestions = await searchPlaces(getDb(), query, options);
-  assert.ok(
-    !(suggestions instanceof Error),
-    suggestions instanceof Error ? suggestions.message : '',
-  );
+async function search(
+  query: string,
+  options: SearchOptions,
+): Promise<string[]> {
+  const suggestions = await runOnTestDb(searchPlaces(query, options));
   return suggestions.map(({ place, label }) => `${placeKey(place)} ${label}`);
 }
 
@@ -41,15 +31,18 @@ describe('searchPlaces', () => {
 
   test('a place matched by several names appears once', async () => {
     const found = await search('peter', { locale: 'ru', limit: 50 });
-    assert.equal(found.filter((line) => line.startsWith('city:498817 ')).length, 1);
+    assert.equal(
+      found.filter((line) => line.startsWith('city:498817 ')).length,
+      1,
+    );
   });
 
   test('a query shorter than two characters does not query the database', async () => {
-    assert.deepEqual(await searchPlaces(await closedDb(), ' б ', { locale: 'ru', limit: 10 }), []);
-  });
-
-  test('a database failure is a GeoQueryError', async () => {
-    const found = await searchPlaces(await closedDb(), 'бер', { locale: 'ru', limit: 10 });
-    assert.ok(found instanceof GeoQueryError);
+    assert.deepEqual(
+      await runOnUnreachableDb(
+        searchPlaces(' б ', { locale: 'ru', limit: 10 }),
+      ),
+      [],
+    );
   });
 });

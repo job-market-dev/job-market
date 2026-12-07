@@ -1,6 +1,3 @@
-// Пишет pnpm geo:build geonames вместе с миграцией geo_geonames. Руками не править.
-
-/** Коды стран справочника, ISO 3166-1 alpha-2 и XK; те же, что в geo_countries. */
 export const COUNTRY_CODES = [
   'AD',
   'AE',

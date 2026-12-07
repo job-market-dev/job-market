@@ -13,9 +13,14 @@ import {
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
 import { getRegion } from '../../geo-data.ts';
-import type { CountryItem, RegionDetails, RegionSummary } from '../../geo-data.ts';
+import type {
+  CountryItem,
+  RegionDetails,
+  RegionSummary,
+} from '../../geo-data.ts';
 import {
   AncestorChain,
   Field,
@@ -30,25 +35,39 @@ import {
 
 const log = rootLog.with({ module: 'geo-admin', action: 'getRegion' });
 
-type RegionPageProps = Readonly<{ params: Promise<Readonly<{ code: string }>> }>;
+type RegionPageProps = Readonly<{
+  params: Promise<Readonly<{ code: string }>>;
+}>;
 
-/** Действующие регионы и сам регион, даже архивный: по ним считаются предки и покрытие (П5, П13). */
-function membersFor(code: string, regions: readonly RegionSummary[]): readonly RegionSummary[] {
-  return regions.filter((item) => item.archivedAt === null || item.code === code);
+function membersFor(
+  code: string,
+  regions: readonly RegionSummary[],
+): readonly RegionSummary[] {
+  return regions.filter(
+    (item) => item.archivedAt === null || item.code === code,
+  );
 }
 
-/** Коды регионов, которые регион `code` покрывает (П5). */
-function coveredBy(code: string, regions: readonly RegionSummary[]): readonly string[] {
+function coveredBy(
+  code: string,
+  regions: readonly RegionSummary[],
+): readonly string[] {
   const members = membersFor(code, regions);
   return members
     .filter((other) => other.code !== code)
     .filter((other) =>
-      covers({ kind: 'region', code }, { kind: 'region', code: other.code }, members),
+      covers(
+        { kind: 'region', code },
+        { kind: 'region', code: other.code },
+        members,
+      ),
     )
     .map((other) => other.code);
 }
 
-function RegionFields({ details }: Readonly<{ details: RegionDetails }>): ReactNode {
+function RegionFields({
+  details,
+}: Readonly<{ details: RegionDetails }>): ReactNode {
   const { region, countries, allRegions } = details;
   return (
     <Fields>
@@ -59,7 +78,7 @@ function RegionFields({ details }: Readonly<{ details: RegionDetails }>): ReactN
       <Field label="Название (en)">{region.nameEn}</Field>
       <Field label="Что считаем регионом">{region.description}</Field>
       <Field label="Стран">{countries.length}</Field>
-      <Field label="Входит в (П13)">
+      <Field label="Входит в">
         <AncestorChain
           places={ancestors(
             { kind: 'region', code: region.code },
@@ -68,15 +87,20 @@ function RegionFields({ details }: Readonly<{ details: RegionDetails }>): ReactN
           regions={allRegions}
         />
       </Field>
-      <Field label="Покрывает регионы (П5)">
-        <RegionBadges codes={coveredBy(region.code, allRegions)} regions={allRegions} />
+      <Field label="Покрывает регионы">
+        <RegionBadges
+          codes={coveredBy(region.code, allRegions)}
+          regions={allRegions}
+        />
       </Field>
       <Field label="В архиве с">{formatDate(region.archivedAt)}</Field>
     </Fields>
   );
 }
 
-function CountriesTable({ countries }: Readonly<{ countries: readonly CountryItem[] }>): ReactNode {
+function CountriesTable({
+  countries,
+}: Readonly<{ countries: readonly CountryItem[] }>): ReactNode {
   return (
     <Table striped highlightOnHover withTableBorder>
       <TableThead>
@@ -95,7 +119,9 @@ function CountriesTable({ countries }: Readonly<{ countries: readonly CountryIte
               </Anchor>
             </TableTd>
             <TableTd>
-              <Anchor href={`/geo/countries/${country.code}`}>{country.nameRu}</Anchor>
+              <Anchor href={`/geo/countries/${country.code}`}>
+                {country.nameRu}
+              </Anchor>
               <Text size="sm" c="dimmed">
                 {country.nameEn}
               </Text>
@@ -108,11 +134,12 @@ function CountriesTable({ countries }: Readonly<{ countries: readonly CountryIte
   );
 }
 
-export default async function RegionPage({ params }: RegionPageProps): Promise<ReactNode> {
+export default async function RegionPage({
+  params,
+}: RegionPageProps): Promise<ReactNode> {
   const { code } = await params;
-  // Код региона — строчные латинские буквы и `_` (как в geo_regions); другое — 404, а не ошибка.
   if (!/^[a-z][a-z_]*$/u.test(code)) notFound();
-  const details = await getRegion(code);
+  const details = await runQuery(getRegion(code));
   if (details === null) notFound();
   if (details instanceof Error) {
     log.error('Geo region failed', { err: details, code });

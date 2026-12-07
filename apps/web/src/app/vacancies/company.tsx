@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 
 import type { VacancySearchItem } from './search-vacancies.ts';
 
-/** Хост ссылки для подписи; не ссылка — как есть. */
 export function hostname(url: string): string {
   try {
     return new URL(url).hostname;
@@ -12,14 +11,11 @@ export function hostname(url: string): string {
   }
 }
 
-/**
- * Компания: из справочника — ссылка на все её вакансии, без него — текст как в вакансии
- * (П9, packages/db/src/company/README.md); рядом — ссылка на сайт компании, если он есть.
- */
 export function Company({
   vacancy,
   size = 'md',
-}: Readonly<{ vacancy: VacancySearchItem }> & Readonly<{ size?: 'md' | 'lg' }>): ReactNode {
+}: Readonly<{ vacancy: VacancySearchItem }> &
+  Readonly<{ size?: 'md' | 'lg' }>): ReactNode {
   const name = vacancy.companyName ?? vacancy.company;
   if (name === null) return null;
   return (
@@ -29,12 +25,22 @@ export function Company({
           {name}
         </Text>
       ) : (
-        <Anchor href={`/vacancies?company=${vacancy.companyId}`} fw={500} size={size}>
+        <Anchor
+          href={`/vacancies?company=${vacancy.companyId}`}
+          fw={500}
+          size={size}
+        >
           {name}
         </Anchor>
       )}
       {vacancy.companyUrl === null ? null : (
-        <Anchor href={vacancy.companyUrl} target="_blank" rel="noreferrer" size="sm" c="dimmed">
+        <Anchor
+          href={vacancy.companyUrl}
+          target="_blank"
+          rel="noreferrer"
+          size="sm"
+          c="dimmed"
+        >
           {hostname(vacancy.companyUrl)}
         </Anchor>
       )}

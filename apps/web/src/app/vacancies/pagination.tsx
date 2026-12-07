@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 
-/** Страницы выдачи /vacancies: номер страницы — параметр `page` в адресе, остальные фильтры сохраняются. */
 export function VacancyPagination({
   page,
   pages,
@@ -24,5 +23,7 @@ export function VacancyPagination({
     [router, searchParams],
   );
 
-  return <Pagination total={pages} value={page} onChange={go} hideWithOnePage />;
+  return (
+    <Pagination total={pages} value={page} onChange={go} hideWithOnePage />
+  );
 }

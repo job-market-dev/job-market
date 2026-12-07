@@ -1,4 +1,4 @@
 {
   "extends": "@job-market/typescript-config/node.json",
-  "include": ["src", "eval", "*.config.ts"]
+  "include": ["src", "*.config.ts"]
 }

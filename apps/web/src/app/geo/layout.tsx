@@ -6,13 +6,14 @@ export const metadata: Metadata = {
   title: 'Гео — job-market',
 };
 
-export default function GeoLayout({ children }: Readonly<{ children: ReactNode }>): ReactNode {
+export default function GeoLayout({
+  children,
+}: Readonly<{ children: ReactNode }>): ReactNode {
   return (
     <Container component="main" size="xl" py="xl">
       <Stack gap="xl">
         {children}
         <Divider />
-        {/* П16: данные GeoNames — CC BY 4.0, ссылка на каждой странице с гео-данными. */}
         <Text component="footer" size="sm" c="dimmed">
           Страны, города и их названия — из{' '}
           <Anchor href="https://www.geonames.org/" size="sm">

@@ -21,7 +21,6 @@
     "geo:build": "pnpm --filter @job-market/geo geo:build"
   },
   "devDependencies": {
-    "@job-market/typescript-config": "workspace:*",
     "@types/node": "24.19.2",
     "turbo": "2.11.13",
     "typescript": "7.0.2"

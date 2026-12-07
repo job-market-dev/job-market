@@ -11,112 +11,141 @@ import {
   WORKPLACES,
 } from '@job-market/db/values';
 import { parsePlaceKey } from '@job-market/geo';
-import type { PublicationForModel } from '@job-market/publication-text';
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-import type { ExpectedRole, TreeNode } from './compare.ts';
+import type { OccupationNode } from '../src/occupations.ts';
 
-/** Узел снимка дерева профессий `occupations.json`: те же поля, что строка `occupations`. */
-export type OccupationNode = TreeNode & { readonly name: string; readonly description: string };
+const EVAL_DIR = new URL('./', import.meta.url);
+const STRICT = { onExcessProperty: 'error' } as const;
 
-const occupationsSchema = z.array(
-  z.strictObject({
-    id: z.string(),
-    parent_id: z.string().nullable(),
-    name: z.string(),
-    description: z.string(),
+const snapshotSchema = Schema.Array(
+  Schema.Struct({
+    id: Schema.String,
+    parent_id: Schema.NullOr(Schema.String),
+    name: Schema.String,
+    description: Schema.String,
+    archived: Schema.Boolean,
   }),
 );
 
-const expectedRoleSchema = z.strictObject({
-  title: z.string(),
-  company: z.string().nullable(),
-  hiringParty: z.enum(HIRING_PARTIES),
-  occupationId: z.string(),
-  suggestedOccupation: z.boolean(),
-  seniority: z.enum(SENIORITIES).nullable(),
-  experienceYearsMin: z.number().int().nullable(),
-  workplace: z.enum(WORKPLACES).nullable(),
-  isRemoteFromAnywhere: z.boolean(),
-  places: z.array(z.strictObject({ role: z.enum(LOCATION_ROLES), key: z.string() })),
-  employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)),
-  salaryMin: z.number().nullable(),
-  salaryMax: z.number().nullable(),
-  salaryCurrency: z.string().nullable(),
-  salaryPeriod: z.enum(SALARY_PERIODS).nullable(),
-  salaryGross: z.boolean().nullable(),
-  equity: z.boolean().nullable(),
-  skills: z.array(z.string()),
-  niceSkills: z.array(z.string()),
-  languages: z.array(
-    z.strictObject({ code: z.string(), level: z.enum(LANGUAGE_LEVELS).nullable() }),
+const expectedRoleSchema = Schema.Struct({
+  title: Schema.String,
+  company: Schema.NullOr(Schema.String),
+  hiringParty: Schema.Literals(HIRING_PARTIES),
+  occupationId: Schema.String,
+  suggestedOccupation: Schema.Boolean,
+  seniority: Schema.NullOr(Schema.Literals(SENIORITIES)),
+  experienceYearsMin: Schema.NullOr(Schema.Int),
+  workplace: Schema.NullOr(Schema.Literals(WORKPLACES)),
+  isRemoteFromAnywhere: Schema.Boolean,
+  places: Schema.Array(
+    Schema.Struct({
+      role: Schema.Literals(LOCATION_ROLES),
+      key: Schema.String,
+    }),
   ),
-  relocation: z.boolean().nullable(),
-  visaSponsorship: z.boolean().nullable(),
-  responsibilities: z.boolean(),
-  requirements: z.boolean(),
-  benefits: z.boolean(),
+  employmentTypes: Schema.Array(Schema.Literals(EMPLOYMENT_TYPES)),
+  salaryMin: Schema.NullOr(Schema.Number),
+  salaryMax: Schema.NullOr(Schema.Number),
+  salaryCurrency: Schema.NullOr(Schema.String),
+  salaryPeriod: Schema.NullOr(Schema.Literals(SALARY_PERIODS)),
+  salaryGross: Schema.NullOr(Schema.Boolean),
+  equity: Schema.NullOr(Schema.Boolean),
+  skills: Schema.Array(Schema.String),
+  niceSkills: Schema.Array(Schema.String),
+  languages: Schema.Array(
+    Schema.Struct({
+      code: Schema.String,
+      level: Schema.NullOr(Schema.Literals(LANGUAGE_LEVELS)),
+    }),
+  ),
+  relocation: Schema.NullOr(Schema.Boolean),
+  visaSponsorship: Schema.NullOr(Schema.Boolean),
+  responsibilities: Schema.Boolean,
+  requirements: Schema.Boolean,
+  benefits: Schema.Boolean,
 });
 
-const caseSchema = z.strictObject({
-  /** Имя файла без `.json`: `geekjobs-10533`. */
-  id: z.string(),
-  /** Откуда текст: ссылка на пост или `synthetic` — текст написан для набора. */
-  source: z.string(),
-  /** Что этот случай проверяет. */
-  why: z.string(),
-  publication: z.strictObject({
-    connector: z.enum(CONNECTORS),
-    content: z.string(),
-    postedAt: z.iso.datetime().transform((value) => new Date(value)),
-    author: z
-      .strictObject({ name: z.string(), url: z.string(), headline: z.string().nullable() })
-      .nullable(),
+const caseSchema = Schema.Struct({
+  id: Schema.String,
+  source: Schema.String,
+  why: Schema.String,
+  publication: Schema.Struct({
+    connector: Schema.Literals(CONNECTORS),
+    content: Schema.String,
+    postedAt: Schema.DateFromString,
+    author: Schema.NullOr(
+      Schema.Struct({
+        name: Schema.String,
+        url: Schema.String,
+        headline: Schema.NullOr(Schema.String),
+      }),
+    ),
   }),
-  expected: z.array(expectedRoleSchema),
+  expected: Schema.Array(expectedRoleSchema),
 });
 
-export type EvalCase = {
-  readonly id: string;
-  readonly source: string;
-  readonly why: string;
-  readonly publication: PublicationForModel;
-  readonly expected: readonly ExpectedRole[];
-};
+export type EvalCase = typeof caseSchema.Type;
 
-const EVAL_DIR = new URL('./', import.meta.url);
-
-/** Снимок дерева профессий, по которому размечен набор. */
-export function loadOccupations(): readonly OccupationNode[] {
-  return occupationsSchema.parse(
-    JSON.parse(readFileSync(new URL('occupations.json', EVAL_DIR), 'utf8')),
-  );
+function readJson(url: URL): unknown {
+  return JSON.parse(readFileSync(url, 'utf8'));
 }
 
-/**
- * Случаи набора из `eval/cases/*.json`. Ошибка разметки — исключение с именем файла: id
- * узла не из дерева, ключ места не по формату справочника, id не совпадает с именем файла.
- */
-export function loadCases(occupations: readonly OccupationNode[]): readonly EvalCase[] {
-  const ids = new Set(occupations.map((node) => node.id));
+export function loadOccupations(): readonly OccupationNode[] {
+  return Schema.decodeUnknownSync(snapshotSchema)(
+    readJson(new URL('occupations.json', EVAL_DIR)),
+    STRICT,
+  ).map((node) => ({
+    id: node.id,
+    parentId: node.parent_id,
+    name: node.name,
+    description: node.description,
+    archived: node.archived,
+  }));
+}
+
+function decodeCase(file: string, json: unknown): EvalCase {
+  try {
+    return Schema.decodeUnknownSync(caseSchema)(json, STRICT);
+  } catch (error) {
+    throw new Error(`Case ${file} is invalid`, { cause: error });
+  }
+}
+
+function problemsOf(
+  evalCase: EvalCase,
+  file: string,
+  occupationIds: ReadonlySet<string>,
+): readonly string[] {
+  return [
+    ...(evalCase.id === file.replace(/\.json$/u, '')
+      ? []
+      : ['id differs from the file name']),
+    ...evalCase.expected.flatMap((role) => [
+      ...(occupationIds.has(role.occupationId)
+        ? []
+        : [`unknown occupation ${role.occupationId}`]),
+      ...role.places
+        .filter((place) => parsePlaceKey(place.key) === undefined)
+        .map((place) => `bad place key ${place.key}`),
+    ]),
+  ];
+}
+
+export function loadCases(
+  occupations: readonly OccupationNode[],
+): readonly EvalCase[] {
+  const occupationIds = new Set(occupations.map((node) => node.id));
   const dir = new URL('cases/', EVAL_DIR);
   return readdirSync(dir)
     .filter((file) => file.endsWith('.json'))
     .toSorted()
     .map((file) => {
-      const parsed = caseSchema.safeParse(JSON.parse(readFileSync(new URL(file, dir), 'utf8')));
-      if (!parsed.success) throw new Error(`Case ${file} is invalid`, { cause: parsed.error });
-      const evalCase = parsed.data;
-      const problems = [
-        ...(evalCase.id === file.replace(/\.json$/u, '') ? [] : ['id differs from the file name']),
-        ...evalCase.expected.flatMap((role) => [
-          ...(ids.has(role.occupationId) ? [] : [`unknown occupation ${role.occupationId}`]),
-          ...role.places
-            .filter((place) => parsePlaceKey(place.key) instanceof Error)
-            .map((place) => `bad place key ${place.key}`),
-        ]),
-      ];
-      if (problems.length > 0) throw new Error(`Case ${file}: ${problems.join('; ')}`);
+      const evalCase = decodeCase(file, readJson(new URL(file, dir)));
+      const problems = problemsOf(evalCase, file, occupationIds);
+      if (problems.length > 0) {
+        throw new Error(`Case ${file}: ${problems.join('; ')}`);
+      }
       return evalCase;
     });
 }

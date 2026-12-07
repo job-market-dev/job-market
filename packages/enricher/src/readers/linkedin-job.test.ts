@@ -1,26 +1,54 @@
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, describe, test } from 'node:test';
+import { beforeEach, describe, test } from 'node:test';
 
-import { ActorOutputError, ActorRunError } from '@job-market/apify';
+import {
+  ActorOutputError,
+  ActorRunError,
+  Apify,
+  ApifyRequestError,
+} from '@job-market/apify';
+import type { ActorRun } from '@job-market/apify';
+import { Effect, Exit, Layer, Option } from 'effect';
 
-import { startFakeApify } from '../testing/fake-apify.ts';
-import type { FakeApify } from '../testing/fake-apify.ts';
-import { fixtureItem, loadFixture } from '../testing/fixtures.ts';
-import { createLinkedinJobReader, LINKEDIN_JOB_ACTOR_ID, parseJobUrl } from './linkedin-job.ts';
+import { fixtureItem, loadFixture } from '../fixtures.test-utils.ts';
+import type { ReadError } from '../read-error.ts';
+import {
+  LINKEDIN_JOB_ACTOR_ID,
+  linkedinJobReader,
+  parseJobUrl,
+} from './linkedin-job.ts';
 
-let fake: FakeApify;
+type RecordedRun = {
+  readonly actorId: string;
+  readonly input: unknown;
+  readonly waitSecs: number | undefined;
+};
 
-before(async () => {
-  fake = await startFakeApify();
-});
+const runs: RecordedRun[] = [];
+let answer: (
+  input: unknown,
+) => Effect.Effect<ActorRun, ApifyRequestError | ActorRunError>;
 
-after(async () => {
-  await fake.close();
-});
+function finishedRun(items: readonly unknown[]) {
+  return Effect.succeed({ runId: 'run-1', items });
+}
 
 beforeEach(() => {
-  fake.reset();
+  runs.length = 0;
+  answer = () => finishedRun([]);
 });
+
+const fakeApify = Layer.succeed(
+  Apify,
+  Apify.of({
+    runActor: (actorId, input, options) => {
+      runs.push({ actorId, input, waitSecs: options.waitSecs });
+      return answer(input);
+    },
+    startActor: () => Effect.die('the reader does not start runs'),
+    collectRun: () => Effect.die('the reader does not collect runs'),
+  }),
+);
 
 function withId(id: number, description = 'Описание'): Record<string, unknown> {
   const item = fixtureItem('job-detail');
@@ -29,10 +57,38 @@ function withId(id: number, description = 'Описание'): Record<string, un
   return { ...item, job_info: { ...jobInfo, job_posting_id: id, description } };
 }
 
+function fetchJobs(
+  ids: readonly string[],
+): Promise<Exit.Exit<ReadonlyMap<string, string>, ReadError>> {
+  return Effect.runPromiseExit(
+    linkedinJobReader.pipe(
+      Effect.flatMap((reader) => reader.fetch(ids)),
+      Effect.provide(fakeApify),
+    ),
+  );
+}
+
+async function bodies(
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const exit = await fetchJobs(ids);
+  assert.ok(Exit.isSuccess(exit), String(exit));
+  return exit.value;
+}
+
+async function readError(ids: readonly string[]): Promise<ReadError> {
+  const exit = await fetchJobs(ids);
+  assert.ok(Exit.isFailure(exit));
+  return Option.getOrThrow(Exit.findErrorOption(exit));
+}
+
 describe('parseJobUrl', () => {
   const cases: [string, string | null][] = [
     ['https://www.linkedin.com/jobs/view/4479627327/', '4479627327'],
-    ['https://www.linkedin.com/jobs/view/qa-engineering-lead-ai-at-meta-4486617493', '4486617493'],
+    [
+      'https://www.linkedin.com/jobs/view/qa-engineering-lead-ai-at-meta-4486617493',
+      '4486617493',
+    ],
     [
       'https://uk.linkedin.com/jobs/view/executive-researcher-doordash-international-at-deliveroo-4486793014',
       '4486793014',
@@ -54,33 +110,37 @@ describe('parseJobUrl', () => {
   }
 });
 
-describe('createLinkedinJobReader', () => {
+describe('linkedinJobReader', () => {
   test('reads jobs with one actor run and builds the section body', async () => {
-    fake.scenario.items = loadFixture('job-detail');
+    answer = () => finishedRun(loadFixture('job-detail'));
 
-    const result = await createLinkedinJobReader(fake.apify).fetch(['4478302617']);
+    const result = await bodies(['4478302617']);
 
-    assert.deepEqual(fake.runs, [
-      { actorId: LINKEDIN_JOB_ACTOR_ID, input: { job_id: ['4478302617'] } },
+    assert.deepEqual(runs, [
+      {
+        actorId: LINKEDIN_JOB_ACTOR_ID,
+        input: { job_id: ['4478302617'] },
+        waitSecs: 60,
+      },
     ]);
-    assert.ok(!(result instanceof Error));
     const body = result.get('4478302617');
     assert.ok(body !== undefined);
     const [heading, ...description] = body.split('\n');
     assert.equal(heading, 'Writer, Content Marketing · Stripe · New York, NY');
-    const [item] = loadFixture('job-detail');
-    assert.ok(typeof item === 'object' && item !== null && 'job_info' in item);
-    const jobInfo: unknown = item.job_info;
-    assert.ok(typeof jobInfo === 'object' && jobInfo !== null && 'description' in jobInfo);
+    const jobInfo: unknown = fixtureItem('job-detail')['job_info'];
+    assert.ok(
+      typeof jobInfo === 'object' &&
+        jobInfo !== null &&
+        'description' in jobInfo,
+    );
     assert.equal(description.join('\n'), String(jobInfo.description).trim());
   });
 
   test('reads a closed job like any other', async () => {
-    fake.scenario.items = loadFixture('job-detail-closed');
+    answer = () => finishedRun(loadFixture('job-detail-closed'));
 
-    const result = await createLinkedinJobReader(fake.apify).fetch(['4476845711']);
+    const result = await bodies(['4476845711']);
 
-    assert.ok(!(result instanceof Error));
     assert.match(
       result.get('4476845711') ?? '',
       /^Video Editor · Republic Affairs · Washington, DC\n/u,
@@ -88,35 +148,64 @@ describe('createLinkedinJobReader', () => {
   });
 
   test('matches items by id, not by order, and skips extra items and empty descriptions', async () => {
-    fake.scenario.items = [withId(3), withId(1), withId(2, '  '), withId(99)];
+    answer = () =>
+      finishedRun([withId(3), withId(1), withId(2, '  '), withId(99)]);
 
-    const result = await createLinkedinJobReader(fake.apify).fetch(['1', '2', '3', '4']);
+    const result = await bodies(['1', '2', '3', '4']);
 
-    assert.ok(!(result instanceof Error));
     assert.deepEqual([...result.keys()].toSorted(), ['1', '3']);
   });
 
-  test('returns ActorOutputError for an item of unexpected shape', async () => {
-    fake.scenario.items = [withId(1), { job_info: { job_posting_id: '1' } }];
+  test('fails with ActorOutputError for an item of unexpected shape', async () => {
+    answer = () =>
+      finishedRun([withId(1), { job_info: { job_posting_id: '1' } }]);
 
-    const result = await createLinkedinJobReader(fake.apify).fetch(['1']);
+    const error = await readError(['1']);
 
-    assert.ok(result instanceof ActorOutputError);
-    assert.match(result.message, /Item 1 of run run-1/u);
+    assert.equal(error.reader, 'linkedin-job');
+    assert.ok(error.cause instanceof ActorOutputError);
+    assert.match(error.cause.message, /Item 1 of run run-1/u);
   });
 
-  test('returns ActorRunError when the run failed', async () => {
-    fake.scenario.runStatus = 'FAILED';
+  test('fails with the ActorRunError of a failed run as cause', async () => {
+    const failed = new ActorRunError({ runId: 'run-1', status: 'FAILED' });
+    answer = () => Effect.fail(failed);
 
-    const result = await createLinkedinJobReader(fake.apify).fetch(['1']);
+    const error = await readError(['1']);
 
-    assert.ok(result instanceof ActorRunError);
+    assert.equal(error.reader, 'linkedin-job');
+    assert.equal(error.cause, failed);
   });
 
-  test('throws RangeError for more than 100 ids before running the actor', async () => {
-    const ids = Array.from({ length: 101 }, (_, index) => String(index + 1));
+  test('fails with the ApifyRequestError of a refused request as cause', async () => {
+    const refused = new ApifyRequestError({
+      actorId: LINKEDIN_JOB_ACTOR_ID,
+      statusCode: 402,
+      cause: new Error('Not enough credits'),
+    });
+    answer = () => Effect.fail(refused);
 
-    await assert.rejects(createLinkedinJobReader(fake.apify).fetch(ids), RangeError);
-    assert.deepEqual(fake.runs, []);
+    const error = await readError(['1']);
+
+    assert.equal(error.cause, refused);
+  });
+
+  test('reads more than 100 ids with several actor runs of at most 100 ids', async () => {
+    const ids = Array.from({ length: 150 }, (_, index) => String(index + 1));
+    answer = (input) => {
+      assert.ok(
+        typeof input === 'object' && input !== null && 'job_id' in input,
+      );
+      assert.ok(Array.isArray(input.job_id));
+      return finishedRun(input.job_id.map((id) => withId(Number(id))));
+    };
+
+    const result = await bodies(ids);
+
+    assert.deepEqual(
+      runs.map(({ input }) => input),
+      [{ job_id: ids.slice(0, 100) }, { job_id: ids.slice(100) }],
+    );
+    assert.deepEqual([...result.keys()].toSorted(), ids.toSorted());
   });
 });

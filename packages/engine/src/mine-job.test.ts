@@ -1,216 +1,206 @@
-// oxlint-disable max-lines -- случаи обработчика делят одну тестовую базу и помощники
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 
-import type { Connector, ProcessOutcome } from '@job-market/connectors';
-import { extractedRole, testConnector } from '@job-market/connectors/test-utils';
-import type { TestConnectorParts } from '@job-market/connectors/test-utils';
-import {
-  authors,
-  companies,
-  companyKeys,
-  db,
-  eq,
-  getDb,
-  inArray,
-  like,
-  publications,
-  sources,
-  sql,
-  vacancies,
-} from '@job-market/db';
+import type {
+  Connector,
+  MineError,
+  MinePublication,
+  MineResult,
+} from '@job-market/connectors';
+import { authors, Db, publications, sources } from '@job-market/db';
 import type { NewPublicationRow, PublicationRow } from '@job-market/db';
+import { eq, like, sql } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-import type { MineJob } from './job-queue.ts';
-import { memoryJobQueue } from './memory-job-queue.test-utils.ts';
-import type { MemoryJobQueue } from './memory-job-queue.test-utils.ts';
+import {
+  failed,
+  fakeConnector,
+  memoryJobQueue,
+  queryError,
+  runDb,
+  runWithTestEngine,
+  succeeded,
+} from './engine.test-utils.ts';
+import type { MemoryJobQueue } from './engine.test-utils.ts';
+import { EnqueueError } from './errors/index.ts';
 import { handleMineJob } from './mine-job.ts';
+import type { MineJob } from './queues.ts';
 
-/**
- * Тесты идут в тестовую базу из `.env.test`: `pnpm db:up && pnpm db:migrate:test`. Ключ
- * источника, `external_id` и `content_hash` публикаций, авторы и компании начинаются с
- * `PREFIX`, а `next_run_at` источника — `infinity`: тесты других пакетов их не берут (E6 разбора).
- */
 const PREFIX = 'test_engine_mine_';
-const COMPANY = `${PREFIX}Acme`;
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const MINUTE_MS = 60 * 1000;
 
 let sourceId = '';
 let created = 0;
 
-/** Новая публикация open-telegram; поля по умолчанию можно переопределить. */
-async function addPublication(overrides: Partial<NewPublicationRow> = {}): Promise<PublicationRow> {
+async function addPublication(
+  overrides: Partial<NewPublicationRow> = {},
+): Promise<PublicationRow> {
   created += 1;
-  const externalId = `${PREFIX}forhr/${String(created)}`;
-  const [row] = await db
-    .insert(publications)
-    .values({
-      sourceId,
-      connector: 'open-telegram',
-      externalId,
-      url: `https://t.me/${externalId}`,
-      content: `Product Manager и Designer в Acme, ${String(created)}`,
-      postedAt: NOW,
-      contentHash: `${PREFIX}${String(created)}`,
-      ...overrides,
-    })
-    .returning();
+  const externalId = `${PREFIX}acme/${String(created)}`;
+  const [row] = await runDb(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      return yield* db
+        .insert(publications)
+        .values({
+          sourceId,
+          connector: 'greenhouse',
+          externalId,
+          url: `https://job-boards.greenhouse.io/${externalId}`,
+          content: `Product Manager в Acme, ${String(created)}`,
+          postedAt: NOW,
+          contentHash: `${PREFIX}${String(created)}`,
+          ...overrides,
+        })
+        .returning();
+    }),
+  );
   assert.ok(row !== undefined);
   return row;
 }
 
 async function publicationRow(id: string): Promise<PublicationRow> {
-  const [row] = await db.select().from(publications).where(eq(publications.id, id));
+  const [row] = await runDb(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      return yield* db
+        .select()
+        .from(publications)
+        .where(eq(publications.id, id));
+    }),
+  );
   assert.ok(row !== undefined);
   return row;
 }
 
-/** Публикация, которую получает `process`. */
-type PublicationForModel = Parameters<NonNullable<TestConnectorParts['process']>>[0];
-
-/** Коннектор open-telegram, `process` которого отвечает заданным итогом и запоминает вызовы. */
-function processing(
+function mining(
   result: (
-    publication: PublicationForModel,
-  ) => Error | ProcessOutcome | Promise<Error | ProcessOutcome>,
-): {
-  readonly connectors: ReadonlyMap<string, Connector>;
-  readonly calls: readonly PublicationForModel[];
-} {
-  const calls: PublicationForModel[] = [];
-  const connector = testConnector('open-telegram', {
-    process: async (publication) => {
-      calls.push(publication);
-      return result(publication);
-    },
-  });
-  return { connectors: new Map([[connector.id, connector]]), calls };
+    publication: MinePublication,
+  ) => Effect.Effect<MineResult, MineError>,
+) {
+  return fakeConnector('greenhouse', { mine: result });
 }
 
-function rolesTitled(...titles: readonly string[]): ProcessOutcome {
-  return {
-    kind: 'vacancy',
-    roles: titles.map((title) => extractedRole({ company: COMPANY, title })),
-  };
-}
+const mineFailure = queryError('insert into "vacancies"');
 
-async function run(
+const run = (
   publication: Pick<PublicationRow, 'id'>,
-  connectors: ReadonlyMap<string, Connector>,
-  queue: MemoryJobQueue<MineJob> = memoryJobQueue<MineJob>(),
-): ReturnType<typeof handleMineJob> {
-  return handleMineJob({ publicationId: publication.id, connectors, queue, now: NOW });
-}
+  connector: Connector,
+  mineQueue: MemoryJobQueue<MineJob> = memoryJobQueue<MineJob>(),
+) =>
+  runWithTestEngine(handleMineJob({ publicationId: publication.id }), {
+    now: NOW,
+    connectors: [connector],
+    mineQueue,
+  });
 
-/** Удаляет публикации файла с их вакансиями, источник, авторов и компании. */
 async function removeRows(): Promise<void> {
-  await db.delete(publications).where(like(publications.externalId, `${PREFIX}%`));
-  await db.delete(authors).where(like(authors.externalId, `${PREFIX}%`));
-  await db.delete(sources).where(like(sources.key, `${PREFIX}%`));
-  const found = await db
-    .select({ id: companies.id })
-    .from(companies)
-    .where(like(companies.name, `${PREFIX}%`));
-  const ids = found.map((company) => company.id);
-  if (ids.length === 0) return;
-  await db.delete(companyKeys).where(inArray(companyKeys.companyId, ids));
-  await db.delete(companies).where(inArray(companies.id, ids));
+  await runDb(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      yield* db
+        .delete(publications)
+        .where(like(publications.externalId, `${PREFIX}%`));
+      yield* db.delete(authors).where(like(authors.externalId, `${PREFIX}%`));
+      yield* db.delete(sources).where(like(sources.key, `${PREFIX}%`));
+    }),
+  );
 }
 
 before(async () => {
   await removeRows();
-  const [source] = await db
-    .insert(sources)
-    .values({
-      connector: 'open-telegram',
-      key: `${PREFIX}forhr`,
-      platform: 'geekjobs',
-      name: PREFIX,
-      nextRunAt: sql`'infinity'`,
-    })
-    .returning({ id: sources.id });
+  const [source] = await runDb(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      return yield* db
+        .insert(sources)
+        .values({
+          connector: 'greenhouse',
+          key: `${PREFIX}acme`,
+          platform: 'geekjobs',
+          name: PREFIX,
+          nextRunAt: sql`'infinity'`,
+        })
+        .returning({ id: sources.id });
+    }),
+  );
   assert.ok(source !== undefined);
   sourceId = source.id;
 });
 
-after(async () => {
-  await removeRows();
-  await getDb().$client.end();
-});
+after(removeRows);
 
 describe('handleMineJob', () => {
   test('mines a pending publication, and a repeated delivery skips it', async () => {
     const publication = await addPublication();
-    const { connectors, calls } = processing(() => rolesTitled('Product Manager', 'Designer'));
+    const fake = mining(() =>
+      Effect.succeed({ status: 'vacancy', vacancies: 2 }),
+    );
 
-    const first = await run(publication, connectors);
-    const repeat = await run(publication, connectors);
+    const first = await succeeded(run(publication, fake.connector));
+    const repeat = await succeeded(run(publication, fake.connector));
 
     assert.deepEqual(first, { status: 'vacancy', vacancies: 2 });
     assert.deepEqual(repeat, { status: 'skipped', vacancies: 0 });
-    assert.equal(calls.length, 1);
+    assert.equal(fake.mined.length, 1);
     const row = await publicationRow(publication.id);
-    assert.equal(row.status, 'vacancy');
+    assert.equal(row.status, 'processing');
     assert.equal(row.attempts, 1);
     assert.deepEqual(row.claimedAt, NOW);
-    const saved = await db
-      .select({ id: vacancies.id })
-      .from(vacancies)
-      .where(eq(vacancies.publicationId, publication.id));
-    assert.equal(saved.length, 2);
   });
 
-  test('gives process the publication with its author or without one, and returns not_vacancy', async () => {
-    const [author] = await db
-      .insert(authors)
-      .values({
-        connector: 'open-telegram',
-        externalId: `${PREFIX}forhr`,
-        name: 'For HR',
-        url: 'https://t.me/forhr',
-      })
-      .returning({ id: authors.id });
+  test('gives mine the claimed publication with its author or without one', async () => {
+    const [author] = await runDb(
+      Effect.gen(function* () {
+        const db = yield* Db;
+        return yield* db
+          .insert(authors)
+          .values({
+            connector: 'greenhouse',
+            externalId: `${PREFIX}acme`,
+            name: 'Acme',
+            url: 'https://job-boards.greenhouse.io/acme',
+          })
+          .returning({ id: authors.id });
+      }),
+    );
     assert.ok(author !== undefined);
     const withAuthor = await addPublication({ authorId: author.id });
     const withoutAuthor = await addPublication();
-    const { connectors, calls } = processing(() => ({
-      kind: 'not_vacancy',
-      reason: 'trash',
-      note: 'резюме',
-    }));
+    const fake = mining(() =>
+      Effect.succeed({ status: 'not_vacancy', vacancies: 0 }),
+    );
 
-    assert.deepEqual(await run(withAuthor, connectors), { status: 'not_vacancy', vacancies: 0 });
-    await run(withoutAuthor, connectors);
+    await succeeded(run(withAuthor, fake.connector));
+    await succeeded(run(withoutAuthor, fake.connector));
 
     assert.deepEqual(
-      calls.map(({ content, postedAt, author: from }) => ({ content, postedAt, author: from })),
+      fake.mined.map(({ id, content, postedAt, author: from }) => ({
+        id,
+        content,
+        postedAt,
+        author: from,
+      })),
       [
         {
+          id: withAuthor.id,
           content: withAuthor.content,
           postedAt: NOW,
-          author: { name: 'For HR', url: 'https://t.me/forhr', headline: null },
+          author: {
+            name: 'Acme',
+            url: 'https://job-boards.greenhouse.io/acme',
+            headline: null,
+          },
         },
-        { content: withoutAuthor.content, postedAt: NOW, author: null },
+        {
+          id: withoutAuthor.id,
+          content: withoutAuthor.content,
+          postedAt: NOW,
+          author: null,
+        },
       ],
     );
-  });
-
-  test('returns duplicate when mine finds all roles saved from another publication', async () => {
-    const original = await addPublication();
-    const copy = await addPublication();
-    // Роли, которых нет у публикаций других случаев файла.
-    const { connectors } = processing(() => rolesTitled('Data Analyst', 'QA Engineer'));
-    await run(original, connectors);
-
-    const result = await run(copy, connectors);
-
-    assert.deepEqual(result, { status: 'duplicate', vacancies: 0 });
-    const row = await publicationRow(copy.id);
-    assert.equal(row.status, 'duplicate');
-    assert.equal(row.duplicateOfId, original.id);
-    assert.equal(row.attempts, 1);
   });
 
   test('takes a processing publication only after the claim timed out', async () => {
@@ -224,36 +214,46 @@ describe('handleMineJob', () => {
       attempts: 1,
       claimedAt: new Date(NOW.getTime() - 20 * MINUTE_MS),
     });
-    const { connectors, calls } = processing(() => ({ kind: 'not_vacancy', reason: 'empty' }));
+    const fake = mining(() =>
+      Effect.succeed({ status: 'not_vacancy', vacancies: 0 }),
+    );
 
-    assert.deepEqual(await run(fresh, connectors), { status: 'skipped', vacancies: 0 });
-    assert.deepEqual(await run(stale, connectors), { status: 'not_vacancy', vacancies: 0 });
-    assert.equal(calls.length, 1);
+    assert.deepEqual(await succeeded(run(fresh, fake.connector)), {
+      status: 'skipped',
+      vacancies: 0,
+    });
+    assert.deepEqual(await succeeded(run(stale, fake.connector)), {
+      status: 'not_vacancy',
+      vacancies: 0,
+    });
+    assert.equal(fake.mined.length, 1);
     assert.equal((await publicationRow(stale.id)).attempts, 2);
   });
 
   test('skips a publication of an unregistered connector and a missing one', async () => {
     const publication = await addPublication();
-    const linkedin = testConnector('linkedin');
-    const connectors = new Map([[linkedin.id, linkedin]]);
+    const ashby = fakeConnector('ashby');
 
-    assert.deepEqual(await run(publication, connectors), { status: 'skipped', vacancies: 0 });
-    assert.deepEqual(await run({ id: randomUUID() }, connectors), {
+    assert.deepEqual(await succeeded(run(publication, ashby.connector)), {
       status: 'skipped',
       vacancies: 0,
     });
+    assert.deepEqual(
+      await succeeded(run({ id: crypto.randomUUID() }, ashby.connector)),
+      { status: 'skipped', vacancies: 0 },
+    );
     assert.deepEqual(await publicationRow(publication.id), publication);
   });
 
-  test('marks a copy of a mined text as duplicate without calling the models', async () => {
+  test('marks a copy of a mined text as duplicate without calling mine', async () => {
     const original = await addPublication({ status: 'vacancy' });
     const copy = await addPublication({ contentHash: original.contentHash });
-    const { connectors, calls } = processing(() => new Error('process is not expected'));
+    const fake = fakeConnector('greenhouse');
 
-    const result = await run(copy, connectors);
+    const result = await succeeded(run(copy, fake.connector));
 
     assert.deepEqual(result, { status: 'duplicate', vacancies: 0 });
-    assert.equal(calls.length, 0);
+    assert.equal(fake.mined.length, 0);
     const row = await publicationRow(copy.id);
     assert.equal(row.status, 'duplicate');
     assert.equal(row.duplicateOfId, original.id);
@@ -262,26 +262,30 @@ describe('handleMineJob', () => {
 
   test('returns a failed attempt to pending and queues its retry', async () => {
     const publication = await addPublication();
-    const { connectors } = processing(() => new Error('HTTP 429'));
+    const fake = mining(() => Effect.fail(mineFailure));
     const queue = memoryJobQueue<MineJob>();
 
-    const result = await run(publication, connectors, queue);
+    const result = await succeeded(run(publication, fake.connector, queue));
 
     assert.deepEqual(result, { status: 'retrying', vacancies: 0 });
     const row = await publicationRow(publication.id);
     assert.equal(row.status, 'pending');
-    assert.equal(row.lastError, 'HTTP 429');
+    assert.equal(row.lastError, `${mineFailure.message}: connection reset`);
     assert.deepEqual(queue.jobs, [
-      { publicationId: publication.id, delaySeconds: 300, idempotencyKey: `${publication.id}:1` },
+      {
+        publicationId: publication.id,
+        delaySeconds: 300,
+        idempotencyKey: `${publication.id}:1`,
+      },
     ]);
   });
 
   test('fails the publication on the third failed attempt', async () => {
     const publication = await addPublication({ attempts: 2 });
-    const { connectors } = processing(() => new Error('HTTP 429'));
+    const fake = mining(() => Effect.fail(mineFailure));
     const queue = memoryJobQueue<MineJob>();
 
-    const result = await run(publication, connectors, queue);
+    const result = await succeeded(run(publication, fake.connector, queue));
 
     assert.deepEqual(result, { status: 'failed', vacancies: 0 });
     const row = await publicationRow(publication.id);
@@ -291,33 +295,44 @@ describe('handleMineJob', () => {
     assert.deepEqual(queue.jobs, []);
   });
 
-  test('returns the failure to send a retry, and the next delivery takes the publication', async () => {
+  test('fails when the retry is not sent, and the next delivery takes the publication', async () => {
     const publication = await addPublication();
-    const { connectors, calls } = processing(() => new Error('HTTP 429'));
+    const fake = mining(() => Effect.fail(mineFailure));
 
-    const result = await run(publication, connectors, memoryJobQueue<MineJob>({ failOnBatch: 1 }));
+    const error = await failed(
+      run(
+        publication,
+        fake.connector,
+        memoryJobQueue<MineJob>({ failOnBatch: 1 }),
+      ),
+    );
 
-    assert.ok(result instanceof Error);
+    assert.ok(error instanceof EnqueueError);
     const row = await publicationRow(publication.id);
     assert.equal(row.status, 'pending');
     assert.equal(row.attempts, 1);
-    await run(publication, connectors);
-    assert.equal(calls.length, 2);
+    await succeeded(run(publication, fake.connector));
+    assert.equal(fake.mined.length, 2);
     assert.equal((await publicationRow(publication.id)).attempts, 2);
   });
 
   test('a failure does not overwrite the outcome another handler already wrote', async () => {
     const publication = await addPublication();
-    // Первый обработчик записал итог, пока второй ждал модель (E3 разбора).
-    const { connectors } = processing(async () => {
-      await db
-        .update(publications)
-        .set({ status: 'vacancy' })
-        .where(eq(publications.id, publication.id));
-      return new Error('HTTP 429');
-    });
+    const fake = mining((claimed) =>
+      Effect.promise(async () =>
+        runDb(
+          Effect.gen(function* () {
+            const db = yield* Db;
+            yield* db
+              .update(publications)
+              .set({ status: 'vacancy' })
+              .where(eq(publications.id, claimed.id));
+          }),
+        ),
+      ).pipe(Effect.andThen(Effect.fail(mineFailure))),
+    );
 
-    await run(publication, connectors);
+    await succeeded(run(publication, fake.connector));
 
     assert.equal((await publicationRow(publication.id)).status, 'vacancy');
   });

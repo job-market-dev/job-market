@@ -1,18 +1,38 @@
+import type { NewVacancyRow } from '@job-market/db';
 import { LANGUAGE_LEVELS } from '@job-market/db/values';
 import type { LanguageLevel } from '@job-market/db/values';
 
+import { isLeaf } from './occupations.ts';
+import type { OccupationNode } from './occupations.ts';
 import type { ModelPlace, ModelVacancy } from './vacancy.ts';
 
-/**
- * Приводит ответ модели к правилам README пакета: места (П10), навыки (П11), опыт (П13), языки
- * (П14) и пункты разделов (П15). Модель отвечает по схеме, но пустые строки, повторы и маркеры
- * списков она оставляет — их убирает код, а не промпт.
- */
+type ColumnsOutsideExtraction =
+  | 'id'
+  | 'publicationId'
+  | 'position'
+  | 'companyId'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'searchVector'
+  | 'locations'
+  | 'isRemoteFromAnywhere'
+  | 'occupationId';
 
-/** Больше 30 лет опыта — ошибка разбора, а не требование (П13). */
+type ReadonlyArrayOf<T> = T extends readonly (infer Item)[]
+  ? readonly Item[]
+  : T;
+
+export type ExtractedRole = {
+  readonly [
+    K in Exclude<keyof NewVacancyRow, ColumnsOutsideExtraction>
+  ]-?: ReadonlyArrayOf<Exclude<NewVacancyRow[K], undefined>>;
+} & {
+  readonly occupationId: string;
+  readonly places: readonly ModelPlace[];
+};
+
 const MAX_EXPERIENCE_YEARS = 30;
 
-/** Маркер пункта списка в начале строки: «•», «-», «*», «1.», «2)». */
 const LIST_MARKER = /^(?:[•·▪◦‣●○■□➤➢→✓✔✅🔹🔸👉*–—-]+|\d{1,2}[.)])\s*/u;
 
 function blankToNull(value: string | null): string | null {
@@ -20,7 +40,6 @@ function blankToNull(value: string | null): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** Места по П10: пустые поля — null, место без полей убрано, повтор с той же ролью убран. */
 function normalizePlaces(places: readonly ModelPlace[]): ModelPlace[] {
   const seen = new Set<string>();
   const result: ModelPlace[] = [];
@@ -30,7 +49,9 @@ function normalizePlaces(places: readonly ModelPlace[]): ModelPlace[] {
     const region = blankToNull(place.region);
     const fields = [city, country, region].filter((field) => field !== null);
     if (fields.length === 0) continue;
-    const key = [place.role, city, country, region].join('\u0000').toLowerCase();
+    const key = [place.role, city, country, region]
+      .join('\u0000')
+      .toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     result.push({
@@ -44,8 +65,10 @@ function normalizePlaces(places: readonly ModelPlace[]): ModelPlace[] {
   return result;
 }
 
-/** Без пустых и без повторов без учёта регистра; первое написание остаётся. */
-function uniqueTexts(items: readonly string[], exclude: readonly string[] = []): string[] {
+function uniqueTexts(
+  items: readonly string[],
+  exclude: readonly string[] = [],
+): string[] {
   const seen = new Set(exclude);
   const result: string[] = [];
   for (const item of items) {
@@ -58,8 +81,7 @@ function uniqueTexts(items: readonly string[], exclude: readonly string[] = []):
   return result;
 }
 
-/** Опыт по П13: целые годы от 0 до 30, остальное — null. */
-function normalizeExperience(years: number | null): number | null {
+function wholeYearsWithinLimit(years: number | null): number | null {
   if (years === null || !Number.isFinite(years)) return null;
   const whole = Math.floor(years);
   return whole >= 0 && whole <= MAX_EXPERIENCE_YEARS ? whole : null;
@@ -69,9 +91,9 @@ function levelRank(level: LanguageLevel | null): number {
   return level === null ? -1 : LANGUAGE_LEVELS.indexOf(level);
 }
 
-/** Языки по П14: код строчными; повтор языка — остаётся более высокий уровень. */
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- тип выведен из zod-схемы, массивы в нём изменяемые
-function normalizeLanguages(languages: ModelVacancy['languages']): ModelVacancy['languages'] {
+function highestLevelPerLanguage(
+  languages: ModelVacancy['languages'],
+): ModelVacancy['languages'] {
   const byCode = new Map<string, LanguageLevel | null>();
   for (const language of languages) {
     const code = language.code.trim().toLowerCase();
@@ -81,35 +103,55 @@ function normalizeLanguages(languages: ModelVacancy['languages']): ModelVacancy[
       byCode.set(code, language.level);
     }
   }
-  const result: ModelVacancy['languages'] = [];
-  for (const [code, level] of byCode) result.push({ code, level });
-  return result;
+  return [...byCode].map(([code, level]) => ({ code, level }));
 }
 
-/** Пункты раздела по П15: без маркеров списка и без пустых. */
-function normalizeItems(items: readonly string[]): string[] {
+function itemsWithoutListMarkers(items: readonly string[]): string[] {
   return items
     .map((item) => item.trim().replace(LIST_MARKER, '').trim())
     .filter((item) => item !== '');
 }
 
-/** Роль модели после нормализации; поля, которых правила не касаются, — как есть. */
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- тип выведен из zod-схемы, массивы в нём изменяемые
-export function normalizeVacancy(vacancy: ModelVacancy): ModelVacancy {
+export function toRole(
+  tree: readonly OccupationNode[],
+  vacancy: ModelVacancy,
+): ExtractedRole {
+  const { salary, occupation } = vacancy;
   const skills = uniqueTexts(vacancy.skills);
   return {
-    ...vacancy,
-    suggestedOccupation: blankToNull(vacancy.suggestedOccupation),
-    experienceYearsMin: normalizeExperience(vacancy.experienceYearsMin),
-    places: normalizePlaces(vacancy.places),
+    schemaVersion: 2,
+    title: vacancy.title.trim(),
+    company: vacancy.company,
+    companyUrl: vacancy.companyUrl,
+    hiringParty: vacancy.hiringParty,
+    occupationId: occupation,
+    suggestedOccupation: isLeaf(tree, occupation)
+      ? null
+      : blankToNull(vacancy.suggestedOccupation),
+    seniority: vacancy.seniority,
+    experienceYearsMin: wholeYearsWithinLimit(vacancy.experienceYearsMin),
+    workplace: vacancy.workplace,
+    employmentTypes: vacancy.employmentTypes,
+    salaryMin: salary?.min ?? null,
+    salaryMax: salary?.max ?? null,
+    salaryCurrency: salary?.currency ?? null,
+    salaryPeriod: salary?.period ?? null,
+    salaryRaw: salary?.raw ?? null,
+    salaryGross: salary?.gross ?? null,
+    equity: vacancy.equity,
     skills,
     niceSkills: uniqueTexts(
       vacancy.niceSkills,
       skills.map((skill) => skill.toLowerCase()),
     ),
-    languages: normalizeLanguages(vacancy.languages),
-    responsibilities: normalizeItems(vacancy.responsibilities),
-    requirements: normalizeItems(vacancy.requirements),
-    benefits: normalizeItems(vacancy.benefits),
+    languages: highestLevelPerLanguage(vacancy.languages),
+    relocation: vacancy.relocation,
+    visaSponsorship: vacancy.visaSponsorship,
+    apply: vacancy.apply,
+    summary: vacancy.summary,
+    responsibilities: itemsWithoutListMarkers(vacancy.responsibilities),
+    requirements: itemsWithoutListMarkers(vacancy.requirements),
+    benefits: itemsWithoutListMarkers(vacancy.benefits),
+    places: normalizePlaces(vacancy.places),
   };
 }

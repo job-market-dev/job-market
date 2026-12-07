@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { compareCase } from './compare.ts';
-import type { ActualRole, ExpectedRole, TreeNode } from './compare.ts';
-import { summarize } from './summary.ts';
+import type { OccupationNode } from '../src/occupations.ts';
+import { compareCase, summarize } from './compare.ts';
+import type { ActualRole, ExpectedRole } from './compare.ts';
 
-const tree: readonly TreeNode[] = [
-  { id: 'root', parent_id: null },
-  { id: 'it', parent_id: 'root' },
-  { id: 'engineering', parent_id: 'it' },
-  { id: 'frontend', parent_id: 'engineering' },
-  { id: 'backend', parent_id: 'engineering' },
+const node = (id: string, parentId: string | null): OccupationNode => ({
+  id,
+  parentId,
+  name: id,
+  description: id,
+});
+
+const tree: readonly OccupationNode[] = [
+  node('root', null),
+  node('it', 'root'),
+  node('engineering', 'it'),
+  node('frontend', 'engineering'),
+  node('backend', 'engineering'),
 ];
 
 function compareRole(expected: ExpectedRole, actual: ActualRole) {
@@ -19,8 +26,10 @@ function compareRole(expected: ExpectedRole, actual: ActualRole) {
 }
 
 function drift(expected: string, actual: string) {
-  const result = compareRole({ occupationId: expected }, { occupationId: actual }).role
-    .occupationId;
+  const result = compareRole(
+    { occupationId: expected },
+    { occupationId: actual },
+  ).role.occupationId;
   return result?.kind === 'occupation' ? result.drift : undefined;
 }
 
@@ -64,7 +73,11 @@ describe('compareCase', () => {
   });
 
   test('a different number of roles does not match', () => {
-    const comparison = compareCase(tree, [{ title: 'A' }, { title: 'B' }], [{ title: 'A' }]);
+    const comparison = compareCase(
+      tree,
+      [{ title: 'A' }, { title: 'B' }],
+      [{ title: 'A' }],
+    );
 
     assert.equal(comparison.roleCount.match, false);
     assert.equal(comparison.roles.length, 1);

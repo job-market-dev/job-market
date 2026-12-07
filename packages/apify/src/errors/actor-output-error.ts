@@ -1,9 +1,10 @@
-import { AppError } from '@job-market/errors';
-import { createTaggedError } from '@spotsccc/error-as-value';
+import { Schema } from 'effect';
 
-/** Элемент датасета не прошёл `parseItem`: актор поменял формат вывода. Причина лежит в `cause`. */
-export class ActorOutputError extends createTaggedError({
-  name: 'ActorOutputError',
-  message: 'Item $index of run $runId has unexpected shape',
-  extends: AppError,
-}) {}
+export class ActorOutputError extends Schema.TaggedError<ActorOutputError>()(
+  'ActorOutputError',
+  { index: Schema.Number, runId: Schema.String, cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return `Item ${String(this.index)} of run ${this.runId} has unexpected shape`;
+  }
+}

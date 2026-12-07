@@ -1,55 +1,49 @@
-import type { GreenhouseChannel, GreenhouseJob } from './channel.ts';
-import { GreenhouseRequestError } from './errors/greenhouse-request-error.ts';
+import type { Db } from '@job-market/db';
+import type { Extractor } from '@job-market/extractor';
+import { Effect, Layer } from 'effect';
 
-export type FakeGreenhouseOptions = {
-  /** Номер вызова `fetchJobs`, на котором поддельная доска отвечает 503. */
-  readonly failOnCall?: number;
+import { testDbLayer } from '../fixtures.test-utils.ts';
+import { GreenhouseBoards } from './greenhouse-boards.ts';
+import type {
+  GreenhouseBoardsShape,
+  GreenhouseJob,
+} from './greenhouse-boards.ts';
+import { GreenhouseRequestError } from './greenhouse-request-error.ts';
+
+export type FakeGreenhouseBoards = GreenhouseBoardsShape & {
+  readonly boards: readonly string[];
 };
 
-export type FakeGreenhouse = Pick<GreenhouseChannel, 'fetchJobs'> & {
-  /** Сколько раз звали `fetchJobs`. */
-  calls: number;
-  /** Токены досок по порядку вызовов. */
-  readonly boards: string[];
-};
-
-/**
- * Поддельный Greenhouse: вакансии по токену доски. Список читается на каждом вызове, поэтому
- * тест может добавить вакансию между опросами. Неизвестная доска отвечает 404.
- */
-export function fakeGreenhouse(
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- `ReadonlyMap` линтер не считает глубоко readonly
+export function fakeGreenhouseBoards(
   jobs: ReadonlyMap<string, readonly GreenhouseJob[]>,
-  options: FakeGreenhouseOptions = {},
-): FakeGreenhouse {
-  const fake: FakeGreenhouse = {
-    calls: 0,
-    boards: [],
-    async fetchJobs(board: string): Promise<GreenhouseRequestError | readonly GreenhouseJob[]> {
-      // Ответ приходит в следующей задаче, как от настоящего Greenhouse.
-      await Promise.resolve();
-      fake.calls += 1;
-      fake.boards.push(board);
-      if (fake.calls === options.failOnCall) {
-        return new GreenhouseRequestError({ board, cause: new Error('HTTP 503') });
-      }
-      const found = jobs.get(board);
-      if (found === undefined) {
-        return new GreenhouseRequestError({ board, cause: new Error('HTTP 404') });
-      }
-      return [...found];
-    },
+  options: { readonly failOnCall?: number } = {},
+): FakeGreenhouseBoards {
+  const boards: string[] = [];
+  return {
+    boards,
+    fetchJobs: (board) =>
+      Effect.suspend(() => {
+        boards.push(board);
+        const found = jobs.get(board);
+        if (boards.length === options.failOnCall || found === undefined) {
+          return Effect.fail(
+            new GreenhouseRequestError({ board, cause: new Error('HTTP 503') }),
+          );
+        }
+        return Effect.succeed(found);
+      }),
   };
-  return fake;
 }
 
-/** Вакансия доски wrike; поля можно заменить. */
-export function greenhouseJob(overrides: Partial<GreenhouseJob> = {}): GreenhouseJob {
+export function greenhouseJob(
+  overrides: Partial<GreenhouseJob> = {},
+): GreenhouseJob {
   return {
     id: 4_664_056_005,
     title: 'Account Development Manager',
     absoluteUrl: 'https://job-boards.greenhouse.io/wrike/jobs/4664056005',
-    content: '&lt;p&gt;Wrike is hiring an Account Development Manager in Prague.&lt;/p&gt;',
+    content:
+      '&lt;p&gt;Wrike is hiring an Account Development Manager in Prague.&lt;/p&gt;',
     updatedAt: '2026-11-04T07:16:11-05:00',
     firstPublished: '2026-02-19T05:41:46-05:00',
     companyName: 'Wrike',
@@ -60,4 +54,15 @@ export function greenhouseJob(overrides: Partial<GreenhouseJob> = {}): Greenhous
     language: 'en',
     ...overrides,
   };
+}
+
+export function greenhouseOnTestDb(
+  boards: GreenhouseBoardsShape,
+  extractor: Layer.Layer<Extractor>,
+): Layer.Layer<GreenhouseBoards | Extractor | Db> {
+  return Layer.mergeAll(
+    Layer.succeed(GreenhouseBoards, boards),
+    extractor,
+    testDbLayer,
+  );
 }
