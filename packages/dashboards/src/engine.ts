@@ -189,8 +189,7 @@ export function engineDashboard(): Dashboard {
     .withPanel(latest('Последние дубли вакансий', 'vacancy_duplicate', 'Роль'))
     .withRow(new RowBuilder('Не вакансии'))
     .withPanel(byDay('Не вакансии', 'not_vacancy'))
-    .withPanel(bySource('Не вакансии по источникам', 'not_vacancy', 6))
-    .withPanel(byDetail('Не вакансии по причинам', 'not_vacancy', 'Причина'))
+    .withPanel(bySource('Не вакансии по источникам', 'not_vacancy', 12))
     .withRow(new RowBuilder('Ошибки экстракции'))
     .withPanel(byDay('Ошибки экстракции', 'extraction_error'))
     .withPanel(

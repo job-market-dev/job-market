@@ -25,7 +25,7 @@ export const LINK_STATUSES = [
 ] as const;
 export type LinkStatus = (typeof LINK_STATUSES)[number];
 
-export const NOT_VACANCY_REASONS = ['empty', 'trash'] as const;
+export const NOT_VACANCY_REASONS = ['trash'] as const;
 export type NotVacancyReason = (typeof NOT_VACANCY_REASONS)[number];
 
 export const SOURCE_RUN_STATUSES = ['done', 'more', 'failed'] as const;
