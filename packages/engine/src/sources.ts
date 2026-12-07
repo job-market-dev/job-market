@@ -1,6 +1,6 @@
-import type { ConnectorId } from '@job-market/connectors';
 import { Db, sourceRuns, sources } from '@job-market/db';
 import type { NewSourceRow, NewSourceRunRow } from '@job-market/db';
+import { CONNECTORS } from '@job-market/db/values';
 import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { Effect, Option } from 'effect';
 
@@ -9,11 +9,6 @@ import { TICK_LIMIT } from './schedule.ts';
 export type ClaimedSource = {
   readonly id: string;
   readonly previousRunAt: Date;
-};
-
-export type DueSourcesQuery = {
-  readonly now: Date;
-  readonly connectorIds: readonly ConnectorId[];
 };
 
 export type SourceSchedule = Readonly<
@@ -34,10 +29,8 @@ export type SourceRunToSave = Readonly<
 >;
 
 export const claimDueSources = Effect.fn('claimDueSources')(function* (
-  query: DueSourcesQuery,
+  now: Date,
 ) {
-  const { now, connectorIds } = query;
-  if (connectorIds.length === 0) return [];
   const db = yield* Db;
   const due = db
     .select({
@@ -51,7 +44,7 @@ export const claimDueSources = Effect.fn('claimDueSources')(function* (
       and(
         eq(sources.enabled, true),
         lte(sources.nextRunAt, now),
-        inArray(sources.connector, [...connectorIds]),
+        inArray(sources.connector, [...CONNECTORS]),
       ),
     )
     .orderBy(asc(sources.nextRunAt), asc(sources.id))

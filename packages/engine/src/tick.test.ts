@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 
 import {
   failed,
-  fakeConnector,
+  fakeConnectors,
   memoryJobQueue,
   runDb,
   runWithTestEngine,
@@ -70,12 +70,12 @@ async function runTimes(): Promise<Map<string, Date>> {
   return new Map(rows.map((row) => [row.id, row.nextRunAt]));
 }
 
-const greenhouseOnly = [fakeConnector('greenhouse').connector];
+const { connectors } = fakeConnectors();
 
 const runTick = (queue: MemoryJobQueue<DrainSourceJob>) =>
   runWithTestEngine(tick(), {
     now: NOW,
-    connectors: greenhouseOnly,
+    connectors,
     drainQueue: queue,
   });
 
@@ -100,18 +100,18 @@ describe('tick', () => {
       sourceValues({ nextRunAt: minutesFromNow(-60) }),
       sourceValues({ nextRunAt: NOW }),
       sourceValues({ intervalMinutes: 1440 }),
+      sourceValues({ connector: 'ashby' }),
     ]);
     const rest = await createSources([
       sourceValues({ enabled: false }),
       sourceValues({ nextRunAt: minutesFromNow(60) }),
-      sourceValues({ connector: 'ashby' }),
     ]);
     const before = await runTimes();
     const queue = memoryJobQueue<DrainSourceJob>();
 
     const result = await succeeded(runTick(queue));
 
-    assert.deepEqual(result, { due: 3, enqueued: 3 });
+    assert.deepEqual(result, { due: 4, enqueued: 4 });
     assert.deepEqual(
       queue.jobs.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId)),
       due

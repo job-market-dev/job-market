@@ -1,4 +1,3 @@
-import { Connectors } from '@job-market/connectors';
 import { Clock, Effect, Result } from 'effect';
 
 import { TickEnqueueError } from './errors/index.ts';
@@ -17,13 +16,9 @@ function drainJob(sourceId: string, now: Date): DrainSourceJob {
 
 export const tick = Effect.fn('tick')(
   function* () {
-    const connectors = yield* Connectors;
     const queue = yield* DrainSourceQueue;
     const now = new Date(yield* Clock.currentTimeMillis);
-    const claimed = yield* claimDueSources({
-      now,
-      connectorIds: connectors.ids,
-    });
+    const claimed = yield* claimDueSources(now);
 
     let enqueued = 0;
     for (let start = 0; start < claimed.length; start += BATCH_SIZE) {

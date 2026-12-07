@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 
 import { Connectors } from '@job-market/connectors';
-import type { SourceRow } from '@job-market/db';
 import { Clock, Effect, Option } from 'effect';
 
 import { mineJobKey } from './mine-attempts.ts';
@@ -30,11 +29,6 @@ function continuationKey(sourceId: string, cursor: unknown): string {
   return `${sourceId}:${hash}`;
 }
 
-function skipReason(source: Option.Option<Pick<SourceRow, 'enabled'>>): string {
-  if (Option.isNone(source)) return 'source not found';
-  return source.value.enabled ? 'connector not registered' : 'source disabled';
-}
-
 export const handleDrainSourceJob = Effect.fn('handleDrainSourceJob')(
   function* (input: DrainSourceJobInput) {
     const { sourceId, deadline } = input;
@@ -43,21 +37,17 @@ export const handleDrainSourceJob = Effect.fn('handleDrainSourceJob')(
     const mineQueue = yield* MineQueue;
 
     const found = yield* getSource(sourceId);
-    const connector = Option.flatMap(
-      Option.filter(found, (source) => source.enabled),
-      (source) => connectors.get(source.connector),
-    );
-    if (Option.isNone(found) || Option.isNone(connector)) {
+    if (Option.isNone(found) || !found.value.enabled) {
       yield* Effect.logInfo('Source drain skipped', {
         sourceId,
-        reason: skipReason(found),
+        reason: Option.isNone(found) ? 'source not found' : 'source disabled',
       });
       return { status: 'skipped', inserted: 0 } satisfies DrainSourceJobResult;
     }
     const source = found.value;
 
     const now = new Date(yield* Clock.currentTimeMillis);
-    const result = yield* connector.value.drain(source, { deadline });
+    const result = yield* connectors.drain(source, { deadline });
 
     yield* recordDrain(
       source.id,

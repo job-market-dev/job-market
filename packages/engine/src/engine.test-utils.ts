@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { Connectors } from '@job-market/connectors';
 import type {
   Connector,
-  ConnectorId,
   DrainError,
   DrainOptions,
   DrainResult,
@@ -14,7 +13,7 @@ import type {
 } from '@job-market/connectors';
 import { Db } from '@job-market/db';
 import { EffectDrizzleQueryError } from 'drizzle-orm/effect-core';
-import { Cause, Effect, Exit, Layer, Option, Result } from 'effect';
+import { Cause, Effect, Exit, Layer, Result } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { EnqueueError } from './errors/index.ts';
@@ -71,41 +70,37 @@ type FakeConnectorParts = {
   ) => Effect.Effect<MineResult, MineError>;
 };
 
-type FakeConnector = {
-  readonly connector: Connector;
+type FakeConnectors = {
+  readonly connectors: Connector;
   readonly drained: readonly DrainOptions[];
   readonly mined: readonly MinePublication[];
 };
 
-export function fakeConnector(
-  id: ConnectorId,
-  parts: FakeConnectorParts = {},
-): FakeConnector {
+export function fakeConnectors(parts: FakeConnectorParts = {}): FakeConnectors {
   const drained: DrainOptions[] = [];
   const mined: MinePublication[] = [];
-  const connector: Connector = {
-    id,
+  const connectors: Connector = {
     drain: (source, options) =>
       Effect.suspend(() => {
         drained.push(options);
         return parts.drain === undefined
-          ? Effect.die(new Error(`drain of ${id} is not expected`))
+          ? Effect.die(new Error('drain is not expected'))
           : parts.drain(source, options);
       }),
     mine: (publication) =>
       Effect.suspend(() => {
         mined.push(publication);
         return parts.mine === undefined
-          ? Effect.die(new Error(`mine of ${id} is not expected`))
+          ? Effect.die(new Error('mine is not expected'))
           : parts.mine(publication);
       }),
   };
-  return { connector, drained, mined };
+  return { connectors, drained, mined };
 }
 
 type EngineSetup = {
   readonly now: Date;
-  readonly connectors: readonly Connector[];
+  readonly connectors: Connector;
   readonly drainQueue?: MemoryJobQueue<DrainSourceJob>;
   readonly mineQueue?: MemoryJobQueue<MineJob>;
 };
@@ -117,16 +112,7 @@ export async function runWithTestEngine<A, E>(
   setup: EngineSetup,
 ): Promise<Exit.Exit<A, E | Layer.Error<typeof Db.layer>>> {
   const layer = Layer.mergeAll(
-    Layer.succeed(
-      Connectors,
-      Connectors.of({
-        get: (id) =>
-          Option.fromNullishOr(
-            setup.connectors.find((connector) => connector.id === id),
-          ),
-        ids: setup.connectors.map((connector) => connector.id),
-      }),
-    ),
+    Layer.succeed(Connectors, Connectors.of(setup.connectors)),
     Layer.succeed(
       DrainSourceQueue,
       (setup.drainQueue ?? memoryJobQueue<DrainSourceJob>()).queue,

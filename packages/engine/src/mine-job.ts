@@ -70,19 +70,15 @@ export const handleMineJob = Effect.fn('handleMineJob')(
     const claimed = yield* claimPublication(publicationId, {
       now,
       staleBefore: claimStaleBefore(now),
-      connectorIds: connectors.ids,
     });
-    const connector = Option.flatMap(claimed, (publication) =>
-      connectors.get(publication.connector),
-    );
-    if (Option.isNone(claimed) || Option.isNone(connector)) {
+    if (Option.isNone(claimed)) {
       yield* Effect.logInfo('Publication mine skipped', { publicationId });
       return { status: 'skipped', vacancies: 0 } satisfies MineJobResult;
     }
     const publication = claimed.value;
     const fields = {
       publicationId,
-      connector: connector.value.id,
+      connector: publication.connector,
       attempts: publication.attempts,
     };
 
@@ -100,7 +96,7 @@ export const handleMineJob = Effect.fn('handleMineJob')(
       return { status: 'duplicate', vacancies: 0 } satisfies MineJobResult;
     }
 
-    const mined = yield* Effect.result(connector.value.mine(publication));
+    const mined = yield* Effect.result(connectors.mine(publication));
     if (Result.isFailure(mined)) {
       return yield* afterMineError(publication, mined.failure).pipe(
         Effect.annotateLogs(fields),

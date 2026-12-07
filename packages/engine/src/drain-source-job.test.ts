@@ -10,7 +10,7 @@ import { Effect } from 'effect';
 import { handleDrainSourceJob } from './drain-source-job.ts';
 import {
   failed,
-  fakeConnector,
+  fakeConnectors,
   memoryJobQueue,
   queryError,
   runDb,
@@ -103,7 +103,7 @@ async function runsOf(
 }
 
 function draining(result: () => DrainResult) {
-  return fakeConnector('greenhouse', {
+  return fakeConnectors({
     drain: () => Effect.sync(result),
   });
 }
@@ -126,7 +126,7 @@ const run = (
     handleDrainSourceJob({ sourceId: source.id, deadline: DEADLINE }),
     {
       now: options.now ?? NOW,
-      connectors: [connector],
+      connectors: connector,
       ...(options.drainQueue === undefined
         ? {}
         : { drainQueue: options.drainQueue }),
@@ -171,7 +171,7 @@ describe('handleDrainSourceJob', () => {
     }));
     const mineQueue = memoryJobQueue<MineJob>();
 
-    const result = await succeeded(run(source, fake.connector, { mineQueue }));
+    const result = await succeeded(run(source, fake.connectors, { mineQueue }));
 
     assert.deepEqual(result, { status: 'done', inserted: 3 });
     assert.deepEqual(fake.drained, [{ deadline: DEADLINE }]);
@@ -197,7 +197,7 @@ describe('handleDrainSourceJob', () => {
     }));
     const mineQueue = memoryJobQueue<MineJob>();
 
-    await succeeded(run(source, fake.connector, { mineQueue }));
+    await succeeded(run(source, fake.connectors, { mineQueue }));
 
     assert.deepEqual(mineQueue.batches, []);
   });
@@ -219,7 +219,7 @@ describe('handleDrainSourceJob', () => {
     const mineQueue = memoryJobQueue<MineJob>();
 
     const result = await succeeded(
-      run(source, fake.connector, { drainQueue, mineQueue, now: FAR_NOW }),
+      run(source, fake.connectors, { drainQueue, mineQueue, now: FAR_NOW }),
     );
 
     assert.deepEqual(result, { status: 'failed', inserted: 2 });
@@ -250,7 +250,9 @@ describe('handleDrainSourceJob', () => {
     }));
     const drainQueue = memoryJobQueue<DrainSourceJob>();
 
-    const result = await succeeded(run(source, fake.connector, { drainQueue }));
+    const result = await succeeded(
+      run(source, fake.connectors, { drainQueue }),
+    );
 
     assert.deepEqual(result, { status: 'requeued', inserted: 1 });
     await assertChanged(source, { lastFetchedAt: NOW });
@@ -277,10 +279,10 @@ describe('handleDrainSourceJob', () => {
     }));
     const drainQueue = memoryJobQueue<DrainSourceJob>();
 
-    await succeeded(run(source, fake.connector, { drainQueue }));
-    await succeeded(run(source, fake.connector, { drainQueue }));
+    await succeeded(run(source, fake.connectors, { drainQueue }));
+    await succeeded(run(source, fake.connectors, { drainQueue }));
     page = 2;
-    await succeeded(run(source, fake.connector, { drainQueue }));
+    await succeeded(run(source, fake.connectors, { drainQueue }));
 
     const keys = drainQueue.jobs.map((job) => job.idempotencyKey);
     assert.equal(keys.length, 3);
@@ -288,38 +290,31 @@ describe('handleDrainSourceJob', () => {
     assert.notEqual(keys[1], keys[2]);
   });
 
-  test('skips a disabled source, a missing one and one without a registered connector', async () => {
+  test('skips a disabled source and a missing one', async () => {
     const disabled = await createSource({ enabled: false });
-    const unregistered = await createSource({ connector: 'ashby' });
-    const fake = fakeConnector('greenhouse');
+    const fake = fakeConnectors();
     const skipped = { status: 'skipped', inserted: 0 };
 
-    assert.deepEqual(await succeeded(run(disabled, fake.connector)), skipped);
+    assert.deepEqual(await succeeded(run(disabled, fake.connectors)), skipped);
     assert.deepEqual(
-      await succeeded(run({ id: crypto.randomUUID() }, fake.connector)),
-      skipped,
-    );
-    assert.deepEqual(
-      await succeeded(run(unregistered, fake.connector)),
+      await succeeded(run({ id: crypto.randomUUID() }, fake.connectors)),
       skipped,
     );
 
     assert.deepEqual(fake.drained, []);
     await assertChanged(disabled, {});
-    await assertChanged(unregistered, {});
     assert.deepEqual(await runsOf(disabled), []);
-    assert.deepEqual(await runsOf(unregistered), []);
   });
 
   test('fails with the write failure of drain and leaves the source as it was', async () => {
     const source = await createSource({ consecutiveFailures: 1 });
     const writeError = queryError('insert into "publications"');
-    const fake = fakeConnector('greenhouse', {
+    const fake = fakeConnectors({
       drain: () => Effect.fail(writeError),
     });
     const mineQueue = memoryJobQueue<MineJob>();
 
-    const error = await failed(run(source, fake.connector, { mineQueue }));
+    const error = await failed(run(source, fake.connectors, { mineQueue }));
 
     assert.equal(error, writeError);
     await assertChanged(source, {});
@@ -337,7 +332,7 @@ describe('handleDrainSourceJob', () => {
     }));
 
     const error = await failed(
-      run(source, fake.connector, {
+      run(source, fake.connectors, {
         drainQueue: memoryJobQueue<DrainSourceJob>({ failOnBatch: 1 }),
       }),
     );
@@ -357,7 +352,7 @@ describe('handleDrainSourceJob', () => {
     const drainQueue = memoryJobQueue<DrainSourceJob>();
 
     const error = await failed(
-      run(source, fake.connector, {
+      run(source, fake.connectors, {
         drainQueue,
         mineQueue: memoryJobQueue<MineJob>({ failOnBatch: 1 }),
       }),

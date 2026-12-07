@@ -1,6 +1,7 @@
 import type { ConnectorId } from '@job-market/connectors';
 import { authors, Db, publications } from '@job-market/db';
 import type { AuthorRow, NewPublicationRow } from '@job-market/db';
+import { CONNECTORS } from '@job-market/db/values';
 import { and, asc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { Effect, Option } from 'effect';
 
@@ -19,7 +20,6 @@ export type ClaimedPublication = {
 export type PublicationClaim = {
   readonly now: Date;
   readonly staleBefore: Date;
-  readonly connectorIds: readonly ConnectorId[];
 };
 
 export type PublicationState = Readonly<
@@ -35,8 +35,7 @@ export const claimPublication = Effect.fn('claimPublication')(function* (
   id: string,
   claim: PublicationClaim,
 ) {
-  const { now, staleBefore, connectorIds } = claim;
-  if (connectorIds.length === 0) return Option.none<ClaimedPublication>();
+  const { now, staleBefore } = claim;
   const db = yield* Db;
   const [row] = yield* db
     .update(publications)
@@ -48,7 +47,7 @@ export const claimPublication = Effect.fn('claimPublication')(function* (
     .where(
       and(
         eq(publications.id, id),
-        inArray(publications.connector, [...connectorIds]),
+        inArray(publications.connector, [...CONNECTORS]),
         or(
           eq(publications.status, 'pending'),
           and(

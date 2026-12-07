@@ -14,7 +14,7 @@ import { Effect } from 'effect';
 
 import {
   failed,
-  fakeConnector,
+  fakeConnectors,
   memoryJobQueue,
   queryError,
   runDb,
@@ -79,7 +79,7 @@ function mining(
     publication: MinePublication,
   ) => Effect.Effect<MineResult, MineError>,
 ) {
-  return fakeConnector('greenhouse', { mine: result });
+  return fakeConnectors({ mine: result });
 }
 
 const mineFailure = queryError('insert into "vacancies"');
@@ -91,7 +91,7 @@ const run = (
 ) =>
   runWithTestEngine(handleMineJob({ publicationId: publication.id }), {
     now: NOW,
-    connectors: [connector],
+    connectors: connector,
     mineQueue,
   });
 
@@ -138,8 +138,8 @@ describe('handleMineJob', () => {
       Effect.succeed({ status: 'vacancy', vacancies: 2 }),
     );
 
-    const first = await succeeded(run(publication, fake.connector));
-    const repeat = await succeeded(run(publication, fake.connector));
+    const first = await succeeded(run(publication, fake.connectors));
+    const repeat = await succeeded(run(publication, fake.connectors));
 
     assert.deepEqual(first, { status: 'vacancy', vacancies: 2 });
     assert.deepEqual(repeat, { status: 'skipped', vacancies: 0 });
@@ -172,8 +172,8 @@ describe('handleMineJob', () => {
       Effect.succeed({ status: 'not_vacancy', vacancies: 0 }),
     );
 
-    await succeeded(run(withAuthor, fake.connector));
-    await succeeded(run(withoutAuthor, fake.connector));
+    await succeeded(run(withAuthor, fake.connectors));
+    await succeeded(run(withoutAuthor, fake.connectors));
 
     assert.deepEqual(
       fake.mined.map(({ id, content, postedAt, author: from }) => ({
@@ -218,11 +218,11 @@ describe('handleMineJob', () => {
       Effect.succeed({ status: 'not_vacancy', vacancies: 0 }),
     );
 
-    assert.deepEqual(await succeeded(run(fresh, fake.connector)), {
+    assert.deepEqual(await succeeded(run(fresh, fake.connectors)), {
       status: 'skipped',
       vacancies: 0,
     });
-    assert.deepEqual(await succeeded(run(stale, fake.connector)), {
+    assert.deepEqual(await succeeded(run(stale, fake.connectors)), {
       status: 'not_vacancy',
       vacancies: 0,
     });
@@ -230,27 +230,22 @@ describe('handleMineJob', () => {
     assert.equal((await publicationRow(stale.id)).attempts, 2);
   });
 
-  test('skips a publication of an unregistered connector and a missing one', async () => {
-    const publication = await addPublication();
-    const ashby = fakeConnector('ashby');
+  test('skips a missing publication', async () => {
+    const fake = fakeConnectors();
 
-    assert.deepEqual(await succeeded(run(publication, ashby.connector)), {
-      status: 'skipped',
-      vacancies: 0,
-    });
     assert.deepEqual(
-      await succeeded(run({ id: crypto.randomUUID() }, ashby.connector)),
+      await succeeded(run({ id: crypto.randomUUID() }, fake.connectors)),
       { status: 'skipped', vacancies: 0 },
     );
-    assert.deepEqual(await publicationRow(publication.id), publication);
+    assert.deepEqual(fake.mined, []);
   });
 
   test('marks a copy of a mined text as duplicate without calling mine', async () => {
     const original = await addPublication({ status: 'vacancy' });
     const copy = await addPublication({ contentHash: original.contentHash });
-    const fake = fakeConnector('greenhouse');
+    const fake = fakeConnectors();
 
-    const result = await succeeded(run(copy, fake.connector));
+    const result = await succeeded(run(copy, fake.connectors));
 
     assert.deepEqual(result, { status: 'duplicate', vacancies: 0 });
     assert.equal(fake.mined.length, 0);
@@ -265,7 +260,7 @@ describe('handleMineJob', () => {
     const fake = mining(() => Effect.fail(mineFailure));
     const queue = memoryJobQueue<MineJob>();
 
-    const result = await succeeded(run(publication, fake.connector, queue));
+    const result = await succeeded(run(publication, fake.connectors, queue));
 
     assert.deepEqual(result, { status: 'retrying', vacancies: 0 });
     const row = await publicationRow(publication.id);
@@ -285,7 +280,7 @@ describe('handleMineJob', () => {
     const fake = mining(() => Effect.fail(mineFailure));
     const queue = memoryJobQueue<MineJob>();
 
-    const result = await succeeded(run(publication, fake.connector, queue));
+    const result = await succeeded(run(publication, fake.connectors, queue));
 
     assert.deepEqual(result, { status: 'failed', vacancies: 0 });
     const row = await publicationRow(publication.id);
@@ -302,7 +297,7 @@ describe('handleMineJob', () => {
     const error = await failed(
       run(
         publication,
-        fake.connector,
+        fake.connectors,
         memoryJobQueue<MineJob>({ failOnBatch: 1 }),
       ),
     );
@@ -311,7 +306,7 @@ describe('handleMineJob', () => {
     const row = await publicationRow(publication.id);
     assert.equal(row.status, 'pending');
     assert.equal(row.attempts, 1);
-    await succeeded(run(publication, fake.connector));
+    await succeeded(run(publication, fake.connectors));
     assert.equal(fake.mined.length, 2);
     assert.equal((await publicationRow(publication.id)).attempts, 2);
   });
@@ -332,7 +327,7 @@ describe('handleMineJob', () => {
       ).pipe(Effect.andThen(Effect.fail(mineFailure))),
     );
 
-    await succeeded(run(publication, fake.connector));
+    await succeeded(run(publication, fake.connectors));
 
     assert.equal((await publicationRow(publication.id)).status, 'vacancy');
   });
