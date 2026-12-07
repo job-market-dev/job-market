@@ -15,37 +15,40 @@
 
 ## API
 
-| Что                                                                         | Зачем / контракт                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Connectors`                                                                | реестр: `get(id)` → `Option<Connector>`, `ids` — id коннекторов реестра для `claimPublication` движка                                                                                                                                                                                                                                                                         |
-| `Connectors.layer`                                                          | реестр из всех четырёх коннекторов (`open-telegram`, `linkedin`, `greenhouse`, `ashby`) на живых слоях. Требует `Db` из `@job-market/db` (его даёт приложение). Падает с `ConfigError` без `APIFY_TOKEN` или ключа AI Gateway                                                                                                                                                 |
-| `Connector.drain(source, { deadline })` → `Effect<DrainResult, DrainError>` | читает источник и одной транзакцией пишет авторов, новые публикации со ссылками и курсор. Итог `done`, `more` или `failed` с `error`; `inserted` и `pendingIds` — публикации, записанные впервые. Сбой сервиса и неверный `config` — это `failed`, а не ошибка. `DrainError` — только сбой записи: ошибка базы как есть (`EffectDrizzleQueryError` или `SqlError` транзакции) |
-| `Connector.mine(publication)` → `Effect<MineResult, MineError>`             | разбирает публикацию и пишет вакансии и итог `vacancy`, `not_vacancy` или `duplicate`; `vacancies` — число записанных вакансий. `MineError` — сбой модели (`ClassificationError`, `ExtractionError`) или базы как есть; при ошибке ничего не записано, статус публикации прежний                                                                                              |
+| Что                                                                                                                                  | Зачем / контракт                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Connectors`                                                                                                                         | сервис с `drain` и `mine`: коннектор выбирается по `source.connector` и `publication.connector`                                                                                                                                                                                                                                                                               |
+| `Connectors.layer`                                                                                                                   | все четыре коннектора (`open-telegram`, `linkedin`, `greenhouse`, `ashby`) на живых слоях. Требует `Db` из `@job-market/db` (его даёт приложение). Падает с `ConfigError` без `APIFY_TOKEN` или ключа AI Gateway                                                                                                                                                              |
+| `drain(source, { deadline })` → `Effect<DrainResult, DrainError>`                                                                    | читает источник и одной транзакцией пишет авторов, новые публикации со ссылками и курсор. Итог `done`, `more` или `failed` с `error`; `inserted` и `pendingIds` — публикации, записанные впервые. Сбой сервиса и неверный `config` — это `failed`, а не ошибка. `DrainError` — только сбой записи: ошибка базы как есть (`EffectDrizzleQueryError` или `SqlError` транзакции) |
+| `mine(publication)` → `Effect<MineResult, MineError>`                                                                                | разбирает публикацию и пишет вакансии и итог `vacancy`, `not_vacancy` или `duplicate`; `vacancies` — число записанных вакансий. `MineError` — сбой модели (`ClassificationError`, `ExtractionError`) или базы как есть; при ошибке ничего не записано, статус публикации прежний                                                                                              |
+| `Connector`, `ConnectorId`, `DrainSource`, `DrainOptions`, `DrainResult`, `DrainError`, `MinePublication`, `MineResult`, `MineError` | типы контракта; `Connector` — форма `Connectors` с `drain` и `mine`, по ней тесты движка собирают подделку                                                                                                                                                                                                                                                                    |
 
-`deadline` в `DrainOptions` — миллисекунды, сравниваются со временем `Clock`. `DrainSource` — строка источника: `id`, `key`, `config` и `cursor` как они лежат в базе.
+`deadline` в `DrainOptions` — миллисекунды, сравниваются со временем `Clock`. `DrainSource` — строка источника: `id`, `connector`, `key`, `config` и `cursor` как они лежат в базе.
 
 ## Устройство
 
-Коннектор — значение `Connector`, которое собирает эффект `make*` в папке коннектора (`makeOpenTelegram`, `makeLinkedin`, `makeGreenhouse`, `makeAshby`). Каждый `make*` — вызов `makeConnector(id, schemas, read, process)` из `src/make-connector.ts`: он один раз берёт контекст (сервис канала, модели, `Enricher`, `Db`) и подкладывает его под контекст вызова `drain` и `mine`: при совпадении ключа побеждает вызывающий. Иначе снятый при сборке реестра контекст затёр бы аннотации логов, родительский спан и `Scope` того, кто зовёт коннектор. Поэтому у `drain` и `mine` `R = never` и коннекторы складываются в один реестр (`src/connectors.ts`).
+Каждый коннектор — сервис в своей папке: `OpenTelegram`, `Linkedin`, `Greenhouse`, `Ashby`. Его `make` берёт канал, модели и общие сервисы записи, а `drain` и `mine` работают с ними из замыкания и имеют `R = never`. `Connectors` берёт четыре сервиса в `make` и выбирает коннектор `switch` по `ConnectorId` без ветки `default`: новое значение `CONNECTORS` без своей ветки не компилируется.
 
-- `drain` разбирает `config` и `cursor` источника схемами коннектора (`decodeSource`), зовёт `read(source, deadline)` и пишет результат `savePublications`. `read` возвращает `SourceRead`: публикации, курсор, `more` и `error`.
-- `mine` — разбор моделями (`process`: `classifyAndExtract` или `extractOnly` из `src/process.ts`), затем `saveMineOutcome`.
-- Функции чтения (`readChannel`, `readSearch`, `readBoard`), `readLinks` и разбор берут сервисы из контекста; тесты подают подделки через `Effect.provideService` или `Layer.succeed`.
+- `drain` разбирает `config` и `cursor` схемами коннектора, читает канал, у Telegram и LinkedIn дочитывает ссылки (`LinkReader`), пишет через `PublicationStore` и собирает итог. Повторяющиеся шаги — чистые функции `src/drain-steps.ts`: `invalidConfig`, `readFailed`, `drainResult`.
+- Чтение — функция, которую возвращает эффект `make*Reader` из `read-*.ts` (`makeChannelReader`, `makeSearchReader`, `makeBoardReader`). Эффект берёт сервис канала, когда собирается `make` коннектора, а функция чтения работает с ним из замыкания. Циклы, где следующий шаг зависит от ответа (листание Telegram, ожидание запуска Apify), — эффектный код; решения внутри — чистые функции (`planPage`, `cursorOf`, `selectFresh`, `toPublication`).
+- `mine` каждый коннектор пишет сам: Telegram и LinkedIn зовут классификатор, а при вердикте «вакансия» — экстрактор; доски зовут только экстрактор. Итог пишет `MineOutcomeStore`; `rolesOutcome` переводит роли экстрактора в итог.
 
-| Коннектор       | Канал                                                           | Чтение        | Ссылки      | `mine`               |
-| --------------- | --------------------------------------------------------------- | ------------- | ----------- | -------------------- |
-| `open-telegram` | `TelegramPages`: `HttpClient`, `t.me/s/<канал>`, таймаут 15 с   | `readChannel` | `readLinks` | `classifyAndExtract` |
-| `linkedin`      | `LinkedinSearch`: актор Apify `harvestapi~linkedin-post-search` | `readSearch`  | `readLinks` | `classifyAndExtract` |
-| `greenhouse`    | `GreenhouseBoards`: `HttpClient`, Job Board API, таймаут 30 с   | `readBoard`   | нет         | `extractOnly`        |
-| `ashby`         | `AshbyBoards`: `HttpClient`, Posting API, таймаут 30 с          | `readBoard`   | нет         | `extractOnly`        |
+| Коннектор       | Канал                                                           | Чтение              | Ссылки       | `mine`                    |
+| --------------- | --------------------------------------------------------------- | ------------------- | ------------ | ------------------------- |
+| `open-telegram` | `TelegramPages`: `HttpClient`, `t.me/s/<канал>`, таймаут 15 с   | `makeChannelReader` | `LinkReader` | классификатор, экстрактор |
+| `linkedin`      | `LinkedinSearch`: актор Apify `harvestapi~linkedin-post-search` | `makeSearchReader`  | `LinkReader` | классификатор, экстрактор |
+| `greenhouse`    | `GreenhouseBoards`: `HttpClient`, Job Board API, таймаут 30 с   | `makeBoardReader`   | нет          | экстрактор                |
+| `ashby`         | `AshbyBoards`: `HttpClient`, Posting API, таймаут 30 с          | `makeBoardReader`   | нет          | экстрактор                |
 
-- `src/link-reading.ts` — `readLinks`: дочитывает ссылки через `Enricher` и кладёт текст с разделами в `linked`.
+Общие сервисы берут зависимости в `make`; у каждого `layer` с `Db` в `R`:
+
+- `PublicationStore` (`src/publication-store.ts`) — `save`: одной транзакцией авторы, публикации со ссылками и курсор. `db.transaction` из `drizzle-orm/effect-postgres` идёт через `withTransaction` клиента `@effect/sql`, а соединение транзакции запрос ищет в контексте файбера в момент выполнения. Поэтому запросы через `db`, взятый в `make`, внутри `db.transaction(...)` идут в ту же транзакцию без передачи `tx`.
+- `MineOutcomeStore` (`src/mine-outcome-store.ts`) — `save(publicationId, outcome)`: места ролей (`makePlaceLocator` из `src/vacancy-places.ts`, один вызов `resolvePlaces` на публикацию), затем одной транзакцией вакансии (`makeVacancyWriter` из `src/save-vacancies.ts`) и итог.
+- `src/save-vacancies.ts` — компании ролей (`lockKeys`, `resolveCompany` из `@job-market/companies`), дубли (`makeDuplicateFinder` из `src/vacancy-duplicates.ts`), строки `vacancy_duplicates`, вакансии и их места. Транзакцию держит вызывающий.
+- `LinkReader` (`src/link-reading.ts`) — `readLinks`: дочитывает ссылки через `Enricher` и кладёт текст с разделами в `linked`.
 - `src/job-board/` — курсор досок и `selectFresh`, описание вакансии из HTML в Markdown, общие поля ответа досок.
-- `src/save-publications.ts` — `savePublications`: одной транзакцией авторы, публикации со ссылками и курсор. Шаги берут `Db` из контекста сами: внутри `db.transaction` их запросы идут в ту же транзакцию без передачи `tx`.
-- `src/save-mine-outcome.ts` — `saveMineOutcome`: места ролей (`locateVacancyPlaces` из `src/vacancy-places.ts`, один вызов `resolvePlaces` на публикацию), затем одной транзакцией вакансии (`saveVacancies`) и итог.
-- `src/save-vacancies.ts` — компании ролей (`lockKeys`, `resolveCompany` из `@job-market/companies`), дубли (`src/vacancy-duplicates.ts`), строки `vacancy_duplicates`, вакансии и их места. Транзакцию держит вызывающий.
 
-**Новый коннектор.** Id добавляется в `CONNECTORS` (`packages/db/src/values.ts`). Это меняет только тип столбцов `connector`: в базе на них нет проверки, миграция для них не нужна. В папке коннектора: сервис канала со слоями `layer` и `layerWithoutDependencies`, схемы `config` и курсора, функция чтения, которая возвращает `SourceRead`, и `make*` — вызов `makeConnector`. `make*` и слой канала добавляются в `Connectors.layer`. Строку `platforms` и источники `sources` заводит миграция с данными.
+**Новый коннектор.** Id добавляется в `CONNECTORS` (`packages/db/src/values.ts`). Это меняет только тип столбцов `connector`: в базе на них нет проверки, миграция для них не нужна. В папке коннектора: сервис канала со слоями `layer` и `layerWithoutDependencies`, схемы `config` и курсора, эффект `make*Reader` и сервис коннектора с `drain` и `mine` по образцу соседей. Сервис коннектора получает ветку в `switch` и слой в `Connectors.layer` (`src/connectors.ts`). Строку `platforms` и источники `sources` заводит миграция с данными.
 
 **Новая доска Greenhouse.** Ключ источника — токен доски из `job-boards.greenhouse.io/<токен>`, имя — название компании. Перед этим откройте `https://boards-api.greenhouse.io/v1/boards/<токен>/jobs` и сверьте `company_name` вакансий с компанией: токен может вести на доску другой компании, например портфельной компании фонда.
 
@@ -57,7 +60,7 @@
 
 **Итог `drain`**
 
-- **Неверный `config` — `failed` без чтения.** `config` проверяется схемой коннектора без лишних полей (`onExcessProperty: 'error'`); не прошёл — `InvalidSourceConfig`, сервис не вызывается, ничего не пишется, курсор прежний: опечатку в настройках видно в `last_error`, а не в пустом опросе.
+- **Неверный `config` — `failed` без чтения.** `config` проверяется схемой коннектора без лишних полей (`onExcessProperty: 'error'`); не прошёл — `InvalidSourceConfig`, сервис не вызывается, ничего не пишется, курсор прежний: опечатку в настройках видно в `last_error`, а не в пустом опросе. У Telegram и Greenhouse настроек нет: их `config` — `noConfigSchema` (`Schema.Record(Schema.String, Schema.Never)`), и любое поле — ошибка. Канал Telegram и доску Greenhouse и Ashby даёт ключ источника.
 - **Сбой сервиса до первого прочитанного — `failed`, ничего не пишется.** Курсор остаётся прежним, следующий опрос начнёт с того же места.
 - **Частичное чтение пишет прочитанное.** Сбой посреди прохода (страница Telegram после первой) возвращает прочитанное, курсор последнего удачного шага и `error`: публикации и курсор пишутся, итог `failed`. Следующий опрос продолжает без пропусков.
 - **Законченный запуск LinkedIn, который упал или не разобрался, сбрасывает курсор.** Чтение возвращает `error` и курсор `null`: пишется только курсор, итог `failed` (раздел «Эджкейсы»).
@@ -75,7 +78,7 @@
 **Публикации коннекторов**
 
 - **Id публикации и автора уникальны внутри коннектора.** Публикация: `open-telegram` — `канал/номер`, `linkedin` — id поста без префикса, `greenhouse` — `токен доски/id вакансии`, `ashby` — `адрес доски в нижнем регистре/id вакансии`. Автор: `open-telegram` — юзернейм канала; `linkedin` — `in/<handle>` или путь профиля компании (`company/<имя>`) с подписью; `greenhouse` — токен доски и `company_name` (без `company_name` автора нет); `ashby` — адрес доски и `config.company`. Текст — Markdown.
-- **Пустую публикацию чтение всё равно возвращает:** она двигает курсор.
+- **Пустую публикацию чтение всё равно возвращает:** она двигает курсор. Отсеивает её запись (раздел «Публикации и авторы»).
 - **LinkedIn берёт только посты.** Элемент вывода актора с `type`, отличным от `post`, пропускается; актор запускается без реакций и комментариев и с коротким профилем автора, потому что они платные.
 - **Greenhouse отдаёт описание дважды экранированным:** `content` сначала раскодируется из сущностей, потом из HTML переводится в Markdown.
 - **Ashby: скрытые вакансии и зарплата.** Вакансия с `isListed: false` скрыта со страницы доски и не берётся. Зарплата пишется в текст, только если компания показывает её на доске (`shouldDisplayCompensationOnJobPostings`).
@@ -89,6 +92,7 @@
 
 **Публикации и авторы**
 
+- **Публикацию без букв `drain` не пишет.** Пустая — та, в тексте которой нет ни одной буквы (`\p{L}`): пустой текст, одни пробелы, только эмодзи, цифры и знаки (картинка без подписи, репост без комментария, «🔥🔥🔥», «👇 2026»). Проверяется текст, который увидела бы модель: с разделами по ссылкам, если коннектор их дочитал. Отсев — в `PublicationStore`, одном месте для всех коннекторов; автор, у которого в пачке только пустые публикации, тоже не пишется. В такой публикации нечего разбирать, а курсор она всё равно двигает: курсор пишется, даже если пустые все публикации пачки, тогда `inserted` — 0.
 - **Один автор — одна строка по `(connector, external_id)`.** Запись вставляет новую строку или перезаписывает у найденной `name`, `url`, `headline` и `updated_at`. Повтор автора в пачке пишется один раз, последним значением: иначе `ON CONFLICT DO UPDATE` упал бы на повторе внутри одного запроса.
 - **Публикация пишется один раз.** Она определяется `(connector, external_id)` и вставляется с `ON CONFLICT DO NOTHING`: уже записанная не меняется ни в каком статусе, её ссылки не пишутся, `source_id` остаётся у нашедшего первым. `pendingIds` — только вставленные этой записью.
 - **Повтор публикации в пачке пишется один раз, первым вхождением.** Пост LinkedIn, найденный двумя запросами поиска, приходит в пачке дважды. Обе записи получили бы один id, их ссылки вставились бы дважды с одним `(publication_id, position)`, и вся пачка вместе с курсором не записалась бы. Первое вхождение — как у `ON CONFLICT DO NOTHING`, где побеждает первая строка.
@@ -102,10 +106,8 @@
 
 **Разбор**
 
-- **Пустая публикация не идёт в модель.** Пустая — та, в тексте которой нет ни одной буквы: пустой текст, одни пробелы, только эмодзи, цифры и знаки (картинка без подписи, репост без комментария, «🔥🔥🔥», «👇 2026»). Это проверяется один раз, до обоих путей разбора: итог — `not_vacancy` с причиной `empty`, ни классификатор, ни экстрактор не зовутся. Звать модель на тексте без слов бессмысленно.
-- **`empty` и `trash` разделены,** чтобы по источникам было видно, кто приносит пустые посты, а кто — мусор.
-- **Канал и поиск: сначала классификатор, потом экстрактор** (`classifyAndExtract`). Экстрактор зовётся только для вакансии; ноль ролей — `not_vacancy` с причиной `trash` и пояснением «экстрактор не нашёл ролей».
-- **Доски: только экстрактор** (`extractOnly`): каждая публикация доски — вакансия.
+- **Канал и поиск: сначала классификатор, потом экстрактор** (`mine` у `OpenTelegram` и `Linkedin`). Экстрактор зовётся только для вакансии; ноль ролей — `not_vacancy` с причиной `trash` и пояснением «экстрактор не нашёл ролей».
+- **Доски: только экстрактор** (`mine` у `Greenhouse` и `Ashby`): каждая публикация доски — вакансия. Ноль ролей — `not_vacancy` с причиной `trash` и тем же пояснением.
 
 **Вакансии и места**
 
@@ -127,20 +129,24 @@
 **Итог разбора**
 
 - **Все роли — дубли: итог `duplicate`,** `duplicate_of_id` — публикация первой роли-дубля. Дублей часть или ролей нет — `vacancy`.
-- **Итог пишет только свои поля:** причину только для `not_vacancy`, пояснение только для `trash`, оригинал только для `duplicate`; поля других итогов стираются. `processed_at` — время базы. `not_vacancy` вакансии публикации не трогает.
+- **Итог пишет только свои поля:** причину и пояснение только для `not_vacancy`, оригинал только для `duplicate`; поля других итогов стираются. `processed_at` — время базы. `not_vacancy` вакансии публикации не трогает.
 - **Сбой справочника или записи — ничего не записано,** статус публикации прежний; повтор решает движок.
 
 ## Эджкейсы
 
-- **Публикация из одной ссылки** не пустая и идёт в модель: ссылка состоит из букв, а за ней может быть вакансия.
+- **Публикация из одной ссылки** не пустая: `drain` её пишет, и она идёт в модель. Ссылка состоит из букв, а за ней может быть вакансия.
 - **Вывод актора LinkedIn не разбирается.** Элемент без `id`, `linkedinUrl`, автора с `name` и `linkedinUrl` или без даты (`postedAt.timestamp` — число или `postedAt.date` — валидная дата) — `ActorOutputError` с номером элемента. Итог `failed`, курсор сбрасывается в `null`: иначе каждый следующий опрос забирал бы тот же запуск и падал на тех же данных. Нестроковый `content` — пустой текст, пустые `info` и `publicIdentifier` — `null`.
 - **Запуск LinkedIn закончился не `SUCCEEDED`** — `ActorRunError`, итог `failed`, курсор сбрасывается. **Запуск не стартовал или Apify не ответил** (`ApifyRequestError`) — `failed` с прежним курсором: следующий опрос попробует снова.
 - **Публикация без даты** получает время `Clock`; оно же — `updated_at` перезаписанного автора.
 
+## Ограничения
+
+- `resolvePlaces` из `@job-market/geo/server`, `lockKeys` и `resolveCompany` из `@job-market/companies` — функции, которые берут `Db` из контекста в момент вызова. `MineOutcomeStore` зовёт их с `Effect.provideService(Db, db)`, где `db` взят в его `make`: метод остаётся с `R = never`, но правило о методах сервисов из корневого `AGENTS.md` (раздел «Effect») здесь выполнено не до конца, пока эти пакеты не дают сервисов.
+
 ## Зависимости
 
 - Использует: `@job-market/apify` (актор поиска LinkedIn, признак 402), `@job-market/classifier` (вердикт), `@job-market/extractor` (роли), `@job-market/enricher` (ссылки), `@job-market/geo` (места), `@job-market/companies` (компании ролей), `@job-market/db` (`Db`, таблицы), `@job-market/publication-text` (вид публикации для моделей); внешние: `effect` (`HttpClient`, `Schema`), `drizzle-orm` (запросы).
-- Используют: `@job-market/engine` (реестр, `drain` и `mine`), `apps/web` (`Connectors.layer` в `src/engine/runtime.ts`).
+- Используют: `@job-market/engine` (`Connectors`: `drain` и `mine`), `apps/web` (`Connectors.layer` в `src/engine/runtime.ts`).
 
 ## Команды
 
@@ -150,8 +156,8 @@
 
 Тесты на базе — да.
 
-- `<коннектор>.test.ts` — `drain` и `mine` целиком на тестовой базе с подделанными каналом и моделями; тесты чтения, каналов, `decodeSource`, `process`, `link-reading`, `vacancy-places`, `vacancy-duplicates`, `content-hash` — без базы, время двигает `TestClock`.
-- Подделки — в `*.test-utils.ts` рядом: `fixtures.test-utils.ts` общий, `fake-<коннектор>.test-utils.ts` у каждого коннектора. HTML-страницы Telegram в `fixtures/` не форматируются (`oxfmt.config.ts`): иначе ломается разбор.
+- `<коннектор>.test.ts` — `drain` и `mine` целиком на тестовой базе с подделанными каналом и моделями. Тесты чтения (`read-*.test.ts`) зовут `drain` с подделанным `PublicationStore` (`drainedAt`) и смотрят итог и то, что ушло на запись. Тесты чтения, каналов, `link-reading`, `vacancy-places`, `vacancy-duplicates`, `content-hash` — без базы, время двигает `TestClock`.
+- Подделки — в `*.test-utils.ts` рядом: `fixtures.test-utils.ts` — база, роли и модели; `connector.test-utils.ts` — слои для сервисов коннекторов (хранилища на тестовой базе, `LinkReader` на подделанном `Enricher`, подделанный `PublicationStore`, `drainedAt`); `fake-<коннектор>.test-utils.ts` у каждого коннектора. HTML-страницы Telegram в `fixtures/` не форматируются (`oxfmt.config.ts`): иначе ломается разбор.
 - Тесты пакетов идут параллельно на одной базе: ключи источников, `external_id` публикаций и имена компаний начинаются с префикса своего файла, тест удаляет только свои строки. Компании с одним ключом у разных файлов слились бы в одну и дали бы ложные дубли.
 - Запросы тестов — `onTestDb` на `Db.layer`. `TestClock.layer()` подаётся внутри `Db.layer`: иначе пул строится на остановленных часах и запросы зависают.
 - Строки `vacancies` тесты читают без `search_vector`: у `PgClient` из `@effect/sql-pg` нет кодека для `tsvector`.
