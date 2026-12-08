@@ -2,14 +2,17 @@
 
 Вакансии собираются с досок вакансий компаний у провайдеров с открытым API: Greenhouse, позже
 Lever или Ashby. Доска хранит расписание опроса и курсор, каждая вакансия доски — сырой элемент
-со статусом разбора. Разбор пишет из неё одну строку `vacancies`, которую дальше показывает сайт.
+со статусом разбора. Разбор создаёт из неё строку `vacancies`, которую дальше показывает сайт.
+Вакансия не ссылается на источник: ссылку держит строка источника (`api_jobs.vacancy_id`), а
+вакансия знает только вид источника, `source`.
 Справочники компаний, профессий и гео общие.
 
 ## ER-схема
 
 @diagram er.mmd
 
-Каждая вакансия доски даёт одну строку `vacancies`. Компания вакансии известна из доски.
+Каждая вакансия доски даёт одну строку `vacancies`; ссылка идёт от `api_jobs` к вакансии.
+Вакансию и ссылку на неё пишет одна транзакция. Компания вакансии известна из доски.
 
 ## Словарь данных
 
@@ -63,6 +66,7 @@ Lever или Ashby. Доска хранит расписание опроса и
 | `published_at` | `timestamptz` | NOT NULL | | Когда опубликована или обновлена у провайдера. |
 | `raw` | `jsonb` | NOT NULL | | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. |
 | `closed_at` | `timestamptz` | NULL | | Когда вакансия пропала с доски. NULL — открыта. |
+| `vacancy_id` **FK** | `uuid` | NULL | | Вакансия, созданная разбором → `vacancies.id`, `ON DELETE SET NULL`: удалённая вакансия отвязывается, и строку можно разобрать заново. NULL — ещё не разобрана. |
 | `status` | `text` | NOT NULL | `'pending'` | Где вакансия в разборе: `pending`, `processing`, `done`, `failed`. |
 | `attempts` | `integer` | NOT NULL | `0` | Сколько раз вакансию брали в разбор. |
 | `claimed_at` | `timestamptz` | NULL | | Когда вакансию последний раз взяли в разбор; по нему находят зависшие. |
@@ -73,6 +77,8 @@ Lever или Ashby. Доска хранит расписание опроса и
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
 | UNIQUE | `(board_id, external_id)` | Одна вакансия доски — одна строка. |
+| UNIQUE | `(vacancy_id)` | У вакансии один источник; индекс служит и для JOIN от вакансии. |
+| CHECK | `vacancy_id IS NULL OR status = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
 | CHECK | `status IN ('pending', 'processing', 'done', 'failed')` | Только эти статусы. |
 | CHECK | `(status = 'failed') = (last_error IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
 | INDEX | `(status, claimed_at) WHERE status IN ('pending', 'processing')` | Очередь разбора и зависшие. |
@@ -104,23 +110,24 @@ Lever или Ashby. Доска хранит расписание опроса и
 
 #### `vacancies`
 
-Вакансия, извлечённая из вакансии доски. Ссылка, дата и доска скопированы сюда, поэтому поиск
-читает только эту таблицу.
+Вакансия, извлечённая из строки источника. Ссылок на источники у неё нет: на неё ссылается
+строка источника, а `source` говорит, в какой таблице её искать. Ссылка, дата и название
+источника скопированы сюда, поэтому поиск читает только эту таблицу.
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id строки. |
-| `api_job_id` **FK** | `uuid` | NOT NULL | | Вакансия доски → `api_jobs.id`, `ON DELETE CASCADE`; UNIQUE. |
-| `source_url` | `text` | NOT NULL | | Ссылка на вакансию у провайдера. |
-| `posted_at` | `timestamptz` | NOT NULL | | Дата публикации у провайдера. |
-| `source_name` | `text` | NOT NULL | | Название доски. |
-| `closed_at` | `timestamptz` | NULL | | Когда вакансия пропала с доски; NULL — открыта. |
-| `duplicate_of_id` **FK** | `uuid` | NULL | | Та же вакансия, сохранённая раньше с другой доски → `vacancies.id`, `ON DELETE SET NULL`. Поиск показывает только строки с NULL. |
+| `source` | `text` | NOT NULL | | Вид источника: `api` — строка `api_jobs` с этим `vacancy_id`. |
+| `source_url` | `text` | NOT NULL | | Ссылка на вакансию в источнике. |
+| `posted_at` | `timestamptz` | NOT NULL | | Дата публикации в источнике. |
+| `source_name` | `text` | NOT NULL | | Название источника: доски. |
+| `closed_at` | `timestamptz` | NULL | | Когда вакансия закрылась в источнике; NULL — открыта. |
+| `duplicate_of_id` **FK** | `uuid` | NULL | | Та же вакансия, сохранённая раньше из другого источника → `vacancies.id`, `ON DELETE SET NULL`. Поиск показывает только строки с NULL. |
 | `title` | `text` | NOT NULL | | Название роли. |
 | `company` | `text` | NULL | | Компания как в тексте. |
 | `company_url` | `text` | NULL | | Сайт или страница компании. |
 | `hiring_party` | `text` | NOT NULL | | Кто нанимает: `employer`, `agency`, `unknown`. |
-| `company_id` **FK** | `uuid` | NOT NULL | | Компания → `companies.id`, `ON DELETE RESTRICT`; берётся у доски. |
+| `company_id` **FK** | `uuid` | NULL | | Компания → `companies.id`, `ON DELETE RESTRICT`. У вакансии с доски — компания доски. |
 | `occupation_id` **FK** | `text` | NOT NULL | | Профессия → `occupations.id`, `ON DELETE RESTRICT`; `root` — отнести некуда. |
 | `suggested_occupation` | `text` | NULL | | Профессия словами модели, если подходящего листа в дереве нет. |
 | `seniority` | `text` | NULL | | `intern`, `junior`, `middle`, `senior`, `lead`, `principal`. |
@@ -150,12 +157,12 @@ Lever или Ashby. Доска хранит расписание опроса и
 
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
-| UNIQUE | `(api_job_id)` | Одна вакансия доски — одна строка. |
+| CHECK | `source IN ('api')` | Известные виды источников. |
 | CHECK | `experience_years_min BETWEEN 0 AND 30` | Больше — ошибка разбора. |
 | CHECK | `jsonb_typeof(languages) = 'array'` | Языки — массив. |
 | INDEX | GIN `(search_vector)` | Полнотекстовый поиск. |
 | INDEX | `(posted_at) WHERE duplicate_of_id IS NULL AND closed_at IS NULL` | Лента открытых вакансий. |
-| INDEX | `(company_id)`, `(occupation_id)` | Фильтры по компании и профессии. |
+| INDEX | `(company_id)`, `(occupation_id)`, `(source)` | Фильтры по компании, профессии и источнику. |
 
 #### `vacancy_locations`
 

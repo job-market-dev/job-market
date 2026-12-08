@@ -2,7 +2,7 @@ erDiagram
   companies ||--o{ api_boards : "владеет доской"
   api_boards ||--o{ api_jobs : "отдаёт"
   api_boards ||--o{ api_board_runs : "опросы"
-  api_jobs ||--o| vacancies : "разбор"
+  vacancies |o--o| api_jobs : "источник (vacancy_id)"
   companies ||--o{ vacancies : "работодатель"
   occupations ||--o{ vacancies : "профессия"
   vacancies ||--o{ vacancy_locations : "места"
@@ -28,6 +28,7 @@ erDiagram
     jsonb raw "ответ API как есть"
     timestamptz published_at
     timestamptz closed_at
+    uuid vacancy_id FK "UNIQUE, NULL до разбора"
     text status "pending | processing | done | failed"
   }
   api_board_runs {
@@ -40,7 +41,7 @@ erDiagram
   }
   vacancies {
     uuid id PK
-    uuid api_job_id FK "UNIQUE"
+    text source "api"
     text source_url
     timestamptz posted_at
     text source_name
