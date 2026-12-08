@@ -89,6 +89,7 @@ erDiagram
     uuid id PK
     text provider "greenhouse; UNIQUE (provider, board_token)"
     text board_token
+    text name
     uuid company_id FK
     timestamptz published_after "курсор"
     timestamptz next_run_at "+ остальное расписание"
@@ -111,7 +112,7 @@ erDiagram
     uuid telegram_message_id FK "ровно один из трёх FK"
     text linkedin_post_id FK
     uuid api_job_id FK
-    int position "номер роли в элементе"
+    smallint position "номер роли в элементе"
     text source_url "снимок для показа"
     timestamptz posted_at "снимок"
     text source_name "снимок"

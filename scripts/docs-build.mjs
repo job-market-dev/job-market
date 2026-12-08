@@ -52,6 +52,11 @@ main{margin:0;padding:20px 16px;border:0;border-radius:0}nav{margin:16px 0 0;pad
 table,thead,tbody,tr,th,td{display:block;width:100%}thead{display:none}
 tr{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:6px 12px}
 td{border:0;padding:4px 0}td::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px}
+.cols td::before{content:none}.cols td:first-child{font-weight:600}
+.cols td:nth-child(2),.cols td:nth-child(3),.cols td:nth-child(4){display:inline;width:auto;color:var(--muted);font-size:14px}
+.cols td:nth-child(3)::before,.cols td:nth-child(4):not(:empty)::before{content:' · ';display:inline;color:var(--muted);font-size:inherit}
+.cols td:nth-child(4):empty{display:none}
+.cols td:last-child{padding-top:6px}
 }
 .mermaid{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--card)}
 </style>
@@ -77,6 +82,8 @@ for (const code of doc.querySelectorAll('code.language-mermaid')) {
 // На узком экране строка таблицы — карточка: подпись столбца берётся из шапки.
 for (const table of doc.querySelectorAll('table')) {
   const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+  // Таблица столбцов на узком экране: имя, строка «тип · NULL · по умолчанию», описание.
+  if (labels[0] === 'Столбец') table.classList.add('cols');
   for (const row of table.querySelectorAll('tbody tr')) {
     [...row.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? ''));
   }
