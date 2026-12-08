@@ -1,20 +1,22 @@
 sequenceDiagram
   autonumber
   participant C as Vercel Cron
-  participant P as Планировщик
-  participant Q as Очередь api-board-fetch
-  participant F as Опросчик доски
-  participant G as Клиент провайдера
-  participant DB as Postgres
-  participant QP as Очередь api-job-parse
+  participant R as cron api-boards
+  participant P as planBoards
+  participant S as sendApiBoardJobs
+  participant F as fetchBoard
+  participant G as greenhouseClient
+  participant DB as @job-market/db
 
-  C->>P: GET /api/cron/api-boards
-  P->>DB: взять доски с next_run_at ≤ now, сдвинуть next_run_at (SKIP LOCKED)
-  P->>Q: задание { boardId } на каждую доску
-  Q->>F: задание
-  F->>DB: прочитать доску
-  F->>G: listJobs(provider, board_token)
-  G-->>F: все открытые вакансии доски
-  F->>DB: транзакция: новые и изменённые api_jobs → pending, пропавшие → closed_at, вакансиям пропавших → closed_at, курсор
-  F->>DB: api_board_runs + расписание доски
-  F->>QP: задание { apiJobId } на каждую строку pending
+  C->>R: GET /api/cron/api-boards
+  R->>P: planBoards(db, { now })
+  P->>DB: claimDueBoards(db, { now, limit })
+  P-->>R: BoardFetchJob[]
+  R->>S: топик api-board-fetch
+  S-->>F: BoardFetchJob через очередь
+  F->>DB: getBoard(db, boardId)
+  F->>G: listJobs(boardToken)
+  G-->>F: ProviderJob[]
+  F->>DB: syncBoardJobs(tx, boardId, jobs, now)
+  F->>DB: recordBoardRun(tx, boardId, schedule, run)
+  F-->>S: JobParseJob[] в топик api-job-parse
