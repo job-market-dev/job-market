@@ -46,6 +46,13 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
 th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 th{background:var(--soft)}
 .mermaid svg{max-width:100%;height:auto;cursor:zoom-in}.mermaid.full svg{max-width:none;cursor:zoom-out}.hint{color:var(--muted);font-size:13px;margin:-8px 0 16px}
+code{overflow-wrap:anywhere}
+@media (max-width:700px){
+main{margin:0;padding:20px 16px;border:0;border-radius:0}nav{margin:16px 0 0;padding:0 16px}
+table,thead,tbody,tr,th,td{display:block;width:100%}thead{display:none}
+tr{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:6px 12px}
+td{border:0;padding:4px 0}td::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px}
+}
 .mermaid{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--card)}
 </style>
 </head>
@@ -66,6 +73,13 @@ for (const code of doc.querySelectorAll('code.language-mermaid')) {
   hint.className = 'hint';
   hint.textContent = 'Клик по диаграмме — в полный размер и обратно.';
   code.parentElement.replaceWith(div, hint);
+}
+// На узком экране строка таблицы — карточка: подпись столбца берётся из шапки.
+for (const table of doc.querySelectorAll('table')) {
+  const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+  for (const row of table.querySelectorAll('tbody tr')) {
+    [...row.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? ''));
+  }
 }
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', er: { useMaxWidth: false }, sequence: { useMaxWidth: false }, flowchart: { useMaxWidth: false } });
