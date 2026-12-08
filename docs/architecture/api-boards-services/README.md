@@ -20,173 +20,187 @@
 
 @diagram components.mmd
 
-| Компонент | Пакет | Точка входа | Что делает |
-| --- | --- | --- | --- |
-| `cron api-boards` | `apps/web` | `GET /api/cron/api-boards` | Зовёт `planBoards`, отправляет задания в `api-board-fetch`. |
-| `queue api-board-fetch` | `apps/web` | `POST /api/queues/api-board-fetch` | Проверяет сообщение схемой, зовёт `fetchBoard`, отправляет задания разбора. |
-| `queue api-job-parse` | `apps/web` | `POST /api/queues/api-job-parse` | Проверяет сообщение схемой, зовёт `parseJob`, отправляет повтор. |
-| `sendApiBoardJobs` | `apps/web` | `src/api-boards/queue.ts` | Отправляет задания в топик пачками по 100. |
-| `planBoards` | `api-boards` | `src/plan-boards.ts` | Берёт доски, которые пора опросить, и возвращает задания опроса. |
-| `fetchBoard` | `api-boards` | `src/fetch-board.ts` | Читает доску у провайдера, сверяет со строками `api_jobs`, пишет итог опроса и расписание, возвращает задания разбора. |
-| `greenhouseClient` | `api-boards` | `src/providers/greenhouse.ts` | Один запрос к Greenhouse: все открытые вакансии доски в форме `ProviderJob`. |
-| `parseJob` | `api-boards` | `src/parse-job.ts` | Берёт строку в разбор, извлекает поля, сводит места, создаёт или обновляет вакансию. |
-| `toModelInput` | `api-boards` | `src/parse-job.ts` | Строка `api_jobs` и доска → вход экстрактора. |
-| `claimDueBoards`, `getBoard`, `syncBoardJobs`, `recordBoardRun`, `claimApiJob`, `linkApiJob`, `releaseApiJob` | `db` | `src/api-boards/` | Запросы домена. |
-| `saveVacancy` | `db` | `src/vacancy/save-vacancy.ts` | Вакансия, места и пометка дубля; общая для всех источников. |
-| `extract` | `extractor` | `src/extract.ts` | Поля вакансии моделью. |
-| `locateVacancies` | `geo` | `src/locate.ts` | Места к справочнику. |
+Сигнатуры на TypeScript — в `api.ts` рядом с этим файлом.
 
-## API пакетов
+## Компоненты по пакетам
+
+### `apps/web`
+
+Точки входа на Vercel. Проверяют вход, зовут пакет домена и отправляют задания в очереди.
+
+#### `cron api-boards` — тик планировщика
+
+Раз в час ставит задания опроса досок, которые пора опросить.
+
+- **Вызывает:** Vercel Cron, `0 * * * *`
+- **Принимает:** `GET /api/cron/api-boards` с секретом крона
+- **Возвращает:** `200` и число поставленных заданий; `500` при сбое базы или очереди
+- **Зовёт:** `planBoards`, `sendApiBoardJobs` в топик `api-board-fetch`
+
+#### `queue api-board-fetch` — обработчик опроса
+
+- **Вызывает:** Vercel Queues, топик `api-board-fetch`
+- **Принимает:** сообщение `BoardFetchJob`: `v: 1`, `boardId`
+- **Возвращает:** подтверждение сообщения; ошибка — очередь повторит до 3 раз через 60 с
+- **Зовёт:** `fetchBoard`, `sendApiBoardJobs` в топик `api-job-parse`
+
+#### `queue api-job-parse` — обработчик разбора
+
+- **Вызывает:** Vercel Queues, топик `api-job-parse`
+- **Принимает:** сообщение `JobParseJob`: `v: 1`, `apiJobId`, `attempt`
+- **Возвращает:** подтверждение сообщения; ошибка — очередь повторит до 3 раз через 60 с
+- **Зовёт:** `parseJob`, при `retrying` — `sendApiBoardJobs` с паузой
+
+#### `sendApiBoardJobs` — отправка заданий
+
+- **Вызывает:** три маршрута выше
+- **Принимает:** топик и список заданий: тело, ключ идемпотентности, пауза в секундах
+- **Возвращает:** ничего; `Error`, если очередь не приняла часть пачки
+- **Пишет:** сообщения в Vercel Queues, пачками по 100
 
 ### `@job-market/api-boards`
 
-Функции принимают клиент базы первым аргументом, логгер импортируют сами. Сбой внешнего сервиса —
-результат со статусом, `Error` значением — только сбой базы.
+Логика домена: когда опрашивать, как сверять, как разбирать. В очереди не отправляет, а возвращает
+задания вызывающему. Логгер импортирует сам. Сбой внешнего сервиса — результат со статусом,
+`Error` — только сбой базы.
 
-```ts
-/** Сообщения очередей. `v` — версия формы. */
-export const boardFetchMessageSchema: z.ZodType<BoardFetchJob>;
-export const jobParseMessageSchema: z.ZodType<JobParseJob>;
-export type BoardFetchJob = { readonly v: 1; readonly boardId: string };
-export type JobParseJob = { readonly v: 1; readonly apiJobId: string; readonly attempt: number };
+#### `planBoards` — планировщик
 
-/** Задание для очереди: тело, ключ идемпотентности и пауза. */
-export type QueuedJob<T> = { readonly body: T; readonly key: string; readonly delaySeconds: number };
+Выбирает доски, которые пора опросить, и превращает их в задания опроса.
 
-/** Планировщик: доски, которые пора опросить. Ключ — `boardId:now`. */
-export function planBoards(
-  db: Database,
-  options: { readonly now: Date; readonly limit?: number },
-): Promise<Error | readonly QueuedJob<BoardFetchJob>[]>;
+- **Вызывает:** `cron api-boards`
+- **Принимает:** `now: Date`, `limit` (по умолчанию 2000)
+- **Возвращает:** задания `BoardFetchJob` с ключом `boardId:now`
+- **Ошибки:** сбой базы — `Error`
+- **Зовёт:** `claimDueBoards`
 
-/** Опрос одной доски. `skipped` — доски нет или она выключена. */
-export function fetchBoard(
-  db: Database,
-  job: BoardFetchJob,
-  deps: { readonly providers: Providers; readonly now: Date },
-): Promise<Error | FetchBoardResult>;
+#### `fetchBoard` — опросчик доски
 
-export type FetchBoardResult = {
-  readonly status: 'done' | 'failed' | 'skipped';
-  readonly inserted: number;
-  readonly updated: number;
-  readonly closed: number;
-  /** Задания разбора строк, ставших `pending`; ключ `apiJobId:0`. */
-  readonly parseJobs: readonly QueuedJob<JobParseJob>[];
-};
+Читает одну доску у провайдера и сверяет её вакансии с базой.
 
-/** Разбор одной вакансии доски. */
-export function parseJob(
-  db: Database,
-  job: JobParseJob,
-  deps: { readonly now: Date; readonly model?: LanguageModel },
-): Promise<Error | ParseJobResult>;
+- **Вызывает:** `queue api-board-fetch`
+- **Принимает:** `boardId: string`, `now: Date`, клиенты провайдеров
+- **Возвращает:** `status` (`done`, `failed`, `skipped`); счётчики `inserted`, `updated`, `closed`; задания разбора `JobParseJob` с ключом `apiJobId:0`
+- **Ошибки:** сбой провайдера — `failed`; доски нет или она выключена — `skipped`; сбой базы — `Error`
+- **Читает:** `api_boards`
+- **Пишет:** `api_jobs`, `vacancies.closed_at`, `api_board_runs`, расписание доски
+- **Зовёт:** `getBoard`, `greenhouseClient.listJobs`, `syncBoardJobs`, `recordBoardRun`
 
-export type ParseJobResult =
-  | { readonly status: 'done'; readonly vacancyId: string; readonly duplicateOfId: string | null }
-  | { readonly status: 'retrying'; readonly retry: QueuedJob<JobParseJob> }
-  | { readonly status: 'failed' | 'skipped' };
+#### `greenhouseClient` — клиент Greenhouse
 
-/** Клиенты провайдеров по имени `api_boards.provider`. */
-export type Providers = Readonly<Record<Provider, ProviderClient>>;
-export function createProviders(http: HttpClient): Providers;
+Достаёт все открытые вакансии доски одним запросом и приводит их к одной форме.
 
-export type ProviderClient = {
-  /** Все открытые вакансии доски одним запросом. */
-  readonly listJobs: (boardToken: string) => Promise<ProviderError | readonly ProviderJob[]>;
-};
+- **Вызывает:** `fetchBoard` через `createProviders(http)` по `api_boards.provider`
+- **Принимает:** `boardToken: string`
+- **Возвращает:** список `ProviderJob`: `externalId`, `url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw`
+- **Ошибки:** сеть, таймаут, статус не 2xx, ответ не по схеме — `ProviderError`
+- **Пишет:** ничего
+- **Зовёт:** `createHttpClient`, `GET https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true`
 
-export type ProviderJob = {
-  readonly externalId: string;
-  readonly url: string;
-  readonly title: string;
-  readonly location: string | null;
-  /** Описание в Markdown. */
-  readonly content: string;
-  readonly publishedAt: Date;
-  /** Ответ провайдера по вакансии как есть. */
-  readonly raw: unknown;
-};
+#### `parseJob` — разборщик вакансии
 
-/** Сбой запроса к провайдеру или ответ не по схеме. */
-export class ProviderError extends Error {}
-```
+Превращает одну строку `api_jobs` в вакансию.
+
+- **Вызывает:** `queue api-job-parse`
+- **Принимает:** `apiJobId: string`, `attempt: number`, `now: Date`, модель (необязательно)
+- **Возвращает:** `done` с `vacancyId` и `duplicateOfId`; `retrying` с заданием повтора; `failed`; `skipped`
+- **Ошибки:** сбой модели или гео — `retrying` (пауза 5, затем 10 минут), после 3 попыток — `failed`; строку уже взяли — `skipped`; сбой базы — `Error`
+- **Читает:** `api_jobs`, `api_boards`, `occupations`
+- **Пишет:** `vacancies`, `vacancy_locations`, `api_jobs.vacancy_id` и статус разбора
+- **Зовёт:** `claimApiJob`, `listOccupations`, `toModelInput`, `extract`, `locateVacancies`, `saveVacancy`, `linkApiJob`, `releaseApiJob`
+
+#### `toModelInput` — вход экстрактора
+
+- **Вызывает:** `parseJob`
+- **Принимает:** строку `api_jobs` и её доску
+- **Возвращает:** текст для модели: название, место, компания доски, описание, ссылка, дата
+- **Ошибки:** нет
 
 ### `@job-market/db`, папка `src/api-boards`
 
-```ts
-/** Доски с `next_run_at ≤ now`: сдвигает им `next_run_at`, `FOR UPDATE SKIP LOCKED`. */
-export function claimDueBoards(
-  db: Database,
-  options: { readonly now: Date; readonly limit: number },
-): Promise<Error | readonly ClaimedBoard[]>;
+Запросы к таблицам домена. Ничего не решают, пишут переданное. Сбой базы — `Error` значением,
+у функций, которые пишут в транзакции вызывающего, — исключение drizzle, оно откатывает транзакцию.
 
-export function getBoard(db: Database, id: string): Promise<Error | BoardRow | undefined>;
+#### `claimDueBoards` — взять доски к опросу
 
-/** Сверка ответа с `api_jobs` доски по таблице «Сверка ответа». */
-export function syncBoardJobs(
-  tx: Database,
-  boardId: string,
-  jobs: readonly ProviderJobToSave[],
-  now: Date,
-): Promise<SyncSummary>;
+- **Вызывает:** `planBoards`
+- **Принимает:** `now`, `limit`
+- **Возвращает:** доски: `id`, `provider`, `boardToken`
+- **Пишет:** `api_boards.next_run_at = now + interval_minutes`, одним запросом с `FOR UPDATE SKIP LOCKED`
 
-export type SyncSummary = {
-  readonly inserted: number;
-  readonly updated: number;
-  readonly closed: number;
-  /** Id строк, ставших `pending`. */
-  readonly pendingIds: readonly string[];
-};
+#### `getBoard` — прочитать доску
 
-/** Строка `api_board_runs` и поля расписания доски одной транзакцией. */
-export function recordBoardRun(
-  db: Database,
-  boardId: string,
-  schedule: BoardSchedule,
-  run: BoardRunToSave,
-): Promise<Error | undefined>;
+- **Вызывает:** `fetchBoard`
+- **Принимает:** `id`
+- **Возвращает:** строку `api_boards` или `undefined`
 
-/** Взять строку в разбор: `pending` или `processing` с `claimed_at < staleBefore`. */
-export function claimApiJob(
-  db: Database,
-  id: string,
-  options: { readonly now: Date; readonly staleBefore: Date },
-): Promise<Error | ClaimedApiJob | undefined>;
+#### `syncBoardJobs` — сверить вакансии доски
 
-/** Итог разбора: `vacancy_id`, `status = 'done'`, `processed_at`. */
-export function linkApiJob(tx: Database, id: string, vacancyId: string, now: Date): Promise<void>;
+- **Вызывает:** `fetchBoard`, в транзакции вызывающего
+- **Принимает:** `boardId`, список `ProviderJob`, `now`
+- **Возвращает:** `inserted`, `updated`, `closed`, id строк, ставших `pending`
+- **Пишет:** `api_jobs` по таблице «Сверка ответа»; `vacancies.closed_at` закрытых; `api_boards.published_after`
 
-/** Неудачная попытка: `pending` или `failed` с `last_error`. */
-export function releaseApiJob(
-  db: Database,
-  id: string,
-  state: { readonly status: 'pending' | 'failed'; readonly error: string; readonly now: Date },
-): Promise<Error | undefined>;
-```
+#### `recordBoardRun` — итог опроса
+
+- **Вызывает:** `fetchBoard`
+- **Принимает:** `boardId`, поля расписания, итог: `status`, `inserted`, `error`, `startedAt`
+- **Возвращает:** ничего
+- **Пишет:** строку `api_board_runs` и расписание `api_boards` одной транзакцией
+
+#### `claimApiJob` — взять вакансию в разбор
+
+- **Вызывает:** `parseJob`
+- **Принимает:** `id`, `now`, `staleBefore` (now − 15 минут)
+- **Возвращает:** строку `api_jobs` с доской или `undefined`, если она не `pending` и не зависла
+- **Пишет:** `status = 'processing'`, `attempts + 1`, `claimed_at = now`
+
+#### `linkApiJob` — завершить разбор
+
+- **Вызывает:** `parseJob`, в транзакции с `saveVacancy`
+- **Принимает:** `id`, `vacancyId`, `now`
+- **Пишет:** `vacancy_id`, `status = 'done'`, `processed_at`
+
+#### `releaseApiJob` — неудачная попытка
+
+- **Вызывает:** `parseJob`
+- **Принимает:** `id`, `status` (`pending` или `failed`), текст ошибки, `now`
+- **Пишет:** `status`, `last_error`; у `failed` — `processed_at`
 
 ### `@job-market/db`, папка `src/vacancy`
 
-```ts
-/**
- * Вакансия с местами. Есть `vacancyId` — обновляет её, иначе вставляет новую. Ищет оригинал
- * среди открытых вакансий и ставит `duplicate_of_id`. Пишет в транзакции вызывающего.
- */
-export function saveVacancy(tx: Database, vacancy: VacancyToSave): Promise<SavedVacancy>;
+Запись вакансии, общая для всех источников.
 
-export type VacancyToSave = {
-  readonly vacancyId: string | null;
-  readonly source: VacancySource;
-  readonly sourceUrl: string;
-  readonly sourceName: string;
-  readonly postedAt: Date;
-  readonly companyId: string | null;
-  readonly role: ExtractedRole;
-  readonly places: LocatedPlaces;
-};
+#### `saveVacancy` — записать вакансию
 
-export type SavedVacancy = { readonly vacancyId: string; readonly duplicateOfId: string | null };
-```
+Вставляет или обновляет вакансию с местами и помечает дубль.
+
+- **Вызывает:** `parseJob`, в транзакции вызывающего
+- **Принимает:** `vacancyId` (NULL — новая), `source`, `sourceUrl`, `sourceName`, `postedAt`, `companyId`, поля экстрактора, места справочника
+- **Возвращает:** `vacancyId`, `duplicateOfId`
+- **Читает:** открытые `vacancies` той же компании — поиск оригинала
+- **Пишет:** `vacancies`, `vacancy_locations` (прежние места заменяются)
+
+### Пакеты ядра
+
+Уже есть в проекте, домен их только зовёт.
+
+#### `extract` — `@job-market/extractor`
+
+- **Принимает:** текст вакансии, дерево профессий
+- **Возвращает:** поля вакансии с местами словами текста
+- **Ошибки:** сбой модели, таймаут, ответ не по схеме — `ExtractionError`
+
+#### `locateVacancies` — `@job-market/geo/server`
+
+- **Принимает:** места словами текста
+- **Возвращает:** места справочника: регион, страна, город, итог распознавания
+- **Ошибки:** сбой запроса к справочнику — `GeoQueryError`
+
+#### `createHttpClient` — `@job-market/http-client`
+
+- **Принимает:** базовый URL, таймаут
+- **Возвращает:** клиента с запросами, ошибки которых — значения: `HttpNetworkError`, `HttpStatusError`, `HttpInvalidResponseError`
 
 ## Опрос доски
 

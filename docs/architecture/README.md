@@ -19,3 +19,5 @@
   `@diagram <файл>.mmd`.
 - ER — Mermaid `erDiagram`, последовательности — `sequenceDiagram`, компоненты C4 — `flowchart` с
   `subgraph` на границы.
+- Публичные сигнатуры на TypeScript — в `api.ts` темы: агент читает их, страница не показывает.
+  Людям API объясняют карточки компонентов в `README.md`.
