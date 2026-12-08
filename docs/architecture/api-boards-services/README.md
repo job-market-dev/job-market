@@ -1,310 +1,193 @@
 # Сервисы домена досок API
 
-Домен собирает вакансии с досок компаний у провайдеров с открытым API и превращает каждую в строку
-`vacancies`. Логика домена — пакет `@job-market/api-boards`; доступ к таблицам — `@job-market/db`;
-извлечение полей и места — пакеты ядра. Точки входа — три маршрута `apps/web` на Vercel: крон и две
-очереди. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md).
+Домен забирает вакансии с досок компаний у провайдеров с открытым API и превращает каждую в
+строку `vacancies`. Работа разбита на шаги, каждый шаг — метод сервиса Effect. Наружу из пакета
+видны только сервисы и их слои; хранилища, клиенты провайдеров и вспомогательные функции —
+внутри. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md).
 
-## Пакеты
+## Шаги
 
-| Пакет | Путь | Отвечает за | Зависит от |
-| --- | --- | --- | --- |
-| `@job-market/api-boards` | `packages/api-boards` | Планирование опросов, опрос доски, клиенты провайдеров, разбор вакансии. Решает, что писать; в очереди не отправляет, а возвращает задания. | `db`, `extractor`, `geo`, `http-client`, `logger` |
-| `@job-market/db` | `packages/db` | Таблицы и запросы: папка `src/api-boards` — доски, их вакансии и опросы; папка `src/vacancy` — запись вакансии и дубли. Ничего не решает, пишет переданное. | `drizzle-orm`, `pg` |
-| `@job-market/extractor` | `packages/extractor` | Поля вакансии моделью по тексту и дереву профессий. | `ai`, `zod` |
-| `@job-market/geo` | `packages/geo` | Сведение мест к гео-справочнику. | `db` |
-| `@job-market/http-client` | `packages/http-client` | HTTP-запросы с таймаутом и ошибками значением. | — |
-| `apps/web` | `apps/web` | Маршруты крона и очередей, отправка заданий в Vercel Queues. | `api-boards`, `db`, `@vercel/queue` |
+| Шаг | Сервис и метод | Что делает |
+| --- | --- | --- |
+| 1. Планирование | `BoardScheduler.tick` | Берёт доски, которые пора опросить, и ставит по заданию опроса на каждую. |
+| 2. Опрос | `JobBoardProvider.listJobs` | Забирает у провайдера все открытые вакансии доски. |
+| 3. Сверка | `ApiJobStore.reconcile` | Сверяет ответ со строками `api_jobs`: новые, изменённые, закрытые. |
+| 4. Итог опроса | `BoardStore.recordRun` | Пишет `api_board_runs` и расписание доски. |
+| 5. Извлечение | `Extractor.extract` | Поля вакансии моделью. |
+| 6. Места | `VacancyLocator.locate` | Места словами текста → гео-справочник. |
+| 7. Запись | `VacancyStore.save` | Вакансия, места и пометка дубля. |
 
-## Компоненты
+Шаги 2–4 собирает `BoardPipeline.run`, шаги 5–7 — `JobPipeline.run`.
+
+## Пакеты и сервисы
 
 @diagram components.mmd
 
-Сигнатуры на TypeScript — в `api.ts` рядом с этим файлом.
-
-## Компоненты по пакетам
-
-У каждого пакета два списка. **Публичное API** — то, что пакет экспортирует и что могут
-импортировать другие пакеты и `apps/web`. **Внутреннее устройство** — модули внутри пакета,
-снаружи недоступны. В карточке первая строка говорит, к чему относится функция и в каком файле
-она лежит.
-
-### `@job-market/api-boards` — `packages/api-boards`
-
-Логика домена: когда опрашивать доску, как сверять её вакансии, как разбирать вакансию. В очереди
-не отправляет, а возвращает задания вызывающему. Сбой внешнего сервиса — результат со статусом,
-`Error` — только сбой базы.
-
-| Функция | Видимость | Файл | Кто использует |
+| Пакет | Тег | Публичные сервисы | Внутренние сервисы |
 | --- | --- | --- | --- |
-| `planBoards` | публичное | `src/plan-boards.ts` | `apps/web`: `cron api-boards` |
-| `fetchBoard` | публичное | `src/fetch-board.ts` | `apps/web`: `queue api-board-fetch` |
-| `parseJob` | публичное | `src/parse-job.ts` | `apps/web`: `queue api-job-parse` |
-| `createProviders` | публичное | `src/providers/index.ts` | `apps/web`: собирает клиентов для `fetchBoard` |
-| `boardFetchMessageSchema`, `jobParseMessageSchema` | публичное | `src/messages.ts` | `apps/web`: проверка сообщений очередей |
-| `greenhouseClient` | внутреннее | `src/providers/greenhouse.ts` | `createProviders` |
-| `toModelInput` | внутреннее | `src/model-input.ts` | `parseJob` |
+| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardStore`, `ApiJobStore`, `JobBoardProvider`, `GreenhouseClient` |
+| `@job-market/vacancies` | `domain` | `VacancyStore`, `VacancyLocator` | — |
+| `@job-market/extractor` | `domain` | `Extractor` | `OccupationTree` |
+| `@job-market/db` | `domain` | `Db` | — |
+| `apps/web` | `app` | — | `QueuesLive`, маршруты |
 
-#### Публичное API `@job-market/api-boards`
+Кроме сервисов пакет экспортирует только их ошибки и типы входа и выхода методов. Слой каждого
+сервиса — статическое поле `layer`; в его `R` остаётся только `Db`, его ставит `apps/web`.
+Очереди — сервисы без слоя: реализацию `QueuesLive` даёт `apps/web`.
 
-##### `planBoards` — планировщик
+## `@job-market/api-boards`
 
-**публичное** · экспорт пакета · `src/plan-boards.ts`
+Пайплайн досок API. Пакет решает, когда опрашивать доску, как сверять её вакансии и как разбирать
+вакансию; сам ни во что не пишет мимо своих хранилищ и `VacancyStore`.
 
-Выбирает доски, которые пора опросить, и превращает их в задания опроса.
+### Публичные сервисы
 
-- **Вызывает:** `cron api-boards`
-- **Принимает:** `now: Date`, `limit` (по умолчанию 2000)
-- **Возвращает:** задания `BoardFetchJob` с ключом `boardId:now`
-- **Ошибки:** сбой базы — `Error`
-- **Зовёт:** `claimDueBoards`
+#### `BoardScheduler` — планировщик
 
-##### `fetchBoard` — опросчик доски
+`'@job-market/api-boards/BoardScheduler'` · зависит от `BoardStore`, `BoardFetchQueue` ·
+зовёт маршрут `cron/api-boards`
 
-**публичное** · экспорт пакета · `src/fetch-board.ts`
-
-Читает одну доску у провайдера и сверяет её вакансии с базой.
-
-- **Вызывает:** `queue api-board-fetch`
-- **Принимает:** `boardId: string`, `now: Date`, клиенты провайдеров
-- **Возвращает:** `status` (`done`, `failed`, `skipped`); счётчики `inserted`, `updated`, `closed`; задания разбора `JobParseJob` с ключом `apiJobId:0`
-- **Ошибки:** сбой провайдера — `failed`; доски нет или она выключена — `skipped`; сбой базы — `Error`
-- **Читает:** `api_boards`
-- **Пишет:** `api_jobs`, `vacancies.closed_at`, `api_board_runs`, расписание доски
-- **Зовёт:** `getBoard`, `greenhouseClient.listJobs`, `syncBoardJobs`, `recordBoardRun`
-
-##### `parseJob` — разборщик вакансии
-
-**публичное** · экспорт пакета · `src/parse-job.ts`
-
-Превращает одну строку `api_jobs` в вакансию.
-
-- **Вызывает:** `queue api-job-parse`
-- **Принимает:** `apiJobId: string`, `attempt: number`, `now: Date`, модель (необязательно)
-- **Возвращает:** `done` с `vacancyId` и `duplicateOfId`; `retrying` с заданием повтора; `failed`; `skipped`
-- **Ошибки:** сбой модели или гео — `retrying` (пауза 5, затем 10 минут), после 3 попыток — `failed`; строку уже взяли — `skipped`; сбой базы — `Error`
-- **Читает:** `api_jobs`, `api_boards`, `occupations`
-- **Пишет:** `vacancies`, `vacancy_locations`, `api_jobs.vacancy_id` и статус разбора
-- **Зовёт:** `claimApiJob`, `listOccupations`, `toModelInput`, `extract`, `locateVacancies`, `saveVacancy`, `linkApiJob`, `releaseApiJob`
-
-##### `createProviders` — клиенты провайдеров
-
-**публичное** · экспорт пакета · `src/providers/index.ts`
-
-- **Вызывает:** `apps/web` один раз при старте функции
-- **Принимает:** HTTP-клиент из `createHttpClient`
-- **Возвращает:** клиентов по имени провайдера: `{ greenhouse }`; их передают в `fetchBoard`
-
-##### `boardFetchMessageSchema`, `jobParseMessageSchema` — сообщения очередей
-
-**публичное** · экспорт пакета · `src/messages.ts`
-
-- **Вызывает:** маршруты очередей `apps/web`
-- **Описывает:** `BoardFetchJob` = `v: 1`, `boardId`; `JobParseJob` = `v: 1`, `apiJobId`, `attempt`
-
-#### Внутреннее устройство `@job-market/api-boards`
-
-##### `greenhouseClient` — клиент Greenhouse
-
-**внутреннее** · не экспортируется · `src/providers/greenhouse.ts`
-
-Достаёт все открытые вакансии доски одним запросом и приводит их к одной форме.
-
-- **Вызывает:** `fetchBoard` через `createProviders(http)` по `api_boards.provider`
-- **Принимает:** `boardToken: string`
-- **Возвращает:** список `ProviderJob`: `externalId`, `url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw`
-- **Ошибки:** сеть, таймаут, статус не 2xx, ответ не по схеме — `ProviderError`
-- **Пишет:** ничего
-- **Зовёт:** `createHttpClient`, `GET https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true`
-
-##### `toModelInput` — вход экстрактора
-
-**внутреннее** · не экспортируется · `src/model-input.ts`
-
-- **Вызывает:** `parseJob`
-- **Принимает:** строку `api_jobs` и её доску
-- **Возвращает:** текст для модели: название, место, компания доски, описание, ссылка, дата
-- **Ошибки:** нет
-
-### `@job-market/db` — `packages/db`
-
-Таблицы и запросы. Ничего не решает, пишет переданное. Всё ниже — публичное API пакета: его
-импортирует `@job-market/api-boards`. Функции, которые пишут в транзакции вызывающего, при сбое
-бросают исключение drizzle, остальные возвращают `Error` значением.
-
-| Функция | Видимость | Файл | Кто использует |
+| Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `claimDueBoards` | публичное | `src/api-boards/claim-due-boards.ts` | `planBoards` |
-| `getBoard` | публичное | `src/api-boards/board.ts` | `fetchBoard` |
-| `syncBoardJobs` | публичное | `src/api-boards/sync-board-jobs.ts` | `fetchBoard` |
-| `recordBoardRun` | публичное | `src/api-boards/board-run.ts` | `fetchBoard` |
-| `claimApiJob` | публичное | `src/api-boards/claim-api-job.ts` | `parseJob` |
-| `linkApiJob` | публичное | `src/api-boards/api-job-state.ts` | `parseJob` |
-| `releaseApiJob` | публичное | `src/api-boards/api-job-state.ts` | `parseJob` |
-| `saveVacancy` | публичное | `src/vacancy/save-vacancy.ts` | `parseJob`; позже пайплайны других источников |
+| `tick` | — | `{ queued }` — сколько досок поставлено | `DbError`, `EnqueueError` |
 
-#### Публичное API `@job-market/db`, папка `src/api-boards`
+Берёт до 2000 досок с `next_run_at ≤ now` и сдвигает им `next_run_at`, затем ставит задания
+`BoardFetchJob` с ключом `boardId:now`. Время — из `Clock`.
 
-##### `claimDueBoards` — взять доски к опросу
+#### `BoardPipeline` — опрос доски
 
-**публичное** · экспорт пакета · `src/api-boards/claim-due-boards.ts`
+`'@job-market/api-boards/BoardPipeline'` · зависит от `BoardStore`, `ApiJobStore`,
+`JobBoardProvider`, `VacancyStore`, `JobParseQueue` · зовёт маршрут `queues/api-board-fetch`
 
-- **Вызывает:** `planBoards`
-- **Принимает:** `now`, `limit`
-- **Возвращает:** доски: `id`, `provider`, `boardToken`
-- **Пишет:** `api_boards.next_run_at = now + interval_minutes`, одним запросом с `FOR UPDATE SKIP LOCKED`
-
-##### `getBoard` — прочитать доску
-
-**публичное** · экспорт пакета · `src/api-boards/board.ts`
-
-- **Вызывает:** `fetchBoard`
-- **Принимает:** `id`
-- **Возвращает:** строку `api_boards` или `undefined`
-
-##### `syncBoardJobs` — сверить вакансии доски
-
-**публичное** · экспорт пакета · `src/api-boards/sync-board-jobs.ts`
-
-- **Вызывает:** `fetchBoard`, в транзакции вызывающего
-- **Принимает:** `boardId`, список `ProviderJob`, `now`
-- **Возвращает:** `inserted`, `updated`, `closed`, id строк, ставших `pending`
-- **Пишет:** `api_jobs` по таблице «Сверка ответа»; `vacancies.closed_at` закрытых; `api_boards.published_after`
-
-##### `recordBoardRun` — итог опроса
-
-**публичное** · экспорт пакета · `src/api-boards/board-run.ts`
-
-- **Вызывает:** `fetchBoard`
-- **Принимает:** `boardId`, поля расписания, итог: `status`, `inserted`, `error`, `startedAt`
-- **Возвращает:** ничего
-- **Пишет:** строку `api_board_runs` и расписание `api_boards` одной транзакцией
-
-##### `claimApiJob` — взять вакансию в разбор
-
-**публичное** · экспорт пакета · `src/api-boards/claim-api-job.ts`
-
-- **Вызывает:** `parseJob`
-- **Принимает:** `id`, `now`, `staleBefore` (now − 15 минут)
-- **Возвращает:** строку `api_jobs` с доской или `undefined`, если она не `pending` и не зависла
-- **Пишет:** `status = 'processing'`, `attempts + 1`, `claimed_at = now`
-
-##### `linkApiJob` — завершить разбор
-
-**публичное** · экспорт пакета · `src/api-boards/api-job-state.ts`
-
-- **Вызывает:** `parseJob`, в транзакции с `saveVacancy`
-- **Принимает:** `id`, `vacancyId`, `now`
-- **Пишет:** `vacancy_id`, `status = 'done'`, `processed_at`
-
-##### `releaseApiJob` — неудачная попытка
-
-**публичное** · экспорт пакета · `src/api-boards/api-job-state.ts`
-
-- **Вызывает:** `parseJob`
-- **Принимает:** `id`, `status` (`pending` или `failed`), текст ошибки, `now`
-- **Пишет:** `status`, `last_error`; у `failed` — `processed_at`
-
-#### Публичное API `@job-market/db`, папка `src/vacancy`
-
-##### `saveVacancy` — записать вакансию
-
-**публичное** · экспорт пакета · `src/vacancy/save-vacancy.ts`
-
-Вставляет или обновляет вакансию с местами и помечает дубль.
-
-- **Вызывает:** `parseJob`, в транзакции вызывающего
-- **Принимает:** `vacancyId` (NULL — новая), `source`, `sourceUrl`, `sourceName`, `postedAt`, `companyId`, поля экстрактора, места справочника
-- **Возвращает:** `vacancyId`, `duplicateOfId`
-- **Читает:** открытые `vacancies` той же компании — поиск оригинала
-- **Пишет:** `vacancies`, `vacancy_locations` (прежние места заменяются)
-
-### `apps/web` — точки входа
-
-Приложение ничего не экспортирует. Маршруты вызывает Vercel, а они импортируют публичное API
-`@job-market/api-boards`.
-
-| Маршрут или модуль | Видимость | Файл | Кто вызывает |
+| Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `cron api-boards` | точка входа | `src/app/api/cron/api-boards/route.ts` | Vercel Cron |
-| `queue api-board-fetch` | точка входа | `src/app/api/queues/api-board-fetch/route.ts` | Vercel Queues |
-| `queue api-job-parse` | точка входа | `src/app/api/queues/api-job-parse/route.ts` | Vercel Queues |
-| `sendApiBoardJobs` | внутреннее | `src/api-boards/queue.ts` | три маршрута выше |
+| `run` | `boardId` | `BoardRun`: `status` `done`, `failed` или `skipped`; `inserted`, `updated`, `closed` | `DbError`, `EnqueueError` |
 
-#### Точки входа и внутренние модули `apps/web`
+Шаги 2–4 и постановка заданий разбора. Сбой провайдера — не ошибка метода, а `status: 'failed'`
+с записанным итогом опроса и паузой по `consecutive_failures`. Доски нет или она выключена —
+`skipped`.
 
-##### `cron api-boards` — тик планировщика
+#### `JobPipeline` — разбор вакансии
 
-**точка входа** · не импортируется · `src/app/api/cron/api-boards/route.ts`
+`'@job-market/api-boards/JobPipeline'` · зависит от `ApiJobStore`, `Extractor`,
+`VacancyLocator`, `VacancyStore`, `JobParseQueue` · зовёт маршрут `queues/api-job-parse`
 
-Раз в час ставит задания опроса досок, которые пора опросить.
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `run` | `JobParseJob`: `apiJobId`, `attempt` | `JobRun`: `status` `done`, `retrying`, `failed` или `skipped`; `vacancyId` у `done` | `DbError`, `EnqueueError` |
 
-- **Вызывает:** Vercel Cron, `0 * * * *`
-- **Принимает:** `GET /api/cron/api-boards` с секретом крона
-- **Возвращает:** `200` и число поставленных заданий; `500` при сбое базы или очереди
-- **Зовёт:** `planBoards`, `sendApiBoardJobs` в топик `api-board-fetch`
+Шаги 5–7. `ExtractionError` и `GeoError` — не ошибки метода: строка возвращается в `pending`, повтор
+ставится через 5, затем 10 минут; после третьей попытки — `failed`. Строку уже взял другой
+разбор — `skipped`.
 
-##### `queue api-board-fetch` — обработчик опроса
+#### `BoardFetchQueue`, `JobParseQueue` — очереди
 
-**точка входа** · не импортируется · `src/app/api/queues/api-board-fetch/route.ts`
+`'@job-market/api-boards/BoardFetchQueue'`, `'@job-market/api-boards/JobParseQueue'` · без слоя в
+пакете, реализация — `QueuesLive` в `apps/web`
 
-- **Вызывает:** Vercel Queues, топик `api-board-fetch`
-- **Принимает:** сообщение `BoardFetchJob`: `v: 1`, `boardId`
-- **Возвращает:** подтверждение сообщения; ошибка — очередь повторит до 3 раз через 60 с
-- **Зовёт:** `fetchBoard`, `sendApiBoardJobs` в топик `api-job-parse`
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `enqueue` | задания: тело, ключ идемпотентности, пауза | — | `EnqueueError` |
 
-##### `queue api-job-parse` — обработчик разбора
+Тела сообщений — `BoardFetchJob` (`boardId`) и `JobParseJob` (`apiJobId`, `attempt`); их схемы
+`Schema` экспортируются для маршрутов.
 
-**точка входа** · не импортируется · `src/app/api/queues/api-job-parse/route.ts`
+### Внутренние сервисы
 
-- **Вызывает:** Vercel Queues, топик `api-job-parse`
-- **Принимает:** сообщение `JobParseJob`: `v: 1`, `apiJobId`, `attempt`
-- **Возвращает:** подтверждение сообщения; ошибка — очередь повторит до 3 раз через 60 с
-- **Зовёт:** `parseJob`, при `retrying` — `sendApiBoardJobs` с паузой
+#### `BoardStore` — доски и их опросы
 
-##### `sendApiBoardJobs` — отправка заданий
+`'@job-market/api-boards/BoardStore'` · зависит от `Db`
 
-**внутреннее** · модуль приложения · `src/api-boards/queue.ts`
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `claimDue` | `limit` | доски к опросу; `next_run_at` уже сдвинут | `DbError` |
+| `get` | `boardId` | доска или `undefined` | `DbError` |
+| `recordRun` | `boardId`, итог опроса | — | `DbError` |
 
-- **Вызывает:** три маршрута выше
-- **Принимает:** топик и список заданий: тело, ключ идемпотентности, пауза в секундах
-- **Возвращает:** ничего; `Error`, если очередь не приняла часть пачки
-- **Пишет:** сообщения в Vercel Queues, пачками по 100
+#### `ApiJobStore` — вакансии досок
 
-### Пакеты ядра
+`'@job-market/api-boards/ApiJobStore'` · зависит от `Db`
 
-Уже есть в проекте. Домен импортирует их публичное API.
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `reconcile` | доска, `ProviderJob[]` | id новых и изменённых строк, `vacancyId` закрытых | `DbError` |
+| `claim` | `apiJobId` | строка с доской или `undefined` | `DbError` |
+| `link` | `apiJobId`, `vacancyId` | — | `DbError` |
+| `release` | `apiJobId`, `pending` или `failed`, ошибка | — | `DbError` |
 
-#### Публичное API пакетов ядра, которое использует домен
+#### `JobBoardProvider` — провайдер по доске
 
-##### `extract` — экспорт `@job-market/extractor`
+`'@job-market/api-boards/JobBoardProvider'` · зависит от `GreenhouseClient`
 
-**публичное** · экспорт пакета · `packages/extractor/src/extract.ts`
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `listJobs` | доска: `provider`, `boardToken` | `ProviderJob[]` | `ProviderError` |
 
-- **Принимает:** текст вакансии, дерево профессий
-- **Возвращает:** поля вакансии с местами словами текста
-- **Ошибки:** сбой модели, таймаут, ответ не по схеме — `ExtractionError`
+Выбирает клиента по `api_boards.provider` и приводит ответ к `ProviderJob`: `externalId`, `url`,
+`title`, `location`, `content` в Markdown, `publishedAt`, `raw`.
 
-##### `locateVacancies` — экспорт `@job-market/geo/server`
+#### `GreenhouseClient` — Greenhouse Job Board API
 
-**публичное** · экспорт пакета · `packages/geo/src/locate.ts`
+`'@job-market/api-boards/GreenhouseClient'` · зависит от `HttpClient` из `effect/http`
 
-- **Принимает:** места словами текста
-- **Возвращает:** места справочника: регион, страна, город, итог распознавания
-- **Ошибки:** сбой запроса к справочнику — `GeoQueryError`
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `fetchJobs` | `boardToken` | вакансии доски, разобранные `Schema` | `ProviderError` |
 
-##### `createHttpClient` — экспорт `@job-market/http-client`
+`GET /v1/boards/{token}/jobs?content=true`, таймаут 30 с.
 
-**публичное** · экспорт пакета · `packages/http-client/src/client.ts`
+## `@job-market/vacancies`
 
-- **Принимает:** базовый URL, таймаут
-- **Возвращает:** клиента с запросами, ошибки которых — значения: `HttpNetworkError`, `HttpStatusError`, `HttpInvalidResponseError`
+Общая вакансия: запись, места, дубли. Ей пользуются пайплайны всех источников.
+
+#### `VacancyStore` — запись вакансий
+
+`'@job-market/vacancies/VacancyStore'` · зависит от `Db`
+
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `save` | `VacancyDraft`: `vacancyId` или `null`, `source`, ссылка, дата, название источника, `companyId`, поля вакансии, места | `vacancyId`, `duplicateOfId` | `DbError` |
+| `close` | `vacancyId[]` | — | `DbError` |
+
+`save` вставляет новую вакансию или обновляет переданную, заменяет её места и ищет оригинал
+среди открытых вакансий той же компании.
+
+#### `VacancyLocator` — места вакансии
+
+`'@job-market/vacancies/VacancyLocator'` · зависит от `Db`
+
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `locate` | места словами текста | места справочника и `isRemoteFromAnywhere` | `GeoError` |
+
+## `@job-market/extractor`
+
+#### `Extractor` — поля вакансии
+
+`'@job-market/extractor/Extractor'` · зависит от `LanguageModel`, `OccupationTree`
+
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `extract` | `VacancyText`: `source`, текст, дата, источник | `ExtractedVacancy[]` — поля вакансий с местами словами текста | `ExtractionError` |
+
+## Ошибки
+
+| Ошибка | Пакет | Когда |
+| --- | --- | --- |
+| `DbError` | `@job-market/db` | Сбой запроса к базе: `SqlError` или ошибка запроса drizzle. |
+| `EnqueueError` | `@job-market/api-boards` | Очередь не приняла задания. |
+| `ProviderError` | `@job-market/api-boards` | Сеть, таймаут, статус не 2xx или ответ не по схеме. |
+| `ExtractionError` | `@job-market/extractor` | Сбой модели, таймаут или ответ не по схеме. |
+| `GeoError` | `@job-market/vacancies` | Сбой запроса к гео-справочнику. |
+
+Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause`. Сигнатуры на TypeScript — в `api.ts`
+рядом с этим файлом.
 
 ## Опрос доски
 
 @diagram fetch.mmd
 
-`syncBoardJobs` сверяет ответ со строками доски:
+`ApiJobStore.reconcile` сверяет ответ со строками доски:
 
 | Вакансия в ответе | Строка в `api_jobs` | Итог |
 | --- | --- | --- |
@@ -312,27 +195,22 @@
 | есть | есть, `published_at` в ответе новее | текст, `raw` и `published_at` обновлены, статус `pending` |
 | есть | есть, не новее | без изменений |
 | есть | есть, `closed_at` заполнен | `closed_at = NULL`, дальше как по строкам выше |
-| нет | есть, открыта | `closed_at = now` у строки и у её вакансии |
+| нет | есть, открыта | `closed_at = now`; её `vacancy_id` попадает в `VacancyStore.close` |
 
-`syncBoardJobs` и `recordBoardRun` идут одной транзакцией. Курсор `published_after` — самая
-поздняя `published_at` в ответе. Ошибка клиента — итог `failed`: строка `api_board_runs` с
-ошибкой, `consecutive_failures + 1`, `next_run_at = now + min(interval_minutes · 2^n, 24 ч)`.
+`reconcile`, `VacancyStore.close` и `recordRun` идут одной транзакцией.
 
 ## Разбор вакансии
 
 @diagram parse.mmd
 
-- `claimApiJob` берёт строку одним запросом: `pending` или `processing` с `claimed_at` старше 15
-  минут. Иначе `parseJob` возвращает `skipped`.
-- `saveVacancy` и `linkApiJob` идут одной транзакцией. У строки с `vacancy_id` повторный разбор
-  обновляет ту же вакансию.
+- `claim` берёт строку одним запросом: `pending` или `processing` с `claimed_at` старше 15 минут.
+- `save` и `link` идут одной транзакцией. У строки с `vacancy_id` повторный разбор обновляет ту же
+  вакансию.
 - Компания вакансии — `api_boards.company_id`.
-- `extract` или `locateVacancies` вернули `Error`: `releaseApiJob` с `pending` и повтор через 5,
-  затем 10 минут; после третьей попытки — `failed`. Ключ повтора — `apiJobId:attempt`.
 
 ## Очереди и расписание
 
-| Топик или крон | Тело | Маршрут | Параллельно | Повторы очереди |
+| Топик или крон | Тело | Маршрут `apps/web` | Параллельно | Повторы очереди |
 | --- | --- | --- | --- | --- |
 | крон `0 * * * *` | — | `GET /api/cron/api-boards` | 1 | — |
 | `api-board-fetch` | `BoardFetchJob` | `POST /api/queues/api-board-fetch` | 20 | 3, через 60 с |

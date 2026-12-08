@@ -1,51 +1,62 @@
 flowchart TB
-  cron(["Vercel Cron<br/><small>0 * * * *</small>"])
-  provider(["Greenhouse Job Board API"])
-  llm(["Модель извлечения"])
+  cron(["Vercel Cron"])
+  qf(["Vercel Queues<br/><small>api-board-fetch</small>"])
+  qp(["Vercel Queues<br/><small>api-job-parse</small>"])
+  gh(["Greenhouse API"])
+  llm(["Модель"])
 
-  subgraph web["apps/web"]
+  subgraph web["apps/web · app"]
     direction LR
-    cronRoute["<b>cron api-boards</b><br/><small>GET /api/cron/api-boards</small>"]
-    fetchRoute["<b>queue api-board-fetch</b><br/><small>POST /api/queues/api-board-fetch</small>"]
-    parseRoute["<b>queue api-job-parse</b><br/><small>POST /api/queues/api-job-parse</small>"]
-    sender["<b>sendApiBoardJobs</b><br/><small>src/api-boards/queue.ts</small>"]
+    rCron["<b>route cron/api-boards</b>"]
+    rFetch["<b>route queues/api-board-fetch</b>"]
+    rParse["<b>route queues/api-job-parse</b>"]
+    qLayer["<b>QueuesLive</b><br/><small>слой BoardFetchQueue, JobParseQueue</small>"]
   end
 
-  subgraph domain["@job-market/api-boards · packages/api-boards"]
-    direction LR
-    planBoards["<b>planBoards</b><br/><small>планировщик</small>"]
-    fetchBoard["<b>fetchBoard</b><br/><small>опросчик доски</small>"]
-    parseJob["<b>parseJob</b><br/><small>разборщик вакансии</small>"]
-    greenhouse["<b>greenhouseClient</b><br/><small>клиент провайдера</small>"]
+  subgraph boards["@job-market/api-boards · pipeline"]
+    direction TB
+    subgraph pub["публичные сервисы"]
+      direction LR
+      scheduler["<b>BoardScheduler</b><br/><small>tick</small>"]
+      boardPipe["<b>BoardPipeline</b><br/><small>run</small>"]
+      jobPipe["<b>JobPipeline</b><br/><small>run</small>"]
+    end
+    subgraph int["внутренние сервисы"]
+      direction LR
+      boardStore["<b>BoardStore</b>"]
+      jobStore["<b>ApiJobStore</b>"]
+      provider["<b>JobBoardProvider</b>"]
+      greenhouse["<b>GreenhouseClient</b>"]
+    end
   end
 
-  subgraph core["Пакеты ядра"]
+  subgraph vac["@job-market/vacancies · domain"]
     direction LR
-    extract["<b>extract</b><br/><small>@job-market/extractor</small>"]
-    locate["<b>locateVacancies</b><br/><small>@job-market/geo/server</small>"]
-    http["<b>createHttpClient</b><br/><small>@job-market/http-client</small>"]
+    locator["<b>VacancyLocator</b><br/><small>locate</small>"]
+    vstore["<b>VacancyStore</b><br/><small>save · close</small>"]
   end
 
-  subgraph dbpkg["@job-market/db · packages/db"]
-    direction LR
-    boardsRepo["<b>api-boards/</b><br/><small>claimDueBoards · syncBoardJobs<br/>recordBoardRun · claimApiJob<br/>linkApiJob · releaseApiJob</small>"]
-    vacancyRepo["<b>vacancy/</b><br/><small>saveVacancy</small>"]
+  subgraph ext["@job-market/extractor · domain"]
+    extractor["<b>Extractor</b><br/><small>extract</small>"]
   end
 
-  pg[("Postgres")]
+  subgraph dbp["@job-market/db · domain"]
+    db["<b>Db</b>"]
+  end
 
-  cron --> cronRoute
-  cronRoute --> planBoards
-  fetchRoute --> fetchBoard
-  parseRoute --> parseJob
-  cronRoute & fetchRoute & parseRoute --> sender
-  fetchBoard --> greenhouse
-  greenhouse --> http
-  http --> provider
-  parseJob --> extract
-  extract --> llm
-  parseJob --> locate
-  planBoards & fetchBoard & parseJob --> boardsRepo
-  parseJob --> vacancyRepo
-  boardsRepo & vacancyRepo --> pg
-  locate --> pg
+  cron --> rCron --> scheduler
+  qf --> rFetch --> boardPipe
+  qp --> rParse --> jobPipe
+  scheduler --> boardStore
+  scheduler -. "BoardFetchQueue" .-> qLayer
+  boardPipe --> provider --> greenhouse --> gh
+  boardPipe --> jobStore
+  boardPipe --> boardStore
+  boardPipe --> vstore
+  boardPipe -. "JobParseQueue" .-> qLayer
+  jobPipe --> jobStore
+  jobPipe --> extractor --> llm
+  jobPipe --> locator
+  jobPipe --> vstore
+  qLayer --> qf & qp
+  boardStore & jobStore & vstore & locator --> db

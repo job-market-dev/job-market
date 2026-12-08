@@ -1,20 +1,22 @@
 sequenceDiagram
   autonumber
-  participant Q as queue api-job-parse
-  participant J as parseJob
-  participant DB as @job-market/db
-  participant X as extract
-  participant L as locateVacancies
+  participant P as JobPipeline
+  participant JS as ApiJobStore
+  participant X as Extractor
+  participant L as VacancyLocator
+  participant VS as VacancyStore
+  participant QP as JobParseQueue
 
-  Q->>J: JobParseJob
-  J->>DB: claimApiJob(db, apiJobId, { now, staleBefore })
-  J->>DB: listOccupations(db)
-  J->>X: extract(toModelInput(job, board), { occupations })
-  X-->>J: ExtractedRole[]
-  J->>L: locateVacancies(db, roles)
-  L-->>J: LocatedPlaces[]
-  J->>DB: транзакция: saveVacancy(tx, vacancy) → linkApiJob(tx, apiJobId, vacancyId)
-  alt extract или locateVacancies вернули Error
-    J->>DB: releaseApiJob(db, apiJobId, error, now)
-    J-->>Q: retry: JobParseJob с паузой или failed
+  P->>JS: claim(apiJobId)
+  JS-->>P: ClaimedApiJob или ничего
+  P->>X: extract(VacancyText)
+  X-->>P: ExtractedVacancy
+  P->>L: locate(places)
+  L-->>P: LocatedPlaces
+  P->>VS: save(VacancyDraft)
+  VS-->>P: vacancyId, duplicateOfId
+  P->>JS: link(apiJobId, vacancyId)
+  alt ExtractionError или GeoError
+    P->>JS: release(apiJobId, error)
+    P->>QP: enqueue(повтор с паузой) или failed
   end

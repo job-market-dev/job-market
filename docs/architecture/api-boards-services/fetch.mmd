@@ -1,22 +1,24 @@
 sequenceDiagram
   autonumber
-  participant C as Vercel Cron
-  participant R as cron api-boards
-  participant P as planBoards
-  participant S as sendApiBoardJobs
-  participant F as fetchBoard
-  participant G as greenhouseClient
-  participant DB as @job-market/db
+  participant R as route cron/api-boards
+  participant S as BoardScheduler
+  participant BS as BoardStore
+  participant QF as BoardFetchQueue
+  participant P as BoardPipeline
+  participant JB as JobBoardProvider
+  participant JS as ApiJobStore
+  participant VS as VacancyStore
+  participant QP as JobParseQueue
 
-  C->>R: GET /api/cron/api-boards
-  R->>P: planBoards(db, { now })
-  P->>DB: claimDueBoards(db, { now, limit })
-  P-->>R: BoardFetchJob[]
-  R->>S: топик api-board-fetch
-  S-->>F: BoardFetchJob через очередь
-  F->>DB: getBoard(db, boardId)
-  F->>G: listJobs(boardToken)
-  G-->>F: ProviderJob[]
-  F->>DB: syncBoardJobs(tx, boardId, jobs, now)
-  F->>DB: recordBoardRun(tx, boardId, schedule, run)
-  F-->>S: JobParseJob[] в топик api-job-parse
+  R->>S: tick
+  S->>BS: claimDue(limit)
+  S->>QF: enqueue(BoardFetchJob[])
+  QF-->>P: run(boardId) из маршрута очереди
+  P->>BS: get(boardId)
+  P->>JB: listJobs(board)
+  JB-->>P: ProviderJob[]
+  P->>JS: reconcile(board, jobs)
+  JS-->>P: новые, изменённые, закрытые
+  P->>VS: close(vacancyIds закрытых)
+  P->>BS: recordRun(boardId, итог)
+  P->>QP: enqueue(JobParseJob[] новых и изменённых)

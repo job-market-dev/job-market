@@ -1,143 +1,155 @@
-// Публичные сигнатуры пакетов домена досок API. Исходник для агента: на странице не показывается,
-// описание для людей — карточки в README.md.
+// Публичные и внутренние сервисы домена досок API на effect@4.1.4. Исходник для агента: на
+// странице не показывается, описание для людей — README.md.
+import type { Context, Effect, Schema } from 'effect';
 
-// ===== @job-market/api-boards =====
+// ===== @job-market/db =====
 
-/** Сообщения очередей. `v` — версия формы. */
-export const boardFetchMessageSchema: z.ZodType<BoardFetchJob>;
-export const jobParseMessageSchema: z.ZodType<JobParseJob>;
-export type BoardFetchJob = { readonly v: 1; readonly boardId: string };
-export type JobParseJob = { readonly v: 1; readonly apiJobId: string; readonly attempt: number };
+/** Сбой запроса к базе. */
+export type DbError = SqlError | EffectDrizzleQueryError;
 
-/** Задание для очереди: тело, ключ идемпотентности и пауза. */
-export type QueuedJob<T> = { readonly body: T; readonly key: string; readonly delaySeconds: number };
+// ===== @job-market/api-boards: сообщения и очереди =====
 
-/** Планировщик: доски, которые пора опросить. Ключ — `boardId:now`. */
-export function planBoards(
-  db: Database,
-  options: { readonly now: Date; readonly limit?: number },
-): Promise<Error | readonly QueuedJob<BoardFetchJob>[]>;
+export const BoardFetchJob = Schema.Struct({ v: Schema.Literal(1), boardId: Schema.String });
+export type BoardFetchJob = typeof BoardFetchJob.Type;
+export const JobParseJob = Schema.Struct({
+  v: Schema.Literal(1),
+  apiJobId: Schema.String,
+  attempt: Schema.Int,
+});
+export type JobParseJob = typeof JobParseJob.Type;
 
-/** Опрос одной доски. `skipped` — доски нет или она выключена. */
-export function fetchBoard(
-  db: Database,
-  job: BoardFetchJob,
-  deps: { readonly providers: Providers; readonly now: Date },
-): Promise<Error | FetchBoardResult>;
+export type Queued<Job> = { readonly body: Job; readonly key: string; readonly delay?: Duration };
+export type JobQueue<Job> = {
+  readonly enqueue: (jobs: readonly Queued<Job>[]) => Effect.Effect<void, EnqueueError>;
+};
+/** Без слоя в пакете: реализацию даёт apps/web. */
+export class BoardFetchQueue extends Context.Service<BoardFetchQueue, JobQueue<BoardFetchJob>>()(
+  '@job-market/api-boards/BoardFetchQueue',
+) {}
+export class JobParseQueue extends Context.Service<JobParseQueue, JobQueue<JobParseJob>>()(
+  '@job-market/api-boards/JobParseQueue',
+) {}
+export class EnqueueError extends Schema.TaggedError<EnqueueError>()('EnqueueError', {
+  cause: Schema.Defect(),
+}) {}
 
-export type FetchBoardResult = {
+// ===== @job-market/api-boards: публичные сервисы =====
+
+export class BoardScheduler extends Context.Service<BoardScheduler, {
+  readonly tick: Effect.Effect<{ readonly queued: number }, DbError | EnqueueError>;
+}>()('@job-market/api-boards/BoardScheduler') {
+  static readonly layer: Layer<BoardScheduler, never, Db | BoardFetchQueue>;
+}
+
+export type BoardRun = {
   readonly status: 'done' | 'failed' | 'skipped';
   readonly inserted: number;
   readonly updated: number;
   readonly closed: number;
-  /** Задания разбора строк, ставших `pending`; ключ `apiJobId:0`. */
-  readonly parseJobs: readonly QueuedJob<JobParseJob>[];
 };
+export class BoardPipeline extends Context.Service<BoardPipeline, {
+  readonly run: (boardId: string) => Effect.Effect<BoardRun, DbError | EnqueueError>;
+}>()('@job-market/api-boards/BoardPipeline') {
+  static readonly layer: Layer<BoardPipeline, never, Db | JobParseQueue>;
+}
 
-/** Разбор одной вакансии доски. */
-export function parseJob(
-  db: Database,
-  job: JobParseJob,
-  deps: { readonly now: Date; readonly model?: LanguageModel },
-): Promise<Error | ParseJobResult>;
-
-export type ParseJobResult =
+export type JobRun =
   | { readonly status: 'done'; readonly vacancyId: string; readonly duplicateOfId: string | null }
-  | { readonly status: 'retrying'; readonly retry: QueuedJob<JobParseJob> }
-  | { readonly status: 'failed' | 'skipped' };
+  | { readonly status: 'retrying' | 'failed' | 'skipped' };
+export class JobPipeline extends Context.Service<JobPipeline, {
+  readonly run: (job: JobParseJob) => Effect.Effect<JobRun, DbError | EnqueueError>;
+}>()('@job-market/api-boards/JobPipeline') {
+  static readonly layer: Layer<JobPipeline, never, Db | JobParseQueue | LanguageModel>;
+}
 
-/** Клиенты провайдеров по имени `api_boards.provider`. */
-export type Providers = Readonly<Record<Provider, ProviderClient>>;
-export function createProviders(http: HttpClient): Providers;
-
-export type ProviderClient = {
-  /** Все открытые вакансии доски одним запросом. */
-  readonly listJobs: (boardToken: string) => Promise<ProviderError | readonly ProviderJob[]>;
-};
+// ===== @job-market/api-boards: внутренние сервисы =====
 
 export type ProviderJob = {
   readonly externalId: string;
   readonly url: string;
   readonly title: string;
   readonly location: string | null;
-  /** Описание в Markdown. */
   readonly content: string;
   readonly publishedAt: Date;
-  /** Ответ провайдера по вакансии как есть. */
   readonly raw: unknown;
 };
+export class ProviderError extends Schema.TaggedError<ProviderError>()('ProviderError', {
+  provider: Schema.String,
+  boardToken: Schema.String,
+  cause: Schema.Defect(),
+}) {}
 
-/** Сбой запроса к провайдеру или ответ не по схеме. */
-export class ProviderError extends Error {}
+class BoardStore extends Context.Service<BoardStore, {
+  readonly claimDue: (limit: number) => Effect.Effect<readonly DueBoard[], DbError>;
+  readonly get: (boardId: string) => Effect.Effect<Board | undefined, DbError>;
+  readonly recordRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError>;
+}>()('@job-market/api-boards/BoardStore') {}
 
-// ===== @job-market/db, папка src/api-boards =====
+class ApiJobStore extends Context.Service<ApiJobStore, {
+  readonly reconcile: (
+    board: Board,
+    jobs: readonly ProviderJob[],
+  ) => Effect.Effect<
+    { readonly pendingIds: readonly string[]; readonly closedVacancyIds: readonly string[]; readonly inserted: number; readonly updated: number },
+    DbError
+  >;
+  readonly claim: (apiJobId: string) => Effect.Effect<ClaimedApiJob | undefined, DbError>;
+  readonly link: (apiJobId: string, vacancyId: string) => Effect.Effect<void, DbError>;
+  readonly release: (
+    apiJobId: string,
+    state: { readonly status: 'pending' | 'failed'; readonly error: string },
+  ) => Effect.Effect<void, DbError>;
+}>()('@job-market/api-boards/ApiJobStore') {}
 
-/** Доски с `next_run_at ≤ now`: сдвигает им `next_run_at`, `FOR UPDATE SKIP LOCKED`. */
-export function claimDueBoards(
-  db: Database,
-  options: { readonly now: Date; readonly limit: number },
-): Promise<Error | readonly ClaimedBoard[]>;
+class JobBoardProvider extends Context.Service<JobBoardProvider, {
+  readonly listJobs: (board: Board) => Effect.Effect<readonly ProviderJob[], ProviderError>;
+}>()('@job-market/api-boards/JobBoardProvider') {}
 
-export function getBoard(db: Database, id: string): Promise<Error | BoardRow | undefined>;
+class GreenhouseClient extends Context.Service<GreenhouseClient, {
+  readonly fetchJobs: (boardToken: string) => Effect.Effect<readonly GreenhouseJob[], ProviderError>;
+}>()('@job-market/api-boards/GreenhouseClient') {}
 
-/** Сверка ответа с `api_jobs` доски по таблице «Сверка ответа». */
-export function syncBoardJobs(
-  tx: Database,
-  boardId: string,
-  jobs: readonly ProviderJobToSave[],
-  now: Date,
-): Promise<SyncSummary>;
+// ===== @job-market/vacancies =====
 
-export type SyncSummary = {
-  readonly inserted: number;
-  readonly updated: number;
-  readonly closed: number;
-  /** Id строк, ставших `pending`. */
-  readonly pendingIds: readonly string[];
-};
-
-/** Строка `api_board_runs` и поля расписания доски одной транзакцией. */
-export function recordBoardRun(
-  db: Database,
-  boardId: string,
-  schedule: BoardSchedule,
-  run: BoardRunToSave,
-): Promise<Error | undefined>;
-
-/** Взять строку в разбор: `pending` или `processing` с `claimed_at < staleBefore`. */
-export function claimApiJob(
-  db: Database,
-  id: string,
-  options: { readonly now: Date; readonly staleBefore: Date },
-): Promise<Error | ClaimedApiJob | undefined>;
-
-/** Итог разбора: `vacancy_id`, `status = 'done'`, `processed_at`. */
-export function linkApiJob(tx: Database, id: string, vacancyId: string, now: Date): Promise<void>;
-
-/** Неудачная попытка: `pending` или `failed` с `last_error`. */
-export function releaseApiJob(
-  db: Database,
-  id: string,
-  state: { readonly status: 'pending' | 'failed'; readonly error: string; readonly now: Date },
-): Promise<Error | undefined>;
-
-// ===== @job-market/db, папка src/vacancy =====
-
-/**
- * Вакансия с местами. Есть `vacancyId` — обновляет её, иначе вставляет новую. Ищет оригинал
- * среди открытых вакансий и ставит `duplicate_of_id`. Пишет в транзакции вызывающего.
- */
-export function saveVacancy(tx: Database, vacancy: VacancyToSave): Promise<SavedVacancy>;
-
-export type VacancyToSave = {
+export type VacancySource = 'api';
+export type VacancyDraft = {
   readonly vacancyId: string | null;
   readonly source: VacancySource;
   readonly sourceUrl: string;
   readonly sourceName: string;
   readonly postedAt: Date;
   readonly companyId: string | null;
-  readonly role: ExtractedRole;
+  readonly fields: ExtractedVacancy;
   readonly places: LocatedPlaces;
 };
+export class VacancyStore extends Context.Service<VacancyStore, {
+  readonly save: (
+    draft: VacancyDraft,
+  ) => Effect.Effect<{ readonly vacancyId: string; readonly duplicateOfId: string | null }, DbError>;
+  readonly close: (vacancyIds: readonly string[]) => Effect.Effect<void, DbError>;
+}>()('@job-market/vacancies/VacancyStore') {
+  static readonly layer: Layer<VacancyStore, never, Db>;
+}
 
-export type SavedVacancy = { readonly vacancyId: string; readonly duplicateOfId: string | null };
+export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', {
+  cause: Schema.Defect(),
+}) {}
+export class VacancyLocator extends Context.Service<VacancyLocator, {
+  readonly locate: (places: readonly PlaceWords[]) => Effect.Effect<LocatedPlaces, GeoError>;
+}>()('@job-market/vacancies/VacancyLocator') {
+  static readonly layer: Layer<VacancyLocator, never, Db>;
+}
+
+// ===== @job-market/extractor =====
+
+export type VacancyText = {
+  readonly source: VacancySource;
+  readonly text: string;
+  readonly postedAt: Date;
+  readonly sourceName: string;
+};
+export class Extractor extends Context.Service<Extractor, {
+  readonly extract: (
+    input: VacancyText,
+  ) => Effect.Effect<readonly ExtractedVacancy[], ExtractionError>;
+}>()('@job-market/extractor/Extractor') {}
