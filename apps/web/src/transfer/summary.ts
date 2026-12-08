@@ -2,7 +2,7 @@ import type { LinkStatus } from '@job-market/db/values';
 
 import type { Written } from './outcome.ts';
 
-export type TransferError = { readonly externalId: string; readonly error: string };
+type TransferError = { readonly externalId: string; readonly error: string };
 
 /** Итог запуска, который печатает скрипт переноса. Его копит запуск по ходу пачек. */
 export type TransferSummary = {

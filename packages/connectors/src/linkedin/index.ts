@@ -6,7 +6,7 @@ import { parseLinkedin } from './parse.ts';
 import type { LinkedinConfig, LinkedinCursor } from './parse.ts';
 
 /** Больше постов на запрос за опрос не берём: платим за каждый пост. */
-export const MAX_POSTS = 100;
+const MAX_POSTS = 100;
 
 /** Настройки поискового источника: запросы и сколько постов брать. */
 const configSchema: z.ZodType<LinkedinConfig> = z.strictObject({

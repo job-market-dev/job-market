@@ -7,7 +7,7 @@ import type { Connector } from '@job-market/db/values';
  */
 
 /** Коннектор публикации по источнику поста (П2). */
-export const CONNECTOR_BY_SOURCE: Readonly<Record<PostSource, Connector>> = {
+const CONNECTOR_BY_SOURCE: Readonly<Record<PostSource, Connector>> = {
   telegram: 'open-telegram',
   linkedin: 'linkedin',
 };

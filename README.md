@@ -16,7 +16,7 @@
 ```bash
 pnpm install
 pnpm dev            # apps/web на http://localhost:3000
-pnpm check          # turbo run format:check lint check-types
+pnpm check          # format:check, lint, check-types, turbo boundaries, knip
 ```
 
 | Пакет | Что это |
@@ -41,8 +41,22 @@ pnpm check          # turbo run format:check lint check-types
 - `pnpm check-types` — `tsc --noEmit` (TypeScript 7); в web перед этим `next typegen`.
 - `pnpm format` / `pnpm format:check` — oxfmt. `oxfmt.config.ts` пакета реэкспортирует `baseConfig` из `@job-market/oxfmt-config`; свои настройки — `{ ...baseConfig, ... }`.
 - Файлы вне пакетов (README, docs, корневые json) не форматируются и не линтятся.
-- Конфиг-пакеты ссылаются друг на друга относительными путями (`../oxlint-config/base.json`), а не зависимостями — иначе цикл в графе turbo.
-- Новый пакет: `tsconfig.json`, `.oxlintrc.json`, `oxfmt.config.ts` по образцу `packages/logger`, скрипты `check-types`, `lint`, `format`, `format:check`.
+- Конфиги tsconfig и oxlint в конфиг-пакетах ссылаются друг на друга относительными путями (`../oxlint-config/base.json`), а не зависимостями — иначе цикл в графе turbo. `@job-market/oxfmt-config` сам ни от кого не зависит, поэтому его импортируют по имени пакета.
+- Запрещённые импорты (`no-restricted-imports` в `base.json`): `pg` и `drizzle-orm` — только в `db`, `pino` — только в `logger`, `ai` и `@ai-sdk/*` — только в `classifier`, `extractor` и `apps/web` (`import type` из `ai` можно везде). Пакет, которому импорт разрешён, переопределяет правило в своём `.oxlintrc.json` списком без этого импорта.
+- `pnpm boundaries` — `turbo boundaries`: импорты не выходят за пакет и не нарушают слои. У каждого пакета тег в его `turbo.json`, правила — в корневом `turbo.json`:
+
+  | Тег | Пакеты | Может зависеть от |
+  | --- | --- | --- |
+  | `tooling` | `*-config`, `dashboards` | `tooling` |
+  | `infra` | `errors`, `logger`, `http-client`, `apify` | `infra`, `tooling` |
+  | `domain` | `db`, `geo`, `publication-text`, `classifier`, `extractor`, `enricher` | `domain`, `infra`, `tooling` |
+  | `pipeline` | `connectors` | `domain`, `infra`, `tooling` — не другие пайплайны |
+  | `orchestration` | `engine` | `pipeline`, `domain`, `infra`, `tooling` |
+  | `app` | `apps/web` | всё; от приложения не зависит никто |
+
+  Новый пакет без тега `turbo boundaries` не пропустит, если от него зависит пакет со списком разрешённых тегов.
+- `pnpm knip` — неиспользуемые файлы, экспорты и зависимости (`knip.json`). Экспорт, который нужен только внутри файла, — без `export`; тесты считаются точками входа.
+- Новый пакет: `tsconfig.json`, `.oxlintrc.json`, `oxfmt.config.ts` по образцу `packages/logger`, `turbo.json` с тегом, скрипты `check-types`, `lint`, `format`, `format:check`.
 
 ## Коннекторы
 

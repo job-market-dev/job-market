@@ -7,7 +7,7 @@ import type { LanguageModel } from 'ai';
  * без него на Vercel gateway берёт OIDC-токен деплоя. Id моделей — из
  * https://ai-gateway.vercel.sh/v1/models.
  */
-export const CLASSIFIER_MODEL_ID = 'anthropic/claude-haiku-5.5';
+const CLASSIFIER_MODEL_ID = 'anthropic/claude-haiku-5.5';
 
 export type PostProcessingModels = {
   /** Решает, вакансия ли пост: дешёвая быстрая модель, её зовём на каждый пост. */

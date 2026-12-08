@@ -5,7 +5,7 @@ import { parsePost } from './parse-post.ts';
 import type { LinkedinPost } from './parse-post.ts';
 
 /** https://apify.com/harvestapi/linkedin-post-search */
-export const LINKEDIN_POST_SEARCH_ACTOR_ID = 'harvestapi~linkedin-post-search';
+const LINKEDIN_POST_SEARCH_ACTOR_ID = 'harvestapi~linkedin-post-search';
 
 const DEFAULT_MAX_POSTS = 100;
 

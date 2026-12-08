@@ -5,11 +5,11 @@
  */
 
 /** Место разметки: роль и ключ места справочника (`city:2950159`, `country:DE`, `region:eu`). */
-export type PlaceLabel = { readonly role: string; readonly key: string };
-export type LanguageLabel = { readonly code: string; readonly level: string | null };
+type PlaceLabel = { readonly role: string; readonly key: string };
+type LanguageLabel = { readonly code: string; readonly level: string | null };
 
 /** Поля роли, которые сравниваются точным равенством; `null` равен только `null`. */
-export const EXACT_FIELDS = [
+const EXACT_FIELDS = [
   'hiringParty',
   'seniority',
   'workplace',
@@ -26,19 +26,13 @@ export const EXACT_FIELDS = [
 ] as const;
 
 /** Строки без учёта регистра и пробелов по краям. */
-export const TEXT_FIELDS = ['title', 'company'] as const;
+const TEXT_FIELDS = ['title', 'company'] as const;
 
 /** Множества без учёта регистра: точность и полнота. */
-export const SET_FIELDS = [
-  'employmentTypes',
-  'skills',
-  'niceSkills',
-  'languages',
-  'places',
-] as const;
+const SET_FIELDS = ['employmentTypes', 'skills', 'niceSkills', 'languages', 'places'] as const;
 
 /** В разметке — заполнено ли поле, в ответе — непустая строка или список. */
-export const NON_EMPTY_FIELDS = [
+const NON_EMPTY_FIELDS = [
   'suggestedOccupation',
   'responsibilities',
   'requirements',
@@ -115,7 +109,7 @@ export type FieldResult =
       readonly actual: string;
     };
 
-export type RoleComparison = Partial<Readonly<Record<ComparedField, FieldResult>>>;
+type RoleComparison = Partial<Readonly<Record<ComparedField, FieldResult>>>;
 
 export type CaseComparison = {
   readonly roleCount: {

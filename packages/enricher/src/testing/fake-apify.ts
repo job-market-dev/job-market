@@ -7,10 +7,10 @@ import { createApify } from '@job-market/apify';
 import type { Apify } from '@job-market/apify';
 
 /** Запуск актора, который получил поддельный Apify. */
-export type RecordedRun = { readonly actorId: string; readonly input: unknown };
+type RecordedRun = { readonly actorId: string; readonly input: unknown };
 
 /** Что отвечает поддельный Apify: элементы датасета и статус запуска. */
-export type FakeApifyScenario = { items: unknown[]; runStatus: string };
+type FakeApifyScenario = { items: unknown[]; runStatus: string };
 
 type State = { readonly runs: RecordedRun[]; scenario: FakeApifyScenario };
 

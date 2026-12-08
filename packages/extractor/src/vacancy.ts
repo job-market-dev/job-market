@@ -25,7 +25,7 @@ import type { OccupationNode } from './occupations.ts';
 
 const httpUrl = z.url({ protocol: /^https?$/u });
 
-export const salarySchema = z
+const salarySchema = z
   .strictObject({
     min: z.number().nullable().describe('Нижняя граница вилки; «от 5000» — только min'),
     max: z.number().nullable().describe('Верхняя граница вилки; «до 5000» — только max'),
@@ -46,7 +46,7 @@ export const salarySchema = z
     },
   );
 
-export const applySchema = z.strictObject({
+const applySchema = z.strictObject({
   urls: z.array(httpUrl).describe('Ссылки на отклик или описание вакансии'),
   // Не `z.email()`: он пишет в JSON-схему `pattern`, который structured outputs не принимают.
   emails: z.array(

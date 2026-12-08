@@ -44,7 +44,7 @@ function levelFor(status: number | undefined, path: string): RequestRecord['leve
 }
 
 /** Запись лога для span'а запроса; `undefined` — span не про входящий запрос. */
-export function toRequestRecord(span: ReadableSpan): RequestRecord | undefined {
+function toRequestRecord(span: ReadableSpan): RequestRecord | undefined {
   const { attributes } = span;
   if (asString(attributes['next.span_type']) !== REQUEST_SPAN_TYPE) return undefined;
 
