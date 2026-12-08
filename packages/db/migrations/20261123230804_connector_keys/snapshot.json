@@ -1,0 +1,546 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "36614c50-92ce-4127-973a-cdae9ad49ff9",
+  "prevIds": [
+    "b8beea5f-d413-453e-b040-4d4ebab2a9f6"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|fk|public.publications.publications_source_id_platform_sources_id_platform_fk",
+        "n|fk|public.publications.publications_source_id_platform_sources_id_platform_fk",
+        "e|fk|public.publications.publications_source_id_platform_sources_id_platform_fk",
+        "n|con|public.publications.publications_source_id_platform_sources_id_platform_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "e|col|public.publications.source_id",
+        "e|col|public.publications.platform"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|fk|public.publications.publications_author_id_platform_authors_id_platform_fk",
+        "n|fk|public.publications.publications_author_id_platform_authors_id_platform_fk",
+        "e|fk|public.publications.publications_author_id_platform_authors_id_platform_fk",
+        "n|con|public.publications.publications_author_id_platform_authors_id_platform_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "e|col|public.publications.author_id",
+        "e|col|public.publications.platform"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|fk|public.authors.authors_platform_platforms_id_fk",
+        "n|fk|public.authors.authors_platform_platforms_id_fk",
+        "e|fk|public.authors.authors_platform_platforms_id_fk",
+        "n|con|public.authors.authors_platform_platforms_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "e|col|public.authors.platform"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|uq|public.authors.authors_platform_external_id_unique",
+        "n|uq|public.authors.authors_platform_external_id_unique",
+        "e|uq|public.authors.authors_platform_external_id_unique",
+        "n|con|public.authors.authors_platform_external_id_unique",
+        "n|rel|public.authors_platform_external_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "e|col|public.authors.platform",
+        "e|col|public.authors.external_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.authors.external_id.platform"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|uq|public.authors.authors_id_platform_unique",
+        "n|uq|public.authors.authors_id_platform_unique",
+        "e|uq|public.authors.authors_id_platform_unique",
+        "n|con|public.authors.authors_id_platform_unique",
+        "n|rel|public.authors_id_platform_unique"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "e|col|public.authors.id",
+        "e|col|public.authors.platform"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.authors.id.platform"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|uq|public.publications.publications_platform_external_id_unique",
+        "n|uq|public.publications.publications_platform_external_id_unique",
+        "e|uq|public.publications.publications_platform_external_id_unique",
+        "n|con|public.publications.publications_platform_external_id_unique",
+        "n|rel|public.publications_platform_external_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "e|col|public.publications.platform",
+        "e|col|public.publications.external_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.publications.external_id.platform"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "sources"
+      ],
+      "writes": [
+        "s|uq|public.sources.sources_id_platform_unique",
+        "n|uq|public.sources.sources_id_platform_unique",
+        "e|uq|public.sources.sources_id_platform_unique",
+        "n|con|public.sources.sources_id_platform_unique",
+        "n|rel|public.sources_id_platform_unique"
+      ],
+      "reads": [
+        "n|tbl|public.sources",
+        "n|sch|public",
+        "e|col|public.sources.id",
+        "e|col|public.sources.platform"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.sources.id.platform"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "authors",
+        "connector"
+      ],
+      "writes": [
+        "s|col|public.authors.connector",
+        "n|col|public.authors.connector",
+        "e|col|public.authors.connector"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "publications",
+        "connector"
+      ],
+      "writes": [
+        "s|col|public.publications.connector",
+        "n|col|public.publications.connector",
+        "e|col|public.publications.connector"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "authors",
+        "platform"
+      ],
+      "writes": [
+        "s|col|public.authors.platform",
+        "n|col|public.authors.platform",
+        "e|col|public.authors.platform"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "publications",
+        "platform"
+      ],
+      "writes": [
+        "s|col|public.publications.platform",
+        "n|col|public.publications.platform",
+        "e|col|public.publications.platform"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|uq|public.authors.authors_connector_external_id_unique",
+        "n|uq|public.authors.authors_connector_external_id_unique",
+        "e|uq|public.authors.authors_connector_external_id_unique",
+        "n|con|public.authors.authors_connector_external_id_unique",
+        "n|rel|public.authors_connector_external_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "n|col|public.authors.connector",
+        "n|col|public.authors.external_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|uq|public.authors.authors_id_connector_unique",
+        "n|uq|public.authors.authors_id_connector_unique",
+        "e|uq|public.authors.authors_id_connector_unique",
+        "n|con|public.authors.authors_id_connector_unique",
+        "n|rel|public.authors_id_connector_unique"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "n|col|public.authors.id",
+        "n|col|public.authors.connector"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|uq|public.publications.publications_connector_external_id_unique",
+        "n|uq|public.publications.publications_connector_external_id_unique",
+        "e|uq|public.publications.publications_connector_external_id_unique",
+        "n|con|public.publications.publications_connector_external_id_unique",
+        "n|rel|public.publications_connector_external_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "n|col|public.publications.connector",
+        "n|col|public.publications.external_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "sources"
+      ],
+      "writes": [
+        "s|uq|public.sources.sources_id_connector_unique",
+        "n|uq|public.sources.sources_id_connector_unique",
+        "e|uq|public.sources.sources_id_connector_unique",
+        "n|con|public.sources.sources_id_connector_unique",
+        "n|rel|public.sources_id_connector_unique"
+      ],
+      "reads": [
+        "n|tbl|public.sources",
+        "n|sch|public",
+        "n|col|public.sources.id",
+        "n|col|public.sources.connector"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|fk|public.publications.publications_source_id_connector_sources_id_connector_fk",
+        "n|fk|public.publications.publications_source_id_connector_sources_id_connector_fk",
+        "e|fk|public.publications.publications_source_id_connector_sources_id_connector_fk",
+        "n|con|public.publications.publications_source_id_connector_sources_id_connector_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "n|tbl|public.sources",
+        "n|sch|public",
+        "n|col|public.publications.source_id",
+        "n|col|public.publications.connector",
+        "n|col|public.sources.id",
+        "n|col|public.sources.connector",
+        "e|uniqueness|public.sources.connector.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|fk|public.publications.publications_author_id_connector_authors_id_connector_fk",
+        "n|fk|public.publications.publications_author_id_connector_authors_id_connector_fk",
+        "e|fk|public.publications.publications_author_id_connector_authors_id_connector_fk",
+        "n|con|public.publications.publications_author_id_connector_authors_id_connector_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "n|tbl|public.authors",
+        "n|sch|public",
+        "n|col|public.publications.author_id",
+        "n|col|public.publications.connector",
+        "n|col|public.authors.id",
+        "n|col|public.authors.connector",
+        "e|uniqueness|public.authors.connector.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authors",
+        "name": "connector",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publications",
+        "name": "connector",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publications",
+        "name": "publications_source_id_connector_sources_id_connector_fk",
+        "nameExplicit": false,
+        "columns": [
+          "source_id",
+          "connector"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sources",
+        "columnsTo": [
+          "id",
+          "connector"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publications",
+        "name": "publications_author_id_connector_authors_id_connector_fk",
+        "nameExplicit": false,
+        "columns": [
+          "author_id",
+          "connector"
+        ],
+        "schemaTo": "public",
+        "tableTo": "authors",
+        "columnsTo": [
+          "id",
+          "connector"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authors",
+        "name": "authors_connector_external_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "connector",
+          "external_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authors",
+        "name": "authors_id_connector_unique",
+        "nameExplicit": false,
+        "columns": [
+          "id",
+          "connector"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publications",
+        "name": "publications_connector_external_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "connector",
+          "external_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sources",
+        "name": "sources_id_connector_unique",
+        "nameExplicit": false,
+        "columns": [
+          "id",
+          "connector"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"platform\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"platform\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"authors\",\"authors_platform_platforms_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"publications\",\"publications_source_id_platform_sources_id_platform_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"publications\",\"publications_author_id_platform_authors_id_platform_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"authors\",\"authors_platform_external_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"authors\",\"authors_id_platform_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"publications\",\"publications_platform_external_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"sources\",\"sources_id_platform_unique\"]"
+    }
+  ]
+}

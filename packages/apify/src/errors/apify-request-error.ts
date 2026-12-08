@@ -1,12 +1,19 @@
-import { AppError } from '@job-market/errors';
-import { createTaggedError } from '@spotsccc/error-as-value';
+import { Schema } from 'effect';
 
-/**
- * Запрос к Apify не удался после повторов `apify-client`: сеть, неверный токен,
- * кончились кредиты (402), актор не найден. `ApifyApiError` с `statusCode` и `type` лежит в `cause`.
- */
-export class ApifyRequestError extends createTaggedError({
-  name: 'ApifyRequestError',
-  message: 'Apify request for actor $actorId failed',
-  extends: AppError,
-}) {}
+export class ApifyRequestError extends Schema.TaggedError<ApifyRequestError>()(
+  'ApifyRequestError',
+  {
+    actorId: Schema.optional(Schema.String),
+    runId: Schema.optional(Schema.String),
+    statusCode: Schema.optional(Schema.Number),
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    const target =
+      this.actorId === undefined
+        ? `run ${this.runId ?? 'unknown'}`
+        : `actor ${this.actorId}`;
+    return `Apify request for ${target} failed`;
+  }
+}

@@ -3,18 +3,31 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { parseChannelPage } from './parse-page.ts';
+import { Result } from 'effect';
 
-/** Настоящие страницы `t.me/s/<канал>`, скачанные 20.11.2026, без правок руками. */
+import { parseChannelPage } from './parse-page.ts';
+import type { ChannelPage } from './parse-page.ts';
+
+function parsed(html: string, channel: string): ChannelPage {
+  const page = parseChannelPage(html, channel);
+  assert.ok(
+    Result.isSuccess(page),
+    Result.isFailure(page) ? page.failure.message : '',
+  );
+  return page.success;
+}
+
 async function fixture(name: string): Promise<string> {
-  return readFile(path.join(import.meta.dirname, 'fixtures', `${name}.html`), 'utf8');
+  return readFile(
+    path.join(import.meta.dirname, 'fixtures', `${name}.html`),
+    'utf8',
+  );
 }
 
 describe('parseChannelPage', () => {
   test('parses vacancy posts with hidden links into Markdown', async () => {
-    const page = parseChannelPage(await fixture('forproducts'), 'forproducts');
+    const page = parsed(await fixture('forproducts'), 'forproducts');
 
-    assert.ok(!(page instanceof Error), page instanceof Error ? page.message : '');
     assert.equal(page.messages.length, 20);
     assert.deepEqual(
       page.messages.map((message) => message.id),
@@ -39,9 +52,8 @@ describe('parseChannelPage', () => {
   });
 
   test('keeps the cross-promo footer as a link to the other channel', async () => {
-    const page = parseChannelPage(await fixture('forproducts'), 'forproducts');
+    const page = parsed(await fixture('forproducts'), 'forproducts');
 
-    assert.ok(!(page instanceof Error));
     const belka = page.messages.find((message) => message.id === 10_905);
     assert.match(
       belka?.content ?? '',
@@ -54,11 +66,14 @@ describe('parseChannelPage', () => {
   });
 
   test('parses photo posts and forwards; decodes the channel title', async () => {
-    const page = parseChannelPage(await fixture('geekjobs'), 'geekjobs');
+    const page = parsed(await fixture('geekjobs'), 'geekjobs');
 
-    assert.ok(!(page instanceof Error), page instanceof Error ? page.message : '');
     assert.equal(page.messages.length, 20);
-    assert.ok(page.messages.every((message) => message.authorName === 'Job in IT&Digital'));
+    assert.ok(
+      page.messages.every(
+        (message) => message.authorName === 'Job in IT&Digital',
+      ),
+    );
     const article = page.messages.find((message) => message.id === 10_525);
     assert.match(
       article?.content ?? '',
@@ -72,11 +87,12 @@ describe('parseChannelPage', () => {
       'data-post="ForAllMedia/',
     );
 
-    const page = parseChannelPage(html, 'forallmedia');
+    const page = parsed(html, 'forallmedia');
 
-    assert.ok(!(page instanceof Error));
     assert.ok(
-      page.messages.every((message) => message.url.startsWith('https://t.me/forallmedia/')),
+      page.messages.every((message) =>
+        message.url.startsWith('https://t.me/forallmedia/'),
+      ),
     );
   });
 
@@ -86,7 +102,8 @@ describe('parseChannelPage', () => {
       'geeksjobs',
     );
 
-    assert.ok(page instanceof Error);
-    assert.match(page.message, /no message history/u);
+    assert.ok(Result.isFailure(page));
+    assert.equal(page.failure.channel, 'geeksjobs');
+    assert.match(page.failure.reason, /no message history/u);
   });
 });

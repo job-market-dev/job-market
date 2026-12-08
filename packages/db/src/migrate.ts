@@ -1,22 +1,19 @@
 import { fileURLToPath } from 'node:url';
 
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
+import { PgClient } from '@effect/sql-pg';
+import * as PgDrizzle from 'drizzle-orm/effect-postgres';
+import { migrate } from 'drizzle-orm/effect-postgres/migrator';
+import { Effect } from 'effect';
+import type { Redacted } from 'effect';
 
-/** Папка с SQL-миграциями, которые пишет `drizzle-kit generate`. */
-export const MIGRATIONS_FOLDER = fileURLToPath(new URL('../migrations', import.meta.url));
+export const MIGRATIONS_FOLDER = fileURLToPath(
+  new URL('../migrations', import.meta.url),
+);
 
-/**
- * Применяет к базе ещё не применённые миграции из `MIGRATIONS_FOLDER`. Повторный
- * запуск ничего не делает: применённые миграции drizzle помнит в таблице
- * `drizzle.__drizzle_migrations`. Подключение нужно прямое, не через пулер.
- */
-export async function migrateDatabase(connectionString: string): Promise<void> {
-  const pool = new Pool({ connectionString, max: 1 });
-  try {
-    await migrate(drizzle({ client: pool }), { migrationsFolder: MIGRATIONS_FOLDER });
-  } finally {
-    await pool.end();
-  }
-}
+export const migrateDatabase = Effect.fn('migrateDatabase')(
+  function* (_url: Redacted.Redacted) {
+    const db = yield* PgDrizzle.makeWithDefaults();
+    yield* migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  },
+  (effect, url) => Effect.provide(effect, PgClient.layer({ url })),
+);

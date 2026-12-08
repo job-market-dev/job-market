@@ -8,24 +8,15 @@
         "paths": [
           {
             "name": "pg",
-            "message": "Доступ к базе только через @job-market/db.",
-            "allowTypeImports": true
+            "message": "Доступ к базе только через Db из @job-market/db."
           },
           {
-            "name": "ai",
-            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor; снаружи можно только import type.",
-            "allowTypeImports": true
-          }
-        ],
-        "patterns": [
-          {
-            "group": ["drizzle-orm", "drizzle-orm/*"],
-            "message": "Доступ к базе только через @job-market/db.",
-            "allowTypeImports": true
+            "name": "@effect/sql-pg",
+            "message": "Пул базы один: Db из @job-market/db (AGENTS.md, раздел Effect)."
           },
           {
-            "group": ["@ai-sdk/*"],
-            "message": "Модели подключают @job-market/classifier, @job-market/extractor и приложение."
+            "name": "@effect/ai-anthropic",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
           }
         ]
       }

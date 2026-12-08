@@ -1,46 +1,41 @@
 import {
-  and,
-  asc,
+  Db,
   authors,
   companies,
-  db,
-  eq,
-  listOccupations,
-  ne,
   platforms,
   publications,
   sources,
-  sql,
   vacancies,
 } from '@job-market/db';
 import type { VacancySchemaVersion } from '@job-market/db/values';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-import { buildOccupationTree } from './occupation-tree.ts';
-import { UUID, VACANCY_COLUMNS, loadPlaces } from './search-vacancies.ts';
+import { loadPlaces } from './load-places.ts';
+import { loadOccupationTree } from './occupation-tree.ts';
+import { UUID, VACANCY_COLUMNS } from './search-vacancies.ts';
 import type { VacancySearchItem } from './search-vacancies.ts';
 
-/** Другая вакансия той же публикации: ссылка на её страницу. */
 type SiblingVacancy = {
   readonly id: string;
   readonly title: string;
 };
 
-/** Вакансия для её страницы: всё, что показывает карточка, и служебные поля. */
 export type VacancyDetails = VacancySearchItem & {
   readonly occupationId: string | null;
   readonly schemaVersion: VacancySchemaVersion;
   readonly position: number;
-  /** Текст публикации в Markdown, с разделами по ссылкам в конце. */
   readonly content: string;
   readonly authorHeadline: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
-  /** Другие роли из той же публикации, по порядку. */
   readonly siblings: readonly SiblingVacancy[];
 };
 
-async function findVacancy(id: string): Promise<VacancyDetails | null> {
-  const [row] = await db
+export const getVacancy = Effect.fn('getVacancy')(function* (id: string) {
+  if (!UUID.test(id)) return null;
+  const db = yield* Db;
+  const [row] = yield* db
     .select({
       ...VACANCY_COLUMNS,
       occupationId: vacancies.occupationId,
@@ -49,7 +44,6 @@ async function findVacancy(id: string): Promise<VacancyDetails | null> {
       publicationId: vacancies.publicationId,
       content: publications.content,
       authorHeadline: authors.headline,
-      // Строкой ISO прямо из базы: на страницу дата уходит строкой.
       createdAt: sql<string>`to_json(${vacancies.createdAt}) #>> '{}'`,
       updatedAt: sql<string>`to_json(${vacancies.updatedAt}) #>> '{}'`,
     })
@@ -62,30 +56,29 @@ async function findVacancy(id: string): Promise<VacancyDetails | null> {
     .where(eq(vacancies.id, id));
   if (row === undefined) return null;
 
-  const [occupations, places, siblings] = await Promise.all([
-    listOccupations(db),
-    loadPlaces([id]),
-    db
-      .select({ id: vacancies.id, title: vacancies.title })
-      .from(vacancies)
-      .where(and(eq(vacancies.publicationId, row.publicationId), ne(vacancies.id, id)))
-      .orderBy(asc(vacancies.position)),
-  ]);
+  const [tree, places, siblings] = yield* Effect.all(
+    [
+      loadOccupationTree(),
+      loadPlaces([id]),
+      db
+        .select({ id: vacancies.id, title: vacancies.title })
+        .from(vacancies)
+        .where(
+          and(
+            eq(vacancies.publicationId, row.publicationId),
+            ne(vacancies.id, id),
+          ),
+        )
+        .orderBy(asc(vacancies.position)),
+    ],
+    { concurrency: 'unbounded' },
+  );
   const { publicationId: _publicationId, ...vacancy } = row;
-  return {
+  const details: VacancyDetails = {
     ...vacancy,
-    occupation:
-      row.occupationId === null ? null : buildOccupationTree(occupations).path(row.occupationId),
+    occupation: row.occupationId === null ? null : tree.path(row.occupationId),
     places: places.get(id) ?? [],
     siblings,
   };
-}
-
-/** Вакансия по id. Нет такой или id не uuid — `null`; сбой базы — ошибка. */
-export async function getVacancy(id: string): Promise<Error | VacancyDetails | null> {
-  if (!UUID.test(id)) return null;
-  // `async`-обёртка: `db` бросает синхронно, если не задан DATABASE_URL, — `.catch` ниже ловит и это.
-  return (async () => findVacancy(id))().catch(
-    (cause: unknown) => new Error(`Loading vacancy ${id} failed`, { cause }),
-  );
-}
+  return details;
+});

@@ -7,167 +7,222 @@ import {
   SENIORITIES,
   WORKPLACES,
 } from '@job-market/db/values';
-import { z } from 'zod';
+import { Schema } from 'effect';
 
 import { occupationEnum } from './occupations.ts';
 import type { OccupationNode } from './occupations.ts';
 
-/**
- * Вакансия, которую модель извлекает из текста поста. Схема одна на всё: из неё
- * AI SDK строит JSON-схему для structured outputs и ею же проверяет ответ, а
- * типы ниже выводятся из неё. Правило для всех полей: если в посте этого нет —
- * `null` или пустой список, модель не угадывает.
- *
- * Ограничения structured outputs Claude: без `min`/`max`/`length` у чисел, строк
- * и массивов — такие проверки пишем через `refine`, он в JSON-схему не попадает.
- * Без `transform`: его нельзя выразить JSON-схемой.
- */
+const HTTP_PROTOCOLS = new Set(['http:', 'https:']);
+const EMAIL_SHAPE =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/u;
 
-const httpUrl = z.url({ protocol: /^https?$/u });
+function isHttpUrl(value: string): boolean {
+  const url = URL.parse(value);
+  return url !== null && HTTP_PROTOCOLS.has(url.protocol);
+}
 
-const salarySchema = z
-  .strictObject({
-    min: z.number().nullable().describe('Нижняя граница вилки; «от 5000» — только min'),
-    max: z.number().nullable().describe('Верхняя граница вилки; «до 5000» — только max'),
-    currency: z.string().nullable().describe('Код ISO 4217 заглавными: EUR, USD'),
-    period: z.enum(SALARY_PERIODS).nullable(),
-    raw: z.string().describe('Зарплата дословно как в посте: «€80–95k + equity»'),
-    gross: z
-      .boolean()
-      .nullable()
-      .describe('true — сумма до налогов (gross), false — на руки (net); null — текст не говорит'),
-  })
-  .refine(
-    (salary: Readonly<{ min: number | null; max: number | null }>) =>
-      salary.min === null || salary.max === null || salary.min <= salary.max,
-    {
-      message: 'min больше max',
-      path: ['min'],
-    },
-  );
+const httpUrl = Schema.String.check(
+  Schema.makeFilter(isHttpUrl, { message: 'Invalid URL' }),
+);
 
-const applySchema = z.strictObject({
-  urls: z.array(httpUrl).describe('Ссылки на отклик или описание вакансии'),
-  // Не `z.email()`: он пишет в JSON-схему `pattern`, который structured outputs не принимают.
-  emails: z.array(
-    z
-      .string()
-      .refine((email) => z.email().safeParse(email).success, 'Invalid email')
-      .describe('Адрес почты'),
+const emailAddress = Schema.String.check(
+  Schema.makeFilter((email: string) => EMAIL_SHAPE.test(email), {
+    message: 'Invalid email',
+  }),
+);
+
+const describe =
+  (description: string) =>
+  <S extends Schema.Top>(schema: S): S['Rebuild'] =>
+    schema.annotate({ description });
+
+const salarySchema = Schema.Struct({
+  min: Schema.Finite.pipe(
+    Schema.NullOr,
+    describe('Нижняя граница вилки; «от 5000» — только min'),
   ),
-  directMessage: z.boolean().describe('Просят написать автору в личку или в комментарии'),
+  max: Schema.Finite.pipe(
+    Schema.NullOr,
+    describe('Верхняя граница вилки; «до 5000» — только max'),
+  ),
+  currency: Schema.String.pipe(
+    Schema.NullOr,
+    describe('Код ISO 4217 заглавными: EUR, USD'),
+  ),
+  period: Schema.Literals(SALARY_PERIODS).pipe(Schema.NullOr),
+  raw: Schema.String.pipe(
+    describe('Зарплата дословно как в посте: «€80–95k + equity»'),
+  ),
+  gross: Schema.Boolean.pipe(
+    Schema.NullOr,
+    describe(
+      'true — сумма до налогов (gross), false — на руки (net); null — текст не говорит',
+    ),
+  ),
+}).check(
+  Schema.makeFilter(
+    (salary: Readonly<{ min: number | null; max: number | null }>) =>
+      salary.min === null || salary.max === null || salary.min <= salary.max
+        ? undefined
+        : { path: ['min'], issue: 'min больше max' },
+  ),
+);
+
+const applySchema = Schema.Struct({
+  urls: Schema.Array(httpUrl).pipe(
+    describe('Ссылки на отклик или описание вакансии'),
+  ),
+  emails: Schema.Array(emailAddress.pipe(describe('Адрес почты'))),
+  directMessage: Schema.Boolean.pipe(
+    describe('Просят написать автору в личку или в комментарии'),
+  ),
 });
 
-const placeSchema = z.strictObject({
-  role: z
-    .enum(LOCATION_ROLES)
-    .describe(
+const placeSchema = Schema.Struct({
+  role: Schema.Literals(LOCATION_ROLES).pipe(
+    describe(
       'office — где офис или где работать на месте; hiring — откуда можно работать удалённо',
     ),
-  city: z.string().nullable().describe('Город словами текста; null, если не назван'),
-  country: z.string().nullable().describe('Страна словами текста; null, если не названа'),
-  region: z
-    .string()
-    .nullable()
-    .describe(
+  ),
+  city: Schema.String.pipe(
+    Schema.NullOr,
+    describe('Город словами текста; null, если не назван'),
+  ),
+  country: Schema.String.pipe(
+    Schema.NullOr,
+    describe('Страна словами текста; null, если не названа'),
+  ),
+  region: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
       'Регион найма из списка регионов или словами текста: «ЕС», «Europe», «worldwide»; null, если не назван',
     ),
-  raw: z.string().describe('Фрагмент текста, из которого взято место: «Remote from EU»'),
+  ),
+  raw: Schema.String.pipe(
+    describe('Фрагмент текста, из которого взято место: «Remote from EU»'),
+  ),
+});
+export type ModelPlace = typeof placeSchema.Type;
+
+const languageSchema = Schema.Struct({
+  code: Schema.String.pipe(describe('Код ISO 639-1 строчными: en, de, ru')),
+  level: Schema.Literals(LANGUAGE_LEVELS).pipe(
+    Schema.NullOr,
+    describe('Уровень по CEFR или native; null — не назван'),
+  ),
 });
 
-const languageSchema = z.strictObject({
-  code: z.string().describe('Код ISO 639-1 строчными: en, de, ru'),
-  level: z
-    .enum(LANGUAGE_LEVELS)
-    .nullable()
-    .describe('Уровень по CEFR или native; null — не назван'),
-});
+const listItems = (what: string) =>
+  Schema.Array(Schema.String).pipe(
+    describe(
+      `${what}: пункт — одна фраза из текста на его языке, без маркера списка`,
+    ),
+  );
 
-const listItems = (what: string): z.ZodArray<z.ZodString> =>
-  z
-    .array(z.string())
-    .describe(`${what}: пункт — одна фраза из текста на его языке, без маркера списка`);
-
-/** Поля роли, которые от дерева профессий не зависят. */
-const roleFields = {
-  title: z.string().describe('Название роли как в посте, без эмодзи и хэштегов'),
-  company: z.string().nullable().describe('Компания, в которую нанимают; null, если не названа'),
-  companyUrl: httpUrl
-    .nullable()
-    .describe(
+const roleFieldsOutsideOccupationTree = {
+  title: Schema.String.pipe(
+    describe('Название роли как в посте, без эмодзи и хэштегов'),
+  ),
+  company: Schema.String.pipe(
+    Schema.NullOr,
+    describe('Компания, в которую нанимают; null, если не названа'),
+  ),
+  companyUrl: httpUrl.pipe(
+    Schema.NullOr,
+    describe(
       'Сайт компании или её страница в LinkedIn, если ссылка есть в посте; не ссылка на отклик',
     ),
-  hiringParty: z.enum(HIRING_PARTIES).describe('Нанимает сама компания или агентство/рекрутёр'),
-  suggestedOccupation: z
-    .string()
-    .nullable()
-    .describe(
+  ),
+  hiringParty: Schema.Literals(HIRING_PARTIES).pipe(
+    describe('Нанимает сама компания или агентство/рекрутёр'),
+  ),
+  suggestedOccupation: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
       'Профессия словами, только если подходящего листа в дереве нет и ты выбрал узел выше; иначе null',
     ),
-  seniority: z.enum(SENIORITIES).nullable(),
-  experienceYearsMin: z
-    .number()
-    .nullable()
-    .describe('Нижняя граница лет опыта: «5+ years» → 5, «от 2 до 4 лет» → 2; null — числа нет'),
-  workplace: z.enum(WORKPLACES).nullable().describe('Формат работы; null, если не сказано'),
-  places: z
-    .array(placeSchema)
-    .describe('Места: одно место — одна запись; регион не разворачивай в страны'),
-  employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)),
-  salary: salarySchema.nullable(),
-  equity: z
-    .boolean()
-    .nullable()
-    .describe('true — обещают опцион или долю в компании; null — не сказано'),
-  skills: z
-    .array(z.string())
-    .describe('Обязательные навыки и технологии, каноническим написанием: React, PostgreSQL'),
-  niceSkills: z.array(z.string()).describe('Навыки «будет плюсом», «nice to have», «желательно»'),
-  languages: z.array(languageSchema).describe('Языки, которые требуют от кандидата'),
-  relocation: z.boolean().nullable().describe('Помогают с переездом; null, если не сказано'),
-  visaSponsorship: z.boolean().nullable(),
+  ),
+  seniority: Schema.Literals(SENIORITIES).pipe(Schema.NullOr),
+  experienceYearsMin: Schema.Finite.pipe(
+    Schema.NullOr,
+    describe(
+      'Нижняя граница лет опыта: «5+ years» → 5, «от 2 до 4 лет» → 2; null — числа нет',
+    ),
+  ),
+  workplace: Schema.Literals(WORKPLACES).pipe(
+    Schema.NullOr,
+    describe('Формат работы; null, если не сказано'),
+  ),
+  places: Schema.Array(placeSchema).pipe(
+    describe(
+      'Места: одно место — одна запись; регион не разворачивай в страны',
+    ),
+  ),
+  employmentTypes: Schema.Array(Schema.Literals(EMPLOYMENT_TYPES)),
+  salary: salarySchema.pipe(Schema.NullOr),
+  equity: Schema.Boolean.pipe(
+    Schema.NullOr,
+    describe('true — обещают опцион или долю в компании; null — не сказано'),
+  ),
+  skills: Schema.Array(Schema.String).pipe(
+    describe(
+      'Обязательные навыки и технологии, каноническим написанием: React, PostgreSQL',
+    ),
+  ),
+  niceSkills: Schema.Array(Schema.String).pipe(
+    describe('Навыки «будет плюсом», «nice to have», «желательно»'),
+  ),
+  languages: Schema.Array(languageSchema).pipe(
+    describe('Языки, которые требуют от кандидата'),
+  ),
+  relocation: Schema.Boolean.pipe(
+    Schema.NullOr,
+    describe('Помогают с переездом; null, если не сказано'),
+  ),
+  visaSponsorship: Schema.Boolean.pipe(Schema.NullOr),
   apply: applySchema,
-  summary: z
-    .string()
-    .describe('Одно-два предложения на русском: чем занимается команда и что делать на роли'),
+  summary: Schema.String.pipe(
+    describe(
+      'Одно-два предложения на русском: чем занимается команда и что делать на роли',
+    ),
+  ),
   responsibilities: listItems('Что делать на роли'),
   requirements: listItems('Что нужно уметь и знать, кроме навыков из skills'),
   benefits: listItems('Что дают: условия, бонусы'),
 };
 
-/**
- * Схема роли строится из дерева профессий: профессия — `z.enum` id действующих узлов (П12,
- * П19). Значение не из дерева не проходит схему, и разбор возвращает ошибку (E3).
- */
-function roleSchema(tree: readonly OccupationNode[]) {
-  const [first, ...rest] = occupationEnum(tree);
-  if (first === undefined) throw new Error('Occupation tree has no root');
-  return z
-    .strictObject({
-      ...roleFields,
-      occupation: z
-        .enum([first, ...rest])
-        .describe('Id самого конкретного узла дерева профессий, который подтверждает текст'),
-    })
-    .refine((vacancy: Readonly<{ title: string }>) => vacancy.title.trim() !== '', {
-      message: 'Пустое название роли',
-      path: ['title'],
-    });
+function modelVacancySchema(tree: readonly OccupationNode[]) {
+  const occupationIds = occupationEnum(tree);
+  if (occupationIds.length === 0) {
+    throw new Error('Occupation tree has no root');
+  }
+  return Schema.Struct({
+    ...roleFieldsOutsideOccupationTree,
+    occupation: Schema.Literals(occupationIds).pipe(
+      describe(
+        'Id самого конкретного узла дерева профессий, который подтверждает текст',
+      ),
+    ),
+  }).check(
+    Schema.makeFilter((vacancy: Readonly<{ title: string }>) =>
+      vacancy.title.trim() === ''
+        ? { path: ['title'], issue: 'Пустое название роли' }
+        : undefined,
+    ),
+  );
 }
 
-/** Ответ экстрактора для дерева профессий: роли публикации в порядке текста. */
 export function vacancySchema(tree: readonly OccupationNode[]) {
-  return z.strictObject({
-    // Ролей нет — ошибка: экстрактор получает только посты, которые классификатор признал вакансией (П5).
-    vacancies: z
-      .array(roleSchema(tree))
-      .refine((vacancies: readonly unknown[]) => vacancies.length > 0, 'Вакансия без единой роли')
-      .describe('Каждая отдельная роль из поста — отдельный элемент'),
+  return Schema.Struct({
+    vacancies: Schema.Array(modelVacancySchema(tree))
+      .check(
+        Schema.makeFilter(
+          (vacancies: readonly unknown[]) => vacancies.length > 0,
+          { message: 'Вакансия без единой роли' },
+        ),
+      )
+      .pipe(describe('Каждая отдельная роль из поста — отдельный элемент')),
   });
 }
 
-export type Salary = z.infer<typeof salarySchema>;
-export type ApplyChannels = z.infer<typeof applySchema>;
-export type ModelPlace = z.infer<typeof placeSchema>;
-/** Роль, как её вернула модель, до нормализации. */
-export type ModelVacancy = z.infer<ReturnType<typeof roleSchema>>;
+export type ModelVacancy = ReturnType<typeof modelVacancySchema>['Type'];

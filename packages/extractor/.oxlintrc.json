@@ -1,14 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
-  "overrides": [
-    {
-      "files": ["eval/**/*.ts"],
-      "rules": {
-        "typescript/prefer-readonly-parameter-types": "off"
-      }
-    }
-  ],
   "rules": {
     "no-restricted-imports": [
       "error",
@@ -16,23 +8,19 @@
         "paths": [
           {
             "name": "pino",
-            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
           },
           {
             "name": "pino-pretty",
-            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
           },
           {
             "name": "pg",
-            "message": "Доступ к базе только через @job-market/db.",
-            "allowTypeImports": true
-          }
-        ],
-        "patterns": [
+            "message": "Доступ к базе только через Db из @job-market/db."
+          },
           {
-            "group": ["drizzle-orm", "drizzle-orm/*"],
-            "message": "Доступ к базе только через @job-market/db.",
-            "allowTypeImports": true
+            "name": "@effect/sql-pg",
+            "message": "Пул базы один: Db из @job-market/db (AGENTS.md, раздел Effect)."
           }
         ]
       }

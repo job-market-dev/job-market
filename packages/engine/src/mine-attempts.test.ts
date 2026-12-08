@@ -18,14 +18,18 @@ describe('stateAfterMineError', () => {
 
   test('fails the publication without a retry from the third attempt on', () => {
     const error = new Error('HTTP 429');
-    const failed = { state: { status: 'failed', lastError: 'HTTP 429', processedAt: NOW } };
+    const failed = {
+      state: { status: 'failed', lastError: 'HTTP 429', processedAt: NOW },
+    };
 
     assert.deepEqual(stateAfterMineError(3, error, NOW), failed);
     assert.deepEqual(stateAfterMineError(5, error, NOW), failed);
   });
 
   test('writes the error with its cause', () => {
-    const error = new Error('Model call failed', { cause: new Error('socket hang up') });
+    const error = new Error('Model call failed', {
+      cause: new Error('socket hang up'),
+    });
 
     assert.equal(
       stateAfterMineError(1, error, NOW).state.lastError,

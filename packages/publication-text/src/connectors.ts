@@ -1,11 +1,8 @@
 import type { Connector } from '@job-market/db/values';
 
-/**
- * Как модель видит публикацию каждого коннектора: метка источника в тексте для модели и
- * абзац инструкции о том, кто автор и кто нанимает. Метка зависит от коннектора, а не от
- * площадки источника: коннектор говорит, что за текст перед моделью. `Record` по типу
- * `Connector`, поэтому новый коннектор без метки и абзаца не компилируется.
- */
+const BOARD_NOTE =
+  'вакансию опубликовал сам работодатель на своей доске вакансий. Компания — автор публикации';
+
 export const CONNECTOR_LABELS: Readonly<
   Record<Connector, { readonly label: string; readonly note: string }>
 > = {
@@ -19,12 +16,13 @@ export const CONNECTOR_LABELS: Readonly<
   },
   greenhouse: {
     label: 'Доска вакансий компании',
-    note: 'вакансию опубликовал сам работодатель на своей доске вакансий. Компания — автор публикации',
+    note: BOARD_NOTE,
+  },
+  ashby: {
+    label: 'Доска вакансий компании',
+    note: BOARD_NOTE,
   },
 };
 
-/** Абзац инструкции модели об источниках: по строке на коннектор. */
 export const CONNECTORS_NOTE = `Посты приходят из таких источников:
-${Object.values(CONNECTOR_LABELS)
-  .map(({ label, note }) => `- ${label} — ${note}.`)
-  .join('\n')}`;
+${[...new Set(Object.values(CONNECTOR_LABELS).map(({ label, note }) => `- ${label} — ${note}.`))].join('\n')}`;

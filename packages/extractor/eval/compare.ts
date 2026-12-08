@@ -1,14 +1,16 @@
-/**
- * Сравнение ответа экстрактора с разметкой набора по полям (П20). Работает над плоскими
- * полями роли: что вернула текущая схема, решает адаптер в `run.ts`, поэтому поле, которого
- * нет в ответе, пропускается.
- */
+import { placeKey } from '@job-market/geo';
+import type { ResolvedPlace } from '@job-market/geo/server';
 
-/** Место разметки: роль и ключ места справочника (`city:2950159`, `country:DE`, `region:eu`). */
+import type { ExtractedRole } from '../src/normalize.ts';
+import { ancestors, isLeaf } from '../src/occupations.ts';
+import type { OccupationNode } from '../src/occupations.ts';
+
 type PlaceLabel = { readonly role: string; readonly key: string };
-type LanguageLabel = { readonly code: string; readonly level: string | null };
+type LanguageLabel = {
+  readonly code: string;
+  readonly level: string | null;
+};
 
-/** Поля роли, которые сравниваются точным равенством; `null` равен только `null`. */
 const EXACT_FIELDS = [
   'hiringParty',
   'seniority',
@@ -25,13 +27,16 @@ const EXACT_FIELDS = [
   'experienceYearsMin',
 ] as const;
 
-/** Строки без учёта регистра и пробелов по краям. */
 const TEXT_FIELDS = ['title', 'company'] as const;
 
-/** Множества без учёта регистра: точность и полнота. */
-const SET_FIELDS = ['employmentTypes', 'skills', 'niceSkills', 'languages', 'places'] as const;
+const SET_FIELDS = [
+  'employmentTypes',
+  'skills',
+  'niceSkills',
+  'languages',
+  'places',
+] as const;
 
-/** В разметке — заполнено ли поле, в ответе — непустая строка или список. */
 const NON_EMPTY_FIELDS = [
   'suggestedOccupation',
   'responsibilities',
@@ -45,15 +50,14 @@ type SetField = (typeof SET_FIELDS)[number];
 type NonEmptyField = (typeof NON_EMPTY_FIELDS)[number];
 type Scalar = string | number | boolean | null;
 
-/** Все поля, которые сравнивает набор. */
-export const COMPARED_FIELDS = [
+const COMPARED_FIELDS = [
   ...TEXT_FIELDS,
   'occupationId',
   ...EXACT_FIELDS,
   ...SET_FIELDS,
   ...NON_EMPTY_FIELDS,
 ] as const;
-export type ComparedField = (typeof COMPARED_FIELDS)[number];
+type ComparedField = (typeof COMPARED_FIELDS)[number];
 
 type SetValues = {
   readonly occupationId: string;
@@ -64,7 +68,6 @@ type SetValues = {
   readonly places: readonly PlaceLabel[];
 };
 
-/** Роль из ответа экстрактора, сведённая к полям сравнения. */
 export type ActualRole = Partial<
   Readonly<Record<ExactField, Scalar>> &
     Readonly<Record<TextField, string | null>> &
@@ -72,7 +75,6 @@ export type ActualRole = Partial<
     SetValues
 >;
 
-/** Роль разметки: те же поля, разделы описания и suggestedOccupation — признаком «заполнено». */
 export type ExpectedRole = Partial<
   Readonly<Record<ExactField, Scalar>> &
     Readonly<Record<TextField, string | null>> &
@@ -80,13 +82,9 @@ export type ExpectedRole = Partial<
     SetValues
 >;
 
-/** Узел дерева профессий: этого хватает, чтобы найти предков. */
-export type TreeNode = { readonly id: string; readonly parent_id: string | null };
+type OccupationDrift = 'ancestor' | 'descendant' | 'other_branch';
 
-/** Куда ушла профессия ответа от разметки. */
-export type OccupationDrift = 'ancestor' | 'descendant' | 'other_branch';
-
-export type FieldResult =
+type FieldResult =
   | {
       readonly kind: 'exact';
       readonly match: boolean;
@@ -96,7 +94,6 @@ export type FieldResult =
   | {
       readonly kind: 'set';
       readonly match: boolean;
-      /** Сколько найденного есть в разметке. */
       readonly truePositives: number;
       readonly expected: readonly string[];
       readonly actual: readonly string[];
@@ -117,18 +114,22 @@ export type CaseComparison = {
     readonly actual: number;
     readonly match: boolean;
   };
-  /** Роли сравниваются по порядку: i-я роль ответа с i-й ролью разметки. */
   readonly roles: readonly RoleComparison[];
 };
 
-function setItems(field: SetField, role: ActualRole | ExpectedRole): readonly string[] | undefined {
+function setItems(
+  field: SetField,
+  role: ActualRole | ExpectedRole,
+): readonly string[] | undefined {
   if (field === 'languages') {
     return role.languages?.map((language) =>
       `${language.code}:${language.level ?? 'null'}`.toLowerCase(),
     );
   }
   if (field === 'places') {
-    return role.places?.map((place) => `${place.role} ${place.key}`.toLowerCase());
+    return role.places?.map((place) =>
+      `${place.role} ${place.key}`.toLowerCase(),
+    );
   }
   return role[field]?.map((item) => item.trim().toLowerCase());
 }
@@ -149,22 +150,17 @@ function compareSets(
   };
 }
 
-function ancestorsOf(tree: readonly TreeNode[], id: string): readonly string[] {
-  const parent = tree.find((node) => node.id === id)?.parent_id ?? null;
-  return parent === null ? [] : [parent, ...ancestorsOf(tree, parent)];
-}
-
 function compareOccupation(
-  tree: readonly TreeNode[],
+  tree: readonly OccupationNode[],
   expected: string,
   actual: string,
 ): FieldResult {
   if (expected === actual) {
     return { kind: 'occupation', match: true, drift: null, expected, actual };
   }
-  const drift: OccupationDrift = ancestorsOf(tree, expected).includes(actual)
+  const drift: OccupationDrift = ancestors(tree, expected).includes(actual)
     ? 'ancestor'
-    : ancestorsOf(tree, actual).includes(expected)
+    : ancestors(tree, actual).includes(expected)
       ? 'descendant'
       : 'other_branch';
   return { kind: 'occupation', match: false, drift, expected, actual };
@@ -179,43 +175,60 @@ function normalizeText(value: string | null): string | null {
   return value === null ? null : value.trim().toLowerCase();
 }
 
-function exact(expected: Scalar, actual: Scalar, match = expected === actual): FieldResult {
+function exact(
+  expected: Scalar,
+  actual: Scalar,
+  match = expected === actual,
+): FieldResult {
   return { kind: 'exact', match, expected, actual };
 }
 
 function compareRole(
-  tree: readonly TreeNode[],
+  tree: readonly OccupationNode[],
   expected: ExpectedRole,
   actual: ActualRole,
 ): RoleComparison {
   const result: Partial<Record<ComparedField, FieldResult>> = {};
   for (const field of EXACT_FIELDS) {
     const [want, got] = [expected[field], actual[field]];
-    if (want !== undefined && got !== undefined) result[field] = exact(want, got);
+    if (want !== undefined && got !== undefined)
+      result[field] = exact(want, got);
   }
   for (const field of TEXT_FIELDS) {
     const [want, got] = [expected[field], actual[field]];
     if (want !== undefined && got !== undefined) {
-      result[field] = exact(want, got, normalizeText(want) === normalizeText(got));
+      result[field] = exact(
+        want,
+        got,
+        normalizeText(want) === normalizeText(got),
+      );
     }
   }
   for (const field of SET_FIELDS) {
     const [want, got] = [setItems(field, expected), setItems(field, actual)];
-    if (want !== undefined && got !== undefined) result[field] = compareSets(want, got);
+    if (want !== undefined && got !== undefined)
+      result[field] = compareSets(want, got);
   }
   for (const field of NON_EMPTY_FIELDS) {
     const [want, got] = [expected[field], actual[field]];
-    if (want !== undefined && got !== undefined) result[field] = exact(want, isNonEmpty(got));
+    if (want !== undefined && got !== undefined)
+      result[field] = exact(want, isNonEmpty(got));
   }
-  if (expected.occupationId !== undefined && actual.occupationId !== undefined) {
-    result.occupationId = compareOccupation(tree, expected.occupationId, actual.occupationId);
+  if (
+    expected.occupationId !== undefined &&
+    actual.occupationId !== undefined
+  ) {
+    result.occupationId = compareOccupation(
+      tree,
+      expected.occupationId,
+      actual.occupationId,
+    );
   }
   return result;
 }
 
-/** Ответ на один случай набора против его разметки. */
 export function compareCase(
-  tree: readonly TreeNode[],
+  tree: readonly OccupationNode[],
   expected: readonly ExpectedRole[],
   actual: readonly ActualRole[],
 ): CaseComparison {
@@ -229,5 +242,163 @@ export function compareCase(
       const got = actual[index];
       return got === undefined ? [] : [compareRole(tree, want, got)];
     }),
+  };
+}
+
+type FieldSummary = {
+  readonly compared: number;
+  readonly matched: number;
+  readonly precision?: number;
+  readonly recall?: number;
+  readonly drift?: Readonly<Record<OccupationDrift, number>>;
+};
+
+export type Summary = {
+  readonly cases: number;
+  readonly errors: number;
+  readonly roleCount: { readonly compared: number; readonly matched: number };
+  readonly fields: Partial<Readonly<Record<ComparedField, FieldSummary>>>;
+};
+
+function summarizeField(results: readonly FieldResult[]): FieldSummary {
+  const base = {
+    compared: results.length,
+    matched: results.filter((result) => result.match).length,
+  };
+  const sets = results.flatMap((result) =>
+    result.kind === 'set' ? [result] : [],
+  );
+  if (sets.length > 0) {
+    const sum = (count: (result: (typeof sets)[number]) => number): number =>
+      sets.reduce((total, result) => total + count(result), 0);
+    const truePositives = sum((result) => result.truePositives);
+    const actual = sum((result) => result.actual.length);
+    const expected = sum((result) => result.expected.length);
+    return {
+      ...base,
+      precision: actual === 0 ? 1 : truePositives / actual,
+      recall: expected === 0 ? 1 : truePositives / expected,
+    };
+  }
+  const drifts = results.flatMap((result) =>
+    result.kind === 'occupation' && result.drift !== null ? [result.drift] : [],
+  );
+  if (results.some((result) => result.kind === 'occupation')) {
+    const count = (drift: OccupationDrift): number =>
+      drifts.filter((item) => item === drift).length;
+    return {
+      ...base,
+      drift: {
+        ancestor: count('ancestor'),
+        descendant: count('descendant'),
+        other_branch: count('other_branch'),
+      },
+    };
+  }
+  return base;
+}
+
+export function summarize(
+  comparisons: readonly (CaseComparison | null)[],
+): Summary {
+  const compared = comparisons.filter((comparison) => comparison !== null);
+  const byField = new Map<ComparedField, FieldResult[]>();
+  for (const role of compared.flatMap((comparison) => comparison.roles)) {
+    for (const field of COMPARED_FIELDS) {
+      const result = role[field];
+      if (result !== undefined)
+        byField.set(field, [...(byField.get(field) ?? []), result]);
+    }
+  }
+  return {
+    cases: comparisons.length,
+    errors: comparisons.length - compared.length,
+    roleCount: {
+      compared: compared.length,
+      matched: compared.filter((comparison) => comparison.roleCount.match)
+        .length,
+    },
+    fields: Object.fromEntries(
+      [...byField].map(([field, results]) => [field, summarizeField(results)]),
+    ),
+  };
+}
+
+export type CaseResult = {
+  readonly id: string;
+  readonly error: string | null;
+  readonly actual: readonly ExtractedRole[] | null;
+  readonly resolvedPlaces: readonly (readonly ResolvedPlace[])[] | null;
+  readonly comparison: CaseComparison | null;
+};
+
+export function toActualRole(
+  role: ExtractedRole,
+  resolvedPlaces: readonly ResolvedPlace[],
+): ActualRole {
+  const found = role.places.flatMap((place, index) => {
+    const resolved = resolvedPlaces[index];
+    return resolved === undefined || resolved.status === 'unresolved'
+      ? []
+      : [{ role: place.role, place: resolved.place }];
+  });
+  return {
+    title: role.title,
+    company: role.company,
+    hiringParty: role.hiringParty,
+    occupationId: role.occupationId,
+    suggestedOccupation: role.suggestedOccupation,
+    seniority: role.seniority,
+    experienceYearsMin: role.experienceYearsMin,
+    workplace: role.workplace,
+    isRemoteFromAnywhere: found.some(
+      (item) => item.role === 'hiring' && item.place.kind === 'anywhere',
+    ),
+    places: found.flatMap(({ role: placeRole, place }) =>
+      place.kind === 'anywhere'
+        ? []
+        : [{ role: placeRole, key: placeKey(place) }],
+    ),
+    employmentTypes: role.employmentTypes,
+    salaryMin: role.salaryMin,
+    salaryMax: role.salaryMax,
+    salaryCurrency: role.salaryCurrency,
+    salaryPeriod: role.salaryPeriod,
+    salaryGross: role.salaryGross,
+    equity: role.equity,
+    skills: role.skills,
+    niceSkills: role.niceSkills,
+    languages: role.languages,
+    relocation: role.relocation,
+    visaSponsorship: role.visaSponsorship,
+    responsibilities: role.responsibilities,
+    requirements: role.requirements,
+    benefits: role.benefits,
+  };
+}
+
+export const share = (part: number, whole: number): number =>
+  whole === 0 ? 0 : part / whole;
+
+export function coverage(
+  results: readonly CaseResult[],
+  tree: readonly OccupationNode[],
+): { readonly innerNodes: number; readonly unresolvedPlaces: number } {
+  const roles = results.flatMap((result) => result.actual ?? []);
+  const places = results
+    .flatMap((result) => (result.resolvedPlaces ?? []).flat())
+    .filter(
+      (resolved) =>
+        resolved.status === 'unresolved' || resolved.place.kind !== 'anywhere',
+    );
+  return {
+    innerNodes: share(
+      roles.filter((role) => !isLeaf(tree, role.occupationId)).length,
+      roles.length,
+    ),
+    unresolvedPlaces: share(
+      places.filter((resolved) => resolved.status === 'unresolved').length,
+      places.length,
+    ),
   };
 }

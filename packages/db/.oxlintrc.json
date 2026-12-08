@@ -3,9 +3,9 @@
   "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
   "overrides": [
     {
-      "files": ["src/*/**/*.ts"],
+      "files": ["src/schema/**/*.ts", "src/relations.ts"],
       "rules": {
-        "typescript/prefer-readonly-parameter-types": "off"
+        "max-lines-per-function": "off"
       }
     }
   ],
@@ -16,22 +16,15 @@
         "paths": [
           {
             "name": "pino",
-            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
           },
           {
             "name": "pino-pretty",
-            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
           },
           {
-            "name": "ai",
-            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor; снаружи можно только import type.",
-            "allowTypeImports": true
-          }
-        ],
-        "patterns": [
-          {
-            "group": ["@ai-sdk/*"],
-            "message": "Модели подключают @job-market/classifier, @job-market/extractor и приложение."
+            "name": "@effect/ai-anthropic",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
           }
         ]
       }

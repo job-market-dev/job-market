@@ -1,5 +1,4 @@
-// Схема дашборда v1, а не dashboardv2: v1 читают provisioning из файлов и любая версия Grafana.
-// oxlint-disable typescript/no-deprecated
+// oxlint-disable typescript/no-deprecated -- SDK помечает схему v1 устаревшей, а provisioning из файлов читает только v1
 import type * as cog from '@grafana/grafana-foundation-sdk/cog';
 import {
   StackingConfigBuilder,
@@ -15,29 +14,17 @@ import {
 import type { Dashboard } from '@grafana/grafana-foundation-sdk/dashboard';
 import { PanelBuilder as TablePanelBuilder } from '@grafana/grafana-foundation-sdk/table';
 import { PanelBuilder as TimeseriesPanelBuilder } from '@grafana/grafana-foundation-sdk/timeseries';
+import type { EventKind } from '@job-market/db/values';
 
-/**
- * Источник данных — база прода на Neon (docker/grafana/provisioning/datasources/neon.yaml). Он
- * один: Grafana работает только локально и читает только прод.
- */
-const NEON = { type: 'grafana-postgresql-datasource', uid: 'job-market-neon' } as const;
+const NEON = {
+  type: 'grafana-postgresql-datasource',
+  uid: 'job-market-neon',
+} as const;
 
-/** Вид события `monitoring.events` (packages/db/src/monitoring/README.md). */
-type EventKind =
-  | 'publication'
-  | 'vacancy'
-  | 'parse_error'
-  | 'link_error'
-  | 'duplicate'
-  | 'vacancy_duplicate'
-  | 'not_vacancy'
-  | 'extraction_error';
-
-/**
- * SQL-запрос к Neon. В SDK нет типа запроса PostgreSQL, поэтому объект — как его сохраняет
- * редактор Grafana в режиме кода.
- */
-function query(rawSql: string, format: 'time_series' | 'table'): cog.Builder<cog.Dataquery> {
+function query(
+  rawSql: string,
+  format: 'time_series' | 'table',
+): cog.Builder<cog.Dataquery> {
   return {
     build: () => ({
       refId: 'A',
@@ -51,11 +38,9 @@ function query(rawSql: string, format: 'time_series' | 'table'): cog.Builder<cog
   };
 }
 
-/** События вида `kind` за период дашборда по выбранным площадкам и источникам. */
 const filter = (kind: EventKind): string =>
   `kind = '${kind}' AND $__timeFilter(at) AND platform IN ($platform) AND source_id IN ($source)`;
 
-/** Столбцы по дням стопкой по площадкам. Сутки — по UTC, как и часовой пояс дашборда. */
 function byDay(title: string, kind: EventKind): TimeseriesPanelBuilder {
   return new TimeseriesPanelBuilder()
     .title(title)
@@ -79,8 +64,11 @@ ORDER BY 1`,
     .span(12);
 }
 
-/** Таблица того же показателя по источникам за период. */
-function bySource(title: string, kind: EventKind, span: number): TablePanelBuilder {
+function bySource(
+  title: string,
+  kind: EventKind,
+  span: number,
+): TablePanelBuilder {
   return new TablePanelBuilder()
     .title(title)
     .datasource(NEON)
@@ -98,8 +86,11 @@ ORDER BY 3 DESC, 1`,
     .span(span);
 }
 
-/** Разбивка показателя по `detail`: хосты ссылок, причины не вакансий. */
-function byDetail(title: string, kind: EventKind, column: string): TablePanelBuilder {
+function byDetail(
+  title: string,
+  kind: EventKind,
+  column: string,
+): TablePanelBuilder {
   return new TablePanelBuilder()
     .title(title)
     .datasource(NEON)
@@ -117,8 +108,11 @@ ORDER BY 2 DESC, 1`,
     .span(6);
 }
 
-/** Последние 20 событий с подробностью: текст ошибки, название роли. */
-function latest(title: string, kind: EventKind, column: string): TablePanelBuilder {
+function latest(
+  title: string,
+  kind: EventKind,
+  column: string,
+): TablePanelBuilder {
   return new TablePanelBuilder()
     .title(title)
     .datasource(NEON)
@@ -136,8 +130,11 @@ LIMIT 20`,
     .span(24);
 }
 
-/** Переменная с выбором нескольких значений, по умолчанию — все. */
-function multiVariable(name: string, label: string, sql: string): QueryVariableBuilder {
+function multiVariable(
+  name: string,
+  label: string,
+  sql: string,
+): QueryVariableBuilder {
   return new QueryVariableBuilder(name)
     .label(label)
     .datasource(NEON)
@@ -149,11 +146,6 @@ function multiVariable(name: string, label: string, sql: string): QueryVariableB
     .refresh(VariableRefresh.OnDashboardLoad);
 }
 
-/**
- * Дашборд «Движок»: пять разделов — спаршенное, ошибки парсинга,
- * дубли, не вакансии, ошибки экстракции. Переменные площадки и источника общие для всех панелей.
- * Сутки считаются по UTC, сам дашборд не обновляется: каждый запрос будит Neon (П12 в packages/db/src/monitoring/README.md).
- */
 export function engineDashboard(): Dashboard {
   return new DashboardBuilder('Движок')
     .uid('job-market-engine')
@@ -191,15 +183,20 @@ export function engineDashboard(): Dashboard {
     .withPanel(byDay('Дубли публикаций', 'duplicate'))
     .withPanel(bySource('Дубли публикаций по источникам', 'duplicate', 12))
     .withPanel(byDay('Дубли вакансий', 'vacancy_duplicate'))
-    .withPanel(bySource('Дубли вакансий по источникам', 'vacancy_duplicate', 12))
+    .withPanel(
+      bySource('Дубли вакансий по источникам', 'vacancy_duplicate', 12),
+    )
     .withPanel(latest('Последние дубли вакансий', 'vacancy_duplicate', 'Роль'))
     .withRow(new RowBuilder('Не вакансии'))
     .withPanel(byDay('Не вакансии', 'not_vacancy'))
-    .withPanel(bySource('Не вакансии по источникам', 'not_vacancy', 6))
-    .withPanel(byDetail('Не вакансии по причинам', 'not_vacancy', 'Причина'))
+    .withPanel(bySource('Не вакансии по источникам', 'not_vacancy', 12))
     .withRow(new RowBuilder('Ошибки экстракции'))
     .withPanel(byDay('Ошибки экстракции', 'extraction_error'))
-    .withPanel(bySource('Ошибки экстракции по источникам', 'extraction_error', 12))
-    .withPanel(latest('Последние ошибки экстракции', 'extraction_error', 'Ошибка'))
+    .withPanel(
+      bySource('Ошибки экстракции по источникам', 'extraction_error', 12),
+    )
+    .withPanel(
+      latest('Последние ошибки экстракции', 'extraction_error', 'Ошибка'),
+    )
     .build();
 }

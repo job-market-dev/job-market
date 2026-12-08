@@ -1,0 +1,1072 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6f07e743-f58b-4314-a850-aaf0cdf2747e",
+  "prevIds": [
+    "e035533a-65d6-4a2a-996f-f530d2376711"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "legacy_posts"
+      ],
+      "writes": [
+        "s|tbl|public.legacy_posts",
+        "n|tbl|public.legacy_posts",
+        "e|tbl|public.legacy_posts",
+        "n|rel|public.legacy_posts",
+        "n|type|public.legacy_posts",
+        "n|rel|public.legacy_posts_pkey",
+        "n|rel|public.legacy_posts_source_external_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "legacy_vacancies"
+      ],
+      "writes": [
+        "s|tbl|public.legacy_vacancies",
+        "n|tbl|public.legacy_vacancies",
+        "e|tbl|public.legacy_vacancies",
+        "n|rel|public.legacy_vacancies",
+        "n|type|public.legacy_vacancies",
+        "n|rel|public.legacy_vacancies_pkey",
+        "n|rel|public.legacy_vacancies_post_id_position_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|fk|public.vacancies.vacancies_post_id_posts_id_fk",
+        "n|fk|public.vacancies.vacancies_post_id_posts_id_fk",
+        "e|fk|public.vacancies.vacancies_post_id_posts_id_fk",
+        "n|con|public.vacancies.vacancies_post_id_posts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "e|col|public.vacancies.post_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "posts"
+      ],
+      "writes": [
+        "s|tbl|public.posts",
+        "n|tbl|public.posts",
+        "e|tbl|public.posts",
+        "n|rel|public.posts",
+        "n|type|public.posts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|tbl|public.vacancies",
+        "n|tbl|public.vacancies",
+        "e|tbl|public.vacancies",
+        "n|rel|public.vacancies",
+        "n|type|public.vacancies"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "legacy_vacancies",
+        "legacy_vacancies_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.legacy_vacancies_created_at_index",
+        "n|idx|public.legacy_vacancies_created_at_index",
+        "e|idx|public.legacy_vacancies_created_at_index",
+        "n|rel|public.legacy_vacancies_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.legacy_vacancies",
+        "n|sch|public",
+        "n|col|public.legacy_vacancies.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "legacy_vacancies",
+        "legacy_vacancies_search_vector_index"
+      ],
+      "writes": [
+        "s|idx|public.legacy_vacancies_search_vector_index",
+        "n|idx|public.legacy_vacancies_search_vector_index",
+        "e|idx|public.legacy_vacancies_search_vector_index",
+        "n|rel|public.legacy_vacancies_search_vector_index"
+      ],
+      "reads": [
+        "n|tbl|public.legacy_vacancies",
+        "n|sch|public",
+        "n|col|public.legacy_vacancies.search_vector"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "legacy_vacancies"
+      ],
+      "writes": [
+        "s|fk|public.legacy_vacancies.legacy_vacancies_post_id_legacy_posts_id_fk",
+        "n|fk|public.legacy_vacancies.legacy_vacancies_post_id_legacy_posts_id_fk",
+        "e|fk|public.legacy_vacancies.legacy_vacancies_post_id_legacy_posts_id_fk",
+        "n|con|public.legacy_vacancies.legacy_vacancies_post_id_legacy_posts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.legacy_vacancies",
+        "n|sch|public",
+        "n|tbl|public.legacy_posts",
+        "n|sch|public",
+        "n|col|public.legacy_vacancies.post_id",
+        "n|col|public.legacy_posts.id",
+        "e|uniqueness|public.legacy_posts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "legacy_posts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "legacy_vacancies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "external_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "posted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "author_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "author_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "author_headline",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "author_handle",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "post_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "company",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "company_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "hiring_party",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "seniority",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "workplace",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "is_remote_from_anywhere",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "locations",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "employment_types",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "salary_min",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "salary_max",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "salary_currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "salary_period",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "salary_raw",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "skills",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "relocation",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "visa_sponsorship",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "apply",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "search_vector",
+        "type": "tsvector",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "type": "stored",
+          "as": "setweight(to_tsvector('russian', \"title\"), 'A')\n  || setweight(to_tsvector('russian', coalesce(\"company\", '') || ' ' || immutable_array_to_string(\"skills\", ' ')), 'B')\n  || setweight(to_tsvector('russian', \"summary\" || ' ' || immutable_array_to_string(\"locations\", ' ') || ' ' || coalesce(\"salary_raw\", '')), 'C')"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "legacy_vacancies_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "legacy_vacancies_search_vector_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "search_vector",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "legacy_vacancies_post_id_legacy_posts_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "post_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "legacy_posts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "legacy_posts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "legacy_vacancies_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_posts",
+        "name": "legacy_posts_source_external_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "source",
+          "external_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_vacancies",
+        "name": "legacy_vacancies_post_id_position_unique",
+        "nameExplicit": false,
+        "columns": [
+          "post_id",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"posts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"vacancies\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"source\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"external_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"content\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"posted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"author_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"author_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"author_headline\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"author_handle\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"posts\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"post_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"company\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"company_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"hiring_party\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"seniority\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"workplace\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"is_remote_from_anywhere\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"locations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"employment_types\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_min\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_max\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_currency\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_period\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_raw\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"skills\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"relocation\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"visa_sponsorship\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"apply\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"summary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"search_vector\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancies_created_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancies_search_vector_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancies\",\"vacancies_post_id_posts_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"posts\",\"posts_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"vacancies\",\"vacancies_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"posts\",\"posts_source_external_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"vacancies\",\"vacancies_post_id_position_unique\"]"
+    }
+  ]
+}

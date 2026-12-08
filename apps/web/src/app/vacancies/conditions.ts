@@ -1,7 +1,13 @@
 import {
+  publications,
+  sources,
+  vacancies,
+  vacancyLocations,
+} from '@job-market/db';
+import type { Place } from '@job-market/geo';
+import {
   and,
   arrayOverlaps,
-  db,
   eq,
   exists,
   gte,
@@ -11,28 +17,23 @@ import {
   lte,
   notExists,
   or,
-  publications,
-  sources,
   sql,
-  vacancies,
-  vacancyLocations,
-} from '@job-market/db';
-import type { SQL } from '@job-market/db';
-import type { Place } from '@job-market/geo';
+} from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import { QueryBuilder } from 'drizzle-orm/pg-core';
 
 import type { ApplyMethod, PlaceMode, VacancyFilters } from './filters.ts';
 import { placeMatch } from './place-match.ts';
 
-/** `SQL` из drizzle: тип условия `where`. */
 type Condition = SQL | undefined;
 
 const location = vacancyLocations;
 
-/** Места вакансии из подзапроса: строки `vacancy_locations` этой вакансии под условием. */
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- SQL drizzle — класс, readonly его не сделать
+const query = new QueryBuilder();
+
 function hasLocation(condition: Condition): SQL {
   return exists(
-    db
+    query
       .select({ one: sql`1` })
       .from(location)
       .where(and(eq(location.vacancyId, vacancies.id), condition)),
@@ -45,7 +46,9 @@ function placeConditions(place: Exclude<Place, { kind: 'anywhere' }>): {
 } {
   const match = placeMatch(place);
   const inside = or(
-    match.inside.cityId === null ? undefined : eq(location.cityId, match.inside.cityId),
+    match.inside.cityId === null
+      ? undefined
+      : eq(location.cityId, match.inside.cityId),
     match.inside.countryCodes.length === 0
       ? undefined
       : inArray(location.countryCode, [...match.inside.countryCodes]),
@@ -56,7 +59,10 @@ function placeConditions(place: Exclude<Place, { kind: 'anywhere' }>): {
   const covering = or(
     match.covering.countryCode === null
       ? undefined
-      : and(eq(location.countryCode, match.covering.countryCode), isNull(location.cityId)),
+      : and(
+          eq(location.countryCode, match.covering.countryCode),
+          isNull(location.cityId),
+        ),
     match.covering.regionCodes.length === 0
       ? undefined
       : inArray(location.regionCode, [...match.covering.regionCodes]),
@@ -64,12 +70,10 @@ function placeConditions(place: Exclude<Place, { kind: 'anywhere' }>): {
   return { inside, covering };
 }
 
-/**
- * Место фильтра. `office` — офис вакансии внутри места. `work` — можно работать отсюда:
- * место найма внутри выбранного или покрывает его, вакансия «откуда угодно», или офис
- * внутри выбранного у вакансии без мест найма — тогда работать нужно там, где офис.
- */
-export function placeCondition(place: Exclude<Place, { kind: 'anywhere' }>, mode: PlaceMode): SQL {
+export function placeCondition(
+  place: Exclude<Place, { kind: 'anywhere' }>,
+  mode: PlaceMode,
+): SQL {
   const { inside, covering } = placeConditions(place);
   const officeInside = hasLocation(and(eq(location.role, 'office'), inside));
   if (mode === 'office') return officeInside;
@@ -80,10 +84,15 @@ export function placeCondition(place: Exclude<Place, { kind: 'anywhere' }>, mode
       and(
         officeInside,
         notExists(
-          db
+          query
             .select({ one: sql`1` })
             .from(location)
-            .where(and(eq(location.vacancyId, vacancies.id), eq(location.role, 'hiring'))),
+            .where(
+              and(
+                eq(location.vacancyId, vacancies.id),
+                eq(location.role, 'hiring'),
+              ),
+            ),
         ),
       ),
     ) ?? sql`false`
@@ -96,7 +105,6 @@ const APPLY_CONDITIONS: Readonly<Record<ApplyMethod, SQL>> = {
   dm: sql`(${vacancies.apply} ->> 'directMessage')::boolean`,
 };
 
-/** Навык есть среди обязательных или «плюсом», без учёта регистра. */
 function hasSkill(skill: string): SQL {
   return sql`exists (select 1 from unnest(${vacancies.skills} || ${vacancies.niceSkills}) as skill(name) where lower(skill.name) = lower(${skill}))`;
 }
@@ -117,34 +125,40 @@ function salaryConditions(filters: VacancyFilters): Condition[] {
     filters.salaryCurrency === null
       ? undefined
       : eq(vacancies.salaryCurrency, filters.salaryCurrency),
-    // Нижняя граница сравнивается с верхней вилки: вакансия «80–95k» подходит под «от 90k».
     filters.salaryFrom === null || filters.salaryCurrency === null
       ? undefined
-      : gte(sql`coalesce(${vacancies.salaryMax}, ${vacancies.salaryMin})`, filters.salaryFrom),
-    filters.salaryPeriod === null ? undefined : eq(vacancies.salaryPeriod, filters.salaryPeriod),
+      : gte(
+          sql`coalesce(${vacancies.salaryMax}, ${vacancies.salaryMin})`,
+          filters.salaryFrom,
+        ),
+    filters.salaryPeriod === null
+      ? undefined
+      : eq(vacancies.salaryPeriod, filters.salaryPeriod),
     filters.salaryTax === null
       ? undefined
       : eq(vacancies.salaryGross, filters.salaryTax === 'gross'),
   ];
 }
 
-function anyOf<T>(values: readonly T[], condition: (value: T) => SQL): Condition {
-  return values.length === 0 ? undefined : or(...values.map((value) => condition(value)));
+function anyOf<T>(
+  values: readonly T[],
+  condition: (value: T) => SQL,
+): Condition {
+  return values.length === 0
+    ? undefined
+    : or(...values.map((value) => condition(value)));
 }
 
-/**
- * Условие `where` по всем фильтрам, кроме места: место зависит от страны города, её
- * читает вызывающий. `occupationIds` — узлы профессий с потомками; `null` — без фильтра.
- */
 export function filterConditions(
   filters: VacancyFilters,
   occupationIds: readonly string[] | null,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- SQL drizzle — класс, readonly его не сделать
   tsQuery: SQL | null,
 ): Condition {
   return and(
     tsQuery === null ? undefined : sql`${vacancies.searchVector} @@ ${tsQuery}`,
-    occupationIds === null ? undefined : inArray(vacancies.occupationId, [...occupationIds]),
+    occupationIds === null
+      ? undefined
+      : inArray(vacancies.occupationId, [...occupationIds]),
     filters.seniorities.length === 0
       ? undefined
       : inArray(vacancies.seniority, [...filters.seniorities]),
@@ -157,14 +171,18 @@ export function filterConditions(
     filters.workplaces.length === 0
       ? undefined
       : inArray(vacancies.workplace, [...filters.workplaces]),
-    filters.remoteFromAnywhere ? eq(vacancies.isRemoteFromAnywhere, true) : undefined,
+    filters.remoteFromAnywhere
+      ? eq(vacancies.isRemoteFromAnywhere, true)
+      : undefined,
     filters.employmentTypes.length === 0
       ? undefined
       : arrayOverlaps(vacancies.employmentTypes, [...filters.employmentTypes]),
     filters.hiringParties.length === 0
       ? undefined
       : inArray(vacancies.hiringParty, [...filters.hiringParties]),
-    filters.companyId === null ? undefined : eq(vacancies.companyId, filters.companyId),
+    filters.companyId === null
+      ? undefined
+      : eq(vacancies.companyId, filters.companyId),
     ...filters.skills.map((skill) => hasSkill(skill)),
     anyOf(filters.languages, hasLanguage),
     ...salaryConditions(filters),
@@ -172,9 +190,14 @@ export function filterConditions(
     filters.relocation ? eq(vacancies.relocation, true) : undefined,
     filters.visaSponsorship ? eq(vacancies.visaSponsorship, true) : undefined,
     anyOf(filters.applyMethods, (method) => APPLY_CONDITIONS[method]),
-    filters.platforms.length === 0 ? undefined : inArray(sources.platform, [...filters.platforms]),
+    filters.platforms.length === 0
+      ? undefined
+      : inArray(sources.platform, [...filters.platforms]),
     filters.postedWithinDays === null
       ? undefined
-      : gte(publications.postedAt, sql`now() - make_interval(days => ${filters.postedWithinDays})`),
+      : gte(
+          publications.postedAt,
+          sql`now() - make_interval(days => ${filters.postedWithinDays})`,
+        ),
   );
 }

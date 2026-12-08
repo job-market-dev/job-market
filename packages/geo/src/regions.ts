@@ -1,28 +1,14 @@
-// oxlint-disable max-lines -- данные: составы регионов по одному коду в строке
 import type { CountryCode } from './generated/countries.ts';
 
-/**
- * Регион найма: группа стран, которую пишут в вакансиях вместо списка стран. Названия
- * региона — `code`, `nameRu`, `nameEn` и `aliases` — после нормализации попадают в `geo_aliases` с
- * `source = 'manual'`.
- */
 export type Region = {
-  /** Код: строчные латинские буквы и `_`. */
   readonly code: string;
   readonly nameRu: string;
   readonly nameEn: string;
-  /** Что считать этим регионом, одной-двумя фразами: по ней модель выбирает регион. */
   readonly description: string;
   readonly countries: readonly CountryCode[];
-  /** Другие написания: аббревиатуры, полные названия. */
   readonly aliases: readonly string[];
 };
 
-/**
- * Регионы найма и их состав (П4). Состав — решение владельца 23 ноября 2026; составы по
- * UN M49 сверены с таблицей UN в тот же день и включают зависимые территории. Тайваня
- * и Косово в M49 нет, их добавили вручную. Изменение применяет `pnpm geo:build manual`.
- */
 export const REGIONS: readonly Region[] = [
   {
     code: 'eu',
@@ -130,7 +116,10 @@ export const REGIONS: readonly Region[] = [
     description:
       'Бывшие республики СССР без Прибалтики, Грузии и Украины: Армения, Азербайджан, Беларусь, Казахстан, Кыргызстан, Молдова, Россия, Таджикистан, Туркменистан, Узбекистан.',
     countries: ['AM', 'AZ', 'BY', 'KG', 'KZ', 'MD', 'RU', 'TJ', 'TM', 'UZ'],
-    aliases: ['Содружество Независимых Государств', 'Commonwealth of Independent States'],
+    aliases: [
+      'Содружество Независимых Государств',
+      'Commonwealth of Independent States',
+    ],
   },
   {
     code: 'latam',

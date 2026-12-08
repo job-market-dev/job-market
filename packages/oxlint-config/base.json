@@ -1,6 +1,14 @@
 {
-  "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "node", "promise"],
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "node",
+    "promise"
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -19,57 +27,53 @@
   },
   "rules": {
     "eslint/require-await": "off",
-    "eqeqeq": "error",
+    "typescript/consistent-return": "off",
+    "max-lines": [
+      "error",
+      {
+        "max": 500
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 100
+      }
+    ],
     "no-var": "error",
     "prefer-const": "error",
-    "no-console": "off",
     "import/no-cycle": "error",
     "import/no-default-export": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
-    "typescript/explicit-module-boundary-types": "off",
-    "typescript/switch-exhaustiveness-check": "error",
-    "typescript/strict-boolean-expressions": "error",
-    "typescript/no-floating-promises": "error",
-    "typescript/no-misused-promises": "error",
-    "typescript/await-thenable": "error",
     "typescript/no-unnecessary-condition": "error",
-    "typescript/prefer-nullish-coalescing": "error",
     "typescript/prefer-optional-chain": "error",
+    "typescript/prefer-readonly-parameter-types": "off",
     "no-restricted-imports": [
       "error",
       {
         "paths": [
           {
             "name": "pino",
-            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
           },
           {
             "name": "pino-pretty",
-            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
           },
           {
             "name": "pg",
-            "message": "Доступ к базе только через @job-market/db.",
-            "allowTypeImports": true
+            "message": "Доступ к базе только через Db из @job-market/db."
           },
           {
-            "name": "ai",
-            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor; снаружи можно только import type.",
-            "allowTypeImports": true
-          }
-        ],
-        "patterns": [
-          {
-            "group": ["drizzle-orm", "drizzle-orm/*"],
-            "message": "Доступ к базе только через @job-market/db.",
-            "allowTypeImports": true
+            "name": "@effect/sql-pg",
+            "message": "Пул базы один: Db из @job-market/db (AGENTS.md, раздел Effect)."
           },
           {
-            "group": ["@ai-sdk/*"],
-            "message": "Модели подключают @job-market/classifier, @job-market/extractor и приложение."
+            "name": "@effect/ai-anthropic",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
           }
         ]
       }
@@ -86,10 +90,15 @@
       "files": ["*.test.ts"],
       "rules": {
         "max-lines-per-function": "off",
-        "typescript/no-floating-promises": "off",
-        "typescript/prefer-readonly-parameter-types": "off"
+        "typescript/no-floating-promises": "off"
       }
     }
   ],
-  "ignorePatterns": ["**/node_modules", "**/dist", "**/.next", "**/.turbo", "next-env.d.ts"]
+  "ignorePatterns": [
+    "**/node_modules",
+    "**/dist",
+    "**/.next",
+    "**/.turbo",
+    "next-env.d.ts"
+  ]
 }

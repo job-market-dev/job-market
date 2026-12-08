@@ -2,11 +2,22 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, test } from 'node:test';
 
+import type { DrainResult } from '@job-market/connectors';
+
 import { nextRunAt, scheduleAfterDrain, spreadDelay } from './schedule.ts';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const HOUR_MS = 60 * 60 * 1000;
-const after = (hours: number): Date => new Date(NOW.getTime() + hours * HOUR_MS);
+const after = (hours: number): Date =>
+  new Date(NOW.getTime() + hours * HOUR_MS);
+
+const written = { inserted: 0, pendingIds: [], cursor: null };
+
+const failure = (error: Error): DrainResult => ({
+  ...written,
+  status: 'failed',
+  error,
+});
 
 describe('nextRunAt', () => {
   test('doubles the interval with every failure in a row, up to a day', () => {
@@ -21,7 +32,7 @@ describe('scheduleAfterDrain', () => {
   test('done resets the failures and records the success', () => {
     const schedule = scheduleAfterDrain(
       { intervalMinutes: 60, consecutiveFailures: 3 },
-      { status: 'done' },
+      { ...written, status: 'done' },
       NOW,
     );
 
@@ -36,7 +47,7 @@ describe('scheduleAfterDrain', () => {
   test('more records only the fetch time', () => {
     const schedule = scheduleAfterDrain(
       { intervalMinutes: 60, consecutiveFailures: 2 },
-      { status: 'more' },
+      { ...written, status: 'more' },
       NOW,
     );
 
@@ -46,7 +57,7 @@ describe('scheduleAfterDrain', () => {
   test('failed counts the failure, keeps its text and pauses the source', () => {
     const schedule = scheduleAfterDrain(
       { intervalMinutes: 60, consecutiveFailures: 2 },
-      { status: 'failed', error: new Error('HTTP 503') },
+      failure(new Error('HTTP 503')),
       NOW,
     );
 
@@ -61,16 +72,17 @@ describe('scheduleAfterDrain', () => {
   test('failed of a daily source pauses it for a day from the first failure', () => {
     const schedule = scheduleAfterDrain(
       { intervalMinutes: 1440, consecutiveFailures: 0 },
-      {
-        status: 'failed',
-        error: new Error('Telegram request failed', { cause: new Error('HTTP 429') }),
-      },
+      failure(
+        new Error('Greenhouse request failed', {
+          cause: new Error('HTTP 429'),
+        }),
+      ),
       NOW,
     );
 
     assert.equal(schedule.consecutiveFailures, 1);
     assert.deepEqual(schedule.nextRunAt, after(24));
-    assert.equal(schedule.lastError, 'Telegram request failed: HTTP 429');
+    assert.equal(schedule.lastError, 'Greenhouse request failed: HTTP 429');
   });
 });
 
@@ -79,9 +91,14 @@ describe('spreadDelay', () => {
     const id = randomUUID();
     assert.equal(spreadDelay(id), spreadDelay(id));
 
-    const delays = Array.from({ length: 1000 }, () => spreadDelay(randomUUID()));
-    assert.ok(delays.every((delay) => Number.isInteger(delay) && delay >= 0 && delay < 600));
-    // Задержки разные: источники тика не идут к сервисам разом.
+    const delays = Array.from({ length: 1000 }, () =>
+      spreadDelay(randomUUID()),
+    );
+    assert.ok(
+      delays.every(
+        (delay) => Number.isInteger(delay) && delay >= 0 && delay < 600,
+      ),
+    );
     assert.ok(new Set(delays).size > 300);
   });
 });

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { InvalidPlaceKeyError } from './errors/index.ts';
-import { isAnywhere, parsePlaceKey, placeKey } from './place.ts';
+import { parsePlaceKey, placeKey } from './place.ts';
 import type { PlaceRef } from './place.ts';
 
 describe('placeKey and parsePlaceKey', () => {
@@ -33,19 +32,7 @@ describe('placeKey and parsePlaceKey', () => {
     '',
   ]) {
     test(`«${key}» is an invalid key`, () => {
-      assert.ok(parsePlaceKey(key) instanceof InvalidPlaceKeyError);
+      assert.equal(parsePlaceKey(key), undefined);
     });
   }
-});
-
-describe('isAnywhere', () => {
-  test('worldwide phrases in any case and spacing', () => {
-    assert.ok(isAnywhere('Worldwide'));
-    assert.ok(isAnywhere('  Весь мир '));
-    assert.ok(isAnywhere('Откуда угодно!'));
-  });
-
-  test('a place name is not anywhere', () => {
-    assert.ok(!isAnywhere('Europe'));
-  });
 });

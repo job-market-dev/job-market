@@ -1,134 +1,116 @@
-/**
- * `pnpm geo:build geonames [--refresh]`: собирает часть справочника и пишет миграцию в
- * `packages/db/migrations` и `src/generated/countries.ts`. Оба файла коммитятся вместе (П8).
- * Дампы кэшируются в `node_modules/.cache/geonames`; `--refresh` качает их заново.
- */
-import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
-import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
+import { writeFile } from 'node:fs/promises';
 
-import { GEONAMES_DUMP_URL, GEONAMES_FILES, downloadGeonames } from '../src/build/download.ts';
-import { BUILD_PARTS, runBuild } from '../src/build/run.ts';
-import type { BuildPart } from '../src/build/run.ts';
 import { COUNTRY_CODES } from '../src/generated/countries.ts';
-import { MANUAL_ALIASES } from '../src/manual-aliases.ts';
 import { REGIONS } from '../src/regions.ts';
+import { formatWithOxfmt, generateMigration } from './commands.ts';
+import { COUNTRIES_PATH, buildCountriesModule } from './countries-module.ts';
+import { openGeonamesSources } from './download.ts';
+import { readGeonames } from './geonames.ts';
+import { MANUAL_ALIASES } from './manual-aliases.ts';
+import { buildManualSql } from './manual.ts';
+import { buildGeonamesSql } from './sql.ts';
 
-const packageDir = fileURLToPath(new URL('..', import.meta.url));
-const repoDir = fileURLToPath(new URL('../../..', import.meta.url));
-const migrationsDir = fileURLToPath(new URL('../../db/migrations/', import.meta.url));
-const countriesPath = fileURLToPath(new URL('../src/generated/countries.ts', import.meta.url));
-const cacheDir = fileURLToPath(new URL('../node_modules/.cache/geonames', import.meta.url));
+const BUILD_PARTS = ['geonames', 'manual'] as const;
+type BuildPart = (typeof BUILD_PARTS)[number];
 
-const args = process.argv.slice(2);
-const part = args.find((arg) => !arg.startsWith('--'));
-const refresh = args.includes('--refresh');
+type BuiltPart = {
+  readonly sql: string;
+  readonly files: readonly {
+    readonly path: string;
+    readonly content: string;
+  }[];
+  readonly report: readonly string[];
+};
 
-if (!isBuildPart(part)) {
-  console.error(`Usage: pnpm geo:build <${BUILD_PARTS.join(' | ')}> [--refresh]`);
+try {
+  await main(process.argv.slice(2));
+} catch (error) {
+  console.error(error);
   process.exit(1);
 }
 
-const summary = await runBuild(part, {
-  openSources: async () => {
-    const paths = await downloadGeonames(GEONAMES_FILES, {
-      cacheDir,
-      baseUrl: GEONAMES_DUMP_URL,
-      refresh,
-    });
-    if (paths instanceof Error) return paths;
-    const [countryInfo, cities, alternateNames] = paths;
-    if (countryInfo === undefined || cities === undefined || alternateNames === undefined) {
-      return new Error('downloadGeonames returned fewer paths than files');
-    }
-    return {
-      countryInfo: lines(createReadStream(countryInfo)),
-      cities: zipLines(cities, 'cities15000.txt'),
-      alternateNames: zipLines(alternateNames, 'alternateNamesV2.txt'),
-    };
-  },
-  // Коды на момент запуска: часть geonames перепишет countries.ts уже после импорта.
-  previousCountryCodes: COUNTRY_CODES,
-  manual: { regions: REGIONS, aliases: MANUAL_ALIASES, countryCodes: COUNTRY_CODES },
-  generateMigration,
-  writeFile: async (path, content) => {
-    const written = await writeFile(path, content).catch(
-      (cause: unknown) => new Error(`Writing ${path} failed`, { cause }),
+async function main(args: readonly string[]): Promise<void> {
+  const part = args.find((arg) => !arg.startsWith('--'));
+  if (!isBuildPart(part)) {
+    console.error(
+      `Usage: pnpm geo:build <${BUILD_PARTS.join(' | ')}> [--refresh]`,
     );
-    return written instanceof Error ? written : undefined;
-  },
-  countriesPath,
-});
+    process.exitCode = 1;
+    return;
+  }
 
-if (summary instanceof Error) {
-  console.error(summary);
-  process.exit(1);
+  const built =
+    part === 'geonames'
+      ? await buildGeonamesPart(args.includes('--refresh'))
+      : buildManualPart();
+
+  const migrationPath = await generateMigration(`geo_${part}`);
+  await writeFileOrThrow(migrationPath, built.sql);
+  for (const file of built.files) {
+    // oxlint-disable-next-line no-await-in-loop -- файлы пишутся по одному: после ошибки остальные не пишутся
+    await writeFileOrThrow(file.path, file.content);
+  }
+
+  const files = built.files.map((file) => file.path);
+  if (files.length > 0) await formatWithOxfmt(files);
+
+  const size = `${(Buffer.byteLength(built.sql) / 1024).toFixed(0)} КБ`;
+  console.log(
+    [
+      ...built.report,
+      `Записано: ${[`${migrationPath} (${size})`, ...files].join(', ')}`,
+    ].join(' '),
+  );
 }
-
-// Сгенерированные модули приводятся к формату репозитория, чтобы прошёл format:check.
-if (summary.files.length > 0) await run('pnpm', ['exec', 'oxfmt', ...summary.files], packageDir);
-
-const size = `${(summary.migrationBytes / 1024).toFixed(0)} КБ`;
-console.log(
-  [
-    ...summary.report,
-    `Записано: ${[`${summary.migrationPath} (${size})`, ...summary.files].join(', ')}`,
-  ].join(' '),
-);
 
 function isBuildPart(value: string | undefined): value is BuildPart {
   return BUILD_PARTS.some((known) => known === value);
 }
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- поток Node по природе изменяем
-async function* lines(input: NodeJS.ReadableStream): AsyncGenerator<string> {
-  yield* createInterface({ input, crlfDelay: Infinity });
+async function buildGeonamesPart(refresh: boolean): Promise<BuiltPart> {
+  const data = await readGeonames(
+    await openGeonamesSources(refresh),
+    COUNTRY_CODES,
+  );
+  return {
+    sql: buildGeonamesSql(data),
+    files: [
+      {
+        path: COUNTRIES_PATH,
+        content: buildCountriesModule(
+          data.countries.map((country) => country.code),
+        ),
+      },
+    ],
+    report: [
+      `Стран: ${String(data.countries.length)}.`,
+      `Городов: ${String(data.cities.length)} (отброшено ${String(data.droppedCities)}).`,
+      `Названий: ${String(data.aliases.length)}.`,
+    ],
+  };
 }
 
-/** Строки файла из zip-архива: `unzip -p` распаковывает потоком, не на диск. */
-async function* zipLines(zip: string, entry: string): AsyncGenerator<string> {
-  const child = spawn('unzip', ['-p', zip, entry], { stdio: ['ignore', 'pipe', 'inherit'] });
-  const exit = new Promise<number | null>((resolve, reject) => {
-    child.once('error', reject);
-    child.once('close', resolve);
+function buildManualPart(): BuiltPart {
+  const manual = buildManualSql({
+    regions: REGIONS,
+    aliases: MANUAL_ALIASES,
+    countryCodes: COUNTRY_CODES,
   });
-  yield* lines(child.stdout);
-  const code = await exit;
-  if (code !== 0) throw new Error(`unzip -p ${zip} ${entry} exited with ${String(code)}`);
+  const sizes = REGIONS.map(
+    (region) => `${region.code} ${String(region.countries.length)}`,
+  );
+  return {
+    sql: manual.sql,
+    files: [],
+    report: [
+      `Регионов: ${String(manual.regions)} (${sizes.join(', ')}).`,
+      `Ручных названий: ${String(manual.aliases)}.`,
+    ],
+  };
 }
 
-/** Пустая custom-миграция от drizzle-kit: он ведёт журнал и снимок схемы. */
-async function generateMigration(name: string): Promise<Error | string> {
-  const generated = await run(
-    'pnpm',
-    ['--filter', '@job-market/db', 'exec', 'drizzle-kit', 'generate', '--custom', '--name', name],
-    repoDir,
-  ).catch((cause: unknown) => new Error('drizzle-kit generate --custom failed', { cause }));
-  if (generated instanceof Error) return generated;
-
-  const journal = await readFile(`${migrationsDir}meta/_journal.json`, 'utf8')
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- журнал пишет drizzle-kit
-    .then((text) => JSON.parse(text) as { entries: { tag: string }[] })
-    .catch(
-      (cause: unknown) => new Error('Reading the drizzle migrations journal failed', { cause }),
-    );
-  if (journal instanceof Error) return journal;
-
-  const tag = journal.entries.at(-1)?.tag;
-  if (tag?.endsWith(`_${name}`) !== true) {
-    return new Error(`The last journal entry is ${String(tag)}, not the new ${name} migration`);
-  }
-  return `${migrationsDir}${tag}.sql`;
-}
-
-async function run(command: string, commandArgs: readonly string[], cwd: string): Promise<void> {
-  const child = spawn(command, commandArgs, { cwd, stdio: 'inherit' });
-  const code = await new Promise<number | null>((resolve, reject) => {
-    child.once('error', reject);
-    child.once('close', resolve);
+async function writeFileOrThrow(path: string, content: string): Promise<void> {
+  await writeFile(path, content).catch((cause: unknown) => {
+    throw new Error(`Writing ${path} failed`, { cause });
   });
-  if (code !== 0)
-    throw new Error(`${command} ${commandArgs.join(' ')} exited with ${String(code)}`);
 }

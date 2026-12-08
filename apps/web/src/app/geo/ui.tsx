@@ -1,5 +1,5 @@
 import { formatPlace } from '@job-market/geo';
-import type { Place } from '@job-market/geo';
+import type { Place, RegionMembers } from '@job-market/geo';
 import {
   Alert,
   Anchor,
@@ -25,7 +25,6 @@ export function formatNumber(value: number): string {
   return NUMBER.format(value);
 }
 
-/** Дата строкой ISO → для показа. */
 export function formatDate(iso: string | null): string | null {
   return iso === null ? null : new Date(iso).toLocaleString('ru');
 }
@@ -40,7 +39,6 @@ export const CONTINENTS: Readonly<Record<string, string>> = {
   AN: 'Антарктида',
 };
 
-/** Адрес страницы места в админке. */
 export function placeHref(place: Place): string {
   if (place.kind === 'city') return `/geo/cities/${String(place.id)}`;
   if (place.kind === 'country') return `/geo/countries/${place.code}`;
@@ -48,15 +46,18 @@ export function placeHref(place: Place): string {
   return '/geo';
 }
 
-/** Название места; регион — по строке из базы, чтобы показать и архивный. */
 function placeLabel(place: Place, regions: readonly RegionSummary[]): string {
   if (place.kind === 'region') {
-    return regions.find((region) => region.code === place.code)?.nameRu ?? place.code;
+    return (
+      regions.find((region) => region.code === place.code)?.nameRu ?? place.code
+    );
   }
   return formatPlace(place, 'ru');
 }
 
-export function ArchivedBadge({ archived }: Readonly<{ archived: boolean }>): ReactNode {
+export function ArchivedBadge({
+  archived,
+}: Readonly<{ archived: boolean }>): ReactNode {
   if (!archived) return null;
   return (
     <Badge color="gray" variant="light">
@@ -65,7 +66,9 @@ export function ArchivedBadge({ archived }: Readonly<{ archived: boolean }>): Re
   );
 }
 
-export function LoadError({ message }: Readonly<{ message: string }>): ReactNode {
+export function LoadError({
+  message,
+}: Readonly<{ message: string }>): ReactNode {
   return (
     <Alert color="red" title="Ошибка" role="alert">
       {message}
@@ -73,15 +76,15 @@ export function LoadError({ message }: Readonly<{ message: string }>): ReactNode
   );
 }
 
-/**
- * Заголовок страницы. `children` — хлебные крошки после корня «Гео»: ссылки `Anchor`
- * и последний пункт `Text`.
- */
 export function PageHeader({
   title,
   archived = false,
   children,
-}: Readonly<{ title: string; archived?: boolean; children: ReactNode }>): ReactNode {
+}: Readonly<{
+  title: string;
+  archived?: boolean;
+  children: ReactNode;
+}>): ReactNode {
   return (
     <Stack gap="xs">
       <Breadcrumbs>
@@ -111,8 +114,9 @@ export function Section({
   );
 }
 
-/** Карточка места: строки `Field`. */
-export function Fields({ children }: Readonly<{ children: ReactNode }>): ReactNode {
+export function Fields({
+  children,
+}: Readonly<{ children: ReactNode }>): ReactNode {
   return (
     <Table variant="vertical" layout="fixed" withTableBorder>
       <TableTbody>{children}</TableTbody>
@@ -132,15 +136,23 @@ export function Field({
   );
 }
 
+export function activeMembers(
+  regions: readonly RegionSummary[],
+): readonly RegionMembers[] {
+  return regions.filter((region) => region.archivedAt === null);
+}
+
 export function codesOf(regions: readonly RegionSummary[]): readonly string[] {
   return regions.map((region) => region.code);
 }
 
-/** Регионы бейджами-ссылками; архивный — серым. */
 export function RegionBadges({
   codes,
   regions,
-}: Readonly<{ codes: readonly string[]; regions: readonly RegionSummary[] }>): ReactNode {
+}: Readonly<{
+  codes: readonly string[];
+  regions: readonly RegionSummary[];
+}>): ReactNode {
   if (codes.length === 0) return <Text c="dimmed">—</Text>;
   return (
     <Group gap="xs">
@@ -163,11 +175,13 @@ export function RegionBadges({
   );
 }
 
-/** Предки места (П13) ссылками, от ближнего к дальнему. */
 export function AncestorChain({
   places,
   regions,
-}: Readonly<{ places: readonly Place[]; regions: readonly RegionSummary[] }>): ReactNode {
+}: Readonly<{
+  places: readonly Place[];
+  regions: readonly RegionSummary[];
+}>): ReactNode {
   return (
     <Breadcrumbs separator="→">
       {places.map((place) => (

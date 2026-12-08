@@ -1,2 +1,3 @@
-export { configureLogContext, createLogger, log, readLoggerOptions } from './logger.ts';
-export type { LogFields, Logger, LoggerOptions, LogLevel } from './logger.ts';
+export { PinoLoggerLayer } from './effect-logger.ts';
+export { configureLogContext, log } from './logger.ts';
+export type { LogFields } from './logger.ts';

@@ -1,39 +1,47 @@
-import { ActorOutputError } from '@job-market/apify';
-import type { ActorRunError, Apify, ApifyRequestError } from '@job-market/apify';
-import { z } from 'zod';
+import { ActorOutputError, Apify } from '@job-market/apify';
+import { Array, Effect, Result, Schema } from 'effect';
 
+import { ReadError } from '../read-error.ts';
+import { ACTOR_WAIT_SECS } from '../reader.ts';
 import type { Reader } from '../reader.ts';
 import { linkedinPath } from './linkedin-url.ts';
 
-/** https://apify.com/apimaestro/linkedin-job-detail — выбран в spike Э0. */
 export const LINKEDIN_JOB_ACTOR_ID = 'apimaestro~linkedin-job-detail';
 
-/** Больше id актор за один запуск не принимает. */
 const MAX_JOB_IDS = 100;
 
-const WAIT_SECS = 60;
+const JOB_RUNS_AT_ONCE = 2;
 
-/** `/jobs/view/4479627327/`, `/jobs/view/qa-engineering-lead-ai-at-meta-4486617493`. */
+const LINKEDIN_JOB_READER = 'linkedin-job';
+
 const JOB_PATH = /^\/jobs\/view\/(?:[^/]*\D)?(\d+)\/?$/u;
 
-/** Только поля, которые идут в раздел; лишние и `null` в необязательных не ломают разбор. */
-const JobItemSchema = z.object({
-  job_info: z.object({
-    job_posting_id: z.number(),
-    title: z.string().nullish(),
-    description: z.string().nullish(),
-    location: z.string().nullish(),
+const optionalText = Schema.optionalKey(Schema.NullOr(Schema.String));
+
+const JobItemSchema = Schema.Struct({
+  job_info: Schema.Struct({
+    job_posting_id: Schema.Number,
+    title: optionalText,
+    description: optionalText,
+    location: optionalText,
   }),
-  company_info: z.object({ name: z.string().nullish() }).nullish(),
+  company_info: Schema.optionalKey(
+    Schema.NullOr(Schema.Struct({ name: optionalText })),
+  ),
 });
 
-type JobItem = z.infer<typeof JobItemSchema>;
+type JobItem = typeof JobItemSchema.Type;
 
-/** Название · компания · место, ниже описание как есть: актор отдаёт текст, а не HTML. */
+const decodeJobItem = Schema.decodeUnknownResult(JobItemSchema);
+
 function jobBody(item: JobItem): string | null {
   const description = item.job_info.description?.trim() ?? '';
   if (description === '') return null;
-  const heading = [item.job_info.title, item.company_info?.name, item.job_info.location]
+  const heading = [
+    item.job_info.title,
+    item.company_info?.name,
+    item.job_info.location,
+  ]
     .map((part) => part?.trim() ?? '')
     .filter((part) => part !== '')
     .join(' · ');
@@ -45,36 +53,55 @@ export function parseJobUrl(url: string): string | null {
   return path === null ? null : (JOB_PATH.exec(path)?.[1] ?? null);
 }
 
-/** Читатель вакансий LinkedIn: один запуск актора на все id вызова. */
-export function createLinkedinJobReader(apify: Apify): Reader {
-  async function fetch(
+export const linkedinJobReader = Effect.gen(function* () {
+  const apify = yield* Apify;
+  const fetch = Effect.fn('LinkedinJobReader.fetch')(function* (
     ids: readonly string[],
-  ): Promise<ApifyRequestError | ActorRunError | ActorOutputError | ReadonlyMap<string, string>> {
-    if (ids.length > MAX_JOB_IDS) {
-      throw new RangeError(
-        `At most ${String(MAX_JOB_IDS)} job ids per call, got ${String(ids.length)}`,
-      );
-    }
-    const run = await apify.runActor(
-      LINKEDIN_JOB_ACTOR_ID,
-      { job_id: ids },
-      { waitSecs: WAIT_SECS },
+  ) {
+    const runs = yield* Effect.forEach(
+      Array.chunksOf(ids, MAX_JOB_IDS),
+      (chunk) =>
+        apify
+          .runActor(
+            LINKEDIN_JOB_ACTOR_ID,
+            { job_id: chunk },
+            { waitSecs: ACTOR_WAIT_SECS },
+          )
+          .pipe(
+            Effect.mapError(
+              (cause) => new ReadError({ reader: LINKEDIN_JOB_READER, cause }),
+            ),
+          ),
+      { concurrency: JOB_RUNS_AT_ONCE },
     );
-    if (run instanceof Error) return run;
 
     const wanted = new Set(ids);
     const bodies = new Map<string, string>();
-    for (const [index, item] of run.items.entries()) {
-      const parsed = JobItemSchema.safeParse(item);
-      if (!parsed.success)
-        return new ActorOutputError({ index, runId: run.runId, cause: parsed.error });
-      // Ответ сопоставляется по id, а не по порядку: актор пропускает неверные id.
-      const id = String(parsed.data.job_info.job_posting_id);
-      const body = jobBody(parsed.data);
-      if (wanted.has(id) && body !== null) bodies.set(id, body);
+    for (const run of runs) {
+      for (const [index, item] of run.items.entries()) {
+        const decoded = decodeJobItem(item);
+        if (Result.isFailure(decoded)) {
+          return yield* new ReadError({
+            reader: LINKEDIN_JOB_READER,
+            cause: new ActorOutputError({
+              index,
+              runId: run.runId,
+              cause: decoded.failure,
+            }),
+          });
+        }
+        const id = String(decoded.success.job_info.job_posting_id);
+        const body = jobBody(decoded.success);
+        if (wanted.has(id) && body !== null) bodies.set(id, body);
+      }
     }
     return bodies;
-  }
+  });
 
-  return { kind: 'linkedin-job', label: 'Вакансия LinkedIn', parseUrl: parseJobUrl, fetch };
-}
+  return {
+    kind: LINKEDIN_JOB_READER,
+    label: 'Вакансия LinkedIn',
+    parseUrl: parseJobUrl,
+    fetch,
+  } satisfies Reader;
+});
