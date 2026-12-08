@@ -1,90 +1,13 @@
 erDiagram
-  %% Telegram
-  telegram_channels ||--o{ telegram_messages : "публикует"
-  telegram_messages ||--o{ telegram_message_links : "содержит"
-  telegram_messages |o--o{ telegram_messages : "копия (duplicate_of_id)"
-
-  %% LinkedIn
-  linkedin_searches ||--o{ linkedin_posts : "нашёл первым"
-  linkedin_authors ||--o{ linkedin_posts : "написал"
-  linkedin_posts ||--o{ linkedin_post_links : "содержит"
-  linkedin_posts |o--o{ linkedin_posts : "копия (duplicate_of_id)"
-
-  %% API
-  api_boards ||--o{ api_jobs : "отдаёт"
   companies ||--o{ api_boards : "владеет доской"
-
-  %% Общее ядро
-  telegram_messages |o--o{ vacancies : "роли"
-  linkedin_posts |o--o{ vacancies : "роли"
-  api_jobs |o--o| vacancies : "роль"
+  api_boards ||--o{ api_jobs : "отдаёт"
+  api_boards ||--o{ api_board_runs : "опросы"
+  api_jobs ||--o| vacancies : "разбор"
+  companies ||--o{ vacancies : "работодатель"
+  occupations ||--o{ vacancies : "профессия"
   vacancies ||--o{ vacancy_locations : "места"
   vacancies |o--o{ vacancies : "дубль (duplicate_of_id)"
-  companies |o--o{ vacancies : "работодатель"
-  occupations |o--o{ vacancies : "профессия"
 
-  telegram_channels {
-    text username PK
-    text title
-    text brand "geekjobs и т. п., nullable"
-    int last_message_id "курсор"
-    int pass_top_id "незаконченный проход"
-    int resume_before_id "незаконченный проход"
-    timestamptz next_run_at "+ остальное расписание"
-  }
-  telegram_messages {
-    uuid id PK
-    text channel FK "UNIQUE (channel, message_id)"
-    int message_id
-    text text
-    timestamptz posted_at
-    text content_hash
-    text status "+ attempts, claimed_at, processed_at, last_error"
-    text not_vacancy_reason
-    uuid duplicate_of_id FK
-  }
-  telegram_message_links {
-    uuid message_id PK, FK
-    smallint position PK
-    text url
-    text host
-    text status
-  }
-  linkedin_searches {
-    uuid id PK
-    text name UK
-    text_array queries
-    smallint max_posts
-    text posted_limit
-    text sort_by
-    text apify_run_id "курсор"
-    timestamptz next_run_at "+ остальное расписание"
-  }
-  linkedin_authors {
-    text profile_path PK "in/jane, company/acme"
-    text kind "person | company"
-    text name
-    text url
-    text headline
-  }
-  linkedin_posts {
-    text post_id PK
-    uuid search_id FK
-    text author_path FK
-    text text
-    timestamptz posted_at
-    text content_hash
-    text status "+ attempts, claimed_at, processed_at, last_error"
-    text not_vacancy_reason
-    text duplicate_of_id FK
-  }
-  linkedin_post_links {
-    text post_id PK, FK
-    smallint position PK
-    text url
-    text host
-    text status
-  }
   api_boards {
     uuid id PK
     text provider "greenhouse; UNIQUE (provider, board_token)"
@@ -92,31 +15,36 @@ erDiagram
     text name
     uuid company_id FK
     timestamptz published_after "курсор"
+    boolean enabled
     timestamptz next_run_at "+ остальное расписание"
   }
   api_jobs {
     uuid id PK
     uuid board_id FK "UNIQUE (board_id, external_id)"
     text external_id
+    text url
     text title
-    text location_raw
     text content
     jsonb raw "ответ API как есть"
     timestamptz published_at
     timestamptz closed_at
     text status "pending | processing | done | failed"
   }
+  api_board_runs {
+    uuid id PK
+    uuid board_id FK
+    text status "done | more | failed"
+    int inserted
+    text error
+    timestamptz finished_at
+  }
   vacancies {
     uuid id PK
-    text origin "telegram | linkedin | api"
-    uuid telegram_message_id FK "ровно один из трёх FK"
-    text linkedin_post_id FK
-    uuid api_job_id FK
-    smallint position "номер роли в элементе"
-    text source_url "снимок для показа"
-    timestamptz posted_at "снимок"
-    text source_name "снимок"
-    text author_name "снимок"
+    uuid api_job_id FK "UNIQUE"
+    text source_url
+    timestamptz posted_at
+    text source_name
+    timestamptz closed_at
     uuid company_id FK
     text occupation_id FK
     uuid duplicate_of_id FK
@@ -127,19 +55,12 @@ erDiagram
     smallint position PK
     text raw
   }
-  ingest_runs {
-    uuid id PK
-    text origin
-    text source_key "без FK"
-    text status "done | more | failed"
-    int inserted
-    timestamptz finished_at
-  }
   companies {
     uuid id PK
     text name
   }
   occupations {
     text id PK
+    text parent_id FK
     text name
   }

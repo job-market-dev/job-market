@@ -3,7 +3,7 @@
 Исходники архитектурных документов: Markdown и диаграммы Mermaid (`.mmd`). Одна папка — одна тема,
 её текст в `README.md`.
 
-- [ingestion-schema](ingestion-schema/README.md) — схема базы: три домена и общая вакансия.
+- [ingestion-schema](ingestion-schema/README.md) — схема базы: доски вакансий API и вакансия.
 
 ## Как читать
 
