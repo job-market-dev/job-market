@@ -1,0 +1,20 @@
+# Архитектура
+
+Исходники архитектурных документов: Markdown и диаграммы Mermaid (`.mmd`). Одна папка — одна тема,
+её текст в `README.md`.
+
+- [ingestion-schema](ingestion-schema/README.md) — схема базы: три домена и общая вакансия.
+
+## Как читать
+
+`pnpm docs:build` собирает страницы в `docs/architecture/.build/` (в git не попадает). Открыть
+`docs/architecture/.build/index.html` в браузере. Страницы рисуют Markdown и Mermaid в браузере,
+поэтому нужен интернет.
+
+## Как писать
+
+- Правь только исходники: `*.md` и `*.mmd`.
+- Диаграмма — отдельный файл `.mmd` рядом с `README.md`. В тексте её место — строка
+  `@diagram <файл>.mmd`.
+- ER — Mermaid `erDiagram`, последовательности — `sequenceDiagram`, C4 — `C4Context` /
+  `C4Container`.
