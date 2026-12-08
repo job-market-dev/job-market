@@ -7,9 +7,11 @@
     "check-types": "turbo run check-types",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
+    "boundaries": "turbo boundaries",
+    "knip": "knip",
     "format": "turbo run format",
     "format:check": "turbo run format:check",
-    "check": "turbo run format:check lint check-types",
+    "check": "turbo run format:check lint check-types && turbo boundaries && knip",
     "test": "turbo run test",
     "dev": "turbo run dev",
     "db:up": "docker compose up -d --wait postgres",
@@ -22,8 +24,8 @@
     "docs:build": "node scripts/docs-build.mjs"
   },
   "devDependencies": {
-    "@job-market/typescript-config": "workspace:*",
     "@types/node": "24.19.2",
+    "knip": "6.54.0",
     "turbo": "2.11.13",
     "typescript": "7.0.2"
   },

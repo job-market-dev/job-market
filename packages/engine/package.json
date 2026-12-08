@@ -18,10 +18,10 @@
   "dependencies": {
     "@job-market/connectors": "workspace:*",
     "@job-market/db": "workspace:*",
-    "@job-market/logger": "workspace:*"
+    "drizzle-orm": "1.0.0-rc.5",
+    "effect": "4.1.4"
   },
   "devDependencies": {
-    "@job-market/enricher": "workspace:*",
     "@job-market/oxfmt-config": "workspace:*",
     "@job-market/oxlint-config": "workspace:*",
     "@job-market/typescript-config": "workspace:*",

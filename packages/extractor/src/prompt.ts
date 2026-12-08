@@ -4,16 +4,12 @@ import { CONNECTORS_NOTE } from '@job-market/publication-text';
 import { occupationsPrompt } from './occupations.ts';
 import type { OccupationNode } from './occupations.ts';
 
-/** Регионы найма для промпта: код, названия и что считать регионом (П10). */
 const REGIONS_NOTE = REGIONS.map(
   (region) => `- ${region.nameEn} (${region.nameRu}): ${region.description}`,
 ).join('\n');
 
-/**
- * Инструкции экстрактора для дерева профессий. Дерево входит в промпт определениями узлов:
- * по ним модель выбирает профессию (П12).
- */
 export function extractorInstructions(tree: readonly OccupationNode[]): string {
+  const occupations = occupationsPrompt(tree);
   return `Ты извлекаешь вакансии из постов для агрегатора вакансий.
 ${CONNECTORS_NOTE}
 Пост уже признан вакансией. Каждая отдельная роль — отдельный элемент списка.
@@ -32,7 +28,7 @@ ${CONNECTORS_NOTE}
 - Уровень и технологии в профессию не входят: это seniority и skills.
 - suggestedOccupation заполняй, только если остановился выше листа, потому что подходящего листа нет: «Solidity-разработчик». Иначе null.
 Дерево: путь узла — определение.
-${occupationsPrompt(tree)}
+${occupations}
 
 Места (places) — где офис (office) и откуда можно работать (hiring). Одно место — одна запись:
 - «remote из ЕС или офис в Берлине» → { hiring, region «ЕС» } и { office, city «Berlin», country «Germany» };

@@ -5,16 +5,13 @@ import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 
 type PageLinksProps = Readonly<{
-  /** Текущая страница, с 1. */
   page: number;
   total: number;
-  /** Прочие параметры адреса без `page`, уже закодированные: `city=бер`. */
   query: string;
 }>;
 
 type Control = 'first' | 'previous' | 'next' | 'last';
 
-/** Пагинация ссылками: страница живёт в адресе, её можно открыть в новой вкладке. */
 export function PageLinks({ page, total, query }: PageLinksProps): ReactNode {
   const href = useCallback(
     (target: number): string => {

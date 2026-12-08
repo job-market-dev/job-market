@@ -5,12 +5,13 @@ import { Anchor, Text } from '@mantine/core';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
-import { activeMembers } from '../../geo-data.ts';
 import { getCountry } from '../../place-data.ts';
 import type { CountryDetails } from '../../place-data.ts';
 import {
   AncestorChain,
+  activeMembers,
   CONTINENTS,
   Field,
   Fields,
@@ -52,7 +53,9 @@ function CountryFields({
       <Field label="ISO alpha-2 / alpha-3">
         <Text ff="monospace">{`${country.code} / ${country.iso3}`}</Text>
       </Field>
-      <Field label="Континент">{CONTINENTS[country.continent] ?? country.continent}</Field>
+      <Field label="Континент">
+        {CONTINENTS[country.continent] ?? country.continent}
+      </Field>
       <Field label="Население">{formatNumber(country.population)}</Field>
       <Field label="GeoNames id">
         <Anchor href={`https://www.geonames.org/${String(country.geonameId)}`}>
@@ -62,9 +65,12 @@ function CountryFields({
       <Field label="Регионы найма">
         <RegionBadges codes={codesOf(regions)} regions={allRegions} />
       </Field>
-      <Field label="Предки (П13)">
+      <Field label="Предки">
         <AncestorChain
-          places={ancestors({ kind: 'country', code }, activeMembers(allRegions))}
+          places={ancestors(
+            { kind: 'country', code },
+            activeMembers(allRegions),
+          )}
           regions={allRegions}
         />
       </Field>
@@ -81,9 +87,11 @@ export default async function CountryPage({
   const code = rawCode.toUpperCase();
   if (!isCountryCode(code)) notFound();
   const page = readPage(search['page']);
-  const name = (typeof search['city'] === 'string' ? search['city'] : '').trim();
+  const name = (
+    typeof search['city'] === 'string' ? search['city'] : ''
+  ).trim();
 
-  const details = await getCountry(code, { page, name });
+  const details = await runQuery(getCountry(code, { page, name }));
   if (details === null) notFound();
   if (details instanceof Error) {
     log.error('Geo country failed', { err: details, code });
@@ -97,7 +105,12 @@ export default async function CountryPage({
         <Text>{code}</Text>
       </PageHeader>
       <CountryFields code={code} details={details} />
-      <CitiesSection countryCode={code} cities={details} page={page} name={name} />
+      <CitiesSection
+        countryCode={code}
+        cities={details}
+        page={page}
+        name={name}
+      />
       <Section title={`Названия: ${String(details.aliases.length)}`}>
         <AliasesTable aliases={details.aliases} />
       </Section>

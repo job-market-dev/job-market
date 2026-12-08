@@ -1,16 +1,15 @@
-import { createApify } from '@job-market/apify';
+import { Apify } from '@job-market/apify';
+import { Context, Effect, Layer } from 'effect';
 
 import type { Reader } from '../reader.ts';
-import { createLinkedinJobReader } from './linkedin-job.ts';
-import { createLinkedinPostReader } from './linkedin-post.ts';
+import { linkedinJobReader } from './linkedin-job.ts';
+import { linkedinPostReader } from './linkedin-post.ts';
 
-export type ReadersOptions = {
-  /** Токен Apify; вызывающий читает его из `APIFY_TOKEN`. */
-  readonly apifyToken: string;
-};
-
-/** Все читатели. Порядок — кто первым получает ссылку, которую узнали несколько. */
-export function createReaders(options: ReadersOptions): readonly Reader[] {
-  const apify = createApify({ token: options.apifyToken });
-  return [createLinkedinJobReader(apify), createLinkedinPostReader(apify)];
+export class Readers extends Context.Service<Readers, readonly Reader[]>()(
+  '@job-market/enricher/Readers',
+) {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.all([linkedinJobReader, linkedinPostReader]),
+  ).pipe(Layer.provide(Apify.layer));
 }

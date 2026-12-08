@@ -1,6 +1,12 @@
-import type { Occupation } from '@job-market/db';
+import { Db, occupations } from '@job-market/db';
+import type { OccupationRow } from '@job-market/db';
+import { Effect } from 'effect';
 
-/** Узел дерева для выбора профессии: `TreeNodeData` Mantine без React-типов. */
+type Occupation = Pick<
+  OccupationRow,
+  'id' | 'parentId' | 'name' | 'archivedAt'
+>;
+
 export type OccupationNode = {
   readonly value: string;
   readonly label: string;
@@ -9,16 +15,9 @@ export type OccupationNode = {
 
 const ROOT = 'root';
 
-/** Дерево профессий в памяти: узлов десятки, его читают целиком. */
 export type OccupationTree = {
-  /** Путь узла от домена: «IT › Разработка › Frontend»; у `root` — «Без профессии». */
   readonly path: (id: string) => string | null;
-  /**
-   * Узлы фильтра: выбранные и все их потомки. `root` — только сам `root`: его поддерево —
-   * всё дерево. Неизвестные id отбрасываются.
-   */
   readonly expand: (ids: readonly string[]) => string[];
-  /** Дерево для выбора без `root` и архивных узлов; «Без профессии» — отдельный лист в конце. */
   readonly nodes: readonly OccupationNode[];
 };
 
@@ -27,15 +26,18 @@ type Index = {
   readonly children: ReadonlyMap<string, readonly Occupation[]>;
 };
 
-function indexTree(occupations: readonly Occupation[]): Index {
+function indexTree(list: readonly Occupation[]): Index {
   const children = new Map<string, Occupation[]>();
-  for (const occupation of occupations) {
+  for (const occupation of list) {
     if (occupation.parentId === null) continue;
     const siblings = children.get(occupation.parentId) ?? [];
     siblings.push(occupation);
     children.set(occupation.parentId, siblings);
   }
-  return { byId: new Map(occupations.map((occupation) => [occupation.id, occupation])), children };
+  return {
+    byId: new Map(list.map((occupation) => [occupation.id, occupation])),
+    children,
+  };
 }
 
 function pathOf({ byId }: Index, id: string): string | null {
@@ -43,15 +45,22 @@ function pathOf({ byId }: Index, id: string): string | null {
   let current = byId.get(id);
   if (current === undefined) return null;
   if (current.id === ROOT) return current.name;
-  // Предел глубины — защита от цикла в данных: дерево неглубокое.
-  for (let depth = 0; current !== undefined && current.id !== ROOT && depth < 32; depth += 1) {
+  for (
+    let depth = 0;
+    current !== undefined && current.id !== ROOT && depth < 32;
+    depth += 1
+  ) {
     names.unshift(current.name);
-    current = current.parentId === null ? undefined : byId.get(current.parentId);
+    current =
+      current.parentId === null ? undefined : byId.get(current.parentId);
   }
   return names.join(' › ');
 }
 
-function expandIds({ byId, children }: Index, ids: readonly string[]): string[] {
+function expandIds(
+  { byId, children }: Index,
+  ids: readonly string[],
+): string[] {
   const result = new Set<string>();
   const queue = ids.filter((id) => byId.has(id));
   for (const id of queue) {
@@ -75,8 +84,21 @@ function nodesOf(index: Index, parentId: string): OccupationNode[] {
     });
 }
 
-export function buildOccupationTree(occupations: readonly Occupation[]): OccupationTree {
-  const index = indexTree(occupations);
+export const loadOccupationTree = Effect.fn('loadOccupationTree')(function* () {
+  const db = yield* Db;
+  const rows = yield* db
+    .select({
+      id: occupations.id,
+      parentId: occupations.parentId,
+      name: occupations.name,
+      archivedAt: occupations.archivedAt,
+    })
+    .from(occupations);
+  return buildOccupationTree(rows);
+});
+
+function buildOccupationTree(list: readonly Occupation[]): OccupationTree {
+  const index = indexTree(list);
   const root = index.byId.get(ROOT);
   return {
     path: (id) => pathOf(index, id),

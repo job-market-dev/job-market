@@ -1,219 +1,202 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 
-import { DEPTH_DAYS } from '../contract.ts';
-import type { ParseResult, Processor } from '../contract.ts';
-import { fakeTelegram, telegramMessage } from './fake-telegram.test-utils.ts';
-import type { FakeTelegram } from './fake-telegram.test-utils.ts';
-import { openTelegram } from './index.ts';
-import type { TelegramMessage } from './parse-page.ts';
-import type { TelegramCursor } from './parse.ts';
+import type { Classification } from '@job-market/classifier';
+import { authors, publicationLinks, publications } from '@job-market/db';
+import type { PublicationRow } from '@job-market/db';
+import { asc, eq, like } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-const NOW = new Date('2026-11-20T12:00:00.000Z');
-const SINCE = new Date(NOW.getTime() - DEPTH_DAYS * 24 * 60 * 60 * 1000);
-const CHANNEL = 'forhr';
+import type { Connector } from '../contract.ts';
+import {
+  addSource,
+  extractedRole,
+  fakeClassifier,
+  fakeExtractor,
+  minePublication,
+  onTestDb,
+  removeRows,
+  sourceRow,
+  succeeded,
+} from '../fixtures.test-utils.ts';
+import {
+  fakeTelegramPages,
+  openTelegramOnTestDb,
+  telegramMessage,
+} from './fake-telegram.test-utils.ts';
+import type { FakeTelegramOptions } from './fake-telegram.test-utils.ts';
+import { OpenTelegram } from './open-telegram.ts';
 
-const process: Processor = () => Promise.resolve(new Error('not used'));
+const PREFIX = 'test_connectors_open_telegram_';
+const CHANNEL = `${PREFIX}acme`;
+const NOW = new Date();
 
-function message(id: number, daysAgo: number, content?: string): TelegramMessage {
-  return telegramMessage(CHANNEL, id, {
+let sourceId = '';
+
+const message = (id: number, content?: string) =>
+  telegramMessage(CHANNEL, id, {
     now: NOW,
-    daysAgo,
+    daysAgo: 1,
     ...(content === undefined ? {} : { content }),
   });
+
+function connect(
+  messages: ReturnType<typeof message>[],
+  options: FakeTelegramOptions & {
+    readonly classification?: Classification;
+  } = {},
+) {
+  const pages = fakeTelegramPages(new Map([[CHANNEL, messages]]), options);
+  const classifier = fakeClassifier(
+    options.classification ?? { kind: 'vacancy' },
+  );
+  const extractor = fakeExtractor([
+    extractedRole({ title: 'Product Manager' }),
+  ]);
+  const layer = openTelegramOnTestDb(pages, {
+    classifier: classifier.layer,
+    extractor: extractor.layer,
+    enrich: (text) =>
+      text.includes('lnkd.in')
+        ? {
+            text: `${text}\n\n--- Вакансия по ссылке https://lnkd.in/abc\nДетали`,
+            links: [
+              {
+                url: 'https://lnkd.in/abc',
+                target: 'https://www.linkedin.com/jobs/view/1',
+                status: 'read',
+                reader: 'linkedin-job',
+                error: null,
+              },
+            ],
+          }
+        : { text, links: [] },
+  });
+  const run = async <A, E>(
+    use: (telegram: Connector) => Effect.Effect<A, E>,
+  ): Promise<A> =>
+    succeeded(Effect.flatMap(OpenTelegram, use).pipe(Effect.provide(layer)));
+  return { pages, classifier, extractor, run };
 }
 
-async function parse(
-  telegram: FakeTelegram,
-  cursor: TelegramCursor | null,
-  deadline = Date.now() + 60_000,
-): Promise<ParseResult<TelegramCursor>> {
-  const result = await openTelegram({ telegram, process }).parse({
-    config: {},
-    cursor,
-    key: CHANNEL,
-    since: SINCE,
-    deadline,
-  });
-  assert.ok(!(result instanceof Error), result instanceof Error ? result.message : '');
-  return result;
+type Connected = ReturnType<typeof connect>;
+
+async function drain(connected: Connected) {
+  const source = await sourceRow(sourceId);
+  return connected.run((telegram) =>
+    telegram.drain(source, { deadline: Number.MAX_SAFE_INTEGER }),
+  );
 }
 
-/** Id публикаций по возрастанию номера: страницы идут от новых к старым. */
-const ids = (result: ParseResult<TelegramCursor>): string[] =>
-  result.publications
-    .map((publication) => publication.externalId)
-    .toSorted((a, b) => Number(a.split('/')[1]) - Number(b.split('/')[1]));
+async function channelPublications(): Promise<PublicationRow[]> {
+  return onTestDb((db) =>
+    db
+      .select()
+      .from(publications)
+      .where(like(publications.externalId, `${CHANNEL}/%`))
+      .orderBy(asc(publications.externalId)),
+  );
+}
 
-describe('open-telegram parse', () => {
-  test('first pass takes everything within the depth, the next one only what is newer', async () => {
-    const history = Array.from({ length: 10 }, (_, index) => message(index + 1, (10 - index) / 2));
-    const telegram = fakeTelegram(new Map([[CHANNEL, history]]));
+async function clean(): Promise<void> {
+  await removeRows(PREFIX);
+  await onTestDb((db) =>
+    db.delete(authors).where(like(authors.externalId, `${PREFIX}%`)),
+  );
+}
 
-    const first = await parse(telegram, null);
+before(async () => {
+  await clean();
+});
 
-    assert.equal(first.publications.length, 10);
-    assert.deepEqual(first.cursor, { cursorId: 10 });
-    assert.equal(first.more, false);
-    assert.equal(first.error, undefined);
+beforeEach(async () => {
+  await clean();
+  sourceId = await addSource(PREFIX, { connector: 'open-telegram' });
+});
 
-    history.push(message(11, 0), message(12, 0));
-    const second = await parse(telegram, first.cursor);
+after(async () => {
+  await clean();
+});
 
-    assert.deepEqual(ids(second), [`${CHANNEL}/11`, `${CHANNEL}/12`]);
-    assert.deepEqual(second.cursor, { cursorId: 12 });
-  });
-
-  test('stops at the depth boundary', async () => {
-    // Номера 1–10 через день: 1–2 старше глубины, 3 — ровно на границе и попадает.
-    const history = Array.from({ length: 10 }, (_, index) =>
-      message(index + 1, DEPTH_DAYS + 2 - index),
+describe('OpenTelegram connector', () => {
+  test('writes the messages of a channel with the linked sections and their links', async () => {
+    const result = await drain(
+      connect([message(1), message(2, 'Откликайтесь: https://lnkd.in/abc')]),
     );
 
-    const result = await parse(fakeTelegram(new Map([[CHANNEL, history]])), null);
-
+    assert.equal(result.status, 'done');
+    assert.equal(result.inserted, 2);
+    assert.deepEqual(result.cursor, { cursorId: 2 });
+    const [plain, linked] = await channelPublications();
+    assert.equal(plain?.content, 'Вакансия 1');
+    assert.match(linked?.content ?? '', /--- Вакансия по ссылке/u);
+    const links = await onTestDb((db) =>
+      db
+        .select()
+        .from(publicationLinks)
+        .where(eq(publicationLinks.publicationId, linked?.id ?? '')),
+    );
     assert.deepEqual(
-      ids(result),
-      [3, 4, 5, 6, 7, 8, 9, 10].map((id) => `${CHANNEL}/${String(id)}`),
+      links.map((link) => [link.url, link.status]),
+      [['https://lnkd.in/abc', 'read']],
     );
-    assert.deepEqual(result.cursor, { cursorId: 10 });
   });
 
-  test('a failed page keeps what was read and the next call resumes without a gap', async () => {
-    const history = Array.from({ length: 12 }, (_, index) => message(index + 1, (12 - index) / 2));
-    const messages = new Map([[CHANNEL, history]]);
-
-    const failed = await parse(fakeTelegram(messages, { pageSize: 7, failOnCall: 2 }), null);
-
-    assert.deepEqual(
-      ids(failed),
-      [6, 7, 8, 9, 10, 11, 12].map((id) => `${CHANNEL}/${String(id)}`),
+  test('a page that fails after the first one writes what was read and fails the poll', async () => {
+    const messages = Array.from({ length: 5 }, (_, index) =>
+      message(index + 1),
     );
-    assert.deepEqual(failed.cursor, { passTopId: 12, resumeBeforeId: 6 });
-    assert.ok(failed.error instanceof Error);
 
-    const resumed = await parse(fakeTelegram(messages, { pageSize: 7 }), failed.cursor);
-
-    assert.deepEqual(
-      ids(resumed),
-      [1, 2, 3, 4, 5].map((id) => `${CHANNEL}/${String(id)}`),
+    const result = await drain(
+      connect(messages, { pageSize: 3, failOnCall: 2 }),
     );
-    assert.deepEqual(resumed.cursor, { cursorId: 12 });
+
+    assert.equal(result.status, 'failed');
+    assert.equal(result.inserted, 3);
+    assert.deepEqual(result.cursor, { passTopId: 5, resumeBeforeId: 3 });
+    assert.deepEqual((await sourceRow(sourceId)).cursor, result.cursor);
   });
 
-  test('a resumed pass keeps the cursor of earlier passes', async () => {
-    const history = Array.from({ length: 9 }, (_, index) => message(index + 1, 9 - index));
-    const telegram = fakeTelegram(new Map([[CHANNEL, history]]));
+  test('a first page that fails writes nothing and keeps the cursor', async () => {
+    const result = await drain(connect([message(1)], { failOnCall: 1 }));
 
-    const result = await parse(telegram, { cursorId: 3, passTopId: 9, resumeBeforeId: 7 });
-
-    assert.deepEqual(ids(result), [`${CHANNEL}/4`, `${CHANNEL}/5`, `${CHANNEL}/6`]);
-    assert.deepEqual(result.cursor, { cursorId: 9 });
+    assert.equal(result.status, 'failed');
+    assert.equal(result.inserted, 0);
+    assert.equal((await channelPublications()).length, 0);
   });
 
-  test('a failed first page is an Error', async () => {
-    const telegram = fakeTelegram(new Map([[CHANNEL, [message(1, 1)]]]), { failOnCall: 1 });
+  test('mines a vacancy with the classifier and then the extractor', async () => {
+    const connected = connect([message(1)]);
+    await drain(connected);
+    const [row] = await channelPublications();
+    assert.ok(row !== undefined);
 
-    const result = await openTelegram({ telegram, process }).parse({
-      config: {},
-      cursor: { cursorId: 5 },
-      key: CHANNEL,
-      since: SINCE,
-      deadline: Date.now() + 60_000,
+    const result = await connected.run((telegram) =>
+      telegram.mine(minePublication(row)),
+    );
+
+    assert.deepEqual(result, { status: 'vacancy', vacancies: 1 });
+    assert.equal(connected.classifier.calls.length, 1);
+    assert.equal(connected.extractor.calls.length, 1);
+  });
+
+  test('a post the classifier rejects is not_vacancy without the extractor', async () => {
+    const connected = connect([message(1)], {
+      classification: {
+        kind: 'not_vacancy',
+        reason: 'trash',
+        note: 'Реклама курса',
+      },
     });
+    await drain(connected);
+    const [row] = await channelPublications();
+    assert.ok(row !== undefined);
 
-    assert.ok(result instanceof Error);
-  });
-
-  test('after the deadline no page is fetched and the pass continues next time', async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: 0 });
-    const history = Array.from({ length: 9 }, (_, index) => message(index + 1, 9 - index));
-    const telegram = fakeTelegram(new Map([[CHANNEL, history]]));
-    const slow: FakeTelegram = {
-      calls: 0,
-      async fetchPage(channel, before) {
-        const page = await telegram.fetchPage(channel, before);
-        t.mock.timers.tick(2000);
-        return page;
-      },
-    };
-
-    const result = await parse(slow, null, 1000);
-
-    assert.deepEqual(ids(result), [`${CHANNEL}/7`, `${CHANNEL}/8`, `${CHANNEL}/9`]);
-    assert.deepEqual(result.cursor, { passTopId: 9, resumeBeforeId: 7 });
-    assert.equal(result.more, true);
-
-    const late = await parse(telegram, { cursorId: 4 }, 0);
-    assert.deepEqual(late, { publications: [], cursor: { cursorId: 4 }, more: true });
-  });
-
-  test('maps a message to a publication of the channel', async () => {
-    const telegram = fakeTelegram(
-      new Map([[CHANNEL, [message(9119, 1, ''), message(9120, 1, '**Product Manager**')]]]),
+    const result = await connected.run((telegram) =>
+      telegram.mine(minePublication(row)),
     );
 
-    const result = await parse(telegram, null);
-
-    assert.deepEqual(result.publications, [
-      {
-        externalId: 'forhr/9119',
-        url: 'https://t.me/forhr/9119',
-        content: '',
-        publishedAt: message(9119, 1).postedAt,
-        author: {
-          externalId: 'forhr',
-          name: 'Канал forhr',
-          url: 'https://t.me/forhr',
-          headline: null,
-        },
-      },
-      {
-        externalId: 'forhr/9120',
-        url: 'https://t.me/forhr/9120',
-        content: '**Product Manager**',
-        publishedAt: message(9120, 1).postedAt,
-        author: {
-          externalId: 'forhr',
-          name: 'Канал forhr',
-          url: 'https://t.me/forhr',
-          headline: null,
-        },
-      },
-    ]);
-  });
-
-  test('a cursor of another shape is a first pass', () => {
-    const { cursorSchema } = openTelegram({ telegram: fakeTelegram(new Map()), process });
-
-    assert.equal(cursorSchema.safeParse({}).success, false);
-    assert.equal(cursorSchema.safeParse({ passTopId: 9 }).success, false);
-    assert.equal(cursorSchema.safeParse({ cursorId: '10' }).success, false);
-    assert.equal(cursorSchema.safeParse({ cursorId: 10 }).success, true);
-    assert.equal(cursorSchema.safeParse({ passTopId: 9, resumeBeforeId: 7 }).success, true);
-  });
-
-  test('reads the channel from config, else from the source key', async () => {
-    const telegram = fakeTelegram(
-      new Map([
-        ['forhr', [message(1, 1)]],
-        ['geekjobs', [telegramMessage('geekjobs', 1, { now: NOW, daysAgo: 1 })]],
-      ]),
-    );
-    const connector = openTelegram({ telegram, process });
-
-    const result = await connector.parse({
-      config: { channel: 'geekjobs' },
-      cursor: null,
-      key: CHANNEL,
-      since: SINCE,
-      deadline: Date.now() + 60_000,
-    });
-
-    assert.ok(!(result instanceof Error));
-    assert.deepEqual(ids(result), ['geekjobs/1']);
-    assert.equal(connector.configSchema.safeParse({ channel: '@forhr' }).success, false);
-    assert.equal(connector.configSchema.safeParse({ channel: '' }).success, false);
-    assert.equal(connector.configSchema.safeParse({}).success, true);
+    assert.deepEqual(result, { status: 'not_vacancy', vacancies: 0 });
+    assert.equal(connected.extractor.calls.length, 0);
   });
 });

@@ -1,93 +1,108 @@
 import {
+  Db,
   companies,
-  db,
   geoCities,
-  isNotNull,
-  listOccupations,
   platforms,
-  sql,
   vacancies,
   vacancyLocations,
 } from '@job-market/db';
-import { COUNTRY_CODES, REGIONS, formatPlace, isCountryCode, placeKey } from '@job-market/geo';
+import {
+  COUNTRY_CODES,
+  REGIONS,
+  formatPlace,
+  isCountryCode,
+  placeKey,
+} from '@job-market/geo';
+import { isNotNull, sql } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-import { buildOccupationTree } from './occupation-tree.ts';
+import { loadOccupationTree } from './occupation-tree.ts';
 import type { OccupationNode } from './occupation-tree.ts';
 
-/** Вариант выбора: `value` уходит в адрес страницы, `label` видит человек. */
-export type Option = { readonly value: string; readonly label: string };
+type Option = { readonly value: string; readonly label: string };
 
-/** Группа вариантов выбора места: регионы, страны, города. */
-export type OptionGroup = { readonly group: string; readonly items: readonly Option[] };
+export type OptionGroup = {
+  readonly group: string;
+  readonly items: readonly Option[];
+};
 
-/** Варианты для фильтров, которые зависят от данных. */
 export type FilterOptions = {
   readonly occupations: readonly OccupationNode[];
   readonly places: readonly OptionGroup[];
   readonly skills: readonly Option[];
   readonly languages: readonly Option[];
   readonly currencies: readonly Option[];
-  /** Компании справочника, у которых есть вакансии. */
   readonly companies: readonly Option[];
   readonly platforms: readonly Option[];
 };
 
-/** Сколько самых частых навыков предлагать в фильтре. */
 const SKILLS_LIMIT = 500;
 
-const languageNames = new Intl.DisplayNames(['ru'], { type: 'language', fallback: 'code' });
+const languageNames = new Intl.DisplayNames(['ru'], {
+  type: 'language',
+  fallback: 'code',
+});
 
-const byLabel = (a: Option, b: Option): number => a.label.localeCompare(b.label, 'ru');
+const byLabel = (a: Option, b: Option): number =>
+  a.label.localeCompare(b.label, 'ru');
 
-/**
- * Навыки обязательные и «плюсом» вместе, без учёта регистра, самые частые первыми.
- * Название — самое частое написание.
- */
-async function loadSkills(): Promise<Option[]> {
-  const rows = await db.execute<Readonly<{ name: string }>>(sql`
+const loadSkills = Effect.fn('loadSkills')(function* () {
+  const db = yield* Db;
+  const rows = yield* db.execute<{ name: string }>(
+    sql`
     select mode() within group (order by skill.name) as name
     from ${vacancies}, unnest(${vacancies.skills} || ${vacancies.niceSkills}) as skill(name)
     group by lower(skill.name)
     order by count(*) desc, lower(skill.name)
-    limit ${SKILLS_LIMIT}`);
-  return rows.rows.map((row) => ({ value: row.name, label: row.name }));
-}
+    limit ${SKILLS_LIMIT}`,
+    'objects',
+  );
+  return rows.map((row): Option => ({ value: row.name, label: row.name }));
+});
 
-async function loadLanguages(): Promise<Option[]> {
-  const rows = await db.execute<Readonly<{ code: string }>>(sql`
+const loadLanguages = Effect.fn('loadLanguages')(function* () {
+  const db = yield* Db;
+  const rows = yield* db.execute<{ code: string }>(
+    sql`
     select distinct lower(language ->> 'code') as code
     from ${vacancies}, jsonb_array_elements(${vacancies.languages}) as language
-    where language ->> 'code' is not null`);
-  return rows.rows
-    .map((row) => ({
+    where language ->> 'code' is not null`,
+    'objects',
+  );
+  return rows
+    .map((row): Option => ({
       value: row.code,
       label: `${languageNames.of(row.code) ?? row.code} (${row.code})`,
     }))
     .toSorted(byLabel);
-}
+});
 
-async function loadCompanies(): Promise<Option[]> {
-  const rows = await db
+const loadCompanies = Effect.fn('loadCompanies')(function* () {
+  const db = yield* Db;
+  const rows = yield* db
     .selectDistinct({ value: companies.id, label: companies.name })
     .from(companies)
     .innerJoin(vacancies, sql`${vacancies.companyId} = ${companies.id}`);
   return rows.toSorted(byLabel);
-}
+});
 
-async function loadCurrencies(): Promise<Option[]> {
-  const rows = await db
+const loadCurrencies = Effect.fn('loadCurrencies')(function* () {
+  const db = yield* Db;
+  const rows = yield* db
     .selectDistinct({ currency: vacancies.salaryCurrency })
     .from(vacancies)
     .where(isNotNull(vacancies.salaryCurrency));
   return rows
-    .flatMap((row) => (row.currency === null ? [] : [row.currency.toUpperCase()]))
+    .flatMap((row) =>
+      row.currency === null ? [] : [row.currency.toUpperCase()],
+    )
     .toSorted()
-    .map((currency) => ({ value: currency, label: currency }));
-}
+    .map((currency): Option => ({ value: currency, label: currency }));
+});
 
-/** Города, которые встречаются в местах вакансий: все города справочника в список не влезут. */
-async function loadCities(): Promise<Option[]> {
-  const rows = await db
+const loadCities = Effect.fn('loadCities')(function* () {
+  const db = yield* Db;
+  const rows = yield* db
     .selectDistinct({
       id: geoCities.id,
       countryCode: geoCities.countryCode,
@@ -113,7 +128,7 @@ async function loadCities(): Promise<Option[]> {
         : [],
     )
     .toSorted(byLabel);
-}
+});
 
 function placeGroups(cities: readonly Option[]): OptionGroup[] {
   return [
@@ -135,19 +150,30 @@ function placeGroups(cities: readonly Option[]): OptionGroup[] {
   ];
 }
 
-async function loadFilterOptionsOnce(): Promise<FilterOptions> {
-  const [occupations, cities, skills, languages, currencies, companyOptions, platformRows] =
-    await Promise.all([
-      listOccupations(db),
+export const loadFilterOptions = Effect.fn('loadFilterOptions')(function* () {
+  const db = yield* Db;
+  const [
+    tree,
+    cities,
+    skills,
+    languages,
+    currencies,
+    companyOptions,
+    platformRows,
+  ] = yield* Effect.all(
+    [
+      loadOccupationTree(),
       loadCities(),
       loadSkills(),
       loadLanguages(),
       loadCurrencies(),
       loadCompanies(),
       db.select({ value: platforms.id, label: platforms.name }).from(platforms),
-    ]);
-  return {
-    occupations: buildOccupationTree(occupations).nodes,
+    ],
+    { concurrency: 'unbounded' },
+  );
+  const options: FilterOptions = {
+    occupations: tree.nodes,
     places: placeGroups(cities),
     skills,
     languages,
@@ -155,11 +181,5 @@ async function loadFilterOptionsOnce(): Promise<FilterOptions> {
     companies: companyOptions,
     platforms: platformRows.toSorted(byLabel),
   };
-}
-
-/** Варианты фильтров из базы. */
-export async function loadFilterOptions(): Promise<Error | FilterOptions> {
-  return (async () => loadFilterOptionsOnce())().catch(
-    (cause: unknown) => new Error('Loading vacancy filter options failed', { cause }),
-  );
-}
+  return options;
+});

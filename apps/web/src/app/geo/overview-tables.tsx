@@ -16,7 +16,12 @@ import {
 import type { ReactNode } from 'react';
 
 import type { CountrySummary, GeoTotals, RegionSummary } from './geo-data.ts';
-import { ArchivedBadge, CONTINENTS, RegionBadges, formatNumber } from './ui.tsx';
+import {
+  ArchivedBadge,
+  CONTINENTS,
+  RegionBadges,
+  formatNumber,
+} from './ui.tsx';
 
 const TOTALS_COLUMNS = { base: 2, sm: 4 } as const;
 
@@ -45,9 +50,17 @@ function Stat({
 export function Totals({ totals }: Readonly<{ totals: GeoTotals }>): ReactNode {
   return (
     <SimpleGrid cols={TOTALS_COLUMNS}>
-      <Stat label="Регионы найма" value={totals.regions} archived={totals.archivedRegions} />
+      <Stat
+        label="Регионы найма"
+        value={totals.regions}
+        archived={totals.archivedRegions}
+      />
       <Stat label="Страны" value={totals.countries} />
-      <Stat label="Города" value={totals.cities} archived={totals.archivedCities} />
+      <Stat
+        label="Города"
+        value={totals.cities}
+        archived={totals.archivedCities}
+      />
       <Stat label="Названия" value={totals.aliases} />
     </SimpleGrid>
   );
@@ -99,10 +112,17 @@ export function RegionsTable({
 export function ContinentFilter({
   countries,
   continent,
-}: Readonly<{ countries: readonly CountrySummary[]; continent: string | null }>): ReactNode {
+}: Readonly<{
+  countries: readonly CountrySummary[];
+  continent: string | null;
+}>): ReactNode {
   return (
     <Group gap="xs">
-      <Badge component="a" href="/geo#countries" variant={continent === null ? 'filled' : 'light'}>
+      <Badge
+        component="a"
+        href="/geo#countries"
+        variant={continent === null ? 'filled' : 'light'}
+      >
         Все: {countries.length}
       </Badge>
       {Object.keys(CONTINENTS).map((code) => (
@@ -112,7 +132,8 @@ export function ContinentFilter({
           href={`/geo?continent=${code}#countries`}
           variant={continent === code ? 'filled' : 'light'}
         >
-          {CONTINENTS[code]}: {countries.filter((country) => country.continent === code).length}
+          {CONTINENTS[code]}:{' '}
+          {countries.filter((country) => country.continent === code).length}
         </Badge>
       ))}
     </Group>
@@ -122,7 +143,10 @@ export function ContinentFilter({
 function CountryRow({
   country,
   regions,
-}: Readonly<{ country: CountrySummary; regions: readonly RegionSummary[] }>): ReactNode {
+}: Readonly<{
+  country: CountrySummary;
+  regions: readonly RegionSummary[];
+}>): ReactNode {
   const href = `/geo/countries/${country.code}`;
   return (
     <TableTr>
@@ -172,7 +196,11 @@ export function CountriesTable({
         </TableThead>
         <TableTbody>
           {countries.map((country) => (
-            <CountryRow key={country.code} country={country} regions={regions} />
+            <CountryRow
+              key={country.code}
+              country={country}
+              regions={regions}
+            />
           ))}
         </TableTbody>
       </Table>

@@ -1,23 +1,22 @@
 import assert from 'node:assert/strict';
-import { after, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 
-import { eq, geoCities, getDb } from '@job-market/db';
+import { geoCities } from '@job-market/db';
+import { eq } from 'drizzle-orm';
+import { Effect } from 'effect';
 
-import { GeoQueryError } from './errors/index.ts';
+import {
+  inRolledBackTransaction,
+  runCountingQueries,
+  runOnTestDb,
+  runOnUnreachableDb,
+} from './db.test-utils.ts';
 import { placeKey } from './place.ts';
 import { resolvePlaces } from './resolve.ts';
 import type { PlaceInput, ResolvedPlace } from './resolve.ts';
-import { closedDb } from './test-db.ts';
-
-/** Тесты читают справочник в тестовой базе: `pnpm db:up && pnpm db:migrate:test`. */
-
-after(async () => {
-  await getDb().$client.end();
-});
 
 const SAINT_PETERSBURG = 498_817;
 
-/** Ответ коротко: `city:498817`, `partial country:US city ambiguous`, `unresolved not_found`. */
 function brief(result: ResolvedPlace): string {
   if (result.status === 'resolved') {
     return placeKey(result.place);
@@ -30,8 +29,7 @@ function brief(result: ResolvedPlace): string {
 }
 
 async function resolveBrief(inputs: readonly PlaceInput[]): Promise<string[]> {
-  const results = await resolvePlaces(getDb(), inputs);
-  assert.ok(!(results instanceof Error), results instanceof Error ? results.message : '');
+  const results = await runOnTestDb(resolvePlaces(inputs));
   return results.map((result) => brief(result));
 }
 
@@ -58,70 +56,87 @@ describe('resolvePlaces', () => {
   });
 
   test('a city is picked by population only when it is five times bigger', async () => {
-    // Александрия в Египте — 5,3 млн, в Вирджинии — 159 тыс.; в Вирджинии и Луизиане — 159 и 48 тыс.
-    assert.deepEqual(await resolveBrief([{ city: 'Alexandria' }]), ['city:361058']);
+    assert.deepEqual(await resolveBrief([{ city: 'Alexandria' }]), [
+      'city:361058',
+    ]);
   });
 
   test('a recognised country narrows the cities', async () => {
-    assert.deepEqual(await resolveBrief([{ city: 'Paris', country: 'United States' }]), [
-      'city:4717560',
-    ]);
+    assert.deepEqual(
+      await resolveBrief([{ city: 'Paris', country: 'United States' }]),
+      ['city:4717560'],
+    );
   });
 
   test('a field is searched only among its kind of places', async () => {
-    assert.deepEqual(await resolveBrief([{ city: 'UK' }, { country: 'Paris' }]), [
-      'unresolved not_found',
-      'unresolved not_found',
-    ]);
+    assert.deepEqual(
+      await resolveBrief([{ city: 'UK' }, { country: 'Paris' }]),
+      ['unresolved not_found', 'unresolved not_found'],
+    );
   });
 
   test('worldwide phrases in any field are anywhere', async () => {
-    assert.deepEqual(await resolveBrief([{ city: 'worldwide' }, { country: 'Весь мир' }]), [
-      'anywhere',
-      'anywhere',
-    ]);
+    assert.deepEqual(
+      await resolveBrief([{ city: 'worldwide' }, { country: 'Весь мир' }]),
+      ['anywhere', 'anywhere'],
+    );
   });
 
   test('a city carries its country and names', async () => {
-    const results = await resolvePlaces(getDb(), [{ city: 'спб' }]);
-    assert.ok(!(results instanceof Error));
-    assert.deepEqual(results, [
+    assert.deepEqual(await runOnTestDb(resolvePlaces([{ city: 'спб' }])), [
       {
         status: 'resolved',
         place: { kind: 'city', id: SAINT_PETERSBURG, countryCode: 'RU' },
-        city: { name: 'Saint Petersburg', nameRu: 'Санкт-Петербург', nameEn: null },
+        city: {
+          name: 'Saint Petersburg',
+          nameRu: 'Санкт-Петербург',
+          nameEn: null,
+        },
       },
     ]);
   });
 
   test('an archived city is not found', async () => {
-    await assert.rejects(
-      getDb().transaction(async (tx) => {
-        await tx
+    await inRolledBackTransaction((tx) =>
+      Effect.gen(function* () {
+        yield* tx
           .update(geoCities)
           .set({ archivedAt: new Date() })
           .where(eq(geoCities.id, SAINT_PETERSBURG));
-        const results = await resolvePlaces(tx, [{ city: 'Питер', country: 'Россия' }]);
-        assert.ok(!(results instanceof Error));
+        const results = yield* resolvePlaces([
+          { city: 'Питер', country: 'Россия' },
+        ]);
         assert.deepEqual(
           results.map((result) => brief(result)),
           ['partial country:RU city not_found'],
         );
-        tx.rollback();
       }),
-      { message: 'Rollback' },
     );
   });
 
   test('an empty batch and anywhere-only inputs do not query the database', async () => {
-    const db = await closedDb();
-    assert.deepEqual(await resolvePlaces(db, []), []);
-    assert.deepEqual((await resolvePlaces(db, [{ city: 'anywhere' }])) instanceof Error, false);
+    assert.deepEqual(await runOnUnreachableDb(resolvePlaces([])), []);
+    assert.deepEqual(
+      (await runOnUnreachableDb(resolvePlaces([{ city: 'anywhere' }]))).map(
+        (result) => brief(result),
+      ),
+      ['anywhere'],
+    );
   });
 
-  test('a database failure is a GeoQueryError', async () => {
-    assert.ok(
-      (await resolvePlaces(await closedDb(), [{ city: 'Питер' }])) instanceof GeoQueryError,
+  test('a batch of inputs is resolved with one query', async () => {
+    const { value, queries } = await runCountingQueries(
+      resolvePlaces([
+        { city: 'Berlin' },
+        { region: 'EU' },
+        { city: 'Paris', country: 'United States' },
+      ]),
+    );
+
+    assert.equal(queries, 1);
+    assert.deepEqual(
+      value.map((result) => brief(result)),
+      ['city:2950159', 'region:eu', 'city:4717560'],
     );
   });
 });

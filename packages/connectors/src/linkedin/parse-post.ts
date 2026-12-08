@@ -1,9 +1,8 @@
-/** Пост LinkedIn из датасета `harvestapi/linkedin-post-search`, только нужные нам поля. */
+import { Effect, Schema } from 'effect';
+
 export type LinkedinPost = {
-  /** Числовой id активности LinkedIn строкой: `7330988768578920448`. */
   readonly id: string;
   readonly url: string;
-  /** Текст поста. Пустая строка, если текста нет: репост или пост из одних картинок. */
   readonly content: string;
   readonly postedAt: Date;
   readonly author: LinkedinPostAuthor;
@@ -11,74 +10,53 @@ export type LinkedinPost = {
 
 export type LinkedinPostAuthor = {
   readonly name: string;
-  /** Ссылка на профиль человека или страницу компании. */
   readonly url: string;
-  /** Заголовок профиля: должность и компания. */
   readonly headline: string | null;
-  /** Часть ссылки профиля после `/in/`. У компаний её нет. */
   readonly publicIdentifier: string | null;
 };
 
-type UnknownRecord = Readonly<Record<string, unknown>>;
+const itemTypeSchema = Schema.Struct({ type: Schema.optional(Schema.Unknown) });
 
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const postSchema = Schema.Struct({
+  id: Schema.String,
+  linkedinUrl: Schema.String,
+  content: Schema.optional(Schema.Unknown),
+  author: Schema.Struct({
+    name: Schema.String,
+    linkedinUrl: Schema.String,
+    info: Schema.optional(Schema.Unknown),
+    publicIdentifier: Schema.optional(Schema.Unknown),
+  }),
+  postedAt: Schema.Union([
+    Schema.Struct({ timestamp: Schema.Number }),
+    Schema.Struct({ date: Schema.DateFromString }),
+  ]),
+});
 
-function optionalString(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null;
-}
+type PostItem = typeof postSchema.Type;
 
-function parsePostedAt(value: unknown): Error | Date {
-  if (!isRecord(value)) return new Error('Expected postedAt to be an object');
-  const { timestamp, date } = value;
-  if (typeof timestamp === 'number') return new Date(timestamp);
-  if (typeof date === 'string') {
-    const parsed = new Date(date);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return new Error('Expected postedAt.timestamp or a valid postedAt.date');
-}
+const nonEmptyString = (value: unknown): string | null =>
+  typeof value === 'string' && value !== '' ? value : null;
 
-function parseAuthor(value: unknown): Error | LinkedinPostAuthor {
-  if (!isRecord(value)) return new Error('Expected author to be an object');
-  const { name, linkedinUrl, info, publicIdentifier } = value;
-  if (typeof name !== 'string') return new Error('Expected author.name to be a string');
-  if (typeof linkedinUrl !== 'string') {
-    return new Error('Expected author.linkedinUrl to be a string');
-  }
+function toPost(item: PostItem): LinkedinPost {
+  const { author, postedAt } = item;
   return {
-    name,
-    url: linkedinUrl,
-    headline: optionalString(info),
-    publicIdentifier: optionalString(publicIdentifier),
+    id: item.id,
+    url: item.linkedinUrl,
+    content: typeof item.content === 'string' ? item.content : '',
+    postedAt:
+      'timestamp' in postedAt ? new Date(postedAt.timestamp) : postedAt.date,
+    author: {
+      name: author.name,
+      url: author.linkedinUrl,
+      headline: nonEmptyString(author.info),
+      publicIdentifier: nonEmptyString(author.publicIdentifier),
+    },
   };
 }
 
-/**
- * Разбирает элемент датасета. `null` — элемент не пост (реакция или комментарий),
- * его пропускаем. Требует только поля, которые мы читаем: лишние и `null` в
- * необязательных не ломают разбор.
- */
-export function parsePost(item: unknown): Error | LinkedinPost | null {
-  if (!isRecord(item)) return new Error('Expected item to be an object');
-  if (item['type'] !== undefined && item['type'] !== 'post') return null;
-
-  const { id, linkedinUrl, content } = item;
-  if (typeof id !== 'string') return new Error('Expected id to be a string');
-  if (typeof linkedinUrl !== 'string') return new Error('Expected linkedinUrl to be a string');
-
-  const author = parseAuthor(item['author']);
-  if (author instanceof Error) return author;
-
-  const postedAt = parsePostedAt(item['postedAt']);
-  if (postedAt instanceof Error) return postedAt;
-
-  return {
-    id,
-    url: linkedinUrl,
-    content: typeof content === 'string' ? content : '',
-    postedAt,
-    author,
-  };
-}
+export const parsePost = Effect.fnUntraced(function* (item: unknown) {
+  const { type } = yield* Schema.decodeUnknownEffect(itemTypeSchema)(item);
+  if (type !== undefined && type !== 'post') return null;
+  return toPost(yield* Schema.decodeUnknownEffect(postSchema)(item));
+});

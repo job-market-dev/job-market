@@ -4,7 +4,9 @@ import { describe, test } from 'node:test';
 import { formatPublication } from './format-publication.ts';
 import type { PublicationForModel } from './format-publication.ts';
 
-function publication(overrides: Partial<PublicationForModel> = {}): PublicationForModel {
+function publication(
+  overrides: Partial<PublicationForModel> = {},
+): PublicationForModel {
   return {
     connector: 'open-telegram',
     content: 'Ищем Product Manager в Acme',
@@ -26,7 +28,10 @@ describe('formatPublication', () => {
     assert.match(text, /^Автор: Job for Products and Projects$/mu);
     assert.doesNotMatch(text, /Подпись автора/u);
     assert.match(text, /^Опубликован: 2026-11-20T10:00:00\.000Z$/mu);
-    assert.match(text, /^<post>\n[\s\S]*\nИщем Product Manager в Acme\n<\/post>$/u);
+    assert.match(
+      text,
+      /^<post>\n[\s\S]*\nИщем Product Manager в Acme\n<\/post>$/u,
+    );
   });
 
   test('labels a LinkedIn post and shows the author headline', () => {
@@ -43,7 +48,10 @@ describe('formatPublication', () => {
 
     assert.match(text, /^Источник: LinkedIn$/mu);
     assert.match(text, /^Подпись автора: Hiring at Acme$/mu);
-    assert.match(text, /^Ссылка на автора: https:\/\/www\.linkedin\.com\/in\/jane$/mu);
+    assert.match(
+      text,
+      /^Ссылка на автора: https:\/\/www\.linkedin\.com\/in\/jane$/mu,
+    );
   });
 
   test('has no author lines when the publication has no author', () => {

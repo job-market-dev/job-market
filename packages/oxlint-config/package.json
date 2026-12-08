@@ -3,10 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "files": [
-    "base.json",
-    "next.json"
-  ],
   "type": "module",
   "scripts": {
     "check-types": "tsc --noEmit",
@@ -16,6 +12,7 @@
     "format:check": "oxfmt --check"
   },
   "devDependencies": {
+    "@job-market/oxfmt-config": "workspace:*",
     "@types/node": "24.19.2",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",

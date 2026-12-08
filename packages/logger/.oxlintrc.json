@@ -1,4 +1,25 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/@job-market/oxlint-config/base.json"]
+  "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pg",
+            "message": "Доступ к базе только через Db из @job-market/db."
+          },
+          {
+            "name": "@effect/sql-pg",
+            "message": "Пул базы один: Db из @job-market/db (AGENTS.md, раздел Effect)."
+          },
+          {
+            "name": "@effect/ai-anthropic",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -5,12 +5,13 @@ import { Anchor, Text } from '@mantine/core';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
-import { activeMembers } from '../../geo-data.ts';
 import { getCity } from '../../place-data.ts';
 import type { CityDetails } from '../../place-data.ts';
 import {
   AncestorChain,
+  activeMembers,
   Field,
   Fields,
   LoadError,
@@ -40,7 +41,9 @@ function CityFields({
       <Field label="Название (ru)">{city.nameRu}</Field>
       <Field label="Название (en)">{city.nameEn}</Field>
       <Field label="Страна">
-        <Anchor href={`/geo/countries/${country.code}`}>{country.nameRu}</Anchor>
+        <Anchor href={`/geo/countries/${country.code}`}>
+          {country.nameRu}
+        </Anchor>
       </Field>
       <Field label="admin1 (регион страны)">{city.admin1Code}</Field>
       <Field label="Население">{formatNumber(city.population)}</Field>
@@ -53,11 +56,16 @@ function CityFields({
         </Anchor>
       </Field>
       <Field label="GeoNames id">
-        <Anchor href={`https://www.geonames.org/${String(city.id)}`}>{city.id}</Anchor>
+        <Anchor href={`https://www.geonames.org/${String(city.id)}`}>
+          {city.id}
+        </Anchor>
       </Field>
-      <Field label="Предки (П13)">
+      <Field label="Предки">
         <AncestorChain
-          places={ancestors({ kind: 'city', id: city.id, countryCode }, activeMembers(regions))}
+          places={ancestors(
+            { kind: 'city', id: city.id, countryCode },
+            activeMembers(regions),
+          )}
           regions={regions}
         />
       </Field>
@@ -66,12 +74,14 @@ function CityFields({
   );
 }
 
-export default async function CityPage({ params }: CityPageProps): Promise<ReactNode> {
+export default async function CityPage({
+  params,
+}: CityPageProps): Promise<ReactNode> {
   const { id: rawId } = await params;
   const id = /^[1-9]\d*$/u.test(rawId) ? Number(rawId) : Number.NaN;
   if (!Number.isSafeInteger(id)) notFound();
 
-  const details = await getCity(id);
+  const details = await runQuery(getCity(id));
   if (details === null) notFound();
   if (details instanceof Error) {
     log.error('Geo city failed', { err: details, id });
@@ -79,13 +89,22 @@ export default async function CityPage({ params }: CityPageProps): Promise<React
   }
   const { city, country, aliases } = details;
   if (!isCountryCode(city.countryCode)) notFound();
-  const place: Place = { kind: 'city', id: city.id, countryCode: city.countryCode };
+  const place: Place = {
+    kind: 'city',
+    id: city.id,
+    countryCode: city.countryCode,
+  };
 
   return (
     <>
-      <PageHeader title={formatPlace(place, 'ru', city)} archived={city.archivedAt !== null}>
+      <PageHeader
+        title={formatPlace(place, 'ru', city)}
+        archived={city.archivedAt !== null}
+      >
         <Anchor href="/geo#countries">Страны</Anchor>
-        <Anchor href={`/geo/countries/${country.code}`}>{country.nameRu}</Anchor>
+        <Anchor href={`/geo/countries/${country.code}`}>
+          {country.nameRu}
+        </Anchor>
         <Text>{city.name}</Text>
       </PageHeader>
       <CityFields countryCode={city.countryCode} details={details} />

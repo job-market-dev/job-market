@@ -1,55 +1,48 @@
 import {
-  and,
-  asc,
+  Db,
   authors,
   companies,
-  db,
-  desc,
-  eq,
   geoCities,
-  listOccupations,
   platforms,
   publications,
   sources,
-  sql,
   vacancies,
 } from '@job-market/db';
-import type { SQL, VacancyApply, VacancyLanguage } from '@job-market/db';
-import type { EmploymentType, Seniority, Workplace } from '@job-market/db/values';
+import type {
+  EmploymentType,
+  Seniority,
+  VacancyApply,
+  VacancyLanguage,
+  Workplace,
+} from '@job-market/db/values';
 import { isCountryCode } from '@job-market/geo';
 import type { Place } from '@job-market/geo';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import { Effect } from 'effect';
 
 import { filterConditions, placeCondition } from './conditions.ts';
 import type { HiringParty, SalaryPeriod, VacancyFilters } from './filters.ts';
 import { loadPlaces } from './load-places.ts';
 import type { VacancyPlace } from './load-places.ts';
-import { buildOccupationTree } from './occupation-tree.ts';
+import { loadOccupationTree } from './occupation-tree.ts';
 
-export { loadPlaces } from './load-places.ts';
-export type { VacancyPlace } from './load-places.ts';
-
-/** Сколько вакансий на странице. */
 export const PAGE_SIZE = 20;
 
-/** Вакансия для страницы: поля вакансии, её места и публикация, из которой она извлечена. */
 export type VacancySearchItem = {
   readonly id: string;
   readonly title: string;
-  /** Компания как в тексте вакансии. */
   readonly company: string | null;
   readonly companyUrl: string | null;
-  /** Компания из справочника; `null` — у вакансии нет ключей компании. */
   readonly companyId: string | null;
   readonly companyName: string | null;
   readonly hiringParty: HiringParty;
-  /** Путь профессии: «IT › Разработка › Frontend»; `null` — профессии нет. */
   readonly occupation: string | null;
   readonly suggestedOccupation: string | null;
   readonly seniority: Seniority | null;
   readonly experienceYearsMin: number | null;
   readonly workplace: Workplace | null;
   readonly isRemoteFromAnywhere: boolean;
-  /** Места словами текста; показываются, если мест справочника нет. */
   readonly locations: readonly string[];
   readonly places: readonly VacancyPlace[];
   readonly employmentTypes: readonly EmploymentType[];
@@ -71,7 +64,6 @@ export type VacancySearchItem = {
   readonly requirements: readonly string[];
   readonly benefits: readonly string[];
   readonly publicationUrl: string;
-  /** Дата публикации строкой ISO. */
   readonly postedAt: string;
   readonly authorName: string | null;
   readonly authorUrl: string | null;
@@ -81,34 +73,25 @@ export type VacancySearchItem = {
 
 export type VacancySearchResult = {
   readonly items: readonly VacancySearchItem[];
-  /** Сколько вакансий подходит под фильтры всего, не только на странице. */
   readonly total: number;
-  /**
-   * Компания фильтра; `null` — фильтра нет или компании с таким id нет. Во втором случае
-   * `items` пуст (П9, packages/db/src/company/README.md).
-   */
   readonly company: CompanyFilter | null;
 };
 
-/** Компания фильтра (П9, packages/db/src/company/README.md). */
-export type CompanyFilter = { readonly id: string; readonly name: string };
+type CompanyFilter = { readonly id: string; readonly name: string };
 
-export const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
+export const UUID =
+  /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
 
-/**
- * Компания фильтра по id. Не uuid — компании точно нет, а Postgres на таком id бросил бы ошибку
- * (E8, packages/db/src/company/README.md).
- */
-async function findCompany(id: string): Promise<CompanyFilter | null> {
+const findCompany = Effect.fn('findCompany')(function* (id: string) {
   if (!UUID.test(id)) return null;
-  const [row] = await db
+  const db = yield* Db;
+  const [row] = yield* db
     .select({ id: companies.id, name: companies.name })
     .from(companies)
     .where(eq(companies.id, id));
   return row ?? null;
-}
+});
 
-/** Столбцы вакансии с публикацией, источником и автором: общие у выдачи и страницы вакансии. */
 export const VACANCY_COLUMNS = {
   id: vacancies.id,
   title: vacancies.title,
@@ -143,7 +126,6 @@ export const VACANCY_COLUMNS = {
   requirements: vacancies.requirements,
   benefits: vacancies.benefits,
   publicationUrl: publications.url,
-  // Строкой ISO прямо из базы: на страницу дата уходит строкой.
   postedAt: sql<string>`to_json(${publications.postedAt}) #>> '{}'`,
   authorName: authors.name,
   authorUrl: authors.url,
@@ -151,40 +133,57 @@ export const VACANCY_COLUMNS = {
   platformName: platforms.name,
 };
 
-/**
- * Место фильтра с полными данными: у города из ключа только id, его страну читаем из
- * справочника. Города нет — `null`, и фильтр по месту ничего не находит.
- */
-async function resolveFilterPlace(
+type FilterPlace = Exclude<Place, { kind: 'anywhere' }> | null | undefined;
+
+const resolveFilterPlace = Effect.fn('resolveFilterPlace')(function* (
   place: VacancyFilters['place'],
-): Promise<Exclude<Place, { kind: 'anywhere' }> | null | undefined> {
-  if (place === null || place.kind === 'anywhere') return undefined;
+) {
+  if (place === null || place.kind === 'anywhere') return;
   if (place.kind !== 'city') return place;
-  const [city] = await db
+  const db = yield* Db;
+  const [city] = yield* db
     .select({ countryCode: geoCities.countryCode })
     .from(geoCities)
     .where(eq(geoCities.id, place.id));
   if (city === undefined || !isCountryCode(city.countryCode)) return null;
-  return { kind: 'city', id: place.id, countryCode: city.countryCode };
-}
+  const resolved: FilterPlace = {
+    kind: 'city',
+    id: place.id,
+    countryCode: city.countryCode,
+  };
+  return resolved;
+});
 
-/** Что фильтр вычислил до запроса: узлы профессий, место с его страной и поисковый запрос. */
-type Resolved = {
-  /** `null` — фильтра нет или все id профессий неизвестны: тогда он отброшен. */
-  readonly occupationIds: readonly string[] | null;
-  readonly place: Exclude<Place, { kind: 'anywhere' }> | null | undefined;
-  readonly tsQuery: SQL | null;
-};
-
-/** Страница выдачи с числом всех подходящих строк. */
-function queryPage(
+export const searchVacancies = Effect.fn('searchVacancies')(function* (
   filters: VacancyFilters,
-  limit: number,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- SQL drizzle — класс, readonly его не сделать
-  { occupationIds, place, tsQuery }: Resolved,
+  limit: number = PAGE_SIZE,
 ) {
-  return db
-    .select({ ...VACANCY_COLUMNS, total: sql<number>`count(*) over ()`.mapWith(Number) })
+  const [tree, place, company] = yield* Effect.all(
+    [
+      loadOccupationTree(),
+      resolveFilterPlace(filters.place),
+      filters.companyId === null
+        ? Effect.succeed(null)
+        : findCompany(filters.companyId),
+    ],
+    { concurrency: 'unbounded' },
+  );
+  if (filters.companyId !== null && company === null) {
+    const empty: VacancySearchResult = { items: [], total: 0, company };
+    return empty;
+  }
+  const occupationIds = tree.expand(filters.occupations);
+  const tsQuery: SQL | null =
+    filters.q === ''
+      ? null
+      : sql`websearch_to_tsquery('russian', ${filters.q})`;
+
+  const db = yield* Db;
+  const rows = yield* db
+    .select({
+      ...VACANCY_COLUMNS,
+      total: sql<number>`count(*) over ()`.mapWith(Number),
+    })
     .from(vacancies)
     .innerJoin(publications, eq(vacancies.publicationId, publications.id))
     .innerJoin(sources, eq(publications.sourceId, sources.id))
@@ -193,7 +192,11 @@ function queryPage(
     .leftJoin(companies, eq(vacancies.companyId, companies.id))
     .where(
       and(
-        filterConditions(filters, occupationIds, tsQuery),
+        filterConditions(
+          filters,
+          occupationIds.length === 0 ? null : occupationIds,
+          tsQuery,
+        ),
         place === undefined
           ? undefined
           : place === null
@@ -202,36 +205,17 @@ function queryPage(
       ),
     )
     .orderBy(
-      ...(tsQuery === null ? [] : [desc(sql`ts_rank(${vacancies.searchVector}, ${tsQuery})`)]),
+      ...(tsQuery === null
+        ? []
+        : [desc(sql`ts_rank(${vacancies.searchVector}, ${tsQuery})`)]),
       desc(publications.postedAt),
       asc(vacancies.position),
     )
     .limit(limit)
     .offset((filters.page - 1) * limit);
-}
 
-async function runSearch(filters: VacancyFilters, limit: number): Promise<VacancySearchResult> {
-  const [occupationList, place, company] = await Promise.all([
-    listOccupations(db),
-    resolveFilterPlace(filters.place),
-    filters.companyId === null ? null : findCompany(filters.companyId),
-  ]);
-  if (filters.companyId !== null && company === null) return { items: [], total: 0, company };
-  const tree = buildOccupationTree(occupationList);
-  const occupationIds = tree.expand(filters.occupations);
-  const tsQuery: SQL | null =
-    filters.q === '' ? null : sql`websearch_to_tsquery('russian', ${filters.q})`;
-
-  const rows = await queryPage(filters, limit, {
-    occupationIds: occupationIds.length === 0 ? null : occupationIds,
-    place,
-    tsQuery,
-  });
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- строки drizzle с изменяемыми массивами
-  const places = await loadPlaces(rows.map(({ id }) => id));
-  return {
-    // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- строки drizzle с изменяемыми массивами
+  const places = yield* loadPlaces(rows.map(({ id }) => id));
+  const result: VacancySearchResult = {
     items: rows.map(({ total: _total, occupationId, ...row }) => ({
       ...row,
       occupation: occupationId === null ? null : tree.path(occupationId),
@@ -240,19 +224,5 @@ async function runSearch(filters: VacancyFilters, limit: number): Promise<Vacanc
     total: rows[0]?.total ?? 0,
     company,
   };
-}
-
-/**
- * Вакансии под фильтры, страница `filters.page`. Есть запрос — сначала релевантные
- * (`websearch_to_tsquery` понимает `"фразу"`, `-исключение` и `or` и не падает на
- * произвольном вводе), при равной релевантности и без запроса — свежие публикации первыми.
- */
-export async function searchVacancies(
-  filters: VacancyFilters,
-  limit: number = PAGE_SIZE,
-): Promise<Error | VacancySearchResult> {
-  // `async`-обёртка: `db` бросает синхронно, если не задан DATABASE_URL, — `.catch` ниже ловит и это.
-  return (async () => runSearch(filters, limit))().catch(
-    (cause: unknown) => new Error('Searching vacancies failed', { cause }),
-  );
-}
+  return result;
+});

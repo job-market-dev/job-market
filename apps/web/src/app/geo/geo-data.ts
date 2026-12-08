@@ -1,16 +1,15 @@
 import {
-  asc,
-  db,
-  eq,
+  Db,
   geoAliases,
   geoCities,
   geoCountries,
   geoRegionCountries,
   geoRegions,
-  sql,
 } from '@job-market/db';
 import type { GeoAliasRow, GeoCountryRow } from '@job-market/db';
-import type { CountryCode, RegionMembers } from '@job-market/geo';
+import type { CountryCode } from '@job-market/geo';
+import { asc, count, eq, sql } from 'drizzle-orm';
+import { Effect } from 'effect';
 
 export type GeoTotals = {
   readonly regions: number;
@@ -21,7 +20,6 @@ export type GeoTotals = {
   readonly aliases: number;
 };
 
-/** Регион найма с составом. Дата архивации — строкой ISO: на страницу она уходит строкой. */
 export type RegionSummary = {
   readonly code: string;
   readonly nameRu: string;
@@ -35,9 +33,7 @@ export type CountrySummary = Pick<
   GeoCountryRow,
   'code' | 'iso3' | 'continent' | 'nameRu' | 'nameEn' | 'population'
 > & {
-  /** Сколько у страны действующих городов. */
   readonly cities: number;
-  /** Коды регионов, куда входит страна, включая архивные. */
   readonly regions: readonly string[];
 };
 
@@ -47,15 +43,20 @@ export type GeoOverview = {
   readonly countries: readonly CountrySummary[];
 };
 
-export type AliasItem = Pick<GeoAliasRow, 'id' | 'alias' | 'normalized' | 'lang' | 'source'>;
+export type AliasItem = Pick<
+  GeoAliasRow,
+  'id' | 'alias' | 'normalized' | 'lang' | 'source'
+>;
 
-export type CountryItem = Pick<GeoCountryRow, 'code' | 'nameRu' | 'nameEn' | 'population'>;
+export type CountryItem = Pick<
+  GeoCountryRow,
+  'code' | 'nameRu' | 'nameEn' | 'population'
+>;
 
 export type RegionDetails = {
   readonly region: RegionSummary;
   readonly countries: readonly CountryItem[];
   readonly aliases: readonly AliasItem[];
-  /** Все регионы с составом: по ним считаются вложенность и покрытие (П5). */
   readonly allRegions: readonly RegionSummary[];
 };
 
@@ -67,39 +68,34 @@ export const ALIAS_COLUMNS = {
   source: geoAliases.source,
 };
 
-export const ALIAS_ORDER = [asc(geoAliases.source), asc(geoAliases.lang), asc(geoAliases.alias)];
+export const ALIAS_ORDER = [
+  asc(geoAliases.source),
+  asc(geoAliases.lang),
+  asc(geoAliases.alias),
+];
 
-/**
- * Запрос к базе ошибкой-значением, как в `search-vacancies.ts`. `async`-обёртка: `db`
- * бросает синхронно, если не задан DATABASE_URL, — `.catch` ловит и это.
- */
-export async function attempt<T>(what: string, run: () => Promise<T>): Promise<Error | T> {
-  async function wrapped(): Promise<T> {
-    return run();
-  }
-  return wrapped().catch((cause: unknown) => new Error(`${what} failed`, { cause }));
-}
-
-export const count = sql<number>`count(*)`.mapWith(Number);
-
-async function loadTotals(): Promise<GeoTotals> {
-  const [regions, countries, cities, aliases] = await Promise.all([
-    db
-      .select({
-        total: count,
-        archived: sql<number>`count(${geoRegions.archivedAt})`.mapWith(Number),
-      })
-      .from(geoRegions),
-    db.select({ total: count }).from(geoCountries),
-    db
-      .select({
-        total: count,
-        archived: sql<number>`count(${geoCities.archivedAt})`.mapWith(Number),
-      })
-      .from(geoCities),
-    db.select({ total: count }).from(geoAliases),
-  ]);
-  return {
+const loadTotals = Effect.fn('loadTotals')(function* () {
+  const db = yield* Db;
+  const [regions, countries, cities, aliases] = yield* Effect.all(
+    [
+      db
+        .select({
+          total: count(),
+          archived: count(geoRegions.archivedAt),
+        })
+        .from(geoRegions),
+      db.select({ total: count() }).from(geoCountries),
+      db
+        .select({
+          total: count(),
+          archived: count(geoCities.archivedAt),
+        })
+        .from(geoCities),
+      db.select({ total: count() }).from(geoAliases),
+    ],
+    { concurrency: 'unbounded' },
+  );
+  const totals: GeoTotals = {
     regions: regions[0]?.total ?? 0,
     archivedRegions: regions[0]?.archived ?? 0,
     countries: countries[0]?.total ?? 0,
@@ -107,40 +103,43 @@ async function loadTotals(): Promise<GeoTotals> {
     archivedCities: cities[0]?.archived ?? 0,
     aliases: aliases[0]?.total ?? 0,
   };
-}
+  return totals;
+});
 
-/** Все регионы с составом: сначала действующие, внутри — от узких к широким, как в П13. */
-export async function loadRegions(): Promise<readonly RegionSummary[]> {
+export const loadRegions = Effect.fn('loadRegions')(function* () {
+  const db = yield* Db;
   const member = geoRegionCountries.countryCode;
-  const rows = await db
+  const rows = yield* db
     .select({
       code: geoRegions.code,
       nameEn: geoRegions.nameEn,
       nameRu: geoRegions.nameRu,
       description: geoRegions.description,
-      archivedAt: sql<string | null>`to_json(${geoRegions.archivedAt}) #>> '{}'`,
+      archivedAt: sql<
+        string | null
+      >`to_json(${geoRegions.archivedAt}) #>> '{}'`,
       countries: sql<
         readonly CountryCode[]
       >`coalesce(array_agg(${member} order by ${member}) filter (where ${member} is not null), '{}')`,
     })
     .from(geoRegions)
-    .leftJoin(geoRegionCountries, eq(geoRegionCountries.regionCode, geoRegions.code))
+    .leftJoin(
+      geoRegionCountries,
+      eq(geoRegionCountries.regionCode, geoRegions.code),
+    )
     .groupBy(geoRegions.code);
-  return rows.toSorted(
+  const regions: readonly RegionSummary[] = rows.toSorted(
     (a, b) =>
       Number(a.archivedAt !== null) - Number(b.archivedAt !== null) ||
       a.countries.length - b.countries.length ||
       a.code.localeCompare(b.code),
   );
-}
+  return regions;
+});
 
-/** Состав действующих регионов: архивный регион в предках места не участвует (П10). */
-export function activeMembers(regions: readonly RegionSummary[]): readonly RegionMembers[] {
-  return regions.filter((region) => region.archivedAt === null);
-}
-
-function loadCountries(): Promise<Omit<CountrySummary, 'regions'>[]> {
-  return db
+const loadCountries = Effect.fn('loadCountries')(function* () {
+  const db = yield* Db;
+  return yield* db
     .select({
       code: geoCountries.code,
       iso3: geoCountries.iso3,
@@ -155,36 +154,35 @@ function loadCountries(): Promise<Omit<CountrySummary, 'regions'>[]> {
     })
     .from(geoCountries)
     .orderBy(asc(geoCountries.nameRu));
-}
+});
 
-export async function getOverview(): Promise<Error | GeoOverview> {
-  return attempt('Loading geo overview', async () => {
-    const [totals, regions, countries] = await Promise.all([
-      loadTotals(),
-      loadRegions(),
-      loadCountries(),
-    ]);
-    function regionsOf(code: string): readonly string[] {
-      return regions
-        .filter((region) => region.countries.some((country) => country === code))
-        .map((region) => region.code);
-    }
-    return {
-      totals,
-      regions,
-      countries: countries.map((country): CountrySummary =>
-        Object.assign(country, { regions: regionsOf(country.code) }),
-      ),
-    };
-  });
-}
+export const getOverview = Effect.fn('getOverview')(function* () {
+  const [totals, regions, countries] = yield* Effect.all(
+    [loadTotals(), loadRegions(), loadCountries()],
+    { concurrency: 'unbounded' },
+  );
+  function regionCodesOf(code: string): readonly string[] {
+    return regions
+      .filter((region) => region.countries.some((country) => country === code))
+      .map((region) => region.code);
+  }
+  const overview: GeoOverview = {
+    totals,
+    regions,
+    countries: countries.map((country): CountrySummary =>
+      Object.assign(country, { regions: regionCodesOf(country.code) }),
+    ),
+  };
+  return overview;
+});
 
-export async function getRegion(code: string): Promise<Error | RegionDetails | null> {
-  return attempt(`Loading region ${code}`, async () => {
-    const allRegions = await loadRegions();
-    const region = allRegions.find((item) => item.code === code);
-    if (region === undefined) return null;
-    const [countries, aliases] = await Promise.all([
+export const getRegion = Effect.fn('getRegion')(function* (code: string) {
+  const db = yield* Db;
+  const allRegions = yield* loadRegions();
+  const region = allRegions.find((item) => item.code === code);
+  if (region === undefined) return null;
+  const [countries, aliases] = yield* Effect.all(
+    [
       db
         .select({
           code: geoCountries.code,
@@ -193,7 +191,10 @@ export async function getRegion(code: string): Promise<Error | RegionDetails | n
           population: geoCountries.population,
         })
         .from(geoRegionCountries)
-        .innerJoin(geoCountries, eq(geoCountries.code, geoRegionCountries.countryCode))
+        .innerJoin(
+          geoCountries,
+          eq(geoCountries.code, geoRegionCountries.countryCode),
+        )
         .where(eq(geoRegionCountries.regionCode, code))
         .orderBy(asc(geoCountries.nameRu)),
       db
@@ -201,7 +202,9 @@ export async function getRegion(code: string): Promise<Error | RegionDetails | n
         .from(geoAliases)
         .where(eq(geoAliases.regionCode, code))
         .orderBy(...ALIAS_ORDER),
-    ]);
-    return { region, countries, aliases, allRegions };
-  });
-}
+    ],
+    { concurrency: 'unbounded' },
+  );
+  const details: RegionDetails = { region, countries, aliases, allRegions };
+  return details;
+});

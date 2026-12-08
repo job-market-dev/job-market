@@ -24,7 +24,10 @@ describe('formatPlace', () => {
 
   test('a region from regions.ts and an unknown region code', () => {
     assert.equal(formatPlace({ kind: 'region', code: 'eu' }, 'ru'), 'Евросоюз');
-    assert.equal(formatPlace({ kind: 'region', code: 'eu' }, 'en'), 'European Union');
+    assert.equal(
+      formatPlace({ kind: 'region', code: 'eu' }, 'en'),
+      'European Union',
+    );
     assert.equal(formatPlace({ kind: 'region', code: 'mars' }, 'ru'), 'mars');
   });
 

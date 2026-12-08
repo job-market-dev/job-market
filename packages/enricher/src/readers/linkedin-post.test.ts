@@ -1,71 +1,177 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 
-import { authors, db, eq, getDb, inArray, publications, sources } from '@job-market/db';
+import { Apify } from '@job-market/apify';
+import type { ActorRun } from '@job-market/apify';
+import { authors, Db, publications, sources } from '@job-market/db';
+import { eq, inArray } from 'drizzle-orm';
+import { ConfigProvider, Effect, Exit, Layer } from 'effect';
 
+import { fixtureItem, loadFixture } from '../fixtures.test-utils.ts';
 import { formatSection } from '../section.ts';
-import { startFakeApify } from '../testing/fake-apify.ts';
-import type { FakeApify } from '../testing/fake-apify.ts';
-import { fixtureItem, loadFixture } from '../testing/fixtures.ts';
-import { createLinkedinPostReader, LINKEDIN_POST_ACTOR_ID, parsePostUrl } from './linkedin-post.ts';
-
-/** Тесты идут в тестовую базу из `apps/web/.env.test`: `pnpm db:up && pnpm db:migrate:test`. */
+import {
+  LINKEDIN_POST_ACTOR_ID,
+  linkedinPostReader,
+  parsePostUrl,
+} from './linkedin-post.ts';
 
 const KEY = 'enricher-test-linkedin';
-/** Пост, который уже собрал коннектор linkedin. */
-const KNOWN_ID = '7000000000000000042';
-/** Пост из фикстуры Э0, его в базе нет. */
+const COLLECTED_ID = '7000000000000000043';
+const OTHER_CONNECTOR_ID = '7000000000000000044';
+const EMPTY_ID = '7000000000000000045';
 const FIXTURE_ID = '7525883513603076096';
-const AUTHOR = 'Jane Doe (https://www.linkedin.com/in/jane-doe)';
+const COLLECTED_BODY =
+  'Jane Doe (https://www.linkedin.com/in/jane-doe)\nИщем React-разработчика';
 
-let fake: FakeApify;
+type RecordedRun = {
+  readonly actorId: string;
+  readonly input: unknown;
+  readonly waitSecs: number | undefined;
+};
 
-async function removeTestRows(): Promise<void> {
-  await db.delete(publications).where(inArray(publications.externalId, [KNOWN_ID, FIXTURE_ID]));
-  await db.delete(authors).where(eq(authors.externalId, `in/${KEY}`));
-  await db.delete(sources).where(eq(sources.key, KEY));
+const runs: RecordedRun[] = [];
+let items: readonly unknown[] = [];
+
+const fakeApify = Layer.succeed(
+  Apify,
+  Apify.of({
+    runActor: (actorId, input, options) => {
+      runs.push({ actorId, input, waitSecs: options.waitSecs });
+      return Effect.succeed<ActorRun>({ runId: 'run-1', items });
+    },
+    startActor: () => Effect.die('the reader does not start runs'),
+    collectRun: () => Effect.die('the reader does not collect runs'),
+  }),
+);
+
+const unreachableDb = Db.layer.pipe(
+  Layer.provide(
+    ConfigProvider.layer(
+      ConfigProvider.fromUnknown({
+        DATABASE_URL: 'postgres://nobody:nothing@127.0.0.1:1/nothing',
+      }),
+    ),
+  ),
+);
+
+function runWithDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
+  return Effect.runPromise(effect.pipe(Effect.provide(Db.layer)));
 }
 
+const removeTestRows = Effect.gen(function* () {
+  const db = yield* Db;
+  yield* db
+    .delete(publications)
+    .where(
+      inArray(publications.externalId, [
+        COLLECTED_ID,
+        OTHER_CONNECTOR_ID,
+        EMPTY_ID,
+      ]),
+    );
+  yield* db.delete(authors).where(eq(authors.externalId, `in/${KEY}`));
+  yield* db.delete(sources).where(inArray(sources.key, [KEY, `${KEY}-tg`]));
+});
+
 before(async () => {
-  fake = await startFakeApify();
-  await removeTestRows();
-  const [source] = await db
-    .insert(sources)
-    .values({ connector: 'linkedin', key: KEY, platform: 'linkedin', name: 'React в Европе' })
-    .returning({ id: sources.id });
-  const [author] = await db
-    .insert(authors)
-    .values({
-      connector: 'linkedin',
-      externalId: `in/${KEY}`,
-      name: 'Jane Doe',
-      url: 'https://www.linkedin.com/in/jane-doe',
-    })
-    .returning({ id: authors.id });
-  assert.ok(source !== undefined && author !== undefined);
-  await db.insert(publications).values({
-    sourceId: source.id,
-    connector: 'linkedin',
-    externalId: KNOWN_ID,
-    url: `https://www.linkedin.com/feed/update/urn:li:activity:${KNOWN_ID}`,
-    content:
-      'Ищем React-разработчика' +
-      formatSection('Вакансия LinkedIn', 'https://www.linkedin.com/jobs/view/1/', 'Описание'),
-    postedAt: new Date('2026-11-20T10:00:00.000Z'),
-    contentHash: 'hash',
-    authorId: author.id,
-  });
+  await runWithDb(
+    Effect.gen(function* () {
+      yield* removeTestRows;
+      const db = yield* Db;
+      const [linkedin, telegram] = yield* db
+        .insert(sources)
+        .values([
+          {
+            connector: 'linkedin',
+            key: KEY,
+            platform: 'linkedin',
+            name: 'React в Европе',
+          },
+          {
+            connector: 'open-telegram',
+            key: `${KEY}-tg`,
+            platform: 'geekjobs',
+            name: 'Канал',
+          },
+        ])
+        .returning({ id: sources.id });
+      const [author] = yield* db
+        .insert(authors)
+        .values({
+          connector: 'linkedin',
+          externalId: `in/${KEY}`,
+          name: 'Jane Doe',
+          url: 'https://www.linkedin.com/in/jane-doe',
+        })
+        .returning({ id: authors.id });
+      assert.ok(
+        linkedin !== undefined &&
+          telegram !== undefined &&
+          author !== undefined,
+      );
+      const common = {
+        postedAt: new Date('2026-11-20T10:00:00.000Z'),
+        contentHash: 'hash',
+      };
+      yield* db.insert(publications).values([
+        {
+          ...common,
+          sourceId: linkedin.id,
+          connector: 'linkedin',
+          externalId: COLLECTED_ID,
+          url: `https://www.linkedin.com/feed/update/urn:li:activity:${COLLECTED_ID}`,
+          content:
+            'Ищем React-разработчика' +
+            formatSection(
+              'Вакансия LinkedIn',
+              'https://www.linkedin.com/jobs/view/1/',
+              'Описание',
+            ),
+          authorId: author.id,
+        },
+        {
+          ...common,
+          sourceId: linkedin.id,
+          connector: 'linkedin',
+          externalId: EMPTY_ID,
+          url: `https://www.linkedin.com/feed/update/urn:li:activity:${EMPTY_ID}`,
+          content: '',
+        },
+        {
+          ...common,
+          sourceId: telegram.id,
+          connector: 'open-telegram',
+          externalId: OTHER_CONNECTOR_ID,
+          url: 'https://t.me/channel/1',
+          content: 'Пост из телеграма',
+        },
+      ]);
+    }),
+  );
 });
 
 after(async () => {
-  await removeTestRows();
-  await fake.close();
-  await getDb().$client.end();
+  await runWithDb(removeTestRows);
 });
 
 beforeEach(() => {
-  fake.reset();
+  runs.length = 0;
+  items = [];
 });
+
+async function bodies(
+  ids: readonly string[],
+  db: Layer.Layer<Db, unknown> = Db.layer,
+): Promise<ReadonlyMap<string, string>> {
+  const exit = await Effect.runPromiseExit(
+    linkedinPostReader.pipe(
+      Effect.flatMap((reader) => reader.fetch(ids)),
+      Effect.provide([fakeApify, db]),
+    ),
+  );
+  assert.ok(Exit.isSuccess(exit), String(exit));
+  return exit.value;
+}
 
 describe('parsePostUrl', () => {
   const cases: [string, string | null][] = [
@@ -100,96 +206,103 @@ describe('parsePostUrl', () => {
   }
 });
 
-describe('createLinkedinPostReader', () => {
-  test('takes a collected post from the database without its sections and runs no actor', async () => {
-    const result = await createLinkedinPostReader(fake.apify).fetch([KNOWN_ID]);
+describe('linkedinPostReader', () => {
+  test('takes a collected LinkedIn post with its author and without appended sections, and runs no actor', async () => {
+    const result = await bodies([COLLECTED_ID]);
 
-    assert.deepEqual(result, new Map([[KNOWN_ID, `${AUTHOR}\nИщем React-разработчика`]]));
-    assert.deepEqual(fake.runs, []);
+    assert.deepEqual(result, new Map([[COLLECTED_ID, COLLECTED_BODY]]));
+    assert.deepEqual(runs, []);
   });
 
-  test('reads posts missing from the database with the actor', async () => {
-    fake.scenario.items = loadFixture('post-detail');
+  test('takes a collected post without text as no data and runs no actor', async () => {
+    const result = await bodies([EMPTY_ID]);
 
-    const result = await createLinkedinPostReader(fake.apify).fetch([KNOWN_ID, FIXTURE_ID]);
+    assert.deepEqual(result, new Map());
+    assert.deepEqual(runs, []);
+  });
 
-    assert.deepEqual(fake.runs, [
-      { actorId: LINKEDIN_POST_ACTOR_ID, input: { post_urls: [FIXTURE_ID] } },
+  test('reads with the actor the posts that the linkedin connector did not collect', async () => {
+    items = loadFixture('post-detail');
+
+    const result = await bodies([COLLECTED_ID, OTHER_CONNECTOR_ID, FIXTURE_ID]);
+
+    assert.deepEqual(runs, [
+      {
+        actorId: LINKEDIN_POST_ACTOR_ID,
+        input: { post_urls: [OTHER_CONNECTOR_ID, FIXTURE_ID] },
+        waitSecs: 60,
+      },
     ]);
-    assert.ok(!(result instanceof Error));
-    assert.equal(result.get(KNOWN_ID), `${AUTHOR}\nИщем React-разработчика`);
-    const body = result.get(FIXTURE_ID) ?? '';
+    assert.equal(result.get(COLLECTED_ID), COLLECTED_BODY);
     assert.match(
-      body,
-      /^Twinby \(https:\/\/www\.linkedin\.com\/company\/twinby\/posts\)\nСейчас мы в поиске\u00A0Event & Special Projects Manager/u,
+      result.get(FIXTURE_ID) ?? '',
+      /^Twinby \(https:\/\/www\.linkedin\.com\/company\/twinby\/posts\)\nСейчас мы в поиске/u,
     );
+  });
+
+  test('reads every post with the actor when the database does not answer', async () => {
+    items = loadFixture('post-detail');
+
+    const result = await bodies([COLLECTED_ID, FIXTURE_ID], unreachableDb);
+
+    assert.deepEqual(runs, [
+      {
+        actorId: LINKEDIN_POST_ACTOR_ID,
+        input: { post_urls: [COLLECTED_ID, FIXTURE_ID] },
+        waitSecs: 60,
+      },
+    ]);
+    assert.deepEqual([...result.keys()], [FIXTURE_ID]);
   });
 
   test('returns no data for a post the actor did not find or that has no text', async () => {
     const empty = fixtureItem('post-detail');
     const post: unknown = empty['post'];
     assert.ok(typeof post === 'object' && post !== null);
-    fake.scenario.items = [
+    items = [
       ...loadFixture('post-detail-not-found'),
       { ...empty, post: { ...post, text: '' } },
     ];
 
-    const result = await createLinkedinPostReader(fake.apify).fetch([
-      '7000000000000000001',
-      FIXTURE_ID,
-    ]);
+    const result = await bodies(['7000000000000000001', FIXTURE_ID]);
 
     assert.deepEqual(result, new Map());
   });
 
-  test('reads every post with the actor when the database lookup fails', async (t) => {
-    t.mock.method(getDb(), 'select', () => {
-      throw new Error('connection refused');
-    });
-    fake.scenario.items = loadFixture('post-detail');
-
-    const result = await createLinkedinPostReader(fake.apify).fetch([KNOWN_ID, FIXTURE_ID]);
-
-    assert.deepEqual(fake.runs, [
-      { actorId: LINKEDIN_POST_ACTOR_ID, input: { post_urls: [KNOWN_ID, FIXTURE_ID] } },
-    ]);
-    assert.ok(!(result instanceof Error));
-    assert.deepEqual([...result.keys()], [FIXTURE_ID]);
-  });
-
   test('reads the other posts when the actor fails one of them', async () => {
-    // Так актор ответил в run 6ReKiivoPTYea2k5y на пост, который не смог прочитать.
     const missing = 'share:7518125194314571776';
-    fake.scenario.items = [
+    items = [
       {
         message: 'No post found or wrong input',
         errorDetails: 'error, try again later',
-        input: 'https://www.linkedin.com/feed/update/urn:li:share:7518125194314571776',
+        input:
+          'https://www.linkedin.com/feed/update/urn:li:share:7518125194314571776',
       },
       ...loadFixture('post-detail'),
     ];
 
-    const result = await createLinkedinPostReader(fake.apify).fetch([missing, FIXTURE_ID]);
+    const result = await bodies([missing, FIXTURE_ID]);
 
-    assert.ok(!(result instanceof Error));
     assert.deepEqual([...result.keys()], [FIXTURE_ID]);
   });
 
   test('asks the actor for a post linked by share and recognizes it by share_urn', async () => {
-    fake.scenario.items = loadFixture('post-detail');
+    items = loadFixture('post-detail');
     const shareId = 'share:7525883512286294017';
 
-    const result = await createLinkedinPostReader(fake.apify).fetch([shareId]);
+    const result = await bodies([shareId]);
 
-    assert.deepEqual(fake.runs, [
+    assert.deepEqual(runs, [
       {
         actorId: LINKEDIN_POST_ACTOR_ID,
         input: {
-          post_urls: ['https://www.linkedin.com/feed/update/urn:li:share:7525883512286294017'],
+          post_urls: [
+            'https://www.linkedin.com/feed/update/urn:li:share:7525883512286294017',
+          ],
         },
+        waitSecs: 60,
       },
     ]);
-    assert.ok(!(result instanceof Error));
     assert.deepEqual([...result.keys()], [shareId]);
   });
 });

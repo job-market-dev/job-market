@@ -33,7 +33,6 @@ import { Apply, Publication, Skills } from '../vacancy-card.tsx';
 
 type DetailsProps = Readonly<{ vacancy: VacancyDetails }>;
 
-// Страница рендерится на сервере: часовой пояс задаём явно, чтобы время не зависело от машины.
 const dateTimeFormat = new Intl.DateTimeFormat('ru', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -47,7 +46,7 @@ const RESOLUTION_COLORS = {
   ambiguous: 'orange',
 } as const;
 
-export function Section({
+function Section({
   title,
   children,
 }: Readonly<{ title: string; children: ReactNode }>): ReactNode {
@@ -69,8 +68,10 @@ function Fields({ children }: Readonly<{ children: ReactNode }>): ReactNode {
   );
 }
 
-/** Строка поля; пустое значение — прочерк. */
-function Field({ label, children }: Readonly<{ label: string; children: ReactNode }>): ReactNode {
+function Field({
+  label,
+  children,
+}: Readonly<{ label: string; children: ReactNode }>): ReactNode {
   return (
     <TableTr>
       <TableTh w="35%">{label}</TableTh>
@@ -100,17 +101,27 @@ export function TermsSection({ vacancy }: DetailsProps): ReactNode {
           )}
         </Field>
         <Field label="Уровень">
-          {vacancy.seniority === null ? null : SENIORITY_LABELS[vacancy.seniority]}
+          {vacancy.seniority === null
+            ? null
+            : SENIORITY_LABELS[vacancy.seniority]}
         </Field>
         <Field label="Опыт">
-          {vacancy.experienceYearsMin === null ? null : formatYearsFrom(vacancy.experienceYearsMin)}
+          {vacancy.experienceYearsMin === null
+            ? null
+            : formatYearsFrom(vacancy.experienceYearsMin)}
         </Field>
         <Field label="Формат">
-          {vacancy.workplace === null ? null : WORKPLACE_LABELS[vacancy.workplace]}
+          {vacancy.workplace === null
+            ? null
+            : WORKPLACE_LABELS[vacancy.workplace]}
         </Field>
-        <Field label="Из любой страны">{vacancy.isRemoteFromAnywhere ? 'да' : 'нет'}</Field>
+        <Field label="Из любой страны">
+          {vacancy.isRemoteFromAnywhere ? 'да' : 'нет'}
+        </Field>
         <Field label="Занятость">
-          {joinOrNull(vacancy.employmentTypes.map((type) => EMPLOYMENT_TYPE_LABELS[type]))}
+          {joinOrNull(
+            vacancy.employmentTypes.map((type) => EMPLOYMENT_TYPE_LABELS[type]),
+          )}
         </Field>
         <Field label="Зарплата">{formatSalary(vacancy)}</Field>
         <Field label="Зарплата в тексте">{vacancy.salaryRaw}</Field>
@@ -118,19 +129,22 @@ export function TermsSection({ vacancy }: DetailsProps): ReactNode {
         <Field label="Релокация">{yesNo(vacancy.relocation)}</Field>
         <Field label="Помощь с визой">{yesNo(vacancy.visaSponsorship)}</Field>
         <Field label="Языки">{joinOrNull(languages)}</Field>
-        <Field label="Кто нанимает">{HIRING_PARTY_LABELS[vacancy.hiringParty]}</Field>
+        <Field label="Кто нанимает">
+          {HIRING_PARTY_LABELS[vacancy.hiringParty]}
+        </Field>
       </Fields>
     </Section>
   );
 }
 
-/** Места по справочнику с итогом распознавания; без мест справочника — как в тексте. */
 export function PlacesSection({ vacancy }: DetailsProps): ReactNode {
   if (vacancy.places.length === 0) {
     return (
       <Section title="Места">
         <Text c="dimmed">
-          {vacancy.locations.length === 0 ? 'Не указаны' : vacancy.locations.join('; ')}
+          {vacancy.locations.length === 0
+            ? 'Не указаны'
+            : vacancy.locations.join('; ')}
         </Text>
       </Section>
     );
@@ -148,13 +162,15 @@ export function PlacesSection({ vacancy }: DetailsProps): ReactNode {
         </TableThead>
         <TableTbody>
           {vacancy.places.map((place, index) => (
-            // Места вакансии упорядочены и не меняются местами: ключ — номер места.
-            // oxlint-disable-next-line react/no-array-index-key
+            // oxlint-disable-next-line react/no-array-index-key -- места вакансии упорядочены и не переставляются
             <TableTr key={index}>
               <TableTd>{LOCATION_ROLE_LABELS[place.role]}</TableTd>
               <TableTd>{place.label}</TableTd>
               <TableTd>
-                <Badge variant="light" color={RESOLUTION_COLORS[place.resolution]}>
+                <Badge
+                  variant="light"
+                  color={RESOLUTION_COLORS[place.resolution]}
+                >
                   {RESOLUTION_LABELS[place.resolution]}
                 </Badge>
               </TableTd>
@@ -168,7 +184,8 @@ export function PlacesSection({ vacancy }: DetailsProps): ReactNode {
 }
 
 export function SkillsSection({ vacancy }: DetailsProps): ReactNode {
-  if (vacancy.skills.length === 0 && vacancy.niceSkills.length === 0) return null;
+  if (vacancy.skills.length === 0 && vacancy.niceSkills.length === 0)
+    return null;
   return (
     <Section title="Навыки">
       <Skills label="Обязательно" skills={vacancy.skills} variant="filled" />
@@ -177,7 +194,6 @@ export function SkillsSection({ vacancy }: DetailsProps): ReactNode {
   );
 }
 
-/** Раздел описания пунктами; пустой не показывается. */
 export function PointsSection({
   title,
   points,
@@ -187,8 +203,7 @@ export function PointsSection({
     <Section title={title}>
       <List spacing="xs">
         {points.map((point, index) => (
-          // Пункты могут повторяться: ключ — номер пункта.
-          // oxlint-disable-next-line react/no-array-index-key
+          // oxlint-disable-next-line react/no-array-index-key -- пункты могут повторяться
           <ListItem key={index}>{point}</ListItem>
         ))}
       </List>
@@ -209,19 +224,14 @@ export function ApplySection({ vacancy }: DetailsProps): ReactNode {
   );
 }
 
-/**
- * Текст публикации как есть, Markdown не разбирается: абзацы — по пустым строкам, внутри
- * абзаца — переносы строк. Без `<pre>`: длинные строки переносятся, а не прокручиваются.
- */
 function ContentText({ content }: Readonly<{ content: string }>): ReactNode {
   return (
     <Stack gap="xs">
       {content.split(/\n{2,}/u).map((paragraph, index) => (
-        // Абзацы текста не переставляются: ключ — номер абзаца.
-        // oxlint-disable-next-line react/no-array-index-key
+        // oxlint-disable-next-line react/no-array-index-key -- абзацы текста не переставляются
         <Text key={index} size="sm">
           {paragraph.split('\n').map((line, lineIndex) => (
-            // oxlint-disable-next-line react/no-array-index-key
+            // oxlint-disable-next-line react/no-array-index-key -- строки абзаца не переставляются
             <span key={lineIndex}>
               {lineIndex === 0 ? null : <br />}
               {line}
@@ -233,7 +243,6 @@ function ContentText({ content }: Readonly<{ content: string }>): ReactNode {
   );
 }
 
-/** Публикация, из которой извлечена вакансия, с исходным текстом. */
 export function PublicationSection({ vacancy }: DetailsProps): ReactNode {
   return (
     <Section title="Публикация">
@@ -246,7 +255,11 @@ export function PublicationSection({ vacancy }: DetailsProps): ReactNode {
       {vacancy.content === '' ? (
         <Text c="dimmed">Текста нет</Text>
       ) : (
-        <Spoiler maxHeight={240} showLabel="Показать весь текст" hideLabel="Свернуть">
+        <Spoiler
+          maxHeight={240}
+          showLabel="Показать весь текст"
+          hideLabel="Свернуть"
+        >
           <ContentText content={vacancy.content} />
         </Spoiler>
       )}
@@ -281,8 +294,12 @@ export function ServiceSection({ vacancy }: DetailsProps): ReactNode {
         <Field label="Профессия (id)">{vacancy.occupationId}</Field>
         <Field label="Номер роли в публикации">{vacancy.position}</Field>
         <Field label="Версия схемы экстрактора">{vacancy.schemaVersion}</Field>
-        <Field label="Создана">{dateTimeFormat.format(new Date(vacancy.createdAt))} UTC</Field>
-        <Field label="Обновлена">{dateTimeFormat.format(new Date(vacancy.updatedAt))} UTC</Field>
+        <Field label="Создана">
+          {dateTimeFormat.format(new Date(vacancy.createdAt))} UTC
+        </Field>
+        <Field label="Обновлена">
+          {dateTimeFormat.format(new Date(vacancy.updatedAt))} UTC
+        </Field>
       </Fields>
     </Section>
   );

@@ -1,42 +1,29 @@
 import { handleMineJob } from '@job-market/engine';
 import { log } from '@job-market/logger';
 import { handleCallback } from '@vercel/queue';
+import { Result, Schema } from 'effect';
 
-import { engineConnectors } from '../../../../engine/connectors.ts';
-import { mineMessageSchema, mineQueue } from '../../../../engine/job-queue.ts';
+import { MineMessage } from '../../../../engine/job-queue.ts';
+import { runEngine } from '../../../../engine/runtime.ts';
 
 const routeLog = log.with({ module: 'engine', step: 'mine-route' });
 
-/**
- * Секунды. Должно быть меньше `CLAIM_TIMEOUT_MINUTES` движка (15 минут): дольше взятая
- * публикация считается брошенной.
- */
 export const maxDuration = 300;
 
-/**
- * Потребитель топика `mine` (триггер в `vercel.json`). Сбой базы или отправки повтора —
- * исключение: сообщение не подтверждается, и очередь доставит его снова. Сбой моделей —
- * обычный итог: паузу и число попыток решает движок, сообщение подтверждается.
- */
+const decodeMessage = Schema.decodeUnknownResult(MineMessage);
+
 export const POST = handleCallback(
   async (message: unknown) => {
-    const parsed = mineMessageSchema.safeParse(message);
-    if (!parsed.success) {
-      routeLog.error('Mine message is invalid', { err: parsed.error, message });
+    const decoded = decodeMessage(message);
+    if (Result.isFailure(decoded)) {
+      routeLog.error('Mine message is invalid', {
+        err: decoded.failure,
+        message,
+      });
       return;
     }
-    const connectors = engineConnectors();
-    if (connectors instanceof Error) {
-      routeLog.error('Engine connectors are not configured', { err: connectors });
-      throw connectors;
-    }
-    const { publicationId } = parsed.data;
-    const result = await handleMineJob({
-      publicationId,
-      connectors,
-      queue: mineQueue(),
-      now: new Date(),
-    });
+    const { publicationId } = decoded.success;
+    const result = await runEngine(handleMineJob({ publicationId }));
     if (result instanceof Error) {
       routeLog.error('Mine job failed', { publicationId, err: result });
       throw result;

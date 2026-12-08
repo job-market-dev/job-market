@@ -1,5 +1,5 @@
 # База прода на Neon — единственный источник данных Grafana. Роль `grafana` читает только схему
-# `monitoring` (корневой README, раздел «Мониторинг»). Подключение — из docker/grafana/.env:
+# `monitoring` (packages/dashboards/AGENTS.md, раздел «Команды»). Подключение — из docker/grafana/.env:
 # Grafana подставляет переменные окружения в provisioning, и пароль в репозиторий не попадает.
 apiVersion: 1
 # Источник прежней версии с локальной базой: убрать у тех, у кого он уже заведён в grafana-data.
