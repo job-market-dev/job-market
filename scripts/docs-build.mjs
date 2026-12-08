@@ -41,7 +41,7 @@ main{max-width:1100px;margin:32px auto;padding:32px 40px;background:var(--card);
 nav{max-width:1100px;margin:24px auto 0;padding:0 8px}
 a{color:var(--accent)}
 code{font-family:var(--mono);font-size:.88em;background:var(--soft);padding:.1em .35em;border-radius:4px}
-h1{margin-top:0}h3{margin-top:2em}h4{margin:1.6em 0 .4em;font-size:17px}h4+p{margin-top:0}h2{margin-top:2em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+h1{margin-top:0}h3{margin-top:2em}h4{margin:2em 0 .6em;font-size:17px;padding:6px 12px;border-left:4px solid var(--accent);background:var(--soft);border-radius:4px}h5{margin:1.6em 0 .3em;font-size:16px}h5+p{margin-top:0;color:var(--muted);font-size:14px}h2{margin-top:2em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
 th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 th{background:var(--soft)}
