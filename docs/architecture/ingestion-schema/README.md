@@ -122,7 +122,7 @@ Lever или Ashby. Доска хранит расписание опроса и
 | `posted_at` | `timestamptz` | NOT NULL | | Дата публикации в источнике. |
 | `source_name` | `text` | NOT NULL | | Название источника: доски. |
 | `closed_at` | `timestamptz` | NULL | | Когда вакансия закрылась в источнике; NULL — открыта. |
-| `duplicate_of_id` **FK** | `uuid` | NULL | | Та же вакансия, сохранённая раньше из другого источника → `vacancies.id`, `ON DELETE SET NULL`. Поиск показывает только строки с NULL. |
+| `duplicate_of_id` **FK** | `uuid` | NULL | | Дубль: та же вакансия, сохранённая раньше из другого источника → `vacancies.id`, `ON DELETE SET NULL`. Оригинал — всегда вакансия с NULL, цепочек нет: дубль ссылается прямо на оригинал. Лента показывает только строки с NULL. Дубли не сливаются: у каждого свой источник и свои поля, ошибочную пометку снимает запись NULL. |
 | `title` | `text` | NOT NULL | | Название роли. |
 | `company` | `text` | NULL | | Компания как в тексте. |
 | `company_url` | `text` | NULL | | Сайт или страница компании. |
@@ -161,7 +161,9 @@ Lever или Ashby. Доска хранит расписание опроса и
 | CHECK | `experience_years_min BETWEEN 0 AND 30` | Больше — ошибка разбора. |
 | CHECK | `jsonb_typeof(languages) = 'array'` | Языки — массив. |
 | INDEX | GIN `(search_vector)` | Полнотекстовый поиск. |
+| CHECK | `duplicate_of_id <> id` | Вакансия не дубль самой себя. |
 | INDEX | `(posted_at) WHERE duplicate_of_id IS NULL AND closed_at IS NULL` | Лента открытых вакансий. |
+| INDEX | `(duplicate_of_id) WHERE duplicate_of_id IS NOT NULL` | Дубли оригинала: показ «ещё в источниках» и `SET NULL` при удалении оригинала. |
 | INDEX | `(company_id)`, `(occupation_id)`, `(source)` | Фильтры по компании, профессии и источнику. |
 
 #### `vacancy_locations`
