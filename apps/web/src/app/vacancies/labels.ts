@@ -72,13 +72,13 @@ export const LANGUAGE_LEVEL_LABELS: Readonly<Record<LanguageLevel, string>> = {
   native: 'родной',
 };
 
-export const APPLY_METHOD_LABELS: Readonly<Record<ApplyMethod, string>> = {
+const APPLY_METHOD_LABELS: Readonly<Record<ApplyMethod, string>> = {
   url: 'ссылка',
   email: 'почта',
   dm: 'написать автору',
 };
 
-export function optionsOf<T extends string>(
+function optionsOf<T extends string>(
   values: readonly T[],
   labels: Readonly<Record<T, string>>,
 ): { value: T; label: string }[] {

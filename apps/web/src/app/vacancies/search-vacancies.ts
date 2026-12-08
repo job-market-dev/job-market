@@ -77,7 +77,7 @@ export type VacancySearchResult = {
   readonly company: CompanyFilter | null;
 };
 
-export type CompanyFilter = { readonly id: string; readonly name: string };
+type CompanyFilter = { readonly id: string; readonly name: string };
 
 export const UUID =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;

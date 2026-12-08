@@ -16,7 +16,7 @@ import { loadOccupationTree } from './occupation-tree.ts';
 import { UUID, VACANCY_COLUMNS } from './search-vacancies.ts';
 import type { VacancySearchItem } from './search-vacancies.ts';
 
-export type SiblingVacancy = {
+type SiblingVacancy = {
   readonly id: string;
   readonly title: string;
 };

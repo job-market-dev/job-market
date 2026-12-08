@@ -28,8 +28,18 @@
   "rules": {
     "eslint/require-await": "off",
     "typescript/consistent-return": "off",
-    "max-lines": ["error", { "max": 500 }],
-    "max-lines-per-function": ["error", { "max": 100 }],
+    "max-lines": [
+      "error",
+      {
+        "max": 500
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 100
+      }
+    ],
     "no-var": "error",
     "prefer-const": "error",
     "import/no-cycle": "error",
@@ -40,7 +50,34 @@
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-condition": "error",
     "typescript/prefer-optional-chain": "error",
-    "typescript/prefer-readonly-parameter-types": "off"
+    "typescript/prefer-readonly-parameter-types": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pino",
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pino-pretty",
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pg",
+            "message": "Доступ к базе только через Db из @job-market/db."
+          },
+          {
+            "name": "@effect/sql-pg",
+            "message": "Пул базы один: Db из @job-market/db (AGENTS.md, раздел Effect)."
+          },
+          {
+            "name": "@effect/ai-anthropic",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {

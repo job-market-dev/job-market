@@ -46,7 +46,7 @@ const RESOLUTION_COLORS = {
   ambiguous: 'orange',
 } as const;
 
-export function Section({
+function Section({
   title,
   children,
 }: Readonly<{ title: string; children: ReactNode }>): ReactNode {

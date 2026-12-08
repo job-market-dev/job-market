@@ -19,7 +19,7 @@ import { Effect } from 'effect';
 import { loadOccupationTree } from './occupation-tree.ts';
 import type { OccupationNode } from './occupation-tree.ts';
 
-export type Option = { readonly value: string; readonly label: string };
+type Option = { readonly value: string; readonly label: string };
 
 export type OptionGroup = {
   readonly group: string;

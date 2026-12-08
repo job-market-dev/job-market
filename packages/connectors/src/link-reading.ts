@@ -9,9 +9,9 @@ import type {
   SourceRead,
 } from './contract.ts';
 
-export const MAX_ENRICH_ATTEMPTS = 3;
+const MAX_ENRICH_ATTEMPTS = 3;
 
-export const ENRICH_RETRY_MIN = Duration.seconds(60);
+const ENRICH_RETRY_MIN = Duration.seconds(60);
 
 function linkErrorLine(error: Error): string {
   const cause = error.cause instanceof Error ? `: ${error.cause.message}` : '';

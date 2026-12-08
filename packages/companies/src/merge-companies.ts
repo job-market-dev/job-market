@@ -6,7 +6,7 @@ import { CompanyNotFoundError } from './company-not-found-error.ts';
 import { lockKeys } from './resolve-company.ts';
 import { SameCompanyError } from './same-company-error.ts';
 
-export type MergeSummary = {
+type MergeSummary = {
   readonly keys: number;
   readonly vacancies: number;
   readonly removed: string;

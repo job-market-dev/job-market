@@ -53,7 +53,7 @@ pnpm db:up             # Postgres на порту 5433 с базами job_marke
 pnpm db:migrate        # миграции в базу из apps/web/.env.local
 pnpm db:migrate:test   # миграции в тестовую базу из apps/web/.env.test
 pnpm dev               # apps/web на http://localhost:3000; сам поднимает базу и применяет миграции
-pnpm check             # format:check, lint и check-types во всех пакетах
+pnpm check             # format:check, lint, check-types, turbo boundaries и knip
 pnpm test              # тесты всех пакетов; тесты на базе идут в тестовую базу
 ```
 

@@ -26,6 +26,8 @@
 - **Файл — до 500 строк, функция — до 100.** В `*.test.ts` лимит на функцию снят: `describe` — одна большая функция.
 - **В `*.test.ts` выключено `typescript/no-floating-promises`.** `describe` и `test` из `node:test` возвращают промис, который ждать не нужно: раннер сам дожидается тестов.
 
+- **Запрещённые импорты (`no-restricted-imports`):** `pino` и `pino-pretty` — только в `logger`, `pg` и `@effect/sql-pg` — только в `db` (пул базы один, `Db`), `@effect/ai-anthropic` — только в `classifier` и `extractor`. Пакет, которому импорт разрешён, переопределяет правило в своём `.oxlintrc.json` списком без этого импорта. `drizzle-orm` не запрещён: запросы строят пакеты сами поверх `Db`.
+
 ## Зависимости
 
 - Использует: `oxlint`, `oxlint-tsgolint` (type-aware правила).

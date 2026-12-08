@@ -10,7 +10,7 @@ export type CompanyInput = {
   readonly companyUrl: string | null;
 };
 
-export type CompanyMatch = {
+type CompanyMatch = {
   readonly companyId: string;
   readonly created: boolean;
 };

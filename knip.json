@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/web": {
+      "entry": ["scripts/*.ts", "src/theme.ts", "src/**/*.test.ts"]
+    },
+    "packages/extractor": {
+      "entry": ["src/**/*.test.ts", "eval/**/*.test.ts"]
+    },
+    "packages/geo": {
+      "entry": ["scripts/*.ts", "src/**/*.test.ts"]
+    },
+    "packages/*": {
+      "entry": ["src/**/*.test.ts"]
+    }
+  },
+  "ignore": ["scripts/spike-search.mjs"]
+}

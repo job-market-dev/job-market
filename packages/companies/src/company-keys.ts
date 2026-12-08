@@ -45,7 +45,7 @@ export function normalizeName(company: string): string | null {
   return name === '' ? null : name;
 }
 
-export const NOT_COMPANY_HOSTS: readonly string[] = [
+const NOT_COMPANY_HOSTS: readonly string[] = [
   'hh.ru',
   't.me',
   'telegram.me',

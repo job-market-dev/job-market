@@ -19,7 +19,7 @@ export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
 export const APPLY_METHODS = ['url', 'email', 'dm'] as const;
 export type ApplyMethod = (typeof APPLY_METHODS)[number];
 
-export const PLACE_MODES = ['work', 'office'] as const;
+const PLACE_MODES = ['work', 'office'] as const;
 export type PlaceMode = (typeof PLACE_MODES)[number];
 
 export const POSTED_WITHIN_DAYS = [1, 3, 7, 14, 30, 90] as const;

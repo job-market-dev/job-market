@@ -28,7 +28,7 @@ export type PublicationLink = {
   readonly error: string | null;
 };
 
-export type LinkedContent = {
+type LinkedContent = {
   readonly content: string;
   readonly links: readonly PublicationLink[];
 };
@@ -84,7 +84,7 @@ export type MinePublication = PublicationForModel & {
   readonly id: string;
 };
 
-export type MinedStatus = 'vacancy' | 'not_vacancy' | 'duplicate';
+type MinedStatus = 'vacancy' | 'not_vacancy' | 'duplicate';
 
 export type MineResult = {
   readonly status: MinedStatus;

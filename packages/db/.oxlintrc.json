@@ -8,5 +8,26 @@
         "max-lines-per-function": "off"
       }
     }
-  ]
+  ],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pino",
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pino-pretty",
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "@effect/ai-anthropic",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
+          }
+        ]
+      }
+    ]
+  }
 }

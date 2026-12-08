@@ -11,7 +11,7 @@ export type RematchOptions = {
   readonly publicationIds?: readonly string[];
 };
 
-export type RematchSummary = {
+type RematchSummary = {
   readonly processed: number;
   readonly changed: number;
   readonly created: number;

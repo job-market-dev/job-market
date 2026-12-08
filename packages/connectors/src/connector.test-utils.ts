@@ -13,7 +13,7 @@ import { MineOutcomeStore } from './mine-outcome-store.ts';
 import { PublicationStore } from './publication-store.ts';
 import type { PublicationsToStore } from './publication-store.ts';
 
-export function fakeEnricher(
+function fakeEnricher(
   enrich: (text: string) => Enrichment = (text) => ({ text, links: [] }),
 ): Layer.Layer<Enricher> {
   return Layer.succeed(Enricher, {
@@ -58,12 +58,12 @@ export const noMining = Layer.mergeAll(
   ),
 );
 
-export type FakePublicationStore = {
+type FakePublicationStore = {
   readonly layer: Layer.Layer<PublicationStore>;
   readonly batches: readonly PublicationsToStore[];
 };
 
-export function fakePublicationStore(): FakePublicationStore {
+function fakePublicationStore(): FakePublicationStore {
   const batches: PublicationsToStore[] = [];
   const layer = Layer.succeed(
     PublicationStore,

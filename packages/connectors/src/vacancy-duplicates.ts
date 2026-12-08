@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 
 import type { LocatedPlace } from './vacancy-places.ts';
 
-export const DUPLICATE_WINDOW_DAYS = 30;
+const DUPLICATE_WINDOW_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
