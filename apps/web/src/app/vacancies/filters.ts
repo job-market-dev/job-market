@@ -22,7 +22,7 @@ export type ApplyMethod = (typeof APPLY_METHODS)[number];
  *   покрывает или вакансия «откуда угодно»;
  * - `office` — офис вакансии внутри выбранного места.
  */
-export const PLACE_MODES = ['work', 'office'] as const;
+const PLACE_MODES = ['work', 'office'] as const;
 export type PlaceMode = (typeof PLACE_MODES)[number];
 
 /** За сколько последних дней опубликована вакансия. */

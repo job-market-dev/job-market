@@ -20,7 +20,7 @@ import { UUID, VACANCY_COLUMNS, loadPlaces } from './search-vacancies.ts';
 import type { VacancySearchItem } from './search-vacancies.ts';
 
 /** Другая вакансия той же публикации: ссылка на её страницу. */
-export type SiblingVacancy = {
+type SiblingVacancy = {
   readonly id: string;
   readonly title: string;
 };

@@ -15,7 +15,7 @@ import type { DbExecutor, LegacyPostRow } from '@job-market/db';
 import type { MappedPost } from './map-post.ts';
 
 /** После стольких неудачных попыток пост больше не берётся (П1, П6). */
-export const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 3;
 
 /** Где остановилась прошлая пачка запуска. */
 export type Cursor = { readonly postedAt: Date; readonly id: string };

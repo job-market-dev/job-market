@@ -8,5 +8,34 @@
         "typescript/prefer-readonly-parameter-types": "off"
       }
     }
-  ]
+  ],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pino",
+            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pino-pretty",
+            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pg",
+            "message": "Доступ к базе только через @job-market/db.",
+            "allowTypeImports": true
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["drizzle-orm", "drizzle-orm/*"],
+            "message": "Доступ к базе только через @job-market/db.",
+            "allowTypeImports": true
+          }
+        ]
+      }
+    ]
+  }
 }

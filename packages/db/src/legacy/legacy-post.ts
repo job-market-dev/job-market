@@ -1,7 +1,7 @@
 import { pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 /** Откуда пост старой модели. */
-export const POST_SOURCES = ['linkedin', 'telegram'] as const;
+const POST_SOURCES = ['linkedin', 'telegram'] as const;
 export type PostSource = (typeof POST_SOURCES)[number];
 
 /**

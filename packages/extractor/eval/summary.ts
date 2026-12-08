@@ -2,7 +2,7 @@ import { COMPARED_FIELDS } from './compare.ts';
 import type { CaseComparison, ComparedField, FieldResult, OccupationDrift } from './compare.ts';
 
 /** Итог поля по всему набору. */
-export type FieldSummary = {
+type FieldSummary = {
   readonly compared: number;
   readonly matched: number;
   /** Для множеств — по всем ролям вместе: доля найденного, которое есть в разметке. */

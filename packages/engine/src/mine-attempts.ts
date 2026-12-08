@@ -3,10 +3,10 @@ import type { PublicationState } from '@job-market/db';
 import { errorText } from './schedule.ts';
 
 /** Сколько раз публикацию берут в разбор, прежде чем пометить `failed` (П4 разбора). */
-export const MAX_MINE_ATTEMPTS = 3;
+const MAX_MINE_ATTEMPTS = 3;
 
 /** Пауза перед повтором после первой неудачной попытки; дальше она удваивается (П4 разбора). */
-export const MINE_RETRY_DELAY_SECONDS = 300;
+const MINE_RETRY_DELAY_SECONDS = 300;
 
 /**
  * Публикация `processing`, взятая раньше стольких минут, брошена: её можно взять снова (П1 разбора).

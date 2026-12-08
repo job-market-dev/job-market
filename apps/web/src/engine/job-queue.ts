@@ -6,17 +6,17 @@ import { z } from 'zod';
 /** Топик заданий опроса: его читает `app/api/queues/drain-source/route.ts`. */
 export const DRAIN_SOURCE_TOPIC = 'drain-source';
 /** Топик заданий разбора: его читает `app/api/queues/mine/route.ts`. */
-export const MINE_TOPIC = 'mine';
+const MINE_TOPIC = 'mine';
 
 /** Сколько сообщений Vercel Queues принимает одним `sendBatch`. */
-export const SEND_BATCH_LIMIT = 100;
+const SEND_BATCH_LIMIT = 100;
 
 /** Тело сообщения опроса. `v` — версия формы: по ней потребитель отличит старые сообщения. */
 export const drainSourceMessageSchema = z.object({ v: z.literal(1), sourceId: z.string() });
-export type DrainSourceMessage = z.infer<typeof drainSourceMessageSchema>;
+type DrainSourceMessage = z.infer<typeof drainSourceMessageSchema>;
 /** Тело сообщения разбора. */
 export const mineMessageSchema = z.object({ v: z.literal(1), publicationId: z.string() });
-export type MineMessage = z.infer<typeof mineMessageSchema>;
+type MineMessage = z.infer<typeof mineMessageSchema>;
 
 /** Отправка пачки в топик — `sendBatch` из `@vercel/queue`, в тестах — фейк. */
 export type SendBatch = (
@@ -46,7 +46,7 @@ type QueueJob = { readonly delaySeconds: number; readonly idempotencyKey: string
  * ключом задания. Пачки идут по очереди; первая неудачная пачка — `Error`, следующие не
  * отправляются. Повторная отправка уже принятых сообщений безопасна: их отбросит ключ.
  */
-export function vercelJobQueue<Job extends QueueJob>(
+function vercelJobQueue<Job extends QueueJob>(
   topic: string,
   toPayload: (job: Job) => unknown,
   send: SendBatch = sendBatch,

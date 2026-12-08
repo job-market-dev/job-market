@@ -1,3 +1,3 @@
-import { baseConfig } from '../oxfmt-config/index.ts';
+import { baseConfig } from '@job-market/oxfmt-config';
 
 export default baseConfig;

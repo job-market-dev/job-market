@@ -1,4 +1,34 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/@job-market/oxlint-config/base.json"]
+  "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pg",
+            "message": "Доступ к базе только через @job-market/db.",
+            "allowTypeImports": true
+          },
+          {
+            "name": "ai",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor; снаружи можно только import type.",
+            "allowTypeImports": true
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["drizzle-orm", "drizzle-orm/*"],
+            "message": "Доступ к базе только через @job-market/db.",
+            "allowTypeImports": true
+          },
+          {
+            "group": ["@ai-sdk/*"],
+            "message": "Модели подключают @job-market/classifier, @job-market/extractor и приложение."
+          }
+        ]
+      }
+    ]
+  }
 }

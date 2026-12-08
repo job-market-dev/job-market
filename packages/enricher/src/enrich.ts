@@ -10,7 +10,7 @@ import type { ExpandShortLink } from './short-link.ts';
 export const MAX_LINKS_PER_TEXT = 3;
 
 /** Сколько коротких ссылок раскрывается в одном тексте: до раскрытия не видно, чьи они. */
-export const MAX_SHORT_LINKS_PER_TEXT = 10;
+const MAX_SHORT_LINKS_PER_TEXT = 10;
 
 /** Чья ссылка в отчёте, если это короткая ссылка, которая не раскрылась. */
 export const SHORT_LINK_READER = 'short-link';

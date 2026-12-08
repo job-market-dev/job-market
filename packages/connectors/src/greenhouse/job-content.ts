@@ -10,7 +10,7 @@ const stripTags = (html: string): string => html.replaceAll(/<[^>]*>/gu, '');
  * абзацы и блоки — пустая строка. Ссылки, жирный, курсив и остальное — `htmlToMarkdown`;
  * незнакомые теги снимаются, текст остаётся (E2).
  */
-export function descriptionMarkdown(content: string): string {
+function descriptionMarkdown(content: string): string {
   const blocks = decodeEntities(content)
     // Переводы строк в HTML — просто пробелы; строки задают только блоки и `<br>`.
     .replaceAll(/\s+/gu, ' ')

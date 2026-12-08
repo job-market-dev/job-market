@@ -9,7 +9,7 @@ import { linkedinPath } from './linkedin-url.ts';
 export const LINKEDIN_JOB_ACTOR_ID = 'apimaestro~linkedin-job-detail';
 
 /** Больше id актор за один запуск не принимает. */
-export const MAX_JOB_IDS = 100;
+const MAX_JOB_IDS = 100;
 
 const WAIT_SECS = 60;
 

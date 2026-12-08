@@ -47,5 +47,57 @@
         "transit"
       ]
     }
+  },
+  "boundaries": {
+    "tags": {
+      "tooling": {
+        "dependencies": {
+          "allow": [
+            "tooling"
+          ]
+        }
+      },
+      "infra": {
+        "dependencies": {
+          "allow": [
+            "infra",
+            "tooling"
+          ]
+        }
+      },
+      "domain": {
+        "dependencies": {
+          "allow": [
+            "domain",
+            "infra",
+            "tooling"
+          ]
+        }
+      },
+      "pipeline": {
+        "dependencies": {
+          "allow": [
+            "domain",
+            "infra",
+            "tooling"
+          ]
+        }
+      },
+      "orchestration": {
+        "dependencies": {
+          "allow": [
+            "pipeline",
+            "domain",
+            "infra",
+            "tooling"
+          ]
+        }
+      },
+      "app": {
+        "dependents": {
+          "allow": []
+        }
+      }
+    }
   }
 }

@@ -27,10 +27,10 @@ const moduleLog = log.with({ module: 'connectors' });
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Сколько раз всего зовётся `enrich`, если ссылки не прочитались (E8). */
-export const MAX_ENRICH_ATTEMPTS = 3;
+const MAX_ENRICH_ATTEMPTS = 3;
 
 /** Повтор `enrich` начинается, только если до `deadline` не меньше этого: столько ждёт актор (E8). */
-export const ENRICH_RETRY_MIN_MS = 60_000;
+const ENRICH_RETRY_MIN_MS = 60_000;
 
 /** Ошибка одной строкой для `publication_links.error`: сообщение и причина. */
 function errorText(error: Readonly<Error>): string {

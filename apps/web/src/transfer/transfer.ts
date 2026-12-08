@@ -16,7 +16,7 @@ import { writeBatch } from './write.ts';
  * Перенос постов `legacy_posts` в новую модель через новый экстрактор (П1–П8). Это
  * единственный код, который читает старую модель и пишет новую.
  */
-export type { TransferError, TransferSummary } from './summary.ts';
+export type { TransferSummary } from './summary.ts';
 
 const moduleLog = log.with({ module: 'transfer' });
 

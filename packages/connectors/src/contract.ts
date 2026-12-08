@@ -75,7 +75,7 @@ export type ProcessOutcome =
   | { readonly kind: 'not_vacancy'; readonly reason: 'empty' }
   | { readonly kind: 'not_vacancy'; readonly reason: 'trash'; readonly note: string };
 
-export type ProcessOptions = {
+type ProcessOptions = {
   /** Дерево профессий: его читает `mine`, `process` остаётся без базы (П3). */
   readonly occupations: readonly OccupationNode[];
 };

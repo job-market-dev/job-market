@@ -15,10 +15,10 @@ import { buildOccupationTree } from './occupation-tree.ts';
 import type { OccupationNode } from './occupation-tree.ts';
 
 /** Вариант выбора: `value` уходит в адрес страницы, `label` видит человек. */
-export type Option = { readonly value: string; readonly label: string };
+type Option = { readonly value: string; readonly label: string };
 
 /** Группа вариантов выбора места: регионы, страны, города. */
-export type OptionGroup = { readonly group: string; readonly items: readonly Option[] };
+type OptionGroup = { readonly group: string; readonly items: readonly Option[] };
 
 /** Варианты для фильтров, которые зависят от данных. */
 export type FilterOptions = {

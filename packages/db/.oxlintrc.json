@@ -8,5 +8,33 @@
         "typescript/prefer-readonly-parameter-types": "off"
       }
     }
-  ]
+  ],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pino",
+            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pino-pretty",
+            "message": "Логгер один: импортируй log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "ai",
+            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor; снаружи можно только import type.",
+            "allowTypeImports": true
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["@ai-sdk/*"],
+            "message": "Модели подключают @job-market/classifier, @job-market/extractor и приложение."
+          }
+        ]
+      }
+    ]
+  }
 }

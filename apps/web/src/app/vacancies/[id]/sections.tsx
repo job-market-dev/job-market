@@ -47,10 +47,7 @@ const RESOLUTION_COLORS = {
   ambiguous: 'orange',
 } as const;
 
-export function Section({
-  title,
-  children,
-}: Readonly<{ title: string; children: ReactNode }>): ReactNode {
+function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>): ReactNode {
   return (
     <Stack gap="sm" component="section">
       <Title order={2} size="h3">
