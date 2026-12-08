@@ -20,7 +20,7 @@ async function expand(dir) {
     }),
   );
   // Ссылки между исходниками ведут на собранные страницы.
-  return lines.join('\n').replaceAll(/\]\(([\w-]+)\/README\.md\)/g, ']($1.html)').replaceAll(/\]\(\.\.\/README\.md\)/g, '](index.html)');
+  return lines.join('\n').replaceAll(/\]\(([\w-]+)\/README\.md\)/g, ']($1.html)').replaceAll(/\]\(\.\.\/([\w-]+)\/README\.md\)/g, ']($1.html)').replaceAll(/\]\(\.\.\/README\.md\)/g, '](index.html)');
 }
 
 function page(title, markdown, isIndex) {
@@ -89,7 +89,7 @@ for (const table of doc.querySelectorAll('table')) {
   }
 }
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', er: { useMaxWidth: false }, sequence: { useMaxWidth: false }, flowchart: { useMaxWidth: false } });
+mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', er: { useMaxWidth: false }, sequence: { useMaxWidth: false }, flowchart: { useMaxWidth: false }, c4: { useMaxWidth: false } });
 await mermaid.run();
 </script>
 </body>

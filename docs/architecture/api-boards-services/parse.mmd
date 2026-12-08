@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  participant Q as Очередь api-job-parse
+  participant R as Разборщик вакансии
+  participant DB as Postgres
+  participant X as Экстрактор
+  participant GEO as Гео
+  participant V as Запись вакансии
+
+  Q->>R: задание { apiJobId }
+  R->>DB: взять api_jobs в разбор: pending или зависшая processing → processing, attempts + 1
+  R->>DB: прочитать доску и дерево профессий
+  R->>X: заголовок, место и текст вакансии
+  X-->>R: поля вакансии
+  R->>GEO: места словами текста
+  GEO-->>R: места справочника
+  R->>V: вакансия с компанией доски
+  V->>DB: транзакция: найти оригинал, вставить или обновить vacancies и vacancy_locations, api_jobs.vacancy_id, status = done
+  alt сбой модели или справочника
+    R->>DB: pending + last_error, после третьей попытки failed
+    R->>Q: повтор с паузой
+  end

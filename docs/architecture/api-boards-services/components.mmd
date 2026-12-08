@@ -1,0 +1,36 @@
+flowchart TB
+  cron(["Vercel Cron<br/><small>раз в час</small>"])
+  provider(["API провайдера<br/><small>Greenhouse Job Board API</small>"])
+  llm(["Модель<br/><small>извлечение полей</small>"])
+
+  subgraph domain["Домен досок API · @job-market/api-boards"]
+    direction TB
+    planner["<b>Планировщик</b><br/><small>/api/cron/api-boards</small>"]
+    fetcher["<b>Опросчик доски</b><br/><small>очередь api-board-fetch</small>"]
+    client["<b>Клиент провайдера</b><br/><small>greenhouse</small>"]
+    parser["<b>Разборщик вакансии</b><br/><small>очередь api-job-parse</small>"]
+  end
+
+  subgraph core["Ядро вакансий"]
+    direction LR
+    extractor["<b>Экстрактор</b><br/><small>@job-market/extractor</small>"]
+    geo["<b>Гео</b><br/><small>@job-market/geo</small>"]
+    save["<b>Запись вакансии</b><br/><small>@job-market/db · saveVacancy</small>"]
+  end
+
+  db[("Postgres<br/><small>api_boards · api_jobs · api_board_runs<br/>vacancies · справочники</small>")]
+
+  cron -->|GET| planner
+  planner -->|"задание на доску"| fetcher
+  fetcher -->|"список вакансий"| client
+  client -->|HTTPS| provider
+  fetcher -->|"задание на вакансию"| parser
+  parser -->|текст| extractor
+  extractor --> llm
+  parser -->|места| geo
+  parser -->|вакансия| save
+
+  planner -.->|"доски к опросу"| db
+  fetcher -.->|"api_jobs, runs"| db
+  parser -.->|"статус разбора"| db
+  save -.->|транзакция| db

@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant C as Vercel Cron
+  participant P as Планировщик
+  participant Q as Очередь api-board-fetch
+  participant F as Опросчик доски
+  participant G as Клиент провайдера
+  participant DB as Postgres
+  participant QP as Очередь api-job-parse
+
+  C->>P: GET /api/cron/api-boards
+  P->>DB: взять доски с next_run_at ≤ now, сдвинуть next_run_at (SKIP LOCKED)
+  P->>Q: задание { boardId } на каждую доску
+  Q->>F: задание
+  F->>DB: прочитать доску
+  F->>G: listJobs(provider, board_token)
+  G-->>F: все открытые вакансии доски
+  F->>DB: транзакция: новые и изменённые api_jobs → pending, пропавшие → closed_at, вакансиям пропавших → closed_at, курсор
+  F->>DB: api_board_runs + расписание доски
+  F->>QP: задание { apiJobId } на каждую строку pending

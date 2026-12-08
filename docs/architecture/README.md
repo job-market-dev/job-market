@@ -4,6 +4,7 @@
 её текст в `README.md`.
 
 - [ingestion-schema](ingestion-schema/README.md) — схема базы: доски вакансий API и вакансия.
+- [api-boards-services](api-boards-services/README.md) — сервисы домена досок API.
 
 ## Как читать
 
@@ -16,5 +17,5 @@
 - Правь только исходники: `*.md` и `*.mmd`.
 - Диаграмма — отдельный файл `.mmd` рядом с `README.md`. В тексте её место — строка
   `@diagram <файл>.mmd`.
-- ER — Mermaid `erDiagram`, последовательности — `sequenceDiagram`, C4 — `C4Context` /
-  `C4Container`.
+- ER — Mermaid `erDiagram`, последовательности — `sequenceDiagram`, компоненты C4 — `flowchart` с
+  `subgraph` на границы.
