@@ -119,12 +119,12 @@ erDiagram
     uuid company_id FK
     text occupation_id FK
     uuid duplicate_of_id FK
-    text title "+ все поля экстрактора как сейчас"
+    text title "+ поля экстрактора"
   }
   vacancy_locations {
     uuid vacancy_id PK, FK
     smallint position PK
-    text raw "без изменений"
+    text raw
   }
   ingest_runs {
     uuid id PK
@@ -136,9 +136,9 @@ erDiagram
   }
   companies {
     uuid id PK
-    text name "без изменений"
+    text name
   }
   occupations {
     text id PK
-    text name "без изменений"
+    text name
   }
