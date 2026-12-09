@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
+  "overrides": [
+    {
+      "files": ["src/schema/**/*.ts", "src/relations.ts"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    }
+  ],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@job-market/db", "@job-market/db/*"],
+            "message": "Новые таблицы не опираются на старый пакет @job-market/db (packages/database/AGENTS.md)."
+          }
+        ]
+      }
+    ]
+  }
+}
