@@ -13,7 +13,7 @@ on:
 env:
   OWNER_LOGIN: spotsccc
   MAX_ACTIVE: 2
-  MAX_FIX_ROUNDS: 3
+  MAX_FIX_ROUNDS: 5
   BRANCH_PREFIX: claude/issue-
 
 jobs:
@@ -197,10 +197,19 @@ jobs:
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          labels=$(gh api "repos/$REPO/issues/$pr/labels" --jq '[.[].name] | join(",")')
+          if [[ ",$labels," == *",blocked,"* ]]; then
+            echo "PR ждёт решения человека (метка blocked) — пропускаю"
+            gh api "repos/$REPO/issues/$issue/labels" -f 'labels[]=blocked' >/dev/null
+            gh api -X DELETE "repos/$REPO/issues/$issue/labels/in-progress" >/dev/null 2>&1 || true
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           rounds=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" --jq '[.[] | select(.body | contains("<!-- claude-agent-fix -->"))] | length')
           if [ "$rounds" -ge "$MAX_FIX_ROUNDS" ]; then
-            body="🛑 **Нужно решение человека.** Агент сделал $rounds раунда исправлений, а ревью или CI всё ещё не проходят. Посмотри открытые треды и последний итог ревью."
+            body="🛑 **Нужно решение человека.** Агент сделал $rounds раундов исправлений, а ревью или CI всё ещё не проходят. Посмотри открытые треды и последний итог ревью."
             jq -n --arg body "$body" '{body: $body}' | gh api "repos/$REPO/issues/$pr/comments" --input - >/dev/null
+            gh api "repos/$REPO/issues/$pr/labels" -f 'labels[]=blocked' >/dev/null
             gh api "repos/$REPO/issues/$issue/labels" -f 'labels[]=blocked' >/dev/null
             gh api -X DELETE "repos/$REPO/issues/$issue/labels/in-progress" >/dev/null 2>&1 || true
             echo "go=false" >> "$GITHUB_OUTPUT"
@@ -251,7 +260,7 @@ jobs:
             2. Если упал CI: найди причину в логе `gh run view ${{ github.event.workflow_run.id }} --log-failed`, воспроизведи локально и исправь. Тесты не отключай и не пропускай.
             3. Если упало ревью: прочитай последний комментарий с меткой `<!-- claude-review-verdict -->` и нерешённые треды claude[bot]:
                gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){nodes{id isResolved path line comments(first:50){nodes{databaseId author{login} body}}}}}}}' -F o=${{ github.repository_owner }} -F r=${{ github.event.repository.name }} -F n=${{ steps.round.outputs.pr }}
-               Работай по правилам «Ревью pull request»: каждое замечание сначала проверь; верное исправь; неверное оспорь ответом в его треде с доказательством (`gh api repos/${{ github.repository }}/pulls/${{ steps.round.outputs.pr }}/comments/<databaseId первого комментария>/replies -f body='...'`); второй раунд спора не начинай, а ответь «Нужно решение человека» с кратким итогом. Треды сам не закрывай, это делает ревьюер.
+               Работай по правилам «Ревью pull request»: каждое замечание сначала проверь; верное исправь; неверное оспорь ответом в его треде с доказательством (`gh api repos/${{ github.repository }}/pulls/${{ steps.round.outputs.pr }}/comments/<databaseId первого комментария>/replies -f body='...'`); по одному треду не больше трёх возражений, каждое с новым доводом; после третьего отклонённого ответь «Нужно решение человека» с кратким итогом. Треды сам не закрывай, это делает ревьюер.
             4. Прогони `pnpm check` и `pnpm test` (перед тестами `pnpm db:migrate:test`), закоммить и запушь в ветку ${{ github.event.workflow_run.head_branch }}. Историю не переписывай, force-push запрещён.
             5. Не ставь и не снимай метки, не мержи.
 
@@ -284,5 +293,6 @@ jobs:
           esac
           jq -n --arg body "$(printf '🛑 **Нужно решение человека.** %s' "$msg")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
+          gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=blocked' >/dev/null
           gh api "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=blocked' >/dev/null
           gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/in-progress" >/dev/null 2>&1 || true
