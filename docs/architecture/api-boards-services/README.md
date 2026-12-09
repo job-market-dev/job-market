@@ -237,7 +237,7 @@ WHERE id IN (
 | `ExtractionError` | `@job-market/api-boards` | Сбой модели, таймаут или ответ не по схеме. |
 | `GeoError` | `@job-market/vacancies` | Сбой запроса к гео-справочнику. |
 
-Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause`. Сигнатуры на TypeScript — в `api.ts`
+Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause`. Сигнатуры на TypeScript — в `api/`, по файлу на пакет,
 рядом с этим файлом.
 
 ## Опрос доски
