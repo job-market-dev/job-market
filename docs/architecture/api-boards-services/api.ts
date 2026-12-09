@@ -64,7 +64,7 @@ export class JobPipeline extends Context.Service<JobPipeline, {
 
 // ===== @job-market/api-boards: внутренние сервисы =====
 
-export type ProviderJob = {
+export type BoardJob = {
   readonly externalId: string;
   readonly url: string;
   readonly title: string;
@@ -73,37 +73,22 @@ export type ProviderJob = {
   readonly publishedAt: Date;
   readonly raw: unknown;
 };
-export class ProviderError extends Schema.TaggedError<ProviderError>()('ProviderError', {
-  provider: Schema.String,
+export class BoardFetchError extends Schema.TaggedError<BoardFetchError>()('BoardFetchError', {
+  provider: Schema.Literals(['greenhouse', 'ashby']),
   boardToken: Schema.String,
   cause: Schema.Defect(),
 }) {}
-
-class BoardStore extends Context.Service<BoardStore, {
-  readonly claimDue: (limit: number) => Effect.Effect<readonly DueBoard[], DbError>;
-  readonly get: (boardId: string) => Effect.Effect<Board | undefined, DbError>;
-  readonly recordRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError>;
-}>()('@job-market/api-boards/BoardStore') {}
-
-class ApiJobStore extends Context.Service<ApiJobStore, {
-  readonly reconcile: (
-    board: Board,
-    jobs: readonly ProviderJob[],
-  ) => Effect.Effect<
-    { readonly pendingIds: readonly string[]; readonly closedVacancyIds: readonly string[]; readonly inserted: number; readonly updated: number },
-    DbError
-  >;
-  readonly claim: (apiJobId: string) => Effect.Effect<ClaimedApiJob | undefined, DbError>;
-  readonly link: (apiJobId: string, vacancyId: string) => Effect.Effect<void, DbError>;
-  readonly release: (
-    apiJobId: string,
-    state: { readonly status: 'pending' | 'failed'; readonly error: string },
-  ) => Effect.Effect<void, DbError>;
-}>()('@job-market/api-boards/ApiJobStore') {}
-
-class JobBoardProvider extends Context.Service<JobBoardProvider, {
-  readonly listJobs: (board: Board) => Effect.Effect<readonly ProviderJob[], ProviderError>;
-}>()('@job-market/api-boards/JobBoardProvider') {}
+class BoardFetcher extends Context.Service<BoardFetcher, {
+  readonly fetchJobs: (board: Board) => Effect.Effect<readonly BoardJob[], BoardFetchError>;
+}>()('@job-market/api-boards/BoardFetcher') {
+  static readonly layer: Layer<BoardFetcher>;
+}
+declare const fetchGreenhouseJobs: (
+  boardToken: string,
+) => Effect.Effect<readonly BoardJob[], BoardFetchError, HttpClient>;
+declare const fetchAshbyJobs: (
+  boardToken: string,
+) => Effect.Effect<readonly BoardJob[], BoardFetchError, HttpClient>;
 
 export class ExtractionError extends Schema.TaggedError<ExtractionError>()('ExtractionError', {
   apiJobId: Schema.String,
@@ -115,9 +100,51 @@ class ApiJobExtractor extends Context.Service<ApiJobExtractor, {
   static readonly layer: Layer<ApiJobExtractor, never, Db | LanguageModel>;
 }
 
-class GreenhouseClient extends Context.Service<GreenhouseClient, {
-  readonly fetchJobs: (boardToken: string) => Effect.Effect<readonly GreenhouseJob[], ProviderError>;
-}>()('@job-market/api-boards/GreenhouseClient') {}
+// ===== @job-market/api-boards: запросы и сверка (не сервисы) =====
+
+declare const makeBoardQueries: Effect.Effect<
+  {
+    readonly claimDue: (limit: number) => Effect.Effect<readonly DueBoard[], DbError>;
+    readonly get: (boardId: string) => Effect.Effect<Board | undefined, DbError>;
+    readonly recordRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError>;
+  },
+  never,
+  Db
+>;
+
+export type StoredApiJob = {
+  readonly id: string;
+  readonly externalId: string;
+  readonly publishedAt: Date;
+  readonly closedAt: Date | null;
+  readonly vacancyId: string | null;
+};
+export type BoardJobsDiff = {
+  readonly inserts: readonly BoardJob[];
+  readonly updates: readonly { readonly apiJobId: string; readonly job: BoardJob }[];
+  readonly reopenIds: readonly string[];
+  readonly closeIds: readonly string[];
+  readonly closedVacancyIds: readonly string[];
+};
+declare const diffBoardJobs: (stored: readonly StoredApiJob[], fetched: readonly BoardJob[]) => BoardJobsDiff;
+
+declare const makeApiJobQueries: Effect.Effect<
+  {
+    readonly listForBoard: (boardId: string) => Effect.Effect<readonly StoredApiJob[], DbError>;
+    readonly applyDiff: (
+      boardId: string,
+      diff: BoardJobsDiff,
+    ) => Effect.Effect<{ readonly pendingIds: readonly string[] }, DbError>;
+    readonly claim: (apiJobId: string) => Effect.Effect<ClaimedApiJob | undefined, DbError>;
+    readonly link: (apiJobId: string, vacancyId: string) => Effect.Effect<void, DbError>;
+    readonly release: (
+      apiJobId: string,
+      state: { readonly status: 'pending' | 'failed'; readonly error: string },
+    ) => Effect.Effect<void, DbError>;
+  },
+  never,
+  Db
+>;
 
 // ===== @job-market/vacancies: контракт вакансии =====
 

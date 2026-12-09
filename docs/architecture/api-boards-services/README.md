@@ -2,17 +2,17 @@
 
 Домен забирает вакансии с досок компаний у провайдеров с открытым API и превращает каждую в
 строку `vacancies`. Работа разбита на шаги, каждый шаг — метод сервиса Effect. Наружу из пакета
-видны только сервисы и их слои; хранилища, клиенты провайдеров и вспомогательные функции —
-внутри. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md).
+видны только сервисы и их слои. Внутри пакета сервис заводится только там, где есть внешняя
+зависимость: сеть или модель. Запросы к базе — функции, которые пайплайн берёт в своём `make`. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md).
 
 ## Шаги
 
-| Шаг | Сервис и метод | Что делает |
+| Шаг | Где | Что делает |
 | --- | --- | --- |
 | 1. Планирование | `BoardScheduler.tick` | Берёт доски, которые пора опросить, и ставит по заданию опроса на каждую. |
-| 2. Опрос | `JobBoardProvider.listJobs` | Забирает у провайдера все открытые вакансии доски. |
-| 3. Сверка | `ApiJobStore.reconcile` | Сверяет ответ со строками `api_jobs`: новые, изменённые, закрытые. |
-| 4. Итог опроса | `BoardStore.recordRun` | Пишет `api_board_runs` и расписание доски. |
+| 2. Опрос | `BoardFetcher.fetchJobs` | Забирает у Greenhouse или Ashby все открытые вакансии доски. |
+| 3. Сверка | `diffBoardJobs`, запрос `applyDiff` | Чистая функция решает, какие вакансии новые, изменённые и закрытые; запрос записывает решение в `api_jobs`. |
+| 4. Итог опроса | запрос `recordRun` | Пишет `api_board_runs` и расписание доски. |
 | 5. Извлечение | `ApiJobExtractor.extract` | Поля вакансии моделью по промпту досок; поля, которые доска даёт сама, переносит как есть. |
 | 6. Места | `VacancyLocator.locate` | Места словами текста → гео-справочник. |
 | 7. Запись | `VacancyStore.save` | Вакансия, места и пометка дубля. |
@@ -25,7 +25,7 @@
 
 | Пакет | Тег | Публичные сервисы | Внутренние сервисы |
 | --- | --- | --- | --- |
-| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardStore`, `ApiJobStore`, `JobBoardProvider`, `GreenhouseClient`, `ApiJobExtractor` |
+| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardFetcher`, `ApiJobExtractor` |
 | `@job-market/vacancies` | `domain` | `VacancyStore`, `VacancyLocator`, `OccupationCatalog` | — |
 | `@job-market/db` | `domain` | `Db` | — |
 | `apps/web` | `app` | — | `QueuesLive`, маршруты |
@@ -45,7 +45,7 @@
 
 #### `BoardScheduler` — планировщик
 
-`'@job-market/api-boards/BoardScheduler'` · зависит от `BoardStore`, `BoardFetchQueue` ·
+`'@job-market/api-boards/BoardScheduler'` · зависит от `Db`, `BoardFetchQueue` ·
 зовёт маршрут `cron/api-boards`
 
 | Метод | Принимает | Возвращает | Ошибки |
@@ -57,20 +57,20 @@
 
 #### `BoardPipeline` — опрос доски
 
-`'@job-market/api-boards/BoardPipeline'` · зависит от `BoardStore`, `ApiJobStore`,
-`JobBoardProvider`, `VacancyStore`, `JobParseQueue` · зовёт маршрут `queues/api-board-fetch`
+`'@job-market/api-boards/BoardPipeline'` · зависит от `Db`, `BoardFetcher`, `VacancyStore`,
+`JobParseQueue` · зовёт маршрут `queues/api-board-fetch`
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
 | `run` | `boardId` | `BoardRun`: `status` `done`, `failed` или `skipped`; `inserted`, `updated`, `closed` | `DbError`, `EnqueueError` |
 
-Шаги 2–4 и постановка заданий разбора. Сбой провайдера — не ошибка метода, а `status: 'failed'`
+Шаги 2–4 и постановка заданий разбора. Сбой `BoardFetcher` — не ошибка метода, а `status: 'failed'`
 с записанным итогом опроса и паузой по `consecutive_failures`. Доски нет или она выключена —
 `skipped`.
 
 #### `JobPipeline` — разбор вакансии
 
-`'@job-market/api-boards/JobPipeline'` · зависит от `ApiJobStore`, `ApiJobExtractor`,
+`'@job-market/api-boards/JobPipeline'` · зависит от `Db`, `ApiJobExtractor`,
 `VacancyLocator`, `VacancyStore`, `JobParseQueue` · зовёт маршрут `queues/api-job-parse`
 
 | Метод | Принимает | Возвращает | Ошибки |
@@ -95,47 +95,25 @@
 
 ### Внутренние сервисы
 
-#### `BoardStore` — доски и их опросы
+#### `BoardFetcher` — опрос доски
 
-`'@job-market/api-boards/BoardStore'` · зависит от `Db`
-
-| Метод | Принимает | Возвращает | Ошибки |
-| --- | --- | --- | --- |
-| `claimDue` | `limit` | доски к опросу; `next_run_at` уже сдвинут | `DbError` |
-| `get` | `boardId` | доска или `undefined` | `DbError` |
-| `recordRun` | `boardId`, итог опроса | — | `DbError` |
-
-#### `ApiJobStore` — вакансии досок
-
-`'@job-market/api-boards/ApiJobStore'` · зависит от `Db`
+`'@job-market/api-boards/BoardFetcher'` · зависит от `HttpClient` из `effect/http`, его слой
+ставит сам
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `reconcile` | доска, `ProviderJob[]` | id новых и изменённых строк, `vacancyId` закрытых | `DbError` |
-| `claim` | `apiJobId` | строка с доской или `undefined` | `DbError` |
-| `link` | `apiJobId`, `vacancyId` | — | `DbError` |
-| `release` | `apiJobId`, `pending` или `failed`, ошибка | — | `DbError` |
+| `fetchJobs` | доска: `provider`, `boardToken` | `BoardJob[]` | `BoardFetchError` |
 
-#### `JobBoardProvider` — провайдер по доске
+Выбирает функцию провайдера по `api_boards.provider` и приводит ответ к `BoardJob`: `externalId`,
+`url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw`. Новый провайдер — новая
+функция и ветка выбора, не новый сервис.
 
-`'@job-market/api-boards/JobBoardProvider'` · зависит от `GreenhouseClient`
+| Провайдер | Запрос | Особенности |
+| --- | --- | --- |
+| `greenhouse` | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | — |
+| `ashby` | `GET api.ashbyhq.com/posting-api/job-board/{адрес}?includeCompensation=true` | Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `api_boards.company_id`. |
 
-| Метод | Принимает | Возвращает | Ошибки |
-| --- | --- | --- | --- |
-| `listJobs` | доска: `provider`, `boardToken` | `ProviderJob[]` | `ProviderError` |
-
-Выбирает клиента по `api_boards.provider` и приводит ответ к `ProviderJob`: `externalId`, `url`,
-`title`, `location`, `content` в Markdown, `publishedAt`, `raw`.
-
-#### `GreenhouseClient` — Greenhouse Job Board API
-
-`'@job-market/api-boards/GreenhouseClient'` · зависит от `HttpClient` из `effect/http`
-
-| Метод | Принимает | Возвращает | Ошибки |
-| --- | --- | --- | --- |
-| `fetchJobs` | `boardToken` | вакансии доски, разобранные `Schema` | `ProviderError` |
-
-`GET /v1/boards/{token}/jobs?content=true`, таймаут 30 с.
+Таймаут запроса — 30 с.
 
 #### `ApiJobExtractor` — поля вакансии с доски
 
@@ -149,6 +127,22 @@
 `title`, ссылку, дату и компанию доски модель не ищет, их переносит код. Модель заполняет
 остальное по описаниям полей из контракта вакансии; профессию выбирает из `OccupationCatalog.tree`,
 выбор сверяет `OccupationCatalog.resolve`. Ответ модели проходит `normalizeSalary`.
+
+### Запросы и сверка
+
+Не сервисы: `make*` берёт `Db` в `make` пайплайна и возвращает функции с `R = never`.
+
+| Функция | Что делает | Кто зовёт |
+| --- | --- | --- |
+| `makeBoardQueries.claimDue` | До `limit` досок с `next_run_at ≤ now`, сразу сдвигает им `next_run_at`. | `BoardScheduler` |
+| `makeBoardQueries.get` | Доска по id или `undefined`. | `BoardPipeline` |
+| `makeBoardQueries.recordRun` | Строка `api_board_runs`, расписание и счётчик сбоев доски. | `BoardPipeline` |
+| `makeApiJobQueries.listForBoard` | Строки `api_jobs` доски: `externalId`, `publishedAt`, `closedAt`, `vacancyId`. | `BoardPipeline` |
+| `diffBoardJobs` | Чистая функция: сохранённые строки и ответ доски → `BoardJobsDiff`. | `BoardPipeline` |
+| `makeApiJobQueries.applyDiff` | Записывает `BoardJobsDiff`, возвращает id строк к разбору. | `BoardPipeline` |
+| `makeApiJobQueries.claim` | Берёт строку в разбор. | `JobPipeline` |
+| `makeApiJobQueries.link` | Ставит строке `vacancy_id` и `done`. | `JobPipeline` |
+| `makeApiJobQueries.release` | Возвращает строку в `pending` или `failed` с ошибкой. | `JobPipeline` |
 
 ## `@job-market/vacancies`
 
@@ -201,7 +195,7 @@
 | --- | --- | --- |
 | `DbError` | `@job-market/db` | Сбой запроса к базе: `SqlError` или ошибка запроса drizzle. |
 | `EnqueueError` | `@job-market/api-boards` | Очередь не приняла задания. |
-| `ProviderError` | `@job-market/api-boards` | Сеть, таймаут, статус не 2xx или ответ не по схеме. |
+| `BoardFetchError` | `@job-market/api-boards` | Сеть, таймаут, статус не 2xx или ответ провайдера не по схеме. |
 | `ExtractionError` | `@job-market/api-boards` | Сбой модели, таймаут или ответ не по схеме. |
 | `GeoError` | `@job-market/vacancies` | Сбой запроса к гео-справочнику. |
 
@@ -212,7 +206,7 @@
 
 @diagram fetch.mmd
 
-`ApiJobStore.reconcile` сверяет ответ со строками доски:
+`diffBoardJobs` сверяет ответ со строками доски:
 
 | Вакансия в ответе | Строка в `api_jobs` | Итог |
 | --- | --- | --- |
@@ -222,7 +216,7 @@
 | есть | есть, `closed_at` заполнен | `closed_at = NULL`, дальше как по строкам выше |
 | нет | есть, открыта | `closed_at = now`; её `vacancy_id` попадает в `VacancyStore.close` |
 
-`reconcile`, `VacancyStore.close` и `recordRun` идут одной транзакцией.
+`applyDiff`, `VacancyStore.close` и `recordRun` идут одной транзакцией.
 
 ## Разбор вакансии
 

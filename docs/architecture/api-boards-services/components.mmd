@@ -2,7 +2,7 @@ flowchart TB
   cron(["Vercel Cron"])
   qf(["Vercel Queues<br/><small>api-board-fetch</small>"])
   qp(["Vercel Queues<br/><small>api-job-parse</small>"])
-  gh(["Greenhouse API"])
+  gh(["Greenhouse API<br/>Ashby API"])
   llm(["Модель"])
 
   subgraph web["apps/web · app"]
@@ -23,12 +23,10 @@ flowchart TB
     end
     subgraph int["внутренние сервисы"]
       direction LR
-      boardStore["<b>BoardStore</b>"]
-      jobStore["<b>ApiJobStore</b>"]
-      provider["<b>JobBoardProvider</b>"]
-      greenhouse["<b>GreenhouseClient</b>"]
-      extractor["<b>ApiJobExtractor</b><br/><small>свой промпт</small>"]
+      fetcher["<b>BoardFetcher</b><br/><small>fetchJobs</small>"]
+      extractor["<b>ApiJobExtractor</b><br/><small>extract · свой промпт</small>"]
     end
+    queries["<b>запросы</b><br/><small>makeBoardQueries · makeApiJobQueries · diffBoardJobs</small>"]
   end
 
   subgraph vac["@job-market/vacancies · domain"]
@@ -46,18 +44,17 @@ flowchart TB
   cron --> rCron --> scheduler
   qf --> rFetch --> boardPipe
   qp --> rParse --> jobPipe
-  scheduler --> boardStore
+  scheduler --> queries
   scheduler -. "BoardFetchQueue" .-> qLayer
-  boardPipe --> provider --> greenhouse --> gh
-  boardPipe --> jobStore
-  boardPipe --> boardStore
+  boardPipe --> fetcher --> gh
+  boardPipe --> queries
   boardPipe --> vstore
   boardPipe -. "JobParseQueue" .-> qLayer
-  jobPipe --> jobStore
+  jobPipe --> queries
   jobPipe --> extractor --> llm
   extractor --> occ
   extractor -. "схема полей" .-> contract
   jobPipe --> locator
   jobPipe --> vstore
   qLayer --> qf & qp
-  boardStore & jobStore & vstore & locator & occ --> db
+  queries & vstore & locator & occ --> db
