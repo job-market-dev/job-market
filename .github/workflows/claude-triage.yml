@@ -164,3 +164,4 @@ jobs:
           jq -n --arg body "$(printf '<!-- claude-triage -->\n%s\n\n%s' "$header" "$comment")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
           gh api "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=ready-to-review' >/dev/null
+          gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/blocked" >/dev/null 2>&1 || true
