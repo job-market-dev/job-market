@@ -1,0 +1,34 @@
+name: Задача для агента
+description: Задача, которую Ivan утвердил по итогам обсуждения. Агент берёт её в работу и открывает PR.
+labels: []
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: Задача
+      description: Зачем изменение и что должно получиться. Пиши так, чтобы задачу можно было сделать без исходного обсуждения.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Источник
+      description: Ссылка на документ, схему или обсуждение, где договорились. Что из них обязательно учесть.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Критерии готовности
+      description: Проверяемые пункты списком. Ревьюер сверяет PR с ними.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Вне задачи
+      description: Что не трогать в этом PR, если это неочевидно.
+    validations:
+      required: false
