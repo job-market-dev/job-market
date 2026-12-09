@@ -1,0 +1,105 @@
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Review
+        id: review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          classify_inline_comments: false
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            HEAD SHA: ${{ github.event.pull_request.head.sha }}
+
+            Ты ревьюер pull request в этом репозитории. PR открывают агенты: они читают твои замечания, исправляют или оспаривают их и пушат снова, пока ты не скажешь, что PR готов. Мержит человек. Пиши по-русски.
+
+            Порядок работы:
+            1. Пойми задачу. Прочитай описание PR: `gh pr view ${{ github.event.pull_request.number }}`. По правилу «Описание PR» из корневого AGENTS.md в нём есть раздел «Задача»: зачем изменение, что должно получиться и критерии готовности. Если описание ссылается на issue (`Closes #N`, `#N`), прочитай его: `gh api repos/${{ github.repository }}/issues/N`. Если раздела «Задача» нет или по нему нельзя понять, что должно получиться, это блокирующее замечание: оставь его итоговым пунктом в summary, а дифф проверь только на ошибки и правила.
+            2. Прочитай корневой AGENTS.md и AGENTS.md каждого пакета, который затрагивает PR. Это правила репозитория: Effect 4 (сверяйся с node_modules/effect, если он есть, иначе с правилами из AGENTS.md), отсутствие комментариев в коде, Mantine, логирование, тесты, границы пакетов, синхронность AGENTS.md пакета с его кодом.
+            3. Посмотри дифф: `gh pr diff ${{ github.event.pull_request.number }}`. Прочитай изменённые файлы целиком, где нужен контекст.
+            4. Сверь дифф с задачей: решает ли он её целиком, выполнены ли критерии готовности, нет ли изменений, которые к задаче не относятся. Невыполненный критерий и лишнее изменение без объяснения в описании — блокирующие.
+            5. Разбери прошлые треды замечаний, прежде чем писать новые. Получи их запросом:
+               gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){nodes{id isResolved isOutdated path line comments(first:50){nodes{databaseId author{login} body}}}}}}}' -F o=${{ github.repository_owner }} -F r=${{ github.event.repository.name }} -F n=${{ github.event.pull_request.number }}
+               Для каждого нерешённого треда, который начал claude[bot]:
+               - Исправлено в коде — ответь «Исправлено» и закрой тред.
+               - Автор ответил возражением — проверь его доказательство сам: прочитай код, на который он ссылается, тест, правило, документацию. Ты мог ошибиться, возражение — нормальный ход, а не упрямство автора. Доказательство верно — ответь, почему снимаешь замечание, и закрой тред. Неверно — ответь, что именно в доказательстве не сходится, со ссылкой на файл и строку или правило, и оставь тред открытым; это замечание остаётся блокирующим.
+               - Автор пометил тред «Нужно решение человека» — не спорь дальше и не закрывай. Если замечание блокирующее, оно остаётся в счёте, а в summary перечисли такие треды отдельно.
+               - Ни исправления, ни ответа — тред остаётся открытым и блокирующим, новое замечание о том же не пиши.
+               Ответ в тред: `gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments/<databaseId первого комментария>/replies -f body='...'`. Закрыть тред: `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -F id=<id треда>`.
+            6. На каждую новую проблему оставь инлайн-замечание через mcp__github_inline_comment__create_inline_comment с confirmed=true, на строке из диффа. В замечании: что не так, какое правило (файл и раздел AGENTS.md) или какая ошибка, как это проверить и как исправить. Где исправление очевидно и короткое, дай блок suggestion. Пиши только то, в чём уверен после чтения кода: автор будет проверять каждое замечание и вправе его оспорить.
+            7. Не пиши итоговый комментарий в PR сам: итог вернётся в структурированном ответе, и его опубликует следующий шаг.
+
+            Что считать блокирующим: задача не описана или не решена, баги и неверное поведение, нарушение правил AGENTS.md, сломанные типы или тесты, которые видно из кода, потеря данных, уязвимости, изменение поведения пакета без правки его AGENTS.md. Не блокирующее: стиль и вкус сверх правил, необязательные улучшения. Не блокирующие замечания начинай со слов «Не блокирует:».
+
+            Линтеры, форматтер, типы и тесты гоняет отдельный workflow CI, их вывод не дублируй.
+
+            В ответе:
+            - verdict: "ready", если открытых блокирующих замечаний нет (новых и оставшихся с прошлых проходов), иначе "changes_requested";
+            - blocking: число открытых блокирующих замечаний;
+            - summary: 2–8 предложений по-русски: какую задачу решает PR и решена ли она; что нужно исправить, по пунктам; какие замечания сняты после возражений; какие ждут решения человека.
+          claude_args: |
+            --model opus
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api:*),Read,Grep,Glob"
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["ready","changes_requested"]},"blocking":{"type":"integer","minimum":0},"summary":{"type":"string"}},"required":["verdict","blocking","summary"]}'
+
+      - name: Publish verdict
+        if: always() && steps.review.outputs.structured_output != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          OUTPUT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          verdict=$(jq -r '.verdict' <<<"$OUTPUT")
+          blocking=$(jq -r '.blocking' <<<"$OUTPUT")
+          summary=$(jq -r '.summary' <<<"$OUTPUT")
+
+          if [ "$verdict" = "ready" ] && [ "$blocking" = "0" ]; then
+            header="✅ **Готово к мержу** (коммит ${SHA:0:7}). Блокирующих замечаний нет."
+          else
+            header="❌ **Нужны исправления** (коммит ${SHA:0:7}). Блокирующих замечаний: $blocking."
+          fi
+
+          jq -n --arg body "$(printf '<!-- claude-review-verdict -->\n%s\n\n%s' "$header" "$summary")" '{body: $body}' \
+            | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
+
+          gh api "repos/$REPO/labels/ready-to-merge" >/dev/null 2>&1 \
+            || gh api "repos/$REPO/labels" -f name=ready-to-merge -f color=0e8a16 -f description="Claude review: блокирующих замечаний нет" >/dev/null
+
+          if [ "$verdict" = "ready" ] && [ "$blocking" = "0" ]; then
+            gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=ready-to-merge' >/dev/null
+          else
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/ready-to-merge" >/dev/null 2>&1 || true
+            echo "::error::Claude review: блокирующих замечаний $blocking"
+            exit 1
+          fi
+
+      - name: Drop stale label
+        if: failure() && steps.review.outputs.structured_output == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ready-to-merge" >/dev/null 2>&1 || true
