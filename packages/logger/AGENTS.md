@@ -37,7 +37,7 @@
 ## Зависимости
 
 - Использует: внешние `pino` (вывод и сериализация ошибок), `pino-pretty` (формат `pretty`), `effect` (мост).
-- Используют: `apps/web` (`log` в страницах и роутах; `PinoLoggerLayer` в `src/runtime.ts`, `src/engine/runtime.ts` и скриптах компаний; `configureLogContext` в `src/request-logging.ts`). Пакеты пишут `Effect.log*` и от `logger` не зависят.
+- Используют: `apps/web` (`log` в страницах; `PinoLoggerLayer` в `src/runtime.ts` и скриптах компаний; `configureLogContext` в `src/request-logging.ts`). Пакеты пишут `Effect.log*` и от `logger` не зависят.
 
 ## Команды
 
