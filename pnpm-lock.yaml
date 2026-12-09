@@ -23,9 +23,9 @@ importers:
 
   apps/web:
     dependencies:
-      '@job-market/db':
+      '@job-market/database':
         specifier: workspace:*
-        version: link:../../packages/db
+        version: link:../../packages/database
       '@job-market/geo':
         specifier: workspace:*
         version: link:../../packages/geo
@@ -105,37 +105,6 @@ importers:
 
   packages/database:
     dependencies:
-      drizzle-orm:
-        specifier: 1.0.0-rc.5
-        version: 1.0.0-rc.5(@effect/sql-pg@4.1.4(effect@4.1.4))(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(effect@4.1.4)(pg@8.23.1)(zod@4.6.7)
-    devDependencies:
-      '@job-market/oxfmt-config':
-        specifier: workspace:*
-        version: link:../oxfmt-config
-      '@job-market/oxlint-config':
-        specifier: workspace:*
-        version: link:../oxlint-config
-      '@job-market/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      '@types/node':
-        specifier: 24.19.2
-        version: 24.19.2
-      oxfmt:
-        specifier: 0.79.0
-        version: 0.79.0
-      oxlint:
-        specifier: 1.94.0
-        version: 1.94.0(oxlint-tsgolint@7.0.2007)
-      oxlint-tsgolint:
-        specifier: 7.0.2007
-        version: 7.0.2007
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
-
-  packages/db:
-    dependencies:
       '@effect/sql-pg':
         specifier: 4.1.4
         version: 4.1.4(effect@4.1.4)
@@ -176,9 +145,9 @@ importers:
 
   packages/geo:
     dependencies:
-      '@job-market/db':
+      '@job-market/database':
         specifier: workspace:*
-        version: link:../db
+        version: link:../database
       drizzle-orm:
         specifier: 1.0.0-rc.5
         version: 1.0.0-rc.5(@effect/sql-pg@4.1.4(effect@4.1.4))(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(effect@4.1.4)(pg@8.23.1)(zod@4.6.7)

@@ -18,7 +18,7 @@
     "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts"
   },
   "dependencies": {
-    "@job-market/db": "workspace:*",
+    "@job-market/database": "workspace:*",
     "@job-market/geo": "workspace:*",
     "@job-market/logger": "workspace:*",
     "@mantine/core": "9.8.2",

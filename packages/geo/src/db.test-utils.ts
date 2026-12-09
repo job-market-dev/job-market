@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { PgClient } from '@effect/sql-pg';
-import { Db } from '@job-market/db';
+import { Db } from '@job-market/database';
 import { Config, Effect, Layer, Redacted } from 'effect';
 
 export type Transaction = Parameters<

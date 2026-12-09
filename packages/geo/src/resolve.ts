@@ -1,4 +1,4 @@
-import { Db, geoAliases, geoCities, geoRegions } from '@job-market/db';
+import { Db, geoAliases, geoCities, geoRegions } from '@job-market/database';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { Effect } from 'effect';
 

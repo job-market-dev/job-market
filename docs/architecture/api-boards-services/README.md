@@ -40,7 +40,7 @@
 | --- | --- | --- | --- |
 | `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardFetcher`, `RawJobExtractor` |
 | `@job-market/vacancies` | `domain` | `VacancyStore`, `VacancyLocator`, `OccupationCatalog` | — |
-| `@job-market/db` | `domain` | `Db` | — |
+| `@job-market/database` | `domain` | `Db` | — |
 | `apps/web` | `app` | — | `QueuesLive`, маршруты |
 
 Кроме сервисов пакет экспортирует только их ошибки и типы входа и выхода методов. Исключение —
@@ -231,7 +231,7 @@ WHERE id IN (
 
 | Ошибка | Пакет | Когда |
 | --- | --- | --- |
-| `DbError` | `@job-market/db` | Сбой запроса к базе: `SqlError` или ошибка запроса drizzle. |
+| `DbError` | `@job-market/database` | Сбой запроса к базе: `SqlError` или ошибка запроса drizzle. |
 | `EnqueueError` | `@job-market/api-boards` | Очередь не приняла задания. |
 | `BoardFetchError` | `@job-market/api-boards` | Сеть, таймаут, статус не 2xx или ответ провайдера не по схеме. |
 | `ExtractionError` | `@job-market/api-boards` | Сбой модели, таймаут или ответ не по схеме. |

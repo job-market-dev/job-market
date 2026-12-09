@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { MIGRATIONS_FOLDER } from '@job-market/db/migrate';
+import { MIGRATIONS_FOLDER } from '@job-market/database/migrate';
 import { sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 

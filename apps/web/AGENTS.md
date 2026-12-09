@@ -6,11 +6,11 @@
 
 | Отвечает                                                                  | Не отвечает (кто отвечает)                                    |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| рантайм Effect приложения и запуск эффектов из серверного кода и скриптов | слой `Db` — `@job-market/db`                                  |
-| запросы, которые нужны только страницам (`src/app/**`)                    | таблицы и миграции — `@job-market/db`                         |
+| рантайм Effect приложения и запуск эффектов из серверного кода и скриптов | слой `Db` — `@job-market/database`                            |
+| запросы, которые нужны только страницам (`src/app/**`)                    | таблицы и миграции — `@job-market/database`                   |
 | гео-админка (`src/app/geo`): чтение справочника для экрана                | данные справочника и правила разбора мест — `@job-market/geo` |
 | лог входящих запросов (`src/request-logging.ts`)                          | логгер и мост `Effect.log*` → pino — `@job-market/logger`     |
-| скрипт `db:migrate` (`scripts/`)                                          | применение миграций — `@job-market/db/migrate`                |
+| скрипт `db:migrate` (`scripts/`)                                          | применение миграций — `@job-market/database/migrate`          |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
 
@@ -31,7 +31,7 @@
 - **`src/runtime.ts`** — рантайм данных `ManagedRuntime` = `Db.layer` + `PinoLoggerLayer`. Серверный код страниц запускает эффекты через `runQuery(effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`), её логирует страница. Рантайму данных нужен только `DATABASE_URL`.
 - Рантайм — константа модуля; слои собираются при первом запуске эффекта, пул соединений один на процесс.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runQuery`.
-- **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/db/migrate`.
+- **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
 ### Лог входящих запросов
 
@@ -70,12 +70,12 @@
 
 ## Эджкейсы
 
-- **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/db`, `@job-market/geo/server` и `src/runtime.ts` затянут драйвер базы в браузерный бандл.
+- **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server` и `src/runtime.ts` затянут драйвер базы в браузерный бандл.
 - **Добавишь `proxy.ts`** — Next станет обрабатывать запрос в два прохода (proxy и рендер), и на один запрос придут два span'а `BaseServer.handleRequest`: проход proxy в `request-logging.ts` придётся отсеять, иначе запрос попадёт в лог дважды.
 
 ## Зависимости
 
-- Использует: `@job-market/db` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в рантайме, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
+- Использует: `@job-market/database` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в рантайме, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
 - Используют: никто — приложение конечное.
 
 ## Команды

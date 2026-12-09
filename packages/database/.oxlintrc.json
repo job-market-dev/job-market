@@ -13,10 +13,18 @@
     "no-restricted-imports": [
       "error",
       {
-        "patterns": [
+        "paths": [
           {
-            "group": ["@job-market/db", "@job-market/db/*"],
-            "message": "Новые таблицы не опираются на старый пакет @job-market/db (packages/database/AGENTS.md)."
+            "name": "pino",
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "pino-pretty",
+            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+          },
+          {
+            "name": "@effect/ai-anthropic",
+            "message": "Модель зовёт только пакет, которому импорт разрешён в его .oxlintrc.json."
           }
         ]
       }

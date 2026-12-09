@@ -1,0 +1,2283 @@
+{
+  "type": "base",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "067f7535-4f0f-4911-b34b-2d31cfe657ad",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_aliases"
+      ],
+      "writes": [
+        "s|tbl|public.geo_aliases",
+        "n|tbl|public.geo_aliases",
+        "e|tbl|public.geo_aliases",
+        "n|rel|public.geo_aliases",
+        "n|type|public.geo_aliases",
+        "n|rel|public.geo_aliases_pkey",
+        "n|rel|public.geo_aliases_source_normalized_place_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_cities"
+      ],
+      "writes": [
+        "s|tbl|public.geo_cities",
+        "n|tbl|public.geo_cities",
+        "e|tbl|public.geo_cities",
+        "n|rel|public.geo_cities",
+        "n|type|public.geo_cities",
+        "n|rel|public.geo_cities_pkey",
+        "n|rel|public.geo_cities_id_country_code_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_countries"
+      ],
+      "writes": [
+        "s|tbl|public.geo_countries",
+        "n|tbl|public.geo_countries",
+        "e|tbl|public.geo_countries",
+        "n|rel|public.geo_countries",
+        "n|type|public.geo_countries",
+        "n|rel|public.geo_countries_pkey",
+        "n|rel|public.geo_countries_iso3_unique",
+        "n|rel|public.geo_countries_geoname_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_region_countries"
+      ],
+      "writes": [
+        "s|tbl|public.geo_region_countries",
+        "n|tbl|public.geo_region_countries",
+        "e|tbl|public.geo_region_countries",
+        "n|rel|public.geo_region_countries",
+        "n|type|public.geo_region_countries",
+        "n|rel|public.geo_region_countries_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_regions"
+      ],
+      "writes": [
+        "s|tbl|public.geo_regions",
+        "n|tbl|public.geo_regions",
+        "e|tbl|public.geo_regions",
+        "n|rel|public.geo_regions",
+        "n|type|public.geo_regions",
+        "n|rel|public.geo_regions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|tbl|public.vacancies",
+        "n|tbl|public.vacancies",
+        "e|tbl|public.vacancies",
+        "n|rel|public.vacancies",
+        "n|type|public.vacancies",
+        "n|rel|public.vacancies_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "geo_aliases",
+        "geo_aliases_normalized_index"
+      ],
+      "writes": [
+        "s|idx|public.geo_aliases_normalized_index",
+        "n|idx|public.geo_aliases_normalized_index",
+        "e|idx|public.geo_aliases_normalized_index",
+        "n|rel|public.geo_aliases_normalized_index"
+      ],
+      "reads": [
+        "n|tbl|public.geo_aliases",
+        "n|sch|public",
+        "n|col|public.geo_aliases.normalized"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "geo_aliases",
+        "geo_aliases_normalized_trgm_index"
+      ],
+      "writes": [
+        "s|idx|public.geo_aliases_normalized_trgm_index",
+        "n|idx|public.geo_aliases_normalized_trgm_index",
+        "e|idx|public.geo_aliases_normalized_trgm_index",
+        "n|rel|public.geo_aliases_normalized_trgm_index"
+      ],
+      "reads": [
+        "n|tbl|public.geo_aliases",
+        "n|sch|public",
+        "n|col|public.geo_aliases.normalized"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "geo_cities",
+        "geo_cities_country_code_population_index"
+      ],
+      "writes": [
+        "s|idx|public.geo_cities_country_code_population_index",
+        "n|idx|public.geo_cities_country_code_population_index",
+        "e|idx|public.geo_cities_country_code_population_index",
+        "n|rel|public.geo_cities_country_code_population_index"
+      ],
+      "reads": [
+        "n|tbl|public.geo_cities",
+        "n|sch|public",
+        "n|col|public.geo_cities.country_code",
+        "n|col|public.geo_cities.population"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "geo_region_countries",
+        "geo_region_countries_country_code_index"
+      ],
+      "writes": [
+        "s|idx|public.geo_region_countries_country_code_index",
+        "n|idx|public.geo_region_countries_country_code_index",
+        "e|idx|public.geo_region_countries_country_code_index",
+        "n|rel|public.geo_region_countries_country_code_index"
+      ],
+      "reads": [
+        "n|tbl|public.geo_region_countries",
+        "n|sch|public",
+        "n|col|public.geo_region_countries.country_code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_search_vector_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_search_vector_index",
+        "n|idx|public.vacancies_search_vector_index",
+        "e|idx|public.vacancies_search_vector_index",
+        "n|rel|public.vacancies_search_vector_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.search_vector"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_feed_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_feed_index",
+        "n|idx|public.vacancies_feed_index",
+        "e|idx|public.vacancies_feed_index",
+        "n|rel|public.vacancies_feed_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.posted_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_salary_month_min_usd_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_salary_month_min_usd_index",
+        "n|idx|public.vacancies_salary_month_min_usd_index",
+        "e|idx|public.vacancies_salary_month_min_usd_index",
+        "n|rel|public.vacancies_salary_month_min_usd_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.salary_month_min_usd"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_salary_month_max_usd_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_salary_month_max_usd_index",
+        "n|idx|public.vacancies_salary_month_max_usd_index",
+        "e|idx|public.vacancies_salary_month_max_usd_index",
+        "n|rel|public.vacancies_salary_month_max_usd_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.salary_month_max_usd"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_fingerprint_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_fingerprint_index",
+        "n|idx|public.vacancies_fingerprint_index",
+        "e|idx|public.vacancies_fingerprint_index",
+        "n|rel|public.vacancies_fingerprint_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.fingerprint"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_duplicate_of_id_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_duplicate_of_id_index",
+        "n|idx|public.vacancies_duplicate_of_id_index",
+        "e|idx|public.vacancies_duplicate_of_id_index",
+        "n|rel|public.vacancies_duplicate_of_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.duplicate_of_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_company_id_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_company_id_index",
+        "n|idx|public.vacancies_company_id_index",
+        "e|idx|public.vacancies_company_id_index",
+        "n|rel|public.vacancies_company_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.company_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_occupation_id_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_occupation_id_index",
+        "n|idx|public.vacancies_occupation_id_index",
+        "e|idx|public.vacancies_occupation_id_index",
+        "n|rel|public.vacancies_occupation_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.occupation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vacancies",
+        "vacancies_source_index"
+      ],
+      "writes": [
+        "s|idx|public.vacancies_source_index",
+        "n|idx|public.vacancies_source_index",
+        "e|idx|public.vacancies_source_index",
+        "n|rel|public.vacancies_source_index"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.source"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_aliases"
+      ],
+      "writes": [
+        "s|fk|public.geo_aliases.geo_aliases_country_code_geo_countries_code_fkey",
+        "n|fk|public.geo_aliases.geo_aliases_country_code_geo_countries_code_fkey",
+        "e|fk|public.geo_aliases.geo_aliases_country_code_geo_countries_code_fkey",
+        "n|con|public.geo_aliases.geo_aliases_country_code_geo_countries_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.geo_aliases",
+        "n|sch|public",
+        "n|tbl|public.geo_countries",
+        "n|sch|public",
+        "n|col|public.geo_aliases.country_code",
+        "n|col|public.geo_countries.code",
+        "e|uniqueness|public.geo_countries.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_aliases"
+      ],
+      "writes": [
+        "s|fk|public.geo_aliases.geo_aliases_region_code_geo_regions_code_fkey",
+        "n|fk|public.geo_aliases.geo_aliases_region_code_geo_regions_code_fkey",
+        "e|fk|public.geo_aliases.geo_aliases_region_code_geo_regions_code_fkey",
+        "n|con|public.geo_aliases.geo_aliases_region_code_geo_regions_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.geo_aliases",
+        "n|sch|public",
+        "n|tbl|public.geo_regions",
+        "n|sch|public",
+        "n|col|public.geo_aliases.region_code",
+        "n|col|public.geo_regions.code",
+        "e|uniqueness|public.geo_regions.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_aliases"
+      ],
+      "writes": [
+        "s|fk|public.geo_aliases.geo_aliases_city_id_geo_cities_id_fkey",
+        "n|fk|public.geo_aliases.geo_aliases_city_id_geo_cities_id_fkey",
+        "e|fk|public.geo_aliases.geo_aliases_city_id_geo_cities_id_fkey",
+        "n|con|public.geo_aliases.geo_aliases_city_id_geo_cities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.geo_aliases",
+        "n|sch|public",
+        "n|tbl|public.geo_cities",
+        "n|sch|public",
+        "n|col|public.geo_aliases.city_id",
+        "n|col|public.geo_cities.id",
+        "e|uniqueness|public.geo_cities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_cities"
+      ],
+      "writes": [
+        "s|fk|public.geo_cities.geo_cities_country_code_geo_countries_code_fkey",
+        "n|fk|public.geo_cities.geo_cities_country_code_geo_countries_code_fkey",
+        "e|fk|public.geo_cities.geo_cities_country_code_geo_countries_code_fkey",
+        "n|con|public.geo_cities.geo_cities_country_code_geo_countries_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.geo_cities",
+        "n|sch|public",
+        "n|tbl|public.geo_countries",
+        "n|sch|public",
+        "n|col|public.geo_cities.country_code",
+        "n|col|public.geo_countries.code",
+        "e|uniqueness|public.geo_countries.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_region_countries"
+      ],
+      "writes": [
+        "s|fk|public.geo_region_countries.geo_region_countries_region_code_geo_regions_code_fkey",
+        "n|fk|public.geo_region_countries.geo_region_countries_region_code_geo_regions_code_fkey",
+        "e|fk|public.geo_region_countries.geo_region_countries_region_code_geo_regions_code_fkey",
+        "n|con|public.geo_region_countries.geo_region_countries_region_code_geo_regions_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.geo_region_countries",
+        "n|sch|public",
+        "n|tbl|public.geo_regions",
+        "n|sch|public",
+        "n|col|public.geo_region_countries.region_code",
+        "n|col|public.geo_regions.code",
+        "e|uniqueness|public.geo_regions.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "geo_region_countries"
+      ],
+      "writes": [
+        "s|fk|public.geo_region_countries.geo_region_countries_country_code_geo_countries_code_fkey",
+        "n|fk|public.geo_region_countries.geo_region_countries_country_code_geo_countries_code_fkey",
+        "e|fk|public.geo_region_countries.geo_region_countries_country_code_geo_countries_code_fkey",
+        "n|con|public.geo_region_countries.geo_region_countries_country_code_geo_countries_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.geo_region_countries",
+        "n|sch|public",
+        "n|tbl|public.geo_countries",
+        "n|sch|public",
+        "n|col|public.geo_region_countries.country_code",
+        "n|col|public.geo_countries.code",
+        "e|uniqueness|public.geo_countries.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|fk|public.vacancies.vacancies_duplicate_of_id_vacancies_id_fkey",
+        "n|fk|public.vacancies.vacancies_duplicate_of_id_vacancies_id_fkey",
+        "e|fk|public.vacancies.vacancies_duplicate_of_id_vacancies_id_fkey",
+        "n|con|public.vacancies.vacancies_duplicate_of_id_vacancies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "n|col|public.vacancies.duplicate_of_id",
+        "n|col|public.vacancies.id",
+        "e|uniqueness|public.vacancies.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "geo_aliases",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "geo_cities",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "geo_countries",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "geo_region_countries",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "geo_regions",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "vacancies",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "geo_aliases_id_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "2147483647",
+        "cache": 1,
+        "cycle": false
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "normalized",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "alias",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "lang",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "source",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "country_code",
+      "type": "char(2)",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "region_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "city_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "country_code",
+      "type": "char(2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "admin1_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "name_en",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "name_ru",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "lat",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "lng",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "population",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "timezone",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "archived_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "code",
+      "type": "char(2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "iso3",
+      "type": "char(3)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "geoname_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "continent",
+      "type": "char(2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "name_en",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "name_ru",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "population",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_region_countries",
+      "name": "region_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_region_countries",
+      "name": "country_code",
+      "type": "char(2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "name_en",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "name_ru",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "description",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "archived_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "source",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "source_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "source_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "posted_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "expires_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "closed_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "closed_reason",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "language",
+      "type": "char(2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "requisition_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "fingerprint",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "duplicate_of_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "title",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "occupation_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "suggested_occupation",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "seniorities",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "experience_years_min",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "company",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "company_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "company_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "hiring_party",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "workplace",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "is_remote_from_anywhere",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "locations",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "work_hours",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "contract_types",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_min",
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_max",
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_currency",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_period",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_gross",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_source",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_month_min_usd",
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_month_max_usd",
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "salary_raw",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "equity",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "languages",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'[]'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "relocation",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "visa_sponsorship",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "apply",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "summary",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "responsibilities",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "requirements",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "benefits",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "search_vector",
+      "type": "tsvector",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_normalized_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "normalized",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_normalized_trgm_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "normalized",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": {
+            "name": "gin_trgm_ops",
+            "default": false
+          }
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "gin",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "geo_cities_country_code_population_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "country_code",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "population",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"archived_at\" IS NULL",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "geo_region_countries",
+      "name": "geo_region_countries_country_code_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "country_code",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_search_vector_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "search_vector",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "gin",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_feed_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "posted_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"duplicate_of_id\" IS NULL AND \"closed_at\" IS NULL",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_salary_month_min_usd_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "salary_month_min_usd",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_salary_month_max_usd_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "salary_month_max_usd",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_fingerprint_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "fingerprint",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_duplicate_of_id_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "duplicate_of_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"duplicate_of_id\" IS NOT NULL",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_company_id_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "company_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_occupation_id_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "occupation_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_source_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "source",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_country_code_geo_countries_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "country_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "geo_countries",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_region_code_geo_regions_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "region_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "geo_regions",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_city_id_geo_cities_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "city_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "geo_cities",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "geo_cities_country_code_geo_countries_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "country_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "geo_countries",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_region_countries",
+      "name": "geo_region_countries_region_code_geo_regions_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "region_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "geo_regions",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_region_countries",
+      "name": "geo_region_countries_country_code_geo_countries_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "country_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "geo_countries",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_duplicate_of_id_vacancies_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "duplicate_of_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "vacancies",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_region_countries",
+      "name": "geo_region_countries_pkey",
+      "columns": [
+        "region_code",
+        "country_code"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "geo_cities_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "geo_countries_pkey",
+      "columns": [
+        "code"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "geo_regions_pkey",
+      "columns": [
+        "code"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_source_normalized_place_unique",
+      "nameExplicit": true,
+      "columns": [
+        "source",
+        "normalized",
+        "country_code",
+        "region_code",
+        "city_id"
+      ],
+      "nullsNotDistinct": true,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "geo_cities_id_country_code_unique",
+      "nameExplicit": true,
+      "columns": [
+        "id",
+        "country_code"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "geo_countries_iso3_unique",
+      "nameExplicit": true,
+      "columns": [
+        "iso3"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "geo_countries_geoname_id_unique",
+      "nameExplicit": true,
+      "columns": [
+        "geoname_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_one_place_check",
+      "value": "num_nonnulls(\"country_code\", \"region_code\", \"city_id\") = 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_source_check",
+      "value": "\"source\" IN ('geonames', 'manual')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_aliases",
+      "name": "geo_aliases_region_manual_check",
+      "value": "\"source\" = 'manual' OR \"region_code\" IS NULL",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_cities",
+      "name": "geo_cities_population_check",
+      "value": "\"population\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_countries",
+      "name": "geo_countries_code_check",
+      "value": "\"code\" ~ '^[A-Z]{2}$'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "geo_regions",
+      "name": "geo_regions_code_check",
+      "value": "\"code\" ~ '^[a-z][a-z_]*$'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_source_check",
+      "value": "\"source\" IN ('api')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_closed_reason_presence_check",
+      "value": "(\"closed_at\" IS NULL) = (\"closed_reason\" IS NULL)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_closed_reason_check",
+      "value": "\"closed_reason\" IN ('gone', 'source_closed', 'expired', 'manual')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_seniorities_check",
+      "value": "\"seniorities\" <@ ARRAY['intern', 'junior', 'middle', 'senior', 'lead', 'principal', 'head']",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_hiring_party_check",
+      "value": "\"hiring_party\" IN ('employer', 'agency', 'unknown')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_workplace_check",
+      "value": "\"workplace\" IN ('remote', 'hybrid', 'onsite')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_work_hours_check",
+      "value": "\"work_hours\" <@ ARRAY['full_time', 'part_time']",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_contract_types_check",
+      "value": "\"contract_types\" <@ ARRAY['employee', 'contractor', 'freelance', 'temporary']",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_salary_period_check",
+      "value": "\"salary_period\" IN ('hour', 'day', 'week', 'month', 'year')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_salary_source_check",
+      "value": "\"salary_source\" IN ('provider', 'text')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_experience_years_min_check",
+      "value": "\"experience_years_min\" BETWEEN 0 AND 30",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_languages_check",
+      "value": "jsonb_typeof(\"languages\") = 'array'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "vacancies",
+      "name": "vacancies_duplicate_of_id_check",
+      "value": "\"duplicate_of_id\" <> \"id\"",
+      "entityType": "checks"
+    }
+  ]
+}
