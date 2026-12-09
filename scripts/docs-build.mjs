@@ -64,13 +64,14 @@ td{border:0;padding:4px 0}td::before{content:attr(data-label);display:block;colo
 #viewer[hidden]{display:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
 #stage svg{display:block;max-width:none}
-#close{position:fixed;top:12px;right:12px;z-index:11;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:20px}
+#tools{position:fixed;top:12px;right:12px;z-index:11;display:flex;gap:8px}
+#tools button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:20px}
 </style>
 </head>
 <body>
 ${back}
 <main id="doc"></main>
-<div id="viewer" hidden><div id="stage"></div><button id="close" aria-label="Закрыть">✕</button></div>
+<div id="viewer" hidden><div id="stage"></div><div id="tools"><button id="zoom-in" aria-label="Увеличить">+</button><button id="zoom-out" aria-label="Уменьшить">−</button><button id="zoom-fit" aria-label="Целиком">⤢</button><button id="close" aria-label="Закрыть">✕</button></div></div>
 <script type="module">
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js';
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
@@ -83,7 +84,7 @@ for (const code of doc.querySelectorAll('code.language-mermaid')) {
   div.addEventListener('click', () => openViewer(div.querySelector('svg')));
   const hint = document.createElement('p');
   hint.className = 'hint';
-  hint.textContent = 'Нажмите на диаграмму — она откроется на весь экран: щипок, колесо или двойной тап — масштаб, перетаскивание — сдвиг.';
+  hint.textContent = 'Нажмите на диаграмму — она откроется на весь экран: щипок на экране или тачпаде, кнопки +/− или двойной тап — масштаб; перетаскивание или прокрутка — сдвиг.';
   code.parentElement.replaceWith(div, hint);
 }
 // На узком экране строка таблицы — карточка: подпись столбца берётся из шапки.
@@ -100,6 +101,7 @@ const stage = document.getElementById('stage');
 const view = { x: 0, y: 0, scale: 1, min: 0.1, max: 8 };
 const pointers = new Map();
 let gesture;
+let fitView;
 function render() {
   stage.style.transform = 'translate(' + view.x + 'px, ' + view.y + 'px) scale(' + view.scale + ')';
 }
@@ -119,13 +121,14 @@ function openViewer(svg) {
   document.body.style.overflow = 'hidden';
   const { width, height } = copy.getBoundingClientRect();
   const fit = Math.min(innerWidth / width, innerHeight / height) * 0.95;
-  Object.assign(view, {
+  fitView = {
     scale: fit,
     min: fit / 2,
     max: Math.max(8, fit * 8),
     x: (innerWidth - width * fit) / 2,
     y: (innerHeight - height * fit) / 2,
-  });
+  };
+  Object.assign(view, fitView);
   render();
 }
 function closeViewer() {
@@ -141,7 +144,7 @@ function readGesture() {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) };
 }
 viewer.addEventListener('pointerdown', (event) => {
-  if (event.target.closest('#close')) return;
+  if (event.target.closest('button')) return;
   viewer.setPointerCapture(event.pointerId);
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   gesture = readGesture();
@@ -164,9 +167,36 @@ for (const type of ['pointerup', 'pointercancel']) {
 }
 viewer.addEventListener('wheel', (event) => {
   event.preventDefault();
-  zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * 0.002));
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+  if (event.ctrlKey || event.metaKey) {
+    zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * 0.01));
+  } else {
+    view.x -= event.deltaX * unit;
+    view.y -= event.deltaY * unit;
+  }
   render();
 }, { passive: false });
+let gestureScale = 1;
+viewer.addEventListener('gesturestart', (event) => {
+  event.preventDefault();
+  gestureScale = 1;
+});
+viewer.addEventListener('gesturechange', (event) => {
+  event.preventDefault();
+  zoomAt(event.clientX, event.clientY, event.scale / gestureScale);
+  gestureScale = event.scale;
+  render();
+});
+function zoomCenter(factor) {
+  zoomAt(innerWidth / 2, innerHeight / 2, factor);
+  render();
+}
+document.getElementById('zoom-in').addEventListener('click', () => zoomCenter(1.5));
+document.getElementById('zoom-out').addEventListener('click', () => zoomCenter(1 / 1.5));
+document.getElementById('zoom-fit').addEventListener('click', () => {
+  Object.assign(view, fitView);
+  render();
+});
 viewer.addEventListener('dblclick', (event) => {
   zoomAt(event.clientX, event.clientY, 2);
   render();
