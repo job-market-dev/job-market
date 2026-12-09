@@ -37,9 +37,6 @@ export type CompanyKeyKind = (typeof COMPANY_KEY_KINDS)[number];
 export const GEO_ALIAS_SOURCES = ['geonames', 'manual'] as const;
 export type GeoAliasSource = (typeof GEO_ALIAS_SOURCES)[number];
 
-export const POST_SOURCES = ['linkedin', 'telegram'] as const;
-export type PostSource = (typeof POST_SOURCES)[number];
-
 export const EVENT_KINDS = [
   'publication',
   'vacancy',
