@@ -1,7 +1,3 @@
-// Собирает страницы из исходников docs/architecture в docs/architecture/.build.
-// Исходники: README.md в корне и в каждой папке темы, диаграммы — .mmd рядом.
-// Строка `@diagram файл.mmd` заменяется диаграммой Mermaid. Markdown и Mermaid
-// рисует браузер (marked и mermaid с CDN), поэтому сборка без зависимостей.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +5,6 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'architecture');
 const out = join(root, '.build');
 
-// ER-диаграмма для чтения: столбец пишется «имя тип», а не «тип имя» как в исходнике,
-// раскладка — ELK, чтобы связи и подписи не накладывались.
 function forReading(diagram) {
   if (!diagram.startsWith('erDiagram')) return diagram;
   let inEntity = false;
@@ -33,7 +27,6 @@ async function expand(dir) {
       return '```mermaid\n' + forReading(diagram.trimEnd()) + '\n```';
     }),
   );
-  // Ссылки между исходниками ведут на собранные страницы.
   return lines.join('\n').replaceAll(/\]\(([\w-]+)\/README\.md\)/g, ']($1.html)').replaceAll(/\]\(\.\.\/([\w-]+)\/README\.md\)/g, ']($1.html)').replaceAll(/\]\(\.\.\/README\.md\)/g, '](index.html)');
 }
 
@@ -103,10 +96,8 @@ for (const code of doc.querySelectorAll('code.language-mermaid')) {
   hint.textContent = 'Нажмите на диаграмму — она откроется на весь экран: щипок на экране или тачпаде, кнопки +/− или двойной тап — масштаб; перетаскивание или прокрутка — сдвиг.';
   code.parentElement.replaceWith(div, hint);
 }
-// На узком экране строка таблицы — карточка: подпись столбца берётся из шапки.
 for (const table of doc.querySelectorAll('table')) {
   const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
-  // Таблица столбцов на узком экране: имя, строка «тип · NULL · по умолчанию», описание.
   if (labels[0] === 'Столбец') table.classList.add('cols');
   for (const row of table.querySelectorAll('tbody tr')) {
     [...row.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? ''));
