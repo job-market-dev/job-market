@@ -31,8 +31,8 @@ Ashby. Доска хранит расписание опроса и курсор
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id строки. |
-| `provider` | `text` | NOT NULL | | Провайдер API: `greenhouse`, `ashby`. |
-| `board_token` | `text` | NOT NULL | | Токен доски у провайдера: `wrike` у Greenhouse, адрес из `jobs.ashbyhq.com/<адрес>` в нижнем регистре у Ashby. |
+| `provider` | `text` | NOT NULL | | Провайдер API: `greenhouse`, `ashby`. При добавлении доски подставляется по домену `url`; у доски на своём домене (`careers.bunq.com`) выбирается вручную. |
+| `url` | `text` | NOT NULL | | Публичный адрес доски, как в браузере: `https://boards.greenhouse.io/airbnb`, `https://jobs.ashbyhq.com/ramp`. Хранится нормализованным: нижний регистр, без завершающего `/`, без query и fragment. Адрес запроса к API строит функция провайдера, разбирая `url`. |
 | `name` | `text` | NOT NULL | | Название для людей. |
 | `company_id` **FK** | `uuid` | NOT NULL | | Компания доски → `companies.id`, `ON DELETE RESTRICT`. Все вакансии доски — её. |
 | `enabled` | `boolean` | NOT NULL | `true` | Опрашивать ли доску. Доска с вакансиями не удаляется, а выключается. |
@@ -46,7 +46,8 @@ Ashby. Доска хранит расписание опроса и курсор
 
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
-| UNIQUE | `(provider, board_token)` | Одна доска — одна строка. |
+| UNIQUE | `(url)` | Одна доска — одна строка. |
+| CHECK | `url = lower(url) AND url !~ '[?#]' AND url !~ '/$'` | Адрес нормализован, поэтому UNIQUE ловит одну доску, записанную по-разному. |
 | CHECK | `provider IN ('greenhouse', 'ashby')` | Известные провайдеры. |
 | CHECK | `interval_minutes >= 15` | Чаще тика расписания опросить нельзя. |
 | CHECK | `consecutive_failures >= 0` | Счётчик не отрицательный. |

@@ -129,9 +129,10 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `fetchJobs` | доска: `provider`, `boardToken` | `BoardJob[]` | `BoardFetchError` |
+| `fetchJobs` | доска: `provider`, `url` | `BoardJob[]` | `BoardFetchError` |
 
-Выбирает функцию провайдера по `boards.provider` и приводит ответ к `BoardJob`: `externalId`,
+Выбирает функцию провайдера по `boards.provider`. Функция разбирает `boards.url` в адрес запроса к API
+(Greenhouse — токен из пути, Ashby — слаг) и приводит ответ к `BoardJob`: `externalId`,
 `url`, `title`, `locations`, `content` в Markdown, `publishedAt` (первая публикация),
 `expiresAt`, `closed`, готовые `workplace` и `salary`, если API их отдаёт, `raw` и
 `contentHash` — хеш полей, которые получает экстрактор. Новый провайдер — новая функция и
@@ -144,10 +145,10 @@ WHERE id IN (
 - **Готовые поля идут в вакансию как есть.** `workplace` и `salary` из API код переносит в
   `vacancies`, экстрактор заполняет только пустые. Они входят в `contentHash`.
 
-| Провайдер | Запрос | Особенности |
+| Провайдер | Адрес доски → запрос | Особенности |
 | --- | --- | --- |
-| `greenhouse` | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | `publishedAt` — `first_published`, не `updated_at`. Места — `offices[]`. `expiresAt` — `application_deadline`. |
-| `ashby` | `GET api.ashbyhq.com/posting-api/job-board/{адрес}?includeCompensation=true` | Места — основное и `secondaryLocations`, `workplace` — `workplaceType`, `salary` — `compensation`. Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `boards.company_id`. |
+| `greenhouse` | `boards.greenhouse.io/{token}` → `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | `publishedAt` — `first_published`, не `updated_at`. Места — `offices[]`. `expiresAt` — `application_deadline`. |
+| `ashby` | `jobs.ashbyhq.com/{слаг}` → `GET api.ashbyhq.com/posting-api/job-board/{слаг}?includeCompensation=true` | Места — основное и `secondaryLocations`, `workplace` — `workplaceType`, `salary` — `compensation`. Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `boards.company_id`. |
 
 Таймаут запроса — 30 с.
 

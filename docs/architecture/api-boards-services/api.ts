@@ -84,7 +84,7 @@ export type BoardJob = {
 };
 export class BoardFetchError extends Schema.TaggedError<BoardFetchError>()('BoardFetchError', {
   provider: Schema.Literals(['greenhouse', 'ashby']),
-  boardToken: Schema.String,
+  url: Schema.String,
   cause: Schema.Defect(),
 }) {}
 class BoardFetcher extends Context.Service<BoardFetcher, {
@@ -93,10 +93,10 @@ class BoardFetcher extends Context.Service<BoardFetcher, {
   static readonly layer: Layer<BoardFetcher>;
 }
 declare const fetchGreenhouseJobs: (
-  boardToken: string,
+  boardUrl: string,
 ) => Effect.Effect<readonly BoardJob[], BoardFetchError, HttpClient>;
 declare const fetchAshbyJobs: (
-  boardToken: string,
+  boardUrl: string,
 ) => Effect.Effect<readonly BoardJob[], BoardFetchError, HttpClient>;
 
 export class ExtractionError extends Schema.TaggedError<ExtractionError>()('ExtractionError', {
