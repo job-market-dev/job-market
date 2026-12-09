@@ -63,7 +63,7 @@ export class JobPipeline extends Context.Service<JobPipeline, {
   ) => Effect.Effect<JobRun, ExtractionError | GeoError | DbError>;
   readonly fail: (job: JobParseJob, error: unknown, deliveryCount: number) => Effect.Effect<void, DbError>;
 }>()('@job-market/api-boards/JobPipeline') {
-  static readonly layer: Layer<JobPipeline, never, Db | LanguageModel>;
+  static readonly layer: Layer<JobPipeline, never, Db>;
 }
 
 // ===== @job-market/api-boards: внутренние сервисы =====
@@ -106,7 +106,7 @@ export class ExtractionError extends Schema.TaggedError<ExtractionError>()('Extr
 class RawJobExtractor extends Context.Service<RawJobExtractor, {
   readonly extract: (job: ClaimedRawJob) => Effect.Effect<VacancyFields, ExtractionError | DbError>;
 }>()('@job-market/api-boards/RawJobExtractor') {
-  static readonly layer: Layer<RawJobExtractor, never, Db | LanguageModel>;
+  static readonly layer: Layer<RawJobExtractor, never, Db>;
 }
 
 // ===== @job-market/api-boards: запросы и сверка (не сервисы) =====

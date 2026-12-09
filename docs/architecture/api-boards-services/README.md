@@ -45,9 +45,9 @@
 
 Кроме сервисов пакет экспортирует только их ошибки и типы входа и выхода методов. Исключение —
 контракт вакансии в `@job-market/vacancies`: его схему и нормализаторы берут экстракторы всех
-доменов. Слой каждого
-сервиса — статическое поле `layer`; в его `R` остаётся только `Db`, его ставит `apps/web`.
-Очереди — сервисы без слоя: реализацию `QueuesLive` даёт `apps/web`.
+доменов. Слой каждого сервиса — статическое поле `layer`. Модель, HTTP-клиент и сервисы своего
+и доменного пакета слой ставит сам; в его `R` остаются только `Db` и очереди, их ставит
+`apps/web`. Очереди — сервисы без слоя: реализацию `QueuesLive` даёт `apps/web`.
 
 ## `@job-market/api-boards`
 
@@ -154,7 +154,7 @@ WHERE id IN (
 
 #### `RawJobExtractor` — поля вакансии с доски
 
-`'@job-market/api-boards/RawJobExtractor'` · зависит от `LanguageModel`, `OccupationCatalog`
+`'@job-market/api-boards/RawJobExtractor'` · зависит от `LanguageModel` и `OccupationCatalog`, оба ставит его слой
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
@@ -225,7 +225,7 @@ WHERE id IN (
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
 | `tree` | — | листья `occupations` с путём и описанием, для промпта | `DbError` |
-| `resolve` | `occupationId` модели или `undefined` | `occupationId` листа или `root` | `DbError` |
+| `resolve` | `occupationId` модели или `null` | `occupationId` листа или `root` | `DbError` |
 
 ## Ошибки
 
