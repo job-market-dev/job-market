@@ -133,6 +133,18 @@ jobs:
           comment=$(jq -r '.comment' <<<"$OUTPUT")
           length=$(jq -Rs 'length' < "$RUNNER_TEMP/new.md")
 
+          gh api "repos/$REPO/issues/$ISSUE" > "$RUNNER_TEMP/current.json"
+          if jq -e '[.labels[].name] | any(. == "ready-to-work" or . == "in-progress")' "$RUNNER_TEMP/current.json" >/dev/null; then
+            header="🔎 **Разбор задачи.** Пока шёл разбор, задачу взяли в работу, поэтому описание не менял и метку не ставил."
+            if [ "$status" = "updated" ]; then
+              details=$(printf '<details><summary>Предложенное описание</summary>\n\n%s\n\n</details>' "$(cat "$RUNNER_TEMP/new.md")")
+              comment=$(printf '%s\n\n%s' "$comment" "$details")
+            fi
+            jq -n --arg body "$(printf '<!-- claude-triage -->\n%s\n\n%s' "$header" "$comment")" '{body: $body}' \
+              | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
+            exit 0
+          fi
+
           if [ "$status" = "updated" ]; then
             [ "$length" -le "$LIMIT" ] \
               || fail "Новое описание длиной $length символов больше лимита $LIMIT, описание не изменено."
@@ -140,7 +152,6 @@ jobs:
               grep -qx "### $heading" "$RUNNER_TEMP/new.md" \
                 || fail "В новом описании нет раздела «$heading», описание не изменено."
             done
-            gh api "repos/$REPO/issues/$ISSUE" > "$RUNNER_TEMP/current.json"
             if ! jq -e --rawfile original "$RUNNER_TEMP/original.md" '(.body // "") == $original' "$RUNNER_TEMP/current.json" >/dev/null; then
               fail "Описание поменяли, пока шёл разбор, поверх правок человека не пишу. Запусти разбор заново."
             fi
