@@ -2,7 +2,9 @@ name: Claude triage
 
 on:
   issues:
-    types: [opened, unlabeled]
+    types: [opened, unlabeled, edited]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       issue:
@@ -22,13 +24,20 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.issue.pull_request == null &&
        contains(fromJSON('["spotsccc","claude[bot]"]'), github.event.issue.user.login) &&
-       toJSON(github.event.issue.labels) == '[]' &&
-       (github.event.action == 'opened' || github.event.sender.login == 'spotsccc'))
+       !contains(toJSON(github.event.issue.labels.*.name), '"ready-to-work"') &&
+       !contains(toJSON(github.event.issue.labels.*.name), '"in-progress"') &&
+       ((github.event_name == 'issues' && github.event.action == 'opened' && toJSON(github.event.issue.labels) == '[]') ||
+        (github.event_name == 'issues' && github.event.action == 'unlabeled' && github.event.sender.login == 'spotsccc' && toJSON(github.event.issue.labels) == '[]') ||
+        (github.event_name == 'issues' && github.event.action == 'edited' && github.event.changes.body != null &&
+         contains(fromJSON('["spotsccc","claude[bot]"]'), github.event.sender.login)) ||
+        (github.event_name == 'issue_comment' &&
+         contains(fromJSON('["spotsccc","claude[bot]"]'), github.event.sender.login) &&
+         !contains(github.event.comment.body, '<!-- claude-triage -->'))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
       group: claude-triage-${{ github.event.issue.number || inputs.issue }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     permissions:
       contents: read
       issues: write
@@ -53,18 +62,29 @@ jobs:
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if jq -e '[.labels[].name] | any(. == "ready-to-work" or . == "in-progress")' "$RUNNER_TEMP/issue.json" >/dev/null; then
+            echo "#$ISSUE уже взят в работу — пропускаю"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           jq -j '.body // ""' "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/original.md"
           length=$(jq -r '(.body // "") | length' "$RUNNER_TEMP/issue.json")
-          by_percent=$(( length * (100 + MAX_GROWTH_PERCENT) / 100 ))
-          by_chars=$(( length + MIN_GROWTH_CHARS ))
+          base=$(gh api "repos/$REPO/issues/$ISSUE/comments?per_page=100" \
+            --jq '[.[].body | capture("<!-- claude-triage base=(?<n>[0-9]+) -->") | .n] | first // empty')
+          base=${base:-$length}
+          by_percent=$(( base * (100 + MAX_GROWTH_PERCENT) / 100 ))
+          by_chars=$(( base + MIN_GROWTH_CHARS ))
           limit=$(( by_percent > by_chars ? by_percent : by_chars ))
-          echo "Длина описания: $length, лимит после правок: $limit"
+          limit=$(( limit > length ? limit : length ))
+          echo "Длина описания: $length, до первого разбора: $base, лимит после правок: $limit"
+          gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/ready-to-review" >/dev/null 2>&1 || true
           gh api "repos/$REPO/labels/ready-to-review" >/dev/null 2>&1 \
             || gh api "repos/$REPO/labels" -f name=ready-to-review -f color=fbca04 -f description="Claude разобрал issue, ждёт проверки человеком" >/dev/null
           {
             echo "go=true"
             echo "issue=$ISSUE"
             echo "length=$length"
+            echo "base=$base"
             echo "limit=$limit"
           } >> "$GITHUB_OUTPUT"
 
@@ -88,9 +108,9 @@ jobs:
             ДЛИНА ОПИСАНИЯ: ${{ steps.prepare.outputs.length }} символов
             ЛИМИТ ДЛИНЫ ПОСЛЕ ПРАВОК: ${{ steps.prepare.outputs.limit }} символов
 
-            Ты разбираешь новую задачу до того, как её возьмёт агент-разработчик. Issue составлен по итогам обсуждения с человеком; человек проверит твой разбор и сам решит, брать ли задачу в работу. Твоя работа — проработать идеи, заложенные в issue, и сделать его описание точнее, не превращая в полотно. Пиши по-русски.
+            Ты разбираешь задачу до того, как её возьмёт агент-разработчик. Issue составлен по итогам обсуждения с человеком; человек проверит твой разбор и сам решит, брать ли задачу в работу. Твоя работа — проработать идеи, заложенные в issue, и сделать его описание точнее, не превращая в полотно. Пиши по-русски.
 
-            1. Прочитай issue с комментариями: `gh issue view ${{ steps.prepare.outputs.issue }} --comments`. Описание — по шаблону `.github/ISSUE_TEMPLATE/task.yml`: разделы «Задача», «Источник», «Критерии готовности», по необходимости «Вне задачи», заголовками `### …`.
+            1. Прочитай issue с комментариями: `gh issue view ${{ steps.prepare.outputs.issue }} --comments`. Комментарии с `<!-- claude-triage -->` — твои прошлые разборы. Если они есть, это повторный разбор: описание с тех пор правили или человек ответил в комментариях. Ответы человека на твои вопросы — его решения: внеси их в описание и не задавай эти вопросы снова. Правки человека в описании не откатывай. Описание — по шаблону `.github/ISSUE_TEMPLATE/task.yml`: разделы «Задача», «Источник», «Критерии готовности», по необходимости «Вне задачи», заголовками `### …`.
             2. Прочитай корневой AGENTS.md, AGENTS.md затронутых пакетов, документы из «Источника» и архитектуру в `docs/architecture` (исходники `*.md` и `*.mmd`, папку `.build` не читай). Сверь задачу с ними и с текущим кодом.
             3. Проработай задачу по существу. Для модели данных: полна ли она для сценариев из архитектуры; что будет при росте данных (объёмы, индексы под реальные запросы, уникальность, тяжёлые миграции на проде); выдержит ли она расширение (новые источники, поля, справочники) без переделки; целостность (ключи, NULL, удаление и каскады, дубли, гонки при записи); расходится ли задача с `docs/architecture`. Для кода: границы пакетов и правила AGENTS.md, эджкейсы, проверяемость критериев, умещается ли задача в один PR. Внешние факты (документация библиотек и API) проверяй по источникам, а не по памяти.
             4. Поправь описание:
@@ -104,19 +124,20 @@ jobs:
             В ответе:
             - status: "updated", если описание изменилось, иначе "unchanged";
             - body: полный текст нового описания (при "unchanged" — исходный);
-            - comment: комментарий для человека в Markdown — что изменено в описании и почему, по пунктам, со ссылками на файлы и разделы, которые это обосновывают; затем «Вопросы к человеку» — решения, которые ты не стал принимать сам; затем риски, которые остались вне задачи. Коротко, без пересказа описания.
+            - comment: комментарий для человека в Markdown — что изменено в описании и почему, по пунктам, со ссылками на файлы и разделы, которые это обосновывают; затем «Вопросы к человеку» — решения, которые ты не стал принимать сам; затем риски, которые остались вне задачи. Коротко, без пересказа описания. При повторном разборе — только что изменилось в этот раз и какие вопросы ещё открыты; если менять нечего, одна строка.
           claude_args: |
             --model opus
             --allowedTools "Read,Glob,Grep,WebFetch,WebSearch,Write,Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(wc:*),Bash(cat:*),Bash(ls:*),Bash(git log:*),Bash(git show:*)"
             --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["updated","unchanged"]},"body":{"type":"string"},"comment":{"type":"string"}},"required":["status","body","comment"]}'
 
       - name: Publish
-        if: always() && steps.prepare.outputs.go == 'true'
+        if: ${{ !cancelled() && steps.prepare.outputs.go == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ steps.prepare.outputs.issue }}
           LIMIT: ${{ steps.prepare.outputs.limit }}
+          BASE: ${{ steps.prepare.outputs.base }}
           OUTPUT: ${{ steps.agent.outputs.structured_output }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -140,7 +161,7 @@ jobs:
               details=$(printf '<details><summary>Предложенное описание</summary>\n\n%s\n\n</details>' "$(cat "$RUNNER_TEMP/new.md")")
               comment=$(printf '%s\n\n%s' "$comment" "$details")
             fi
-            jq -n --arg body "$(printf '<!-- claude-triage -->\n%s\n\n%s' "$header" "$comment")" '{body: $body}' \
+            jq -n --arg body "$(printf '<!-- claude-triage -->\n<!-- claude-triage base=%s -->\n%s\n\n%s' "$BASE" "$header" "$comment")" '{body: $body}' \
               | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
             exit 0
           fi
@@ -161,7 +182,7 @@ jobs:
             header="🔎 **Разбор задачи.** Описание не менял."
           fi
 
-          jq -n --arg body "$(printf '<!-- claude-triage -->\n%s\n\n%s' "$header" "$comment")" '{body: $body}' \
+          jq -n --arg body "$(printf '<!-- claude-triage -->\n<!-- claude-triage base=%s -->\n%s\n\n%s' "$BASE" "$header" "$comment")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
           gh api "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=ready-to-review' >/dev/null
           gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/blocked" >/dev/null 2>&1 || true
