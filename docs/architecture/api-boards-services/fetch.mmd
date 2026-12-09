@@ -14,8 +14,6 @@ sequenceDiagram
   Note over S,QF: одна транзакция
   S->>DB: claimDueBoards(limit): next_run_at += интервал
   S->>QF: enqueue(BoardFetchJob[])
-  S->>DB: listDueJobs(limit)
-  S->>QP: enqueue(JobParseJob[])
   S->>DB: COMMIT
   end
   QF-->>P: run(boardId) из маршрута очереди
@@ -27,4 +25,4 @@ sequenceDiagram
   P->>DB: applyDiff(boardId, diff)
   P->>VS: close(closedVacancyIds)
   P->>DB: recordRun(boardId, итог)
-  P->>QP: enqueue(JobParseJob[] новых и изменённых)
+  P->>QP: enqueue(JobParseJob[] всех pending, ключ apiJobId:published_at)

@@ -30,7 +30,6 @@ erDiagram
     timestamptz closed_at
     uuid vacancy_id FK "UNIQUE, NULL до разбора"
     text status "pending | done | failed"
-    timestamptz next_attempt_at "NULL у done и failed"
   }
   api_board_runs {
     uuid id PK

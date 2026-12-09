@@ -35,7 +35,7 @@ export class EnqueueError extends Schema.TaggedError<EnqueueError>()('EnqueueErr
 // ===== @job-market/api-boards: публичные сервисы =====
 
 export class BoardScheduler extends Context.Service<BoardScheduler, {
-  readonly tick: Effect.Effect<{ readonly boards: number; readonly jobs: number }, DbError | EnqueueError>;
+  readonly tick: Effect.Effect<{ readonly queued: number }, DbError | EnqueueError>;
 }>()('@job-market/api-boards/BoardScheduler') {
   static readonly layer: Layer<BoardScheduler, never, Db | BoardFetchQueue>;
 }
@@ -54,11 +54,15 @@ export class BoardPipeline extends Context.Service<BoardPipeline, {
 
 export type JobRun =
   | { readonly status: 'done'; readonly vacancyId: string; readonly duplicateOfId: string | null }
-  | { readonly status: 'retrying' | 'failed' | 'skipped' };
+  | { readonly status: 'skipped' };
 export class JobPipeline extends Context.Service<JobPipeline, {
-  readonly run: (job: JobParseJob) => Effect.Effect<JobRun, DbError | EnqueueError>;
+  readonly run: (
+    job: JobParseJob,
+    deliveryCount: number,
+  ) => Effect.Effect<JobRun, ExtractionError | GeoError | DbError>;
+  readonly fail: (job: JobParseJob, error: unknown, deliveryCount: number) => Effect.Effect<void, DbError>;
 }>()('@job-market/api-boards/JobPipeline') {
-  static readonly layer: Layer<JobPipeline, never, Db | JobParseQueue | LanguageModel>;
+  static readonly layer: Layer<JobPipeline, never, Db | LanguageModel>;
 }
 
 // ===== @job-market/api-boards: внутренние сервисы =====
@@ -129,20 +133,17 @@ declare const diffBoardJobs: (stored: readonly StoredApiJob[], fetched: readonly
 
 declare const makeApiJobQueries: Effect.Effect<
   {
-    readonly listDueJobs: (limit: number) => Effect.Effect<readonly string[], DbError>;
     readonly listForBoard: (boardId: string) => Effect.Effect<readonly StoredApiJob[], DbError>;
     readonly applyDiff: (
       boardId: string,
       diff: BoardJobsDiff,
-    ) => Effect.Effect<{ readonly pendingIds: readonly string[] }, DbError>;
-    readonly claim: (apiJobId: string) => Effect.Effect<ClaimedApiJob | undefined, DbError>;
-    readonly link: (apiJobId: string, vacancyId: string) => Effect.Effect<void, DbError>;
-    readonly release: (
-      apiJobId: string,
-      outcome:
-        | { readonly status: 'pending'; readonly retryAt: Date; readonly error: string }
-        | { readonly status: 'failed'; readonly error: string },
-    ) => Effect.Effect<void, DbError>;
+    ) => Effect.Effect<
+      { readonly pending: readonly { readonly id: string; readonly publishedAt: Date }[] },
+      DbError
+    >;
+    readonly load: (apiJobId: string) => Effect.Effect<ClaimedApiJob | undefined, DbError>;
+    readonly link: (apiJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, DbError>;
+    readonly markFailed: (apiJobId: string, error: string, attempts: number) => Effect.Effect<void, DbError>;
   },
   never,
   Db

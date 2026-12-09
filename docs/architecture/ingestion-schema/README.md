@@ -68,8 +68,7 @@ Ashby. Доска хранит расписание опроса и курсор
 | `closed_at` | `timestamptz` | NULL | | Когда вакансия пропала с доски. NULL — открыта. |
 | `vacancy_id` **FK** | `uuid` | NULL | | Вакансия, созданная разбором → `vacancies.id`, `ON DELETE SET NULL`: удалённая вакансия отвязывается, и строку можно разобрать заново. NULL — ещё не разобрана. |
 | `status` | `text` | NOT NULL | `'pending'` | Где вакансия в разборе: `pending`, `done`, `failed`. |
-| `attempts` | `integer` | NOT NULL | `0` | Сколько раз вакансию брали в разбор. |
-| `next_attempt_at` | `timestamptz` | NULL | `now()` | Не раньше какого момента разбор. Разбор сдвигает его на 15 минут, когда берёт строку: упавший разбор отпускает строку сам. NULL у `done` и `failed`. |
+| `attempts` | `integer` | NOT NULL | `0` | Сколько раз очередь доставляла разбор: `deliveryCount` последней попытки. Повторы ведёт очередь, столбец — для наглядности. |
 | `processed_at` | `timestamptz` | NULL | | Когда разбор закончился, с любым итогом. |
 | `last_error` | `text` | NULL | | Ошибка последнего неудачного разбора. |
 | `created_at`, `updated_at` | `timestamptz` | NOT NULL | `now()` | Время записи и последнего изменения. |
@@ -80,9 +79,8 @@ Ashby. Доска хранит расписание опроса и курсор
 | UNIQUE | `(vacancy_id)` | У вакансии один источник; индекс служит и для JOIN от вакансии. |
 | CHECK | `vacancy_id IS NULL OR status = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
 | CHECK | `status IN ('pending', 'done', 'failed')` | Только эти статусы. |
-| CHECK | `(status = 'pending') = (next_attempt_at IS NOT NULL)` | Время следующего разбора есть только у ждущей строки. |
 | CHECK | `(status = 'failed') = (last_error IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
-| INDEX | `(next_attempt_at) WHERE status = 'pending'` | Строки, которые пора разобрать. |
+| INDEX | `(board_id) WHERE status = 'pending'` | Неразобранные строки доски: их сообщения отправляются снова при опросе. |
 | INDEX | `(board_id) WHERE closed_at IS NULL` | Открытые вакансии доски: сверка при опросе. |
 
 #### `api_board_runs`

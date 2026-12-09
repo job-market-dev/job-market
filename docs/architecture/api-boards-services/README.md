@@ -7,13 +7,13 @@
 
 ## Очереди и база
 
-- **Правда — в базе.** Что пора опросить и что пора разобрать, знают `api_boards.next_run_at` и
-  `api_jobs.next_attempt_at`. Сообщение очереди только будит работу и несёт id.
-- **Взять — значит сдвинуть время.** Работу берут одним `UPDATE … SET next_*_at = now() + …`
-  по строкам, у которых время наступило. Второй запуск их уже не видит, отдельных меток «в работе»
-  нет. Упавший обработчик ничего не держит: строка вернётся, когда наступит сдвинутое время.
+- **Расписание досок — в базе.** Когда опросить доску, знает `api_boards.next_run_at`. Взять
+  доску — значит сдвинуть это время одним `UPDATE`: второй запуск её уже не видит, меток «в
+  работе» нет.
+- **Повторы разбора — у очереди.** Сколько раз пробовали и когда пробовать снова, знает Vercel
+  Queues (`deliveryCount`, колбэк `retry`). В базе только итог разбора: `pending`, `done`, `failed`.
 - **Отправка — внутри транзакции.** Сообщения уходят в очередь до коммита. Не ушли — транзакция
-  откатывается и время не сдвигается. Упал коммит после отправки — лишнее сообщение безвредно.
+  откатывается. Упал коммит после отправки — лишнее сообщение безвредно.
 - **Шаги идемпотентны.** Повтор опроса и повтор разбора дают тот же результат, поэтому дубль
   сообщения лучше потери.
 
@@ -62,12 +62,10 @@
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `tick` | — | `{ boards, jobs }` — сколько досок и вакансий поставлено | `DbError`, `EnqueueError` |
+| `tick` | — | `{ queued }` — сколько досок поставлено | `DbError`, `EnqueueError` |
 
 Одна транзакция: `claimDueBoards` берёт до 2000 досок и сдвигает им `next_run_at` на интервал,
-задания `BoardFetchJob` уходят в очередь, затем коммит. Той же транзакцией `listDueJobs` находит
-строки `api_jobs` с наступившим `next_attempt_at` — их сообщения потерялись или разбор упал — и
-ставит по ним `JobParseJob`. Время — из `Clock`.
+задания `BoardFetchJob` уходят в очередь, затем коммит. Время — из `Clock`.
 
 ```sql
 UPDATE api_boards SET next_run_at = now() + interval_minutes * interval '1 minute'
@@ -89,7 +87,8 @@ WHERE id IN (
 | --- | --- | --- | --- |
 | `run` | `boardId` | `BoardRun`: `status` `done`, `failed` или `skipped`; `inserted`, `updated`, `closed` | `DbError`, `EnqueueError` |
 
-Шаги 2–4 и постановка заданий разбора. `next_run_at` доски уже сдвинут планировщиком, поэтому
+Шаги 2–4 и постановка заданий разбора: `JobParseJob` уходит по каждой строке доски в `pending` —
+новой, изменённой и той, чьё сообщение пропало. `next_run_at` доски уже сдвинут планировщиком, поэтому
 удачный опрос его не трогает и обнуляет `consecutive_failures`. Сбой `BoardFetcher` — не ошибка
 метода, а `status: 'failed'`: счётчик растёт, `next_run_at = now() + min(интервал ·
 2^consecutive_failures, 24 ч)`. Доски нет или она выключена — `skipped`.
@@ -97,15 +96,16 @@ WHERE id IN (
 #### `JobPipeline` — разбор вакансии
 
 `'@job-market/api-boards/JobPipeline'` · зависит от `Db`, `ApiJobExtractor`,
-`VacancyLocator`, `VacancyStore`, `JobParseQueue` · зовёт маршрут `queues/api-job-parse`
+`VacancyLocator`, `VacancyStore` · зовёт маршрут `queues/api-job-parse`
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `run` | `JobParseJob`: `apiJobId` | `JobRun`: `status` `done`, `retrying`, `failed` или `skipped`; `vacancyId` у `done` | `DbError`, `EnqueueError` |
+| `run` | `JobParseJob`: `apiJobId`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `ExtractionError`, `GeoError`, `DbError` |
+| `fail` | `JobParseJob`, ошибка, `deliveryCount` | — | `DbError` |
 
-Шаги 5–7. `ExtractionError` и `GeoError` — не ошибки метода: `next_attempt_at` сдвигается на 5,
-затем 10 минут, и в той же транзакции уходит `JobParseJob` с такой же паузой; после третьей
-попытки — `failed`. Строку уже взял другой разбор или её время не наступило — `skipped`.
+`run` — шаги 5–7. Строки нет или она уже `done` — `skipped`. Ошибка не ловится: её получает колбэк
+`retry` маршрута, и повтор назначает очередь. `fail` зовёт колбэк, когда попытки кончились: строка
+получает `failed`, `last_error` и `attempts`.
 
 #### `BoardFetchQueue`, `JobParseQueue` — очереди
 
@@ -161,15 +161,14 @@ WHERE id IN (
 | Функция | Что делает | Кто зовёт |
 | --- | --- | --- |
 | `makeBoardQueries.claimDueBoards` | До `limit` досок с `next_run_at ≤ now`, сдвигает им `next_run_at` на интервал. | `BoardScheduler` |
-| `makeApiJobQueries.listDueJobs` | Id строк `pending` с `next_attempt_at ≤ now`. | `BoardScheduler` |
 | `makeBoardQueries.get` | Доска по id или `undefined`. | `BoardPipeline` |
 | `makeBoardQueries.recordRun` | Строка `api_board_runs` и счётчик сбоев; при сбое — пауза в `next_run_at`. | `BoardPipeline` |
 | `makeApiJobQueries.listForBoard` | Строки `api_jobs` доски: `externalId`, `publishedAt`, `closedAt`, `vacancyId`. | `BoardPipeline` |
 | `diffBoardJobs` | Чистая функция: сохранённые строки и ответ доски → `BoardJobsDiff`. | `BoardPipeline` |
-| `makeApiJobQueries.applyDiff` | Записывает `BoardJobsDiff`, возвращает id строк к разбору. | `BoardPipeline` |
-| `makeApiJobQueries.claim` | Берёт строку `pending` с наступившим `next_attempt_at`: сдвигает его на 15 минут и прибавляет `attempts`. | `JobPipeline` |
-| `makeApiJobQueries.link` | Ставит строке `vacancy_id`, `done` и `next_attempt_at = NULL`. | `JobPipeline` |
-| `makeApiJobQueries.release` | После сбоя: новое `next_attempt_at` или `failed` с ошибкой. | `JobPipeline` |
+| `makeApiJobQueries.applyDiff` | Записывает `BoardJobsDiff`, возвращает id и `published_at` всех строк доски в `pending`. | `BoardPipeline` |
+| `makeApiJobQueries.load` | Строка с доской или `undefined`. | `JobPipeline` |
+| `makeApiJobQueries.link` | Ставит строке `vacancy_id`, `done` и `attempts`. | `JobPipeline` |
+| `makeApiJobQueries.markFailed` | Ставит строке `failed`, `last_error` и `attempts`. | `JobPipeline.fail` |
 
 ## `@job-market/vacancies`
 
@@ -249,11 +248,32 @@ WHERE id IN (
 
 @diagram parse.mmd
 
-- `claim` берёт строку тем же приёмом, что планировщик доски: `UPDATE … SET next_attempt_at =
-  now() + 15 min WHERE id = $1 AND status = 'pending' AND next_attempt_at <= now()`. Упавший
-  разбор вернёт строку через 15 минут, её подберёт очередь или следующий `tick`.
-- `save` и `link` идут одной транзакцией. У строки с `vacancy_id` повторный разбор обновляет ту же
-  вакансию.
+На примере новой вакансии `42`:
+
+1. **Опрос нашёл вакансию.** `BoardPipeline` вставляет строку `42` в `pending` и в той же
+   транзакции отправляет `{ apiJobId: 42 }` с ключом `42:published_at`. Повторная отправка той
+   же версии отбрасывается очередью, изменённая вакансия даёт новый ключ.
+2. **Очередь доставляет сообщение** в маршрут `queues/api-job-parse` с `deliveryCount = 1` и
+   держит его в аренде: другим обработчикам его не отдают.
+3. **`JobPipeline.run` разбирает.** Строки нет или она `done` — `skipped`. Иначе модель и гео,
+   затем одной транзакцией `VacancyStore.save` и `link`: вакансия, `vacancy_id`, `done`.
+4. **Итог:**
+   - **успех** — очередь удаляет сообщение;
+   - **ошибка** (`ExtractionError`, `GeoError`, `DbError`) — колбэк `retry` отвечает «повторить
+     через `min(2^(n−1) · 60 с, 30 мин)`»: 60 с, 2 мин, 4 мин…;
+   - **пятая неудача** — колбэк зовёт `JobPipeline.fail` и подтверждает сообщение; строка
+     `failed`, её разбирают вручную;
+   - **функция умерла** по таймауту или сбою — колбэк не вызывается, аренда истекает, сообщение
+     приходит снова с `deliveryCount + 1`; строка всё ещё `pending`;
+   - **битое сообщение** — тело не проходит `Schema`: колбэк сразу подтверждает его без
+     повторов.
+
+Редкие случаи:
+
+- **Дубль.** Вторая копия увидит `done` и выйдет. Пришли одновременно — модель вызовется дважды,
+  но вакансия запишется одна: `api_jobs.vacancy_id` уникален, `save` обновляет связанную.
+- **Сообщение пропало** по TTL очереди (24 ч). Строка осталась `pending`, следующий опрос доски
+  отправит её снова.
 - Компания вакансии — `api_boards.company_id`.
 
 ## Очереди и расписание
@@ -262,4 +282,7 @@ WHERE id IN (
 | --- | --- | --- | --- | --- |
 | крон `0 * * * *` | — | `GET /api/cron/api-boards` | 1 | — |
 | `api-board-fetch` | `BoardFetchJob` | `POST /api/queues/api-board-fetch` | 20 | 3, через 60 с |
-| `api-job-parse` | `JobParseJob` | `POST /api/queues/api-job-parse` | 5 | 3, через 60 с |
+| `api-job-parse` | `JobParseJob` | `POST /api/queues/api-job-parse` | 5 | колбэк `retry`: до 5 доставок, пауза `min(2^(n−1) · 60 с, 30 мин)` |
+
+`maxConcurrency` разбора подобран под лимиты модели. `maxDuration` функции разбора меньше
+visibility timeout очереди, иначе сообщение вернётся, пока первый разбор ещё идёт.
