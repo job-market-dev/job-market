@@ -100,7 +100,6 @@
   2. Ветка Neon от прода, `pg_dump --schema-only` ветки.
   3. Дважды `DATABASE_URL=<прямой адрес ветки> DATABASE_URL_UNPOOLED=<он же> NODE_ENV=production pnpm db:migrate`: скрипт требует `DATABASE_URL` всегда, поэтому обе переменные — адрес ветки, а не прода. Затем `select count(*), count(name) from drizzle.__drizzle_migrations` → `23|23` (`ashby_sources` применится первым запуском и меняет только данные), дамп `--schema-only` отличается только таблицей `__drizzle_migrations`.
   4. Удалить ветку.
-- Таблицы `legacy_posts` и `legacy_vacancies` объявлены, но кодом не используются. Объявления нужны, пока таблицы есть в базе: без них `pnpm db:generate` сгенерирует `DROP`.
 
 ## Зависимости
 

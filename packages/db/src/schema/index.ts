@@ -1,7 +1,5 @@
 export * from './company/company.ts';
 export * from './geo/geo.ts';
-export * from './legacy/legacy-post.ts';
-export * from './legacy/legacy-vacancy.ts';
 export * from './monitoring/monitoring.ts';
 export * from './occupation/occupation.ts';
 export * from './publication/author.ts';
