@@ -105,7 +105,7 @@
 ## Зависимости
 
 - Использует: внешние `drizzle-orm` (схема, клиент и migrator `effect-postgres`), `@effect/sql-pg` (пул `PgClient`), `effect`, `drizzle-kit` (генерация миграций; версия равна `drizzle-orm` и поднимается только вместе с ним: формат снимков между rc меняется).
-- Используют: `@job-market/geo`, `@job-market/enricher`, `@job-market/extractor`, `@job-market/companies`, `@job-market/connectors`, `@job-market/engine`, `@job-market/publication-text` и `@job-market/dashboards` (только `values`), `apps/web` (рантаймы `src/runtime.ts` и `src/engine/runtime.ts`, страницы, скрипты; `scripts/migrate.ts` — вход `migrate`).
+- Используют: `@job-market/geo`, `@job-market/enricher`, `@job-market/extractor`, `@job-market/companies`, `@job-market/connectors`, `@job-market/engine`, `@job-market/publication-text` и `@job-market/dashboards` (только `values`), `apps/web` (рантайм `src/runtime.ts`, страницы, скрипты; `scripts/migrate.ts` — вход `migrate`).
 
 ## Команды
 
