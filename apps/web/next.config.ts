@@ -6,7 +6,6 @@ const nextConfig: NextConfig = {
   logging: { incomingRequests: false },
   experimental: { optimizePackageImports: ['@mantine/core', '@mantine/hooks'] },
   transpilePackages: [
-    '@job-market/companies',
     '@job-market/db',
     '@job-market/geo',
     '@job-market/logger',

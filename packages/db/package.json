@@ -15,8 +15,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
-    "format:check": "oxfmt --check",
-    "test": "NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts'"
+    "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@effect/sql-pg": "4.1.4",

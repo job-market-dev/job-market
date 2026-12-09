@@ -1,0 +1,16 @@
+DROP VIEW IF EXISTS "monitoring"."events";--> statement-breakpoint
+DROP VIEW IF EXISTS "monitoring"."sources";--> statement-breakpoint
+DROP SCHEMA IF EXISTS "monitoring";--> statement-breakpoint
+DROP TABLE IF EXISTS "vacancy_locations";--> statement-breakpoint
+DROP TABLE IF EXISTS "vacancy_duplicates";--> statement-breakpoint
+DROP TABLE IF EXISTS "publication_links";--> statement-breakpoint
+DROP TABLE IF EXISTS "vacancies";--> statement-breakpoint
+DROP TABLE IF EXISTS "company_keys";--> statement-breakpoint
+DROP TABLE IF EXISTS "companies";--> statement-breakpoint
+DROP TABLE IF EXISTS "occupations";--> statement-breakpoint
+DROP TABLE IF EXISTS "source_runs";--> statement-breakpoint
+DROP TABLE IF EXISTS "publications";--> statement-breakpoint
+DROP TABLE IF EXISTS "authors";--> statement-breakpoint
+DROP TABLE IF EXISTS "sources";--> statement-breakpoint
+DROP TABLE IF EXISTS "platforms";--> statement-breakpoint
+DROP FUNCTION IF EXISTS immutable_array_to_string(text[], text);

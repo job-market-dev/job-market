@@ -3,9 +3,7 @@ import * as PgDrizzle from 'drizzle-orm/effect-postgres';
 import { Config, Context, Layer } from 'effect';
 import type { Effect } from 'effect';
 
-import { relations } from './relations.ts';
-
-const makeDatabase = PgDrizzle.makeWithDefaults({ relations });
+const makeDatabase = PgDrizzle.makeWithDefaults();
 
 export class Db extends Context.Service<
   Db,
