@@ -45,7 +45,7 @@ h1{margin-top:0}h3{margin-top:2em}h4{margin:2em 0 .6em;font-size:17px;padding:6p
 table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
 th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 th{background:var(--soft)}
-.mermaid svg{max-width:100%;height:auto;cursor:zoom-in}.mermaid.full svg{max-width:none;cursor:zoom-out}.hint{color:var(--muted);font-size:13px;margin:-8px 0 16px}
+.mermaid svg{max-width:100%;height:auto;cursor:zoom-in}.hint{color:var(--muted);font-size:13px;margin:-8px 0 16px}
 pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.45}pre code{background:none;padding:0;overflow-wrap:normal;font-size:inherit}
 @media (max-width:700px){
 code{overflow-wrap:anywhere}pre code{overflow-wrap:normal}
@@ -60,11 +60,17 @@ td{border:0;padding:4px 0}td::before{content:attr(data-label);display:block;colo
 .cols td:last-child{padding-top:6px}
 }
 .mermaid{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--card)}
+#viewer{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:hidden;touch-action:none}
+#viewer[hidden]{display:none}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage svg{display:block;max-width:none}
+#close{position:fixed;top:12px;right:12px;z-index:11;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:20px}
 </style>
 </head>
 <body>
 ${back}
 <main id="doc"></main>
+<div id="viewer" hidden><div id="stage"></div><button id="close" aria-label="Закрыть">✕</button></div>
 <script type="module">
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js';
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
@@ -74,10 +80,10 @@ for (const code of doc.querySelectorAll('code.language-mermaid')) {
   const div = document.createElement('div');
   div.className = 'mermaid';
   div.textContent = code.textContent;
-  div.addEventListener('click', () => div.classList.toggle('full'));
+  div.addEventListener('click', () => openViewer(div.querySelector('svg')));
   const hint = document.createElement('p');
   hint.className = 'hint';
-  hint.textContent = 'Клик по диаграмме — в полный размер и обратно.';
+  hint.textContent = 'Нажмите на диаграмму — она откроется на весь экран: щипок, колесо или двойной тап — масштаб, перетаскивание — сдвиг.';
   code.parentElement.replaceWith(div, hint);
 }
 // На узком экране строка таблицы — карточка: подпись столбца берётся из шапки.
@@ -89,6 +95,84 @@ for (const table of doc.querySelectorAll('table')) {
     [...row.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? ''));
   }
 }
+const viewer = document.getElementById('viewer');
+const stage = document.getElementById('stage');
+const view = { x: 0, y: 0, scale: 1, min: 0.1, max: 8 };
+const pointers = new Map();
+let gesture;
+function render() {
+  stage.style.transform = 'translate(' + view.x + 'px, ' + view.y + 'px) scale(' + view.scale + ')';
+}
+function zoomAt(px, py, factor) {
+  const scale = Math.min(view.max, Math.max(view.min, view.scale * factor));
+  const k = scale / view.scale;
+  view.x = px - (px - view.x) * k;
+  view.y = py - (py - view.y) * k;
+  view.scale = scale;
+}
+function openViewer(svg) {
+  if (!svg) return;
+  const copy = svg.cloneNode(true);
+  copy.removeAttribute('style');
+  stage.replaceChildren(copy);
+  viewer.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const { width, height } = copy.getBoundingClientRect();
+  const fit = Math.min(innerWidth / width, innerHeight / height) * 0.95;
+  Object.assign(view, {
+    scale: fit,
+    min: fit / 2,
+    max: Math.max(8, fit * 8),
+    x: (innerWidth - width * fit) / 2,
+    y: (innerHeight - height * fit) / 2,
+  });
+  render();
+}
+function closeViewer() {
+  pointers.clear();
+  gesture = undefined;
+  stage.replaceChildren();
+  viewer.hidden = true;
+  document.body.style.overflow = '';
+}
+function readGesture() {
+  const [a, b] = [...pointers.values()];
+  if (!b) return { x: a.x, y: a.y, distance: 0 };
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) };
+}
+viewer.addEventListener('pointerdown', (event) => {
+  if (event.target.closest('#close')) return;
+  viewer.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  gesture = readGesture();
+});
+viewer.addEventListener('pointermove', (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  const next = readGesture();
+  if (gesture.distance && next.distance) zoomAt(next.x, next.y, next.distance / gesture.distance);
+  view.x += next.x - gesture.x;
+  view.y += next.y - gesture.y;
+  gesture = next;
+  render();
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  viewer.addEventListener(type, (event) => {
+    pointers.delete(event.pointerId);
+    gesture = pointers.size ? readGesture() : undefined;
+  });
+}
+viewer.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * 0.002));
+  render();
+}, { passive: false });
+viewer.addEventListener('dblclick', (event) => {
+  zoomAt(event.clientX, event.clientY, 2);
+  render();
+});
+document.getElementById('close').addEventListener('click', closeViewer);
+addEventListener('keydown', (event) => event.key === 'Escape' && closeViewer());
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', er: { useMaxWidth: false }, sequence: { useMaxWidth: false }, flowchart: { useMaxWidth: false }, c4: { useMaxWidth: false } });
 await mermaid.run();
