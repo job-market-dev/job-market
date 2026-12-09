@@ -1,0 +1,1375 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3b87a0ec-d310-4a81-869e-9017d5e23ca1",
+  "prevIds": [
+    "93528d7c-1145-4dee-b9cb-8f7af83637c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "monitoring",
+        "events"
+      ],
+      "writes": [
+        "s|view|monitoring.events",
+        "n|view|monitoring.events",
+        "e|view|monitoring.events",
+        "n|rel|monitoring.events",
+        "n|type|monitoring.events"
+      ],
+      "reads": [
+        "n|sch|monitoring"
+      ]
+    },
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "monitoring",
+        "sources"
+      ],
+      "writes": [
+        "s|view|monitoring.sources",
+        "n|view|monitoring.sources",
+        "e|view|monitoring.sources",
+        "n|rel|monitoring.sources",
+        "n|type|monitoring.sources"
+      ],
+      "reads": [
+        "n|sch|monitoring"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|fk|public.publications.publications_source_id_connector_sources_id_connector_fk",
+        "n|fk|public.publications.publications_source_id_connector_sources_id_connector_fk",
+        "e|fk|public.publications.publications_source_id_connector_sources_id_connector_fk",
+        "n|con|public.publications.publications_source_id_connector_sources_id_connector_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "e|col|public.publications.source_id",
+        "e|col|public.publications.connector"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|fk|public.publications.publications_author_id_connector_authors_id_connector_fk",
+        "n|fk|public.publications.publications_author_id_connector_authors_id_connector_fk",
+        "e|fk|public.publications.publications_author_id_connector_authors_id_connector_fk",
+        "n|con|public.publications.publications_author_id_connector_authors_id_connector_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publications",
+        "n|sch|public",
+        "e|col|public.publications.author_id",
+        "e|col|public.publications.connector"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sources"
+      ],
+      "writes": [
+        "s|fk|public.sources.sources_platform_platforms_id_fk",
+        "n|fk|public.sources.sources_platform_platforms_id_fk",
+        "e|fk|public.sources.sources_platform_platforms_id_fk",
+        "n|con|public.sources.sources_platform_platforms_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.sources",
+        "n|sch|public",
+        "e|col|public.sources.platform"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|fk|public.vacancies.vacancies_publication_id_publications_id_fk",
+        "n|fk|public.vacancies.vacancies_publication_id_publications_id_fk",
+        "e|fk|public.vacancies.vacancies_publication_id_publications_id_fk",
+        "n|con|public.vacancies.vacancies_publication_id_publications_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "e|col|public.vacancies.publication_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|fk|public.vacancies.vacancies_occupation_id_occupations_id_fk",
+        "n|fk|public.vacancies.vacancies_occupation_id_occupations_id_fk",
+        "e|fk|public.vacancies.vacancies_occupation_id_occupations_id_fk",
+        "n|con|public.vacancies.vacancies_occupation_id_occupations_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "e|col|public.vacancies.occupation_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|fk|public.vacancies.vacancies_company_id_companies_id_fk",
+        "n|fk|public.vacancies.vacancies_company_id_companies_id_fk",
+        "e|fk|public.vacancies.vacancies_company_id_companies_id_fk",
+        "n|con|public.vacancies.vacancies_company_id_companies_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancies",
+        "n|sch|public",
+        "e|col|public.vacancies.company_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancy_locations"
+      ],
+      "writes": [
+        "s|fk|public.vacancy_locations.vacancy_locations_vacancy_id_vacancies_id_fk",
+        "n|fk|public.vacancy_locations.vacancy_locations_vacancy_id_vacancies_id_fk",
+        "e|fk|public.vacancy_locations.vacancy_locations_vacancy_id_vacancies_id_fk",
+        "n|con|public.vacancy_locations.vacancy_locations_vacancy_id_vacancies_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancy_locations",
+        "n|sch|public",
+        "e|col|public.vacancy_locations.vacancy_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "company_keys"
+      ],
+      "writes": [
+        "s|fk|public.company_keys.company_keys_company_id_companies_id_fk",
+        "n|fk|public.company_keys.company_keys_company_id_companies_id_fk",
+        "e|fk|public.company_keys.company_keys_company_id_companies_id_fk",
+        "n|con|public.company_keys.company_keys_company_id_companies_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.company_keys",
+        "n|sch|public",
+        "e|col|public.company_keys.company_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "publication_links"
+      ],
+      "writes": [
+        "s|fk|public.publication_links.publication_links_publication_id_publications_id_fk",
+        "n|fk|public.publication_links.publication_links_publication_id_publications_id_fk",
+        "e|fk|public.publication_links.publication_links_publication_id_publications_id_fk",
+        "n|con|public.publication_links.publication_links_publication_id_publications_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.publication_links",
+        "n|sch|public",
+        "e|col|public.publication_links.publication_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "source_runs"
+      ],
+      "writes": [
+        "s|fk|public.source_runs.source_runs_source_id_sources_id_fk",
+        "n|fk|public.source_runs.source_runs_source_id_sources_id_fk",
+        "e|fk|public.source_runs.source_runs_source_id_sources_id_fk",
+        "n|con|public.source_runs.source_runs_source_id_sources_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.source_runs",
+        "n|sch|public",
+        "e|col|public.source_runs.source_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancy_duplicates"
+      ],
+      "writes": [
+        "s|fk|public.vacancy_duplicates.vacancy_duplicates_publication_id_publications_id_fk",
+        "n|fk|public.vacancy_duplicates.vacancy_duplicates_publication_id_publications_id_fk",
+        "e|fk|public.vacancy_duplicates.vacancy_duplicates_publication_id_publications_id_fk",
+        "n|con|public.vacancy_duplicates.vacancy_duplicates_publication_id_publications_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancy_duplicates",
+        "n|sch|public",
+        "e|col|public.vacancy_duplicates.publication_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancy_duplicates"
+      ],
+      "writes": [
+        "s|fk|public.vacancy_duplicates.vacancy_duplicates_original_id_publications_id_fk",
+        "n|fk|public.vacancy_duplicates.vacancy_duplicates_original_id_publications_id_fk",
+        "e|fk|public.vacancy_duplicates.vacancy_duplicates_original_id_publications_id_fk",
+        "n|con|public.vacancy_duplicates.vacancy_duplicates_original_id_publications_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.vacancy_duplicates",
+        "n|sch|public",
+        "e|col|public.vacancy_duplicates.original_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "authors"
+      ],
+      "writes": [
+        "s|tbl|public.authors",
+        "n|tbl|public.authors",
+        "e|tbl|public.authors",
+        "n|rel|public.authors",
+        "n|type|public.authors"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "platforms"
+      ],
+      "writes": [
+        "s|tbl|public.platforms",
+        "n|tbl|public.platforms",
+        "e|tbl|public.platforms",
+        "n|rel|public.platforms",
+        "n|type|public.platforms"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "publications"
+      ],
+      "writes": [
+        "s|tbl|public.publications",
+        "n|tbl|public.publications",
+        "e|tbl|public.publications",
+        "n|rel|public.publications",
+        "n|type|public.publications"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sources"
+      ],
+      "writes": [
+        "s|tbl|public.sources",
+        "n|tbl|public.sources",
+        "e|tbl|public.sources",
+        "n|rel|public.sources",
+        "n|type|public.sources"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "occupations"
+      ],
+      "writes": [
+        "s|tbl|public.occupations",
+        "n|tbl|public.occupations",
+        "e|tbl|public.occupations",
+        "n|rel|public.occupations",
+        "n|type|public.occupations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancies"
+      ],
+      "writes": [
+        "s|tbl|public.vacancies",
+        "n|tbl|public.vacancies",
+        "e|tbl|public.vacancies",
+        "n|rel|public.vacancies",
+        "n|type|public.vacancies"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancy_locations"
+      ],
+      "writes": [
+        "s|tbl|public.vacancy_locations",
+        "n|tbl|public.vacancy_locations",
+        "e|tbl|public.vacancy_locations",
+        "n|rel|public.vacancy_locations",
+        "n|type|public.vacancy_locations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "companies"
+      ],
+      "writes": [
+        "s|tbl|public.companies",
+        "n|tbl|public.companies",
+        "e|tbl|public.companies",
+        "n|rel|public.companies",
+        "n|type|public.companies"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "company_keys"
+      ],
+      "writes": [
+        "s|tbl|public.company_keys",
+        "n|tbl|public.company_keys",
+        "e|tbl|public.company_keys",
+        "n|rel|public.company_keys",
+        "n|type|public.company_keys"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "publication_links"
+      ],
+      "writes": [
+        "s|tbl|public.publication_links",
+        "n|tbl|public.publication_links",
+        "e|tbl|public.publication_links",
+        "n|rel|public.publication_links",
+        "n|type|public.publication_links"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "source_runs"
+      ],
+      "writes": [
+        "s|tbl|public.source_runs",
+        "n|tbl|public.source_runs",
+        "e|tbl|public.source_runs",
+        "n|rel|public.source_runs",
+        "n|type|public.source_runs"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vacancy_duplicates"
+      ],
+      "writes": [
+        "s|tbl|public.vacancy_duplicates",
+        "n|tbl|public.vacancy_duplicates",
+        "e|tbl|public.vacancy_duplicates",
+        "n|rel|public.vacancy_duplicates",
+        "n|type|public.vacancy_duplicates"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_schema",
+      "statementTarget": [
+        "schema",
+        "monitoring"
+      ],
+      "writes": [
+        "s|sch|monitoring",
+        "n|sch|monitoring",
+        "e|sch|monitoring"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "schemas\u0000[\"monitoring\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"authors\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"platforms\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"publications\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"sources\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"occupations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"vacancies\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"vacancy_locations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"companies\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"company_keys\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"publication_links\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"source_runs\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"vacancy_duplicates\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"external_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"headline\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"platforms\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"platforms\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"platforms\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"source_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"external_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"content\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"posted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"payload\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"content_hash\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"attempts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"claimed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"processed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"last_error\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"not_vacancy_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"note\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"duplicate_of_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"author_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"connector\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"platform\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"config\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"interval_minutes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"enabled\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"next_run_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"cursor\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"last_fetched_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"last_success_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"consecutive_failures\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"last_error\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sources\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"parent_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"archived_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"occupations\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"publication_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"schema_version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"company\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"company_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"hiring_party\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"occupation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"suggested_occupation\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"seniority\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"experience_years_min\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"workplace\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"is_remote_from_anywhere\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"locations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"employment_types\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_min\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_max\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_currency\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_period\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_raw\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"salary_gross\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"equity\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"skills\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"nice_skills\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"languages\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"relocation\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"visa_sponsorship\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"apply\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"summary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"responsibilities\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"requirements\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"benefits\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"search_vector\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"vacancy_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"role\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"resolution\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"region_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"country_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"city_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_locations\",\"raw\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"connector\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publications\",\"connector\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"companies\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"companies\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"companies\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"companies\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"company_keys\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"company_keys\",\"value\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"company_keys\",\"company_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"company_keys\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancies\",\"company_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"publication_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"target_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"host\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"reader\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publication_links\",\"error\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"source_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"inserted\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"error\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"started_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_runs\",\"finished_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_duplicates\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_duplicates\",\"publication_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_duplicates\",\"original_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_duplicates\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"vacancy_duplicates\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"publications_content_hash_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"publications_status_claimed_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"publications_source_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"publications_author_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"sources_next_run_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"occupations_parent_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancies_created_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancies_search_vector_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancies_occupation_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"company_keys_company_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancies_company_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"publication_links_host_status_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"source_runs_finished_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"source_runs_source_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancy_duplicates_publication_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"vacancy_duplicates_created_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"publications\",\"publications_duplicate_of_id_publications_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"sources\",\"sources_platform_platforms_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"occupations\",\"occupations_parent_id_occupations_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancies\",\"vacancies_publication_id_publications_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancies\",\"vacancies_occupation_id_occupations_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_vacancy_id_vacancies_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_region_code_geo_regions_code_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_country_code_geo_countries_code_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_city_id_country_code_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"publications\",\"publications_source_id_connector_sources_id_connector_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"publications\",\"publications_author_id_connector_authors_id_connector_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"company_keys\",\"company_keys_company_id_companies_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancies\",\"vacancies_company_id_companies_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"publication_links\",\"publication_links_publication_id_publications_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"source_runs\",\"source_runs_source_id_sources_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancy_duplicates\",\"vacancy_duplicates_publication_id_publications_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"vacancy_duplicates\",\"vacancy_duplicates_original_id_publications_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"authors\",\"authors_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"platforms\",\"platforms_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"publications\",\"publications_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"sources\",\"sources_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"occupations\",\"occupations_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"vacancies\",\"vacancies_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_vacancy_id_position_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"companies\",\"companies_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"company_keys\",\"company_keys_kind_value_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"publication_links\",\"publication_links_publication_id_position_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"source_runs\",\"source_runs_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"vacancy_duplicates\",\"vacancy_duplicates_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"sources\",\"sources_connector_key_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"vacancies\",\"vacancies_publication_id_position_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"authors\",\"authors_connector_external_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"authors\",\"authors_id_connector_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"publications\",\"publications_connector_external_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"sources\",\"sources_id_connector_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"platforms\",\"platforms_id_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"publications\",\"publications_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"sources\",\"sources_interval_minutes_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"sources\",\"sources_consecutive_failures_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"occupations\",\"occupations_id_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"occupations\",\"occupations_root_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancies\",\"vacancies_schema_version_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancies\",\"vacancies_occupation_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancies\",\"vacancies_experience_years_min_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancies\",\"vacancies_languages_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_position_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_raw_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_region_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_city_country_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_resolution_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"vacancy_locations\",\"vacancy_locations_partial_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"companies\",\"companies_name_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"company_keys\",\"company_keys_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"publication_links\",\"publication_links_position_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"publication_links\",\"publication_links_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"publication_links\",\"publication_links_error_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"source_runs\",\"source_runs_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"source_runs\",\"source_runs_inserted_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"source_runs\",\"source_runs_error_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "views\u0000[\"monitoring\",\"events\"]"
+    },
+    {
+      "op": "drop",
+      "key": "views\u0000[\"monitoring\",\"sources\"]"
+    }
+  ]
+}
