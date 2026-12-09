@@ -2,16 +2,16 @@
 
 Ведёт гео-справочник найма: собирает его данные из GeoNames и своих списков, превращает текст вроде «Питер», «UK» или «EU» в место с ключом, а место — в его предков и название для показа.
 
-В справочнике 250 стран, 31 802 города (от 15 000 жителей или столица), 8 регионов найма и около 64 тыс. названий.
+В справочнике 250 стран, 31 811 городов (от 15 000 жителей или столица), 8 регионов найма и около 64 тыс. названий.
 
 ## Граница
 
-| Отвечает                                                                                             | Не отвечает (кто отвечает)                                               |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| ключи мест, предки и покрытие, показ места, нормализация названий                                    | таблицы `geo_*` — `@job-market/db`                                       |
-| данные справочника: генератор `pnpm geo:build` пишет миграции `geo_*` и `src/generated/countries.ts` | каталог миграций, `drizzle-kit` и применение миграций — `@job-market/db` |
-| разбор пачки мест одним запросом, автодополнение по названию                                         |                                                                          |
-| состав регионов найма (`REGIONS`) и коды стран (`COUNTRY_CODES`)                                     |                                                                          |
+| Отвечает                                                                                             | Не отвечает (кто отвечает)                                                     |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ключи мест, предки и покрытие, показ места, нормализация названий                                    | таблицы `geo_*` — `@job-market/database`                                       |
+| данные справочника: генератор `pnpm geo:build` пишет миграции `geo_*` и `src/generated/countries.ts` | каталог миграций, `drizzle-kit` и применение миграций — `@job-market/database` |
+| разбор пачки мест одним запросом, автодополнение по названию                                         |                                                                                |
+| состав регионов найма (`REGIONS`) и коды стран (`COUNTRY_CODES`)                                     |                                                                                |
 
 Вход `.` не ходит в базу и не тянет Effect: его импортирует клиентский код. Всё, что читает базу, — только во входе `./server`.
 
@@ -33,14 +33,14 @@
 | `resolvePlaces(inputs)` → `Effect<readonly ResolvedPlace[], EffectDrizzleQueryError, Db>`                    | разбор пачки мест одним запросом: `resolved`, `partial` или `unresolved` на каждый вход, в том же порядке |
 | `searchPlaces(query, { locale, limit })` → `Effect<readonly PlaceSuggestion[], EffectDrizzleQueryError, Db>` | автодополнение по началу названия                                                                         |
 
-`Db` — сервис `@job-market/db`: у приложения один пул соединений. Сбой базы приходит как есть, ошибкой запроса drizzle. Ненайденное или неоднозначное место — не ошибка, а итог `unresolved` или `partial`.
+`Db` — сервис `@job-market/database`: у приложения один пул соединений. Сбой базы приходит как есть, ошибкой запроса drizzle. Ненайденное или неоднозначное место — не ошибка, а итог `unresolved` или `partial`.
 
 ## Устройство
 
 - `src/place.ts`, `src/hierarchy.ts`, `src/format.ts`, `src/normalize.ts` — чистые функции входа `.`.
 - `src/resolve.ts` — разбор, `src/search.ts` — автодополнение. Внутри `db.transaction` разбор читает справочник в той же транзакции.
 - Ключи сортировки в `search.ts` — столбцы выборки: этого требует `SELECT DISTINCT`. DESC ставит NULL первыми, поэтому регионы и страны идут раньше городов.
-- `scripts/` — генератор справочника, в пакет не экспортируется. `build-migration.ts` — точка входа `geo:build`; `download.ts` скачивает дампы в кэш и открывает их строки; `commands.ts` вызывает `drizzle-kit` и `oxfmt`; `geonames.ts` разбирает дампы; `sql.ts` и `manual.ts` собирают SQL миграций; путь к каталогу миграций — `MIGRATIONS_FOLDER` из `@job-market/db/migrate`; `countries-module.ts` собирает `src/generated/countries.ts`; `manual-aliases.ts` — ручные названия. Тесты данных на базе берут утилиты из `src/db.test-utils.ts` и `scripts/db.test-utils.ts`.
+- `scripts/` — генератор справочника, в пакет не экспортируется. `build-migration.ts` — точка входа `geo:build`; `download.ts` скачивает дампы в кэш и открывает их строки; `commands.ts` вызывает `drizzle-kit` и `oxfmt`; `geonames.ts` разбирает дампы; `sql.ts` и `manual.ts` собирают SQL миграций; путь к каталогу миграций — `MIGRATIONS_FOLDER` из `@job-market/database/migrate`; `countries-module.ts` собирает `src/generated/countries.ts`; `manual-aliases.ts` — ручные названия. Тесты данных на базе берут утилиты из `src/db.test-utils.ts` и `scripts/db.test-utils.ts`.
 
 ## Правила
 
@@ -85,16 +85,16 @@
 
 ## Зависимости
 
-- Использует: `@job-market/db` (таблицы `geo_*`, `Db`), `drizzle-orm` (запросы), `effect`. Генератор зовёт `drizzle-kit` пакета `@job-market/db` через `pnpm --filter @job-market/db exec`, системный `unzip` и `oxfmt`.
+- Использует: `@job-market/database` (таблицы `geo_*`, `Db`), `drizzle-orm` (запросы), `effect`. Генератор зовёт `drizzle-kit` пакета `@job-market/database` через `pnpm --filter @job-market/database exec`, системный `unzip` и `oxfmt`.
 - Используют: `apps/web` (гео-админка: ключи, предки, показ, `searchPlaces`).
 
 ## Команды
 
-| Команда                               | Что делает                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm geo:build geonames [--refresh]` | качает дампы GeoNames (`countryInfo.txt`, `cities15000.zip`, `alternateNamesV2.zip`, около 210 МБ) с `download.geonames.org` в `packages/geo/node_modules/.cache/geonames` (`--refresh` — заново). Затем пишет миграцию `<ts>_geo_geonames/migration.sql` в `packages/db/migrations` и `src/generated/countries.ts` |
-| `pnpm geo:build manual`               | из `src/regions.ts` и `scripts/manual-aliases.ts` пишет миграцию `<ts>_geo_manual/migration.sql`; данные GeoNames не трогает                                                                                                                                                                                        |
-| `pnpm --filter @job-market/geo test`  | unit-тесты пакета и генератора, тесты разбора, поиска и данных справочника на тестовой базе                                                                                                                                                                                                                         |
+| Команда                               | Что делает                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm geo:build geonames [--refresh]` | качает дампы GeoNames (`countryInfo.txt`, `cities15000.zip`, `alternateNamesV2.zip`, около 210 МБ) с `download.geonames.org` в `packages/geo/node_modules/.cache/geonames` (`--refresh` — заново). Затем пишет миграцию `<ts>_geo_geonames/migration.sql` в `packages/database/migrations` и `src/generated/countries.ts` |
+| `pnpm geo:build manual`               | из `src/regions.ts` и `scripts/manual-aliases.ts` пишет миграцию `<ts>_geo_manual/migration.sql`; данные GeoNames не трогает                                                                                                                                                                                              |
+| `pnpm --filter @job-market/geo test`  | unit-тесты пакета и генератора, тесты разбора, поиска и данных справочника на тестовой базе                                                                                                                                                                                                                               |
 
 Предусловия `geo:build`: `unzip` в `PATH` (дампы распаковываются потоком `unzip -p`, не на диск) и сеть до `download.geonames.org`, если кэша нет. База генератору не нужна. После сборки: `pnpm db:migrate && pnpm db:migrate:test && pnpm test`, затем миграция коммитится вместе с `src/generated/countries.ts`.
 

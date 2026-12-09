@@ -1,4 +1,4 @@
-import { migrateDatabase } from '@job-market/db/migrate';
+import { migrateDatabase } from '@job-market/database/migrate';
 import { Effect, Redacted } from 'effect';
 
 import { describeDatabase, loadScriptEnv, readEnv } from './script-env.ts';

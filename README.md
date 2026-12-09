@@ -12,8 +12,7 @@
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
 | `apps/web`                   | показывает гео-справочник и применяет миграции базы — [AGENTS.md](apps/web/AGENTS.md) |
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
-| `packages/db`                | таблицы и миграции базы, сервис `Db` — [AGENTS.md](packages/db/AGENTS.md) |
-| `packages/database`          | таблицы и связи базы сбора вакансий — [AGENTS.md](packages/database/AGENTS.md) |
+| `packages/database`          | таблицы, связи и миграции базы, сервис `Db` — [AGENTS.md](packages/database/AGENTS.md) |
 | `packages/logger`            | пишет логи приложения и пакетов в один вывод pino — [AGENTS.md](packages/logger/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |
 | `packages/oxlint-config`     | общие правила oxlint — [AGENTS.md](packages/oxlint-config/AGENTS.md) |
@@ -36,7 +35,7 @@ pnpm check             # format:check, lint, check-types, turbo boundaries и kn
 pnpm test              # тесты пакетов; тесты гео на базе идут в тестовую базу
 ```
 
-Ещё: `pnpm db:generate` — новая миграция из схемы ([db](packages/db/AGENTS.md)), `pnpm geo:build` — миграция данных справочника ([geo](packages/geo/AGENTS.md)), `pnpm db:down` — остановить базу. CI (`.github/workflows/ci.yml`) сверяет миграции со схемой, применяет их к тестовой базе и запускает `pnpm check` и `pnpm test`.
+Ещё: `pnpm db:generate` — новая миграция из схемы ([database](packages/database/AGENTS.md)), `pnpm geo:build` — миграция данных справочника ([geo](packages/geo/AGENTS.md)), `pnpm db:down` — остановить базу. CI (`.github/workflows/ci.yml`) сверяет миграции со схемой, применяет их к тестовой базе и запускает `pnpm check` и `pnpm test`.
 
 ## Документы
 

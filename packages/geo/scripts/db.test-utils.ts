@@ -1,4 +1,4 @@
-import { Db } from '@job-market/db';
+import { Db } from '@job-market/database';
 import { Effect } from 'effect';
 
 import { runOnTestDb } from '../src/db.test-utils.ts';

@@ -4,7 +4,7 @@ import {
   geoCities,
   geoCountries,
   geoRegions,
-} from '@job-market/db';
+} from '@job-market/database';
 import { and, asc, desc, eq, isNull, like } from 'drizzle-orm';
 import { Effect } from 'effect';
 

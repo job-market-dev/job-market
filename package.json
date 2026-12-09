@@ -16,7 +16,7 @@
     "dev": "turbo run dev",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
-    "db:generate": "pnpm --filter @job-market/db generate",
+    "db:generate": "pnpm --filter @job-market/database generate",
     "db:migrate": "pnpm --filter @job-market/web db:migrate",
     "db:migrate:test": "pnpm --filter @job-market/web db:migrate:test",
     "geo:build": "pnpm --filter @job-market/geo geo:build",

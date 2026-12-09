@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { MIGRATIONS_FOLDER } from '@job-market/db/migrate';
+import { MIGRATIONS_FOLDER } from '@job-market/database/migrate';
 
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
 const repoDir = fileURLToPath(new URL('../../..', import.meta.url));
@@ -13,7 +13,7 @@ export async function generateMigration(name: string): Promise<string> {
     'pnpm',
     [
       '--filter',
-      '@job-market/db',
+      '@job-market/database',
       'exec',
       'drizzle-kit',
       'generate',

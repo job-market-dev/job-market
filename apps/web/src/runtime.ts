@@ -1,4 +1,4 @@
-import { Db } from '@job-market/db';
+import { Db } from '@job-market/database';
 import { PinoLoggerLayer } from '@job-market/logger';
 import { Cause, Exit, Layer, ManagedRuntime } from 'effect';
 import type { Effect } from 'effect';

@@ -5,8 +5,8 @@ import {
   geoCountries,
   geoRegionCountries,
   geoRegions,
-} from '@job-market/db';
-import type { GeoAliasRow, GeoCountryRow } from '@job-market/db';
+} from '@job-market/database';
+import type { GeoAliasRow, GeoCountryRow } from '@job-market/database';
 import type { CountryCode } from '@job-market/geo';
 import { asc, count, eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';

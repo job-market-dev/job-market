@@ -529,7 +529,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3427388, 'AR', '21', 'Villa Ocampo', NULL, NULL, -28.48726, -59.35421, 19101, 'America/Argentina/Cordoba'),
 (3427428, 'AR', '08', 'Villaguay', NULL, 'Вильягуай', -31.86767, -59.02701, 32027, 'America/Argentina/Cordoba'),
 (3427431, 'AR', '01', 'Villa Gesell', NULL, 'Вилья-Хесель', -37.26394, -56.97304, 23257, 'America/Argentina/Buenos_Aires'),
-(3427453, 'AR', '01', 'Villa de Mayo', NULL, NULL, -34.5108, -58.68059, 43405, 'America/Argentina/Buenos_Aires'),
+(3427453, 'AR', '01', 'Villa de Mayo', NULL, NULL, -34.501, -58.682, 43405, 'America/Argentina/Buenos_Aires'),
 (3427474, 'AR', '01', 'Valentín Alsina', NULL, 'Валентин-Альсина', -34.67137, -58.40904, 41155, 'America/Argentina/Buenos_Aires'),
 (3427626, 'AR', '01', 'Tristán Suárez', NULL, NULL, -34.88982, -58.56761, 27746, 'America/Argentina/Buenos_Aires'),
 (3427687, 'AR', '01', 'Tortuguitas', NULL, NULL, -34.47513, -58.75367, 41390, 'America/Argentina/Buenos_Aires'),
@@ -841,35 +841,30 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (12076997, 'AR', '01', 'José C. Paz', 'Jose C. Paz', 'Хосе К. Пас', -34.51541, -58.76813, 230208, 'America/Argentina/Buenos_Aires'),
 (13452524, 'AR', '18', 'Rawson', NULL, 'Равсон', -31.58189, -68.54211, 130258, 'America/Argentina/San_Juan'),
 (5881576, 'AS', '010', 'Pago Pago', NULL, 'Пагопаго', -14.27806, -170.7025, 11500, 'Pacific/Pago_Pago'),
-(2760910, 'AT', '02', 'Wolfsberg', NULL, NULL, 46.84056, 14.84417, 25035, 'Europe/Vienna'),
-(2761353, 'AT', '03', 'Wiener Neustadt', NULL, 'Винер-Нойштадт', 47.80485, 16.23196, 44820, 'Europe/Vienna'),
+(2761353, 'AT', '03', 'Wiener Neustadt', NULL, 'Винер-Нойштадт', 47.80485, 16.23196, 50025, 'Europe/Vienna'),
 (2761369, 'AT', '09', 'Vienna', NULL, 'Вена', 48.20849, 16.37208, 1691468, 'Europe/Vienna'),
-(2761524, 'AT', '04', 'Wels', NULL, 'Вельс', 48.16667, 14.03333, 16857, 'Europe/Vienna'),
+(2761524, 'AT', '04', 'Wels', NULL, 'Вельс', 48.16667, 14.03333, 18110, 'Europe/Vienna'),
 (2762372, 'AT', '02', 'Villach', NULL, 'Филлах', 46.61028, 13.85583, 58882, 'Europe/Vienna'),
-(2763423, 'AT', '04', 'Traun', NULL, NULL, 48.22086, 14.23833, 25345, 'Europe/Vienna'),
-(2763810, 'AT', '07', 'Telfs', NULL, 'Тельфс', 47.30707, 11.06817, 15229, 'Europe/Vienna'),
-(2764279, 'AT', '03', 'Stockerau', NULL, 'Штоккерау', 48.38333, 16.21667, 16292, 'Europe/Vienna'),
-(2764359, 'AT', '04', 'Steyr', NULL, 'Штайр', 48.04274, 14.42127, 38331, 'Europe/Vienna'),
-(2766429, 'AT', '03', 'Sankt Pölten', NULL, 'Санкт-Пёльтен', 48.20762, 15.63725, 21911, 'Europe/Vienna'),
-(2766824, 'AT', '05', 'Salzburg', NULL, 'Зальцбург', 47.79941, 13.04399, 157245, 'Europe/Vienna'),
-(2766922, 'AT', '05', 'Saalfelden am Steinernen Meer', NULL, 'Зальфельден-ам-Штайнернен-Меер', 47.42681, 12.848, 16790, 'Europe/Vienna'),
-(2769110, 'AT', '03', 'Perchtoldsdorf', NULL, 'Перхтольдсдорф', 48.11935, 16.26607, 15047, 'Europe/Vienna'),
-(2771335, 'AT', '03', 'Mödling', NULL, 'Мёдлинг', 48.08605, 16.28921, 20555, 'Europe/Vienna'),
-(2772173, 'AT', '08', 'Lustenau', NULL, 'Лустенау', 47.42642, 9.65851, 22821, 'Europe/Vienna'),
-(2772400, 'AT', '04', 'Linz', NULL, 'Линц', 48.30639, 14.28611, 204846, 'Europe/Vienna'),
-(2773913, 'AT', '03', 'Klosterneuburg', NULL, 'Клостернойбург', 48.30521, 16.32522, 15614, 'Europe/Vienna'),
+(2763810, 'AT', '07', 'Telfs', NULL, 'Тельфс', 47.30707, 11.06817, 15916, 'Europe/Vienna'),
+(2764279, 'AT', '03', 'Stockerau', NULL, 'Штоккерау', 48.38333, 16.21667, 16539, 'Europe/Vienna'),
+(2764359, 'AT', '04', 'Steyr', NULL, 'Штайр', 48.04274, 14.42127, 37898, 'Europe/Vienna'),
+(2765388, 'AT', '03', 'Schwechat', NULL, 'Швехат', 48.13333, 16.46667, 15373, 'Europe/Vienna'),
+(2766429, 'AT', '03', 'Sankt Pölten', NULL, 'Санкт-Пёльтен', 48.20762, 15.63725, 24594, 'Europe/Vienna'),
+(2766824, 'AT', '05', 'Salzburg', NULL, 'Зальцбург', 47.79941, 13.04399, 157834, 'Europe/Vienna'),
+(2771335, 'AT', '03', 'Mödling', NULL, 'Мёдлинг', 48.08605, 16.28921, 20662, 'Europe/Vienna'),
+(2772173, 'AT', '08', 'Lustenau', NULL, 'Лустенау', 47.42642, 9.65851, 24704, 'Europe/Vienna'),
+(2772400, 'AT', '04', 'Linz', NULL, 'Линц', 48.30639, 14.28611, 214272, 'Europe/Vienna'),
+(2773549, 'AT', '03', 'Krems an der Donau', 'Krems', 'Кремс-на-Дунае', 48.40921, 15.61415, 15103, 'Europe/Vienna'),
+(2773913, 'AT', '03', 'Klosterneuburg', NULL, 'Клостернойбург', 48.30521, 16.32522, 16391, 'Europe/Vienna'),
 (2774326, 'AT', '02', 'Klagenfurt am Wörthersee', 'Klagenfurt', 'Клагенфурт', 46.62472, 14.30528, 100316, 'Europe/Vienna'),
 (2775220, 'AT', '07', 'Innsbruck', NULL, 'Инсбрук', 47.26266, 11.39454, 132493, 'Europe/Vienna'),
-(2775742, 'AT', '08', 'Hohenems', NULL, 'Хоэнемс', 47.36121, 9.68694, 16317, 'Europe/Vienna'),
+(2775742, 'AT', '08', 'Hohenems', NULL, 'Хоэнемс', 47.36121, 9.68694, 17668, 'Europe/Vienna'),
 (2778067, 'AT', '06', 'Graz', NULL, 'Грац', 47.06733, 15.44197, 303270, 'Europe/Vienna'),
-(2779674, 'AT', '08', 'Feldkirch', NULL, 'Фельдкирх', 47.23645, 9.59734, 33420, 'Europe/Vienna'),
-(2780180, 'AT', '01', 'Eisenzicken', NULL, NULL, 47.27603, 16.25908, 54353, 'Europe/Vienna'),
-(2780741, 'AT', '08', 'Dornbirn', NULL, 'Дорнбирн', 47.41427, 9.74195, 49278, 'Europe/Vienna'),
-(2781503, 'AT', '08', 'Bregenz', NULL, 'Брегенц', 47.50311, 9.7471, 29806, 'Europe/Vienna'),
-(2781680, 'AT', '08', 'Bludenz', NULL, 'Блуденц', 47.15476, 9.82255, 15102, 'Europe/Vienna'),
-(2782067, 'AT', '03', 'Baden', NULL, 'Баден', 48.00543, 16.23264, 26286, 'Europe/Vienna'),
-(2782480, 'AT', '04', 'Ansfelden', NULL, 'Ансфельден', 48.20969, 14.29004, 18251, 'Europe/Vienna'),
-(2782555, 'AT', '03', 'Amstetten', NULL, 'Амштеттен', 48.1229, 14.87206, 15559, 'Europe/Vienna'),
+(2779674, 'AT', '08', 'Feldkirch', NULL, 'Фельдкирх', 47.23645, 9.59734, 36643, 'Europe/Vienna'),
+(2780741, 'AT', '08', 'Dornbirn', NULL, 'Дорнбирн', 47.41427, 9.74195, 52252, 'Europe/Vienna'),
+(2781503, 'AT', '08', 'Bregenz', NULL, 'Брегенц', 47.50311, 9.7471, 28907, 'Europe/Vienna'),
+(2782067, 'AT', '03', 'Baden', NULL, 'Баден', 48.00543, 16.23264, 26097, 'Europe/Vienna'),
+(2782555, 'AT', '03', 'Amstetten', NULL, 'Амштеттен', 48.1229, 14.87206, 15630, 'Europe/Vienna'),
 (2058430, 'AU', '05', 'Whyalla', NULL, 'Уайалла', -33.03268, 137.56483, 20880, 'Australia/Adelaide'),
 (2062338, 'AU', '08', 'Rockingham', NULL, 'Рокингем', -32.27682, 115.72978, 15312, 'Australia/Perth'),
 (2063042, 'AU', '08', 'Port Hedland', NULL, 'Порт-Хедленд', -20.31215, 118.61059, 15298, 'Australia/Perth'),
@@ -1134,6 +1129,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1195434, 'BD', '84', 'Maijdi', NULL, 'Маийди', 22.86667, 91.1, 132185, 'Asia/Dhaka'),
 (1196292, 'BD', '84', 'Lakshmīpur', NULL, NULL, 22.9443, 90.83005, 61703, 'Asia/Dhaka'),
 (1197895, 'BD', '82', 'Kesabpur', NULL, NULL, 22.90725, 89.21954, 30926, 'Asia/Dhaka'),
+(1198237, 'BD', '81', 'Kāsipur', NULL, NULL, 23.61222, 90.48268, 142191, 'Asia/Dhaka'),
 (1198385, 'BD', '81', 'Karnapāra', NULL, NULL, 23.8267, 90.25513, 15884, 'Asia/Dhaka'),
 (1199503, 'BD', '81', 'Kafrul', NULL, 'Кафрул', 23.78822, 90.37359, 339734, 'Asia/Dhaka'),
 (1199862, 'BD', '81', 'Jirāba', NULL, NULL, 23.91072, 90.32154, 17168, 'Asia/Dhaka'),
@@ -1259,12 +1255,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (2787769, 'BE', 'VLG', 'Ronse', NULL, 'Ронсе', 50.74574, 3.6005, 24204, 'Europe/Brussels'),
 (2787889, 'BE', 'VLG', 'Roeselare', NULL, 'Руселаре', 50.94653, 3.12269, 56016, 'Europe/Brussels'),
 (2787989, 'BE', 'WAL', 'Rixensart', NULL, 'Риксенсарт', 50.71229, 4.52529, 21616, 'Europe/Brussels'),
-(2788088, 'BE', 'VLG', 'Riemst', NULL, NULL, 50.80995, 5.60131, 15809, 'Europe/Brussels');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(2788088, 'BE', 'VLG', 'Riemst', NULL, NULL, 50.80995, 5.60131, 15809, 'Europe/Brussels'),
 (2788348, 'BE', 'VLG', 'Ranst', NULL, NULL, 51.18983, 4.56533, 17405, 'Europe/Brussels'),
 (2788499, 'BE', 'WAL', 'Quaregnon', NULL, 'Кареньон', 50.44067, 3.8653, 18491, 'Europe/Brussels'),
 (2788506, 'BE', 'VLG', 'Puurs', NULL, 'Пюрс', 51.07409, 4.28844, 15944, 'Europe/Brussels'),
-(2788521, 'BE', 'VLG', 'Putte', NULL, NULL, 51.05337, 4.63263, 15276, 'Europe/Brussels'),
+(2788521, 'BE', 'VLG', 'Putte', NULL, NULL, 51.05337, 4.63263, 15276, 'Europe/Brussels');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (2788726, 'BE', 'VLG', 'Poperinge', NULL, 'Поперинге', 50.85386, 2.72659, 19537, 'Europe/Brussels'),
 (2788765, 'BE', 'WAL', 'Pont-à-Celles', NULL, 'Понт-а-Сель', 50.50518, 4.36887, 15909, 'Europe/Brussels'),
 (2789162, 'BE', 'WAL', 'Péruwelz', NULL, 'Перювельз', 50.50819, 3.59373, 16647, 'Europe/Brussels'),
@@ -1282,7 +1278,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (2790595, 'BE', 'WAL', 'Mouscron', NULL, 'Мускрон', 50.74497, 3.20639, 52069, 'Europe/Brussels'),
 (2790676, 'BE', 'VLG', 'Mortsel', NULL, 'Мортсел', 51.16697, 4.45127, 24525, 'Europe/Brussels'),
 (2790697, 'BE', 'WAL', 'Morlanwelz-Mariemont', NULL, NULL, 50.45502, 4.24519, 18233, 'Europe/Brussels'),
-(2790796, 'BE', 'WAL', 'Montignies-sur-Sambre', NULL, NULL, 50.41081, 4.49109, 18765, 'Europe/Brussels'),
+(2790796, 'BE', 'WAL', 'Montignies-sur-Sambre', NULL, NULL, 50.401, 4.479, 18765, 'Europe/Brussels'),
 (2790869, 'BE', 'WAL', 'Mons', NULL, 'Монс', 50.45413, 3.95229, 95299, 'Europe/Brussels'),
 (2791018, 'BE', 'BRU', 'Molenbeek-Saint-Jean', NULL, NULL, 50.8499, 4.31248, 97037, 'Europe/Brussels'),
 (2791067, 'BE', 'VLG', 'Mol', NULL, 'Мол', 51.19188, 5.11662, 32659, 'Europe/Brussels'),
@@ -1639,7 +1635,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (10339095, 'BJ', '08', 'Cobly', NULL, NULL, 10.49222, 0.99972, 24878, 'Africa/Porto-Novo'),
 (10339148, 'BJ', '12', 'Klouékanmè', NULL, NULL, 6.98028, 1.84222, 23763, 'Africa/Porto-Novo'),
 (11427410, 'BJ', '18', 'Kpozoun', NULL, NULL, 7.22868, 2.21317, 26688, 'Africa/Porto-Novo'),
-(3579132, 'BL', '00', 'Gustavia', NULL, 'Густавия', 17.89618, -62.84978, 5988, 'America/St_Barthelemy'),
+(3579132, 'BL', '00', 'Gustavia', NULL, 'Густавия', 17.895, -62.851, 5988, 'America/St_Barthelemy'),
 (3573197, 'BM', '03', 'Hamilton', NULL, 'Гамильтон', 32.2949, -64.78303, 902, 'Atlantic/Bermuda'),
 (1820071, 'BN', '04', 'Tutong', NULL, 'Тутонг', 4.80278, 114.64917, 19151, 'Asia/Brunei'),
 (1820491, 'BN', '01', 'Kuala Belait', NULL, 'Куала-Белайт', 4.58361, 114.2312, 31178, 'Asia/Brunei'),
@@ -2140,7 +2136,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3401830, 'BR', '30', 'Condado', NULL, NULL, -7.58583, -35.10583, 15441, 'America/Recife'),
 (3401845, 'BR', '16', 'Conceição do Araguaia', NULL, NULL, -8.26441, -49.26982, 47991, 'America/Belem'),
 (3401876, 'BR', '17', 'Conceição', NULL, NULL, -7.56222, -38.50889, 19007, 'America/Fortaleza'),
-(3401944, 'BR', '30', 'Colônia Leopoldina', NULL, NULL, -8.90889, -35.725, 15949, 'America/Recife'),
+(3401944, 'BR', '30', 'Colônia Leopoldina', NULL, NULL, -8.916, -35.724, 15949, 'America/Maceio'),
 (3401963, 'BR', '13', 'Colinas', NULL, 'Колинас', -6.02583, -44.24917, 41312, 'America/Fortaleza'),
 (3401992, 'BR', '13', 'Coelho Neto', NULL, NULL, -4.25667, -43.01278, 49621, 'America/Fortaleza'),
 (3402000, 'BR', '13', 'Codó', NULL, 'Кодо', -4.45528, -43.88556, 114275, 'America/Fortaleza'),
@@ -2260,12 +2256,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3406844, 'BR', '16', 'Baião', NULL, NULL, -2.79056, -49.67167, 48459, 'America/Belem'),
 (3406856, 'BR', '16', 'Bagre', NULL, NULL, -1.89969, -50.20821, 31325, 'America/Belem'),
 (3406887, 'BR', '13', 'Bacuri', NULL, NULL, -1.72751, -45.14216, 18654, 'America/Fortaleza'),
-(3406910, 'BR', '13', 'Bacabal', NULL, 'Бакабал', -4.23246, -44.78164, 107755, 'America/Fortaleza');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(3406910, 'BR', '13', 'Bacabal', NULL, 'Бакабал', -4.23246, -44.78164, 107755, 'America/Fortaleza'),
 (3406946, 'BR', '16', 'Aveiro', NULL, NULL, -3.60556, -55.33167, 16404, 'America/Santarem'),
 (3406948, 'BR', '04', 'Autazes', NULL, NULL, -3.57972, -59.13056, 40290, 'America/Manaus'),
 (3406954, 'BR', '06', 'Aurora', NULL, NULL, -6.9425, -38.9675, 23714, 'America/Fortaleza'),
-(3406961, 'BR', '16', 'Augusto Corrêa', NULL, NULL, -1.02167, -46.635, 46471, 'America/Belem'),
+(3406961, 'BR', '16', 'Augusto Corrêa', NULL, NULL, -1.02167, -46.635, 46471, 'America/Belem');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (3406996, 'BR', '02', 'Atalaia', NULL, NULL, -9.50194, -36.02278, 47365, 'America/Maceio'),
 (3407010, 'BR', '06', 'Assaré', NULL, NULL, -6.87444, -39.875, 23478, 'America/Fortaleza'),
 (3407091, 'BR', '17', 'Aroeiras', NULL, NULL, -7.54528, -35.7075, 18705, 'America/Fortaleza'),
@@ -3261,12 +3257,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3463865, 'BR', '23', 'Estância Velha', NULL, NULL, -29.64833, -51.17389, 50672, 'America/Sao_Paulo'),
 (3463900, 'BR', '28', 'Estância', NULL, NULL, -11.26833, -37.43833, 65078, 'America/Maceio'),
 (3463916, 'BR', '23', 'Espumoso', NULL, NULL, -28.72472, -52.84972, 15594, 'America/Sao_Paulo'),
-(3463920, 'BR', '05', 'Esplanada', NULL, NULL, -11.79611, -37.945, 37578, 'America/Bahia');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(3463920, 'BR', '05', 'Esplanada', NULL, NULL, -11.79611, -37.945, 37578, 'America/Bahia'),
 (3463939, 'BR', '15', 'Espinosa', NULL, NULL, -14.92611, -42.81917, 30443, 'America/Sao_Paulo'),
 (3463993, 'BR', '15', 'Espera Feliz', NULL, NULL, -20.65028, -41.90722, 24102, 'America/Sao_Paulo'),
 (3464008, 'BR', '15', 'Esmeraldas', NULL, 'Эсмеральдас', -19.7625, -44.31389, 85598, 'America/Sao_Paulo'),
-(3464044, 'BR', '15', 'Ervália', NULL, NULL, -20.84, -42.65722, 20255, 'America/Sao_Paulo'),
+(3464044, 'BR', '15', 'Ervália', NULL, NULL, -20.84, -42.65722, 20255, 'America/Sao_Paulo');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (3464073, 'BR', '23', 'Erechim', NULL, 'Эрешин', -27.63461, -52.2754, 96087, 'America/Sao_Paulo'),
 (3464100, 'BR', '05', 'Entre Rios', NULL, NULL, -11.94194, -38.08444, 38098, 'America/Bahia'),
 (3464255, 'BR', '23', 'Encruzilhada do Sul', NULL, NULL, -30.54389, -52.52194, 25960, 'America/Sao_Paulo'),
@@ -4262,12 +4258,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (6139289, 'CA', '10', 'Salaberry-de-Valleyfield', NULL, 'Салаберри-де-Валлифилд', 45.25008, -74.13253, 42787, 'America/Toronto'),
 (6139417, 'CA', '02', 'Salmon Arm', NULL, 'Самон Арм', 50.69981, -119.26907, 19432, 'America/Vancouver'),
 (6141190, 'CA', '08', 'Sarnia', NULL, 'Сарния', 42.97866, -82.40407, 72125, 'America/Toronto'),
-(6141256, 'CA', '11', 'Saskatoon', NULL, 'Саскатун', 52.13238, -106.66892, 266141, 'America/Regina');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(6141256, 'CA', '11', 'Saskatoon', NULL, 'Саскатун', 52.13238, -106.66892, 266141, 'America/Regina'),
 (6141439, 'CA', '08', 'Sault Ste. Marie', NULL, 'Су-Сент-Мари', 46.51677, -84.33325, 72051, 'America/Toronto'),
 (6144312, 'CA', '10', 'Sept-Îles', NULL, 'Сет-Иль', 50.20011, -66.38208, 28534, 'America/Toronto'),
 (6145489, 'CA', '10', 'Shawinigan', NULL, 'Шавиниган', 46.56675, -72.74913, 38211, 'America/Toronto'),
-(6146143, 'CA', '10', 'Sherbrooke', NULL, 'Шербрук', 45.40008, -71.89908, 129447, 'America/Toronto'),
+(6146143, 'CA', '10', 'Sherbrooke', NULL, 'Шербрук', 45.40008, -71.89908, 129447, 'America/Toronto');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (6146279, 'CA', '01', 'Sherwood Park', NULL, 'Шервуд-Парк', 53.51684, -113.3187, 70618, 'America/Edmonton'),
 (6151264, 'CA', '02', 'Sooke', NULL, NULL, 48.37463, -123.72762, 15086, 'America/Vancouver'),
 (6151350, 'CA', '10', 'Sorel-Tracy', NULL, NULL, 46.04178, -73.11358, 41629, 'America/Toronto'),
@@ -5018,7 +5014,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1279501, 'CN', '13', 'Zepu', NULL, NULL, 38.18867, 77.27075, 51691, 'Asia/Urumqi'),
 (1279553, 'CN', '29', 'Zibihu', NULL, NULL, 26.1143, 99.95267, 56246, 'Asia/Shanghai'),
 (1279575, 'CN', '29', 'Yingpan', NULL, NULL, 26.45, 99.15, 37406, 'Asia/Shanghai'),
-(1279590, 'CN', '13', 'Yengisar', NULL, NULL, 38.92583, 76.17139, 31113, 'Asia/Shanghai'),
+(1279590, 'CN', '13', 'Yengisar', NULL, NULL, 38.92583, 76.17139, 31113, 'Asia/Urumqi'),
 (1279681, 'CN', '14', 'Quxu', NULL, NULL, 29.3554, 90.73214, 41851, 'Asia/Shanghai'),
 (1279715, 'CN', '14', 'Xigazê', NULL, 'Шигадзе', 29.25, 88.88333, 80000, 'Asia/Shanghai'),
 (1279891, 'CN', '29', 'Tengyue', NULL, 'Тэнчун', 24.99492, 98.51276, 127133, 'Asia/Shanghai'),
@@ -5027,10 +5023,10 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1280006, 'CN', '29', 'Shigu', NULL, NULL, 26.86852, 99.95628, 21006, 'Asia/Shanghai'),
 (1280023, 'CN', '29', 'Shangyun', NULL, NULL, 23.05191, 99.82838, 44918, 'Asia/Shanghai'),
 (1280031, 'CN', '29', 'Shangpa', NULL, NULL, 26.91948, 98.95158, 30129, 'Asia/Shanghai'),
-(1280037, 'CN', '13', 'Shache', NULL, 'Яркенд', 38.41667, 77.24056, 128145, 'Asia/Urumqi'),
+(1280037, 'CN', '13', 'Shache', NULL, 'Яркенд', 38.41667, 77.24056, 128145, 'Asia/Shanghai'),
 (1280124, 'CN', '29', 'Ruidian', NULL, NULL, 25.53171, 98.40855, 28612, 'Asia/Shanghai'),
 (1280186, 'CN', '29', 'Qushi', NULL, NULL, 25.21667, 98.6, 42380, 'Asia/Shanghai'),
-(1280249, 'CN', '13', 'Qiemo', NULL, NULL, 38.13387, 85.52992, 18893, 'Asia/Urumqi'),
+(1280249, 'CN', '13', 'Qiemo', NULL, NULL, 38.13387, 85.52992, 18893, 'Asia/Shanghai'),
 (1280267, 'CN', '13', 'Qarek', NULL, NULL, 38.37222, 76.99028, 29946, 'Asia/Urumqi'),
 (1280281, 'CN', '14', 'Qamdo', 'Chamdo', 'Чамдо', 31.1304, 97.17982, 86280, 'Asia/Shanghai'),
 (1280328, 'CN', '29', 'Yingjiang', NULL, NULL, 24.71022, 97.93671, 80481, 'Asia/Shanghai'),
@@ -5043,7 +5039,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1280574, 'CN', '29', 'Menglang', NULL, NULL, 22.56214, 99.91029, 86877, 'Asia/Shanghai'),
 (1280623, 'CN', '29', 'Mangshi', 'Mang City', NULL, 24.45329, 98.57037, 46353, 'Asia/Shanghai'),
 (1280625, 'CN', '06', 'Mangnai Zhen', NULL, NULL, 38.38554, 90.15553, 18856, 'Asia/Shanghai'),
-(1280691, 'CN', '13', 'Lop', NULL, NULL, 37.07891, 80.18182, 18127, 'Asia/Shanghai'),
+(1280691, 'CN', '13', 'Lop', NULL, NULL, 37.07891, 80.18182, 18127, 'Asia/Urumqi'),
 (1280694, 'CN', '29', 'Longshan', NULL, NULL, 24.60089, 98.70418, 65192, 'Asia/Shanghai'),
 (1280703, 'CN', '29', 'Liuku', NULL, NULL, 25.8505, 98.85567, 63013, 'Asia/Shanghai'),
 (1280737, 'CN', '14', 'Lhasa', NULL, 'Лхаса', 29.65, 91.1, 867900, 'Asia/Shanghai'),
@@ -5052,7 +5048,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1280763, 'CN', '13', 'Langru', NULL, NULL, 36.89333, 79.62139, 16505, 'Asia/Urumqi'),
 (1280797, 'CN', '14', 'Maizhokunggar', NULL, NULL, 29.83774, 91.72889, 49511, 'Asia/Shanghai'),
 (1280822, 'CN', '13', 'Kokyar', NULL, NULL, 36.81899, 81.63334, 18582, 'Asia/Urumqi'),
-(1280849, 'CN', '13', 'Kashgar', NULL, 'Кашгар', 39.46718, 75.98675, 506640, 'Asia/Urumqi'),
+(1280849, 'CN', '13', 'Kashgar', NULL, 'Кашгар', 39.46718, 75.98675, 506640, 'Asia/Shanghai'),
 (1280873, 'CN', '13', 'Kaqun', NULL, NULL, 37.97806, 76.86722, 18749, 'Asia/Urumqi'),
 (1280921, 'CN', '29', 'Judian', NULL, NULL, 27.30612, 99.6491, 21368, 'Asia/Shanghai'),
 (1280945, 'CN', '29', 'Jinhua', NULL, NULL, 26.538, 99.91715, 53523, 'Asia/Shanghai'),
@@ -5061,7 +5057,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1280957, 'CN', '15', 'Jiayuguan', NULL, 'Цзяюйгуань', 39.81121, 98.28618, 231853, 'Asia/Shanghai'),
 (1281003, 'CN', '06', 'Huatugou', NULL, NULL, 38.25544, 90.86792, 27000, 'Asia/Shanghai'),
 (1281015, 'CN', '29', 'Houqiao', NULL, NULL, 25.32356, 98.27802, 27965, 'Asia/Shanghai'),
-(1281019, 'CN', '13', 'Gujangbagh', 'Hotan', 'Хотан', 37.10927, 79.93433, 408894, 'Asia/Urumqi'),
+(1281019, 'CN', '13', 'Gujangbagh', 'Hotan', 'Хотан', 37.10927, 79.93433, 408894, 'Asia/Shanghai'),
 (1281105, 'CN', '06', 'Yushu', NULL, 'Гьегу', 33.00118, 97.00893, 141308, 'Asia/Shanghai'),
 (1281157, 'CN', '29', 'Gudong', NULL, NULL, 25.34165, 98.48297, 45528, 'Asia/Shanghai'),
 (1281189, 'CN', '32', 'Gengqing', NULL, NULL, 31.81668, 98.5806, 88542, 'Asia/Shanghai'),
@@ -5072,47 +5068,47 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1281622, 'CN', '13', 'Langgar', NULL, NULL, 36.7, 81.5, 19524, 'Asia/Urumqi'),
 (1281650, 'CN', '14', 'Bayi', NULL, NULL, 29.65812, 94.35892, 21400, 'Asia/Shanghai'),
 (1281673, 'CN', '29', 'Baoshan', NULL, 'Баошань', 25.11626, 99.16366, 935618, 'Asia/Shanghai'),
-(1281743, 'CN', '13', 'Artux', NULL, 'Артуш', 39.70842, 76.17971, 285000, 'Asia/Shanghai'),
+(1281743, 'CN', '13', 'Artux', NULL, 'Артуш', 39.70842, 76.17971, 285000, 'Asia/Urumqi'),
 (1346629, 'CN', '13', 'Layka', NULL, NULL, 37.07694, 79.73167, 29032, 'Asia/Urumqi'),
 (1346630, 'CN', '13', 'Saybag', NULL, NULL, 37.14972, 79.65833, 32355, 'Asia/Urumqi'),
 (1346644, 'CN', '13', 'Arix', NULL, NULL, 36.75541, 81.60765, 17941, 'Asia/Urumqi'),
 (1346645, 'CN', '13', 'Xambabazar', NULL, NULL, 36.88639, 81.50972, 19796, 'Asia/Urumqi'),
-(1529001, 'CN', '13', 'Yuli', NULL, NULL, 41.33699, 86.25663, 22474, 'Asia/Shanghai'),
-(1529031, 'CN', '13', 'Yanqi', NULL, NULL, 42.06321, 86.57185, 31773, 'Asia/Shanghai'),
-(1529046, 'CN', '13', 'Xinyuan', NULL, 'Кюнес', 43.42649, 83.24959, 282718, 'Asia/Urumqi'),
+(1529001, 'CN', '13', 'Yuli', NULL, NULL, 41.33699, 86.25663, 22474, 'Asia/Urumqi'),
+(1529031, 'CN', '13', 'Yanqi', NULL, NULL, 42.06321, 86.57185, 31773, 'Asia/Urumqi'),
+(1529046, 'CN', '13', 'Xinyuan', NULL, 'Кюнес', 43.42649, 83.24959, 282718, 'Asia/Shanghai'),
 (1529085, 'CN', '13', 'Wujiaqu', NULL, 'Уцзяцюй', 44.16279, 87.52174, 154400, 'Asia/Urumqi'),
-(1529088, 'CN', '13', 'Wensu', NULL, NULL, 41.27548, 80.23612, 83110, 'Asia/Shanghai'),
+(1529088, 'CN', '13', 'Wensu', NULL, NULL, 41.27548, 80.23612, 83110, 'Asia/Urumqi'),
 (1529099, 'CN', '13', 'Wusu', NULL, NULL, 44.43105, 84.67623, 72587, 'Asia/Urumqi'),
 (1529102, 'CN', '13', 'Ürümqi', NULL, 'Урумчи', 43.80096, 87.60046, 4054000, 'Asia/Urumqi'),
-(1529114, 'CN', '13', 'Turpan', NULL, 'Турфан', 42.94769, 89.17886, 273385, 'Asia/Urumqi'),
-(1529167, 'CN', '13', 'Tacheng', NULL, 'Чугучак', 46.74535, 82.95847, 161037, 'Asia/Urumqi'),
-(1529195, 'CN', '13', 'Shihezi', NULL, 'Шихэцзы', 44.3023, 86.03694, 572772, 'Asia/Urumqi'),
+(1529114, 'CN', '13', 'Turpan', NULL, 'Турфан', 42.94769, 89.17886, 273385, 'Asia/Shanghai'),
+(1529167, 'CN', '13', 'Tacheng', NULL, 'Чугучак', 46.74535, 82.95847, 161037, 'Asia/Shanghai'),
+(1529195, 'CN', '13', 'Shihezi', NULL, 'Шихэцзы', 44.3023, 86.03694, 572772, 'Asia/Shanghai'),
 (1529239, 'CN', '13', 'Sandaohezi', NULL, NULL, 44.32597, 85.62009, 60129, 'Asia/Urumqi'),
 (1529279, 'CN', '13', 'Chapchal', NULL, NULL, 43.83555, 81.14758, 22111, 'Asia/Urumqi'),
-(1529333, 'CN', '13', 'Luntai', NULL, NULL, 41.77953, 84.27049, 43314, 'Asia/Shanghai'),
-(1529363, 'CN', '13', 'Xincheng', 'Kucha', 'Куча', 41.71497, 82.93249, 102752, 'Asia/Urumqi'),
-(1529376, 'CN', '13', 'Korla', NULL, 'Корла', 41.76055, 86.15231, 549324, 'Asia/Urumqi'),
-(1529377, 'CN', '13', 'Qarasu', NULL, NULL, 44.20276, 80.41639, 71446, 'Asia/Shanghai'),
-(1529401, 'CN', '13', 'Karamay', NULL, 'Карамай', 45.58473, 84.88724, 261445, 'Asia/Urumqi'),
+(1529333, 'CN', '13', 'Luntai', NULL, NULL, 41.77953, 84.27049, 43314, 'Asia/Urumqi'),
+(1529363, 'CN', '13', 'Xincheng', 'Kucha', 'Куча', 41.71497, 82.93249, 102752, 'Asia/Shanghai'),
+(1529376, 'CN', '13', 'Korla', NULL, 'Корла', 41.76055, 86.15231, 549324, 'Asia/Shanghai'),
+(1529377, 'CN', '13', 'Qarasu', NULL, NULL, 44.20276, 80.41639, 71446, 'Asia/Urumqi'),
+(1529401, 'CN', '13', 'Karamay', NULL, 'Карамай', 45.58473, 84.88724, 261445, 'Asia/Shanghai'),
 (1529420, 'CN', '13', 'Jelilyüzi', NULL, NULL, 43.9749, 81.53555, 37238, 'Asia/Urumqi'),
 (1529435, 'CN', '13', 'Ghulja', 'Yining', 'Гхуля', 43.91515, 81.32151, 269158, 'Asia/Urumqi'),
-(1529451, 'CN', '13', 'Tewulike', NULL, NULL, 42.25857, 86.8573, 32541, 'Asia/Shanghai'),
-(1529452, 'CN', '13', 'Hoxtolgay', NULL, NULL, 46.51872, 86.00214, 22000, 'Asia/Shanghai'),
+(1529451, 'CN', '13', 'Tewulike', NULL, NULL, 42.25857, 86.8573, 32541, 'Asia/Urumqi'),
+(1529452, 'CN', '13', 'Hoxtolgay', NULL, NULL, 46.51872, 86.00214, 22000, 'Asia/Urumqi'),
 (1529475, 'CN', '13', 'Hejing', NULL, NULL, 42.31069, 86.39103, 46600, 'Asia/Shanghai'),
-(1529484, 'CN', '13', 'Hami', NULL, 'Хами', 42.83393, 93.50601, 246373, 'Asia/Urumqi'),
-(1529504, 'CN', '13', 'Fuyun', NULL, NULL, 46.9919, 89.52115, 19772, 'Asia/Urumqi'),
+(1529484, 'CN', '13', 'Hami', NULL, 'Хами', 42.83393, 93.50601, 246373, 'Asia/Shanghai'),
+(1529504, 'CN', '13', 'Fuyun', NULL, NULL, 46.9919, 89.52115, 19772, 'Asia/Shanghai'),
 (1529522, 'CN', '13', 'Emin', NULL, NULL, 46.52582, 83.63418, 57782, 'Asia/Urumqi'),
-(1529528, 'CN', '13', 'Xininglu', NULL, NULL, 44.33957, 84.90425, 69361, 'Asia/Urumqi'),
+(1529528, 'CN', '13', 'Xininglu', NULL, NULL, 44.33957, 84.90425, 69361, 'Asia/Shanghai'),
 (1529529, 'CN', '13', 'Dure', NULL, NULL, 46.51188, 88.53389, 15253, 'Asia/Urumqi'),
 (1529531, 'CN', '15', 'Dunhuang', NULL, 'Дуньхуан', 40.16667, 94.68333, 186027, 'Asia/Shanghai'),
-(1529569, 'CN', '13', 'Changji', NULL, 'Чанцзи', 44.00782, 87.30461, 198776, 'Asia/Urumqi'),
-(1529574, 'CN', '13', 'Burqin', NULL, NULL, 47.70283, 86.86375, 20205, 'Asia/Urumqi'),
-(1529584, 'CN', '13', 'Bohu', NULL, NULL, 41.97875, 86.63179, 22283, 'Asia/Shanghai'),
-(1529594, 'CN', '13', 'Beitun', NULL, NULL, 47.35249, 87.82053, 20414, 'Asia/Shanghai'),
+(1529569, 'CN', '13', 'Changji', NULL, 'Чанцзи', 44.00782, 87.30461, 198776, 'Asia/Shanghai'),
+(1529574, 'CN', '13', 'Burqin', NULL, NULL, 47.70283, 86.86375, 20205, 'Asia/Shanghai'),
+(1529584, 'CN', '13', 'Bohu', NULL, NULL, 41.97875, 86.63179, 22283, 'Asia/Urumqi'),
+(1529594, 'CN', '13', 'Beitun', NULL, NULL, 47.35249, 87.82053, 20414, 'Asia/Urumqi'),
 (1529626, 'CN', '13', 'Baijiantan', NULL, NULL, 45.69298, 85.13942, 50825, 'Asia/Urumqi'),
-(1529641, 'CN', '13', 'Aral', NULL, 'Аральское', 40.54184, 81.26566, 126259, 'Asia/Shanghai'),
-(1529651, 'CN', '13', 'Jinshanlu', 'Altay', 'Алтайская', 47.8505, 88.13286, 190064, 'Asia/Urumqi'),
-(1529660, 'CN', '13', 'Aqsu', 'Aksu', 'Аксу', 41.18418, 80.27921, 535657, 'Asia/Urumqi'),
+(1529641, 'CN', '13', 'Ālā''ĕr', 'Aral', 'Аральское', 40.54184, 81.26566, 126259, 'Asia/Urumqi'),
+(1529651, 'CN', '13', 'Jinshanlu', 'Altay', 'Алтайская', 47.8505, 88.13286, 190064, 'Asia/Shanghai'),
+(1529660, 'CN', '13', 'Aqsu', 'Aksu', 'Аксу', 41.18418, 80.27921, 535657, 'Asia/Shanghai'),
 (1538338, 'CN', '13', 'Oymak', NULL, NULL, 47.87809, 86.98955, 15187, 'Asia/Urumqi'),
 (1538369, 'CN', '13', 'Kax', NULL, NULL, 43.64111, 81.87, 23543, 'Asia/Urumqi'),
 (1538370, 'CN', '13', 'Baytokay', NULL, NULL, 43.68167, 81.78889, 19217, 'Asia/Urumqi'),
@@ -5263,12 +5259,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1786242, 'CN', '33', 'Yongxing', NULL, NULL, 28.98968, 106.17612, 32535, 'Asia/Shanghai'),
 (1786249, 'CN', '33', 'Yongxin', NULL, NULL, 28.96667, 106.53333, 49951, 'Asia/Shanghai'),
 (1786272, 'CN', '15', 'Yongqing', NULL, NULL, 34.74806, 106.12694, 55595, 'Asia/Shanghai'),
-(1786291, 'CN', '29', 'Yongning', NULL, NULL, 27.83333, 100.66667, 20852, 'Asia/Shanghai');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1786291, 'CN', '29', 'Yongning', NULL, NULL, 27.83333, 100.66667, 20852, 'Asia/Shanghai'),
 (1786330, 'CN', '33', 'Yongjia', NULL, NULL, 29.5719, 106.00134, 22377, 'Asia/Shanghai'),
 (1786357, 'CN', '11', 'Yongfeng', NULL, NULL, 27.45493, 112.16943, 70783, 'Asia/Shanghai'),
 (1786378, 'CN', '33', 'Yongchuan', NULL, 'Ёнгчуань', 29.35376, 105.89392, 192954, 'Asia/Shanghai'),
-(1786382, 'CN', '29', 'Yongbei', NULL, NULL, 26.64623, 100.78073, 60099, 'Asia/Shanghai'),
+(1786382, 'CN', '29', 'Yongbei', NULL, NULL, 26.64623, 100.78073, 60099, 'Asia/Shanghai');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1786395, 'CN', '33', 'Yong’an', 'Fengjie', 'Ёнган', 31.01894, 109.45949, 144314, 'Asia/Shanghai'),
 (1786408, 'CN', '04', 'Yizhuang', NULL, NULL, 34.15651, 117.59367, 34968, 'Asia/Shanghai'),
 (1786455, 'CN', '25', 'Yishui', NULL, 'Ишуй', 35.78472, 118.62806, 1007100, 'Asia/Shanghai'),
@@ -6264,12 +6260,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1816412, 'CN', '04', 'Biantang', NULL, NULL, 34.42325, 117.64541, 46260, 'Asia/Shanghai'),
 (1816440, 'CN', '01', 'Bengbu', NULL, 'Бэнбу', 32.94083, 117.36083, 972784, 'Asia/Shanghai'),
 (1816535, 'CN', '10', 'Beiwangli', NULL, NULL, 38.62083, 115.39639, 44112, 'Asia/Shanghai'),
-(1816560, 'CN', '10', 'Beisu', NULL, NULL, 38.15479, 114.80689, 52752, 'Asia/Shanghai');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1816560, 'CN', '10', 'Beisu', NULL, NULL, 38.15479, 114.80689, 52752, 'Asia/Shanghai'),
 (1816620, 'CN', '25', 'Beimeng', NULL, NULL, 36.60444, 119.49556, 66277, 'Asia/Shanghai'),
 (1816670, 'CN', '22', 'Beijing', NULL, 'Пекин', 39.9075, 116.39723, 18960744, 'Asia/Shanghai'),
 (1816705, 'CN', '16', 'Beihai', NULL, 'Бэйхай', 21.48349, 109.11549, 525329, 'Asia/Shanghai'),
-(1816751, 'CN', '15', 'Beidao', NULL, NULL, 34.56861, 105.89333, 74767, 'Asia/Shanghai'),
+(1816751, 'CN', '15', 'Beidao', NULL, NULL, 34.56861, 105.89333, 74767, 'Asia/Shanghai');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1816790, 'CN', '33', 'Beibei', NULL, 'Бэй', 29.82739, 106.43645, 247702, 'Asia/Shanghai'),
 (1816813, 'CN', '04', 'Bayiji', NULL, NULL, 34.26667, 117.68333, 65830, 'Asia/Shanghai'),
 (1816821, 'CN', '20', 'Bayan Hot', 'Bayanhot', NULL, 38.83861, 105.66861, 94445, 'Asia/Shanghai'),
@@ -6914,7 +6910,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (10942283, 'CN', '24', 'Jinzhong', NULL, 'Цзиньчжун', 37.68403, 112.75471, 1226617, 'Asia/Shanghai'),
 (10942359, 'CN', '26', 'Baoji', NULL, 'Баоцзи', 34.36775, 107.23705, 1437802, 'Asia/Shanghai'),
 (11530931, 'CN', '04', 'Qipan', NULL, NULL, 34.24469, 118.22113, 66419, 'Asia/Shanghai'),
-(11694038, 'CN', '13', 'Huocheng', NULL, 'Хуочэн', 44.05305, 80.87173, 360000, 'Asia/Shanghai'),
+(11694038, 'CN', '13', 'Huocheng', NULL, 'Хуочэн', 44.05305, 80.87173, 360000, 'Asia/Urumqi'),
 (11778484, 'CN', '15', 'Longnan', NULL, 'Луннань', 33.39791, 104.91703, 85826, 'Asia/Shanghai'),
 (11838258, 'CN', '20', 'Bayan Nur', NULL, 'Баян Нур', 40.74143, 107.38599, 1760000, 'Asia/Shanghai'),
 (11890268, 'CN', '13', 'Huoshilafu', NULL, NULL, 37.86642, 76.69579, 17351, 'Asia/Urumqi'),
@@ -6922,11 +6918,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (11895138, 'CN', '13', 'Sandaoling Lutiankuang Wuqi Nongchang', NULL, NULL, 43.01478, 92.88279, 30513, 'Asia/Urumqi'),
 (11916190, 'CN', '13', 'Siyeke', NULL, NULL, 36.88527, 81.52298, 21862, 'Asia/Urumqi'),
 (11995100, 'CN', '32', 'Bazhong', NULL, 'Бачжун', 31.8694, 106.74432, 2712894, 'Asia/Shanghai'),
-(12022102, 'CN', '13', 'Tumxuk', NULL, 'Тумсук', 39.86984, 79.06118, 135727, 'Asia/Urumqi'),
+(12022102, 'CN', '13', 'Tumxuk', NULL, 'Тумсук', 39.86984, 79.06118, 135727, 'Asia/Shanghai'),
 (12110889, 'CN', '33', 'Wulong', NULL, NULL, 29.32431, 107.76056, 78225, 'Asia/Shanghai'),
 (12159964, 'CN', '16', 'Chongzuo', NULL, 'Чунзуо', 22.38161, 107.3683, 384905, 'Asia/Shanghai'),
 (12252444, 'CN', '16', 'Zhakou', NULL, NULL, 21.70656, 109.47502, 31173, 'Asia/Shanghai'),
-(12258245, 'CN', '13', 'Kageleke', NULL, NULL, 37.30096, 79.60128, 75730, 'Asia/Shanghai'),
+(12258245, 'CN', '13', 'Kageleke', NULL, NULL, 37.30096, 79.60128, 75730, 'Asia/Urumqi'),
 (12269572, 'CN', '16', 'Fangchenggang', NULL, 'Фанчэнган', 21.76945, 108.35661, 276315, 'Asia/Shanghai'),
 (12277235, 'CN', '29', 'Dali Old Town', NULL, NULL, 25.68863, 100.15894, 82566, 'Asia/Shanghai'),
 (12277236, 'CN', '29', 'Haidong Zhen', NULL, NULL, 25.70979, 100.26061, 21274, 'Asia/Shanghai'),
@@ -7029,45 +7025,45 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (12359301, 'CN', '15', 'Muhe', NULL, NULL, 35.02337, 106.13488, 16592, 'Asia/Shanghai'),
 (12359313, 'CN', '15', 'Qingyang', NULL, 'Цинъян', 35.70976, 107.64455, 2125400, 'Asia/Shanghai'),
 (12382532, 'CN', '06', 'Quankou', NULL, NULL, 37.35222, 101.7393, 18308, 'Asia/Shanghai'),
-(12420915, 'CN', '13', 'Alamaiti', NULL, NULL, 38.58203, 77.47622, 23583, 'Asia/Shanghai'),
-(12420916, 'CN', '13', 'Arele', NULL, NULL, 38.38008, 77.31324, 17398, 'Asia/Shanghai'),
+(12420915, 'CN', '13', 'Alamaiti', NULL, NULL, 38.58203, 77.47622, 23583, 'Asia/Urumqi'),
+(12420916, 'CN', '13', 'Arele', NULL, NULL, 38.38008, 77.31324, 17398, 'Asia/Urumqi'),
 (12420917, 'CN', '13', 'Awati', NULL, NULL, 38.60838, 77.3964, 25119, 'Asia/Urumqi'),
-(12420918, 'CN', '13', 'Azhatebage', NULL, NULL, 38.65883, 77.4664, 15846, 'Asia/Shanghai'),
-(12420919, 'CN', '13', 'Bage''awati', NULL, NULL, 38.48908, 77.54022, 16951, 'Asia/Shanghai'),
-(12420920, 'CN', '13', 'Baishikante', NULL, NULL, 38.45964, 77.47904, 39243, 'Asia/Shanghai'),
-(12420927, 'CN', '13', 'Dunbage', NULL, NULL, 38.85739, 77.50474, 17579, 'Asia/Shanghai'),
-(12420928, 'CN', '13', 'Huangdi', NULL, NULL, 38.80898, 77.44861, 34658, 'Asia/Shanghai'),
-(12420930, 'CN', '13', 'Kuoshi''airike', NULL, NULL, 38.62275, 77.27948, 16413, 'Asia/Shanghai'),
-(12420931, 'CN', '13', 'Mixia', NULL, NULL, 38.45396, 77.24918, 32419, 'Asia/Shanghai'),
-(12420932, 'CN', '13', 'Paikeqi', NULL, NULL, 38.55011, 77.20825, 19809, 'Asia/Shanghai'),
-(12420934, 'CN', '13', 'Tage''erqi', NULL, NULL, 38.54516, 77.25732, 34554, 'Asia/Shanghai'),
-(12420983, 'CN', '13', 'Tuomuwusitang', NULL, NULL, 38.36309, 77.23151, 29579, 'Asia/Shanghai'),
-(12420984, 'CN', '13', 'Wudalike', NULL, NULL, 38.3618, 77.12973, 31525, 'Asia/Shanghai'),
-(12440484, 'CN', '13', 'Yigai''erqi', NULL, NULL, 38.34075, 77.46915, 27038, 'Asia/Shanghai'),
+(12420918, 'CN', '13', 'Azhatebage', NULL, NULL, 38.65883, 77.4664, 15846, 'Asia/Urumqi'),
+(12420919, 'CN', '13', 'Bage''awati', NULL, NULL, 38.48908, 77.54022, 16951, 'Asia/Urumqi'),
+(12420920, 'CN', '13', 'Baishikante', NULL, NULL, 38.45964, 77.47904, 39243, 'Asia/Urumqi'),
+(12420927, 'CN', '13', 'Dunbage', NULL, NULL, 38.85739, 77.50474, 17579, 'Asia/Urumqi'),
+(12420928, 'CN', '13', 'Huangdi', NULL, NULL, 38.80898, 77.44861, 34658, 'Asia/Urumqi'),
+(12420930, 'CN', '13', 'Kuoshi''airike', NULL, NULL, 38.62275, 77.27948, 16413, 'Asia/Urumqi'),
+(12420931, 'CN', '13', 'Mixia', NULL, NULL, 38.45396, 77.24918, 32419, 'Asia/Urumqi'),
+(12420932, 'CN', '13', 'Paikeqi', NULL, NULL, 38.55011, 77.20825, 19809, 'Asia/Urumqi'),
+(12420934, 'CN', '13', 'Tage''erqi', NULL, NULL, 38.54516, 77.25732, 34554, 'Asia/Urumqi'),
+(12420983, 'CN', '13', 'Tuomuwusitang', NULL, NULL, 38.36309, 77.23151, 29579, 'Asia/Urumqi'),
+(12420984, 'CN', '13', 'Wudalike', NULL, NULL, 38.3618, 77.12973, 31525, 'Asia/Urumqi'),
+(12440484, 'CN', '13', 'Yigai''erqi', NULL, NULL, 38.34075, 77.46915, 27038, 'Asia/Urumqi'),
 (12440486, 'CN', '13', 'Yishikuli', NULL, NULL, 38.48889, 77.20145, 29930, 'Asia/Urumqi'),
-(12440489, 'CN', '13', 'Bayandai', NULL, NULL, 43.96586, 81.24852, 33131, 'Asia/Shanghai'),
-(12440491, 'CN', '13', 'Hudiyuzi', NULL, NULL, 43.92551, 81.41212, 18537, 'Asia/Shanghai'),
-(12440503, 'CN', '13', 'Arewusitang', NULL, NULL, 43.79773, 81.52435, 19986, 'Asia/Shanghai'),
-(12440504, 'CN', '13', 'Awuliya', NULL, NULL, 43.93033, 81.69317, 15427, 'Asia/Shanghai'),
+(12440489, 'CN', '13', 'Bayandai', NULL, NULL, 43.96586, 81.24852, 33131, 'Asia/Urumqi'),
+(12440491, 'CN', '13', 'Hudiyuzi', NULL, NULL, 43.92551, 81.41212, 18537, 'Asia/Urumqi'),
+(12440503, 'CN', '13', 'Arewusitang', NULL, NULL, 43.79773, 81.52435, 19986, 'Asia/Urumqi'),
+(12440504, 'CN', '13', 'Awuliya', NULL, NULL, 43.93033, 81.69317, 15427, 'Asia/Urumqi'),
 (12446699, 'CN', '08', 'Daxing’anling', NULL, 'Дасинанлин', 52.33385, 124.71242, 520000, 'Asia/Shanghai'),
-(12450711, 'CN', '13', 'Samuyuzi', NULL, NULL, 43.71947, 81.86398, 19621, 'Asia/Shanghai'),
-(12450712, 'CN', '13', 'Weiwu''eryuqiwen', NULL, NULL, 43.75598, 81.86063, 18669, 'Asia/Shanghai'),
-(12450713, 'CN', '13', 'Arele', NULL, NULL, 36.81295, 81.66687, 17941, 'Asia/Shanghai'),
-(12450714, 'CN', '13', 'Jiayi', NULL, NULL, 36.85481, 81.63545, 17612, 'Asia/Shanghai'),
-(12450717, 'CN', '13', 'Buzhake', NULL, NULL, 37.06568, 79.79997, 27137, 'Asia/Shanghai'),
-(12450721, 'CN', '13', 'Yisilamu''awati', NULL, NULL, 37.58491, 80.18401, 19828, 'Asia/Shanghai'),
-(12450722, 'CN', '13', 'Akesalayi', NULL, NULL, 37.1692, 79.68984, 27352, 'Asia/Shanghai'),
-(12450725, 'CN', '13', 'Jiahanbage', NULL, NULL, 37.19652, 79.70572, 24524, 'Asia/Shanghai'),
-(12450862, 'CN', '13', 'Ka''ersai', NULL, NULL, 37.48419, 79.59562, 40892, 'Asia/Shanghai'),
-(12450864, 'CN', '13', 'Kuiya', NULL, NULL, 37.29601, 79.63575, 43212, 'Asia/Shanghai'),
-(12450865, 'CN', '13', 'Kuoyiqi', NULL, NULL, 37.35453, 79.72101, 26346, 'Asia/Shanghai'),
-(12450866, 'CN', '13', 'Manglai', NULL, NULL, 37.27516, 79.67807, 23408, 'Asia/Shanghai'),
-(12450867, 'CN', '13', 'Puqiakeqi', NULL, NULL, 37.31739, 79.70532, 35142, 'Asia/Shanghai'),
-(12450868, 'CN', '13', 'Tuohula', NULL, NULL, 37.24227, 79.69283, 18800, 'Asia/Shanghai'),
-(12450869, 'CN', '13', 'Tuwaite', NULL, NULL, 37.34488, 79.7681, 24685, 'Asia/Shanghai'),
-(12450870, 'CN', '13', 'Wu''erqi', NULL, NULL, 37.32019, 79.55926, 16400, 'Asia/Shanghai'),
-(12450871, 'CN', '13', 'Yawa', NULL, NULL, 37.4119, 79.51429, 33949, 'Asia/Shanghai'),
-(12450873, 'CN', '13', 'Zhawa', NULL, NULL, 37.21421, 79.62897, 52165, 'Asia/Shanghai'),
+(12450711, 'CN', '13', 'Samuyuzi', NULL, NULL, 43.71947, 81.86398, 19621, 'Asia/Urumqi'),
+(12450712, 'CN', '13', 'Weiwu''eryuqiwen', NULL, NULL, 43.75598, 81.86063, 18669, 'Asia/Urumqi'),
+(12450713, 'CN', '13', 'Arele', NULL, NULL, 36.81295, 81.66687, 17941, 'Asia/Urumqi'),
+(12450714, 'CN', '13', 'Jiayi', NULL, NULL, 36.85481, 81.63545, 17612, 'Asia/Urumqi'),
+(12450717, 'CN', '13', 'Buzhake', NULL, NULL, 37.06568, 79.79997, 27137, 'Asia/Urumqi'),
+(12450721, 'CN', '13', 'Yisilamu''awati', NULL, NULL, 37.58491, 80.18401, 19828, 'Asia/Urumqi'),
+(12450722, 'CN', '13', 'Akesalayi', NULL, NULL, 37.1692, 79.68984, 27352, 'Asia/Urumqi'),
+(12450725, 'CN', '13', 'Jiahanbage', NULL, NULL, 37.19652, 79.70572, 24524, 'Asia/Urumqi'),
+(12450862, 'CN', '13', 'Ka''ersai', NULL, NULL, 37.48419, 79.59562, 40892, 'Asia/Urumqi'),
+(12450864, 'CN', '13', 'Kuiya', NULL, NULL, 37.29601, 79.63575, 43212, 'Asia/Urumqi'),
+(12450865, 'CN', '13', 'Kuoyiqi', NULL, NULL, 37.35453, 79.72101, 26346, 'Asia/Urumqi'),
+(12450866, 'CN', '13', 'Manglai', NULL, NULL, 37.27516, 79.67807, 23408, 'Asia/Urumqi'),
+(12450867, 'CN', '13', 'Puqiakeqi', NULL, NULL, 37.31739, 79.70532, 35142, 'Asia/Urumqi'),
+(12450868, 'CN', '13', 'Tuohula', NULL, NULL, 37.24227, 79.69283, 18800, 'Asia/Urumqi'),
+(12450869, 'CN', '13', 'Tuwaite', NULL, NULL, 37.34488, 79.7681, 24685, 'Asia/Urumqi'),
+(12450870, 'CN', '13', 'Wu''erqi', NULL, NULL, 37.32019, 79.55926, 16400, 'Asia/Urumqi'),
+(12450871, 'CN', '13', 'Yawa', NULL, NULL, 37.4119, 79.51429, 33949, 'Asia/Urumqi'),
+(12450873, 'CN', '13', 'Zhawa', NULL, NULL, 37.21421, 79.62897, 52165, 'Asia/Urumqi'),
 (12450879, 'CN', '25', 'Dazeshan', NULL, NULL, 36.98874, 119.92224, 60034, 'Asia/Shanghai'),
 (12450880, 'CN', '25', 'Dianzi', NULL, NULL, 36.9011, 119.86572, 51267, 'Asia/Shanghai'),
 (12450881, 'CN', '25', 'Yanghe', NULL, NULL, 36.13806, 119.91353, 50371, 'Asia/Shanghai'),
@@ -7115,7 +7111,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (13527316, 'CN', '30', 'São Lázaro', 'Sao Lazaro', NULL, 22.1999, 113.54895, 33100, 'Asia/Macau'),
 (13527318, 'CN', '30', 'São Lourenço', 'Sao Lourenco', NULL, 22.18851, 113.53488, 51700, 'Asia/Macau'),
 (13535802, 'CN', '15', 'Yùmén', NULL, NULL, 40.29145, 97.04541, 15612, 'Asia/Shanghai'),
-(13561750, 'CN', '13', 'Huyanghe', NULL, NULL, 44.6984, 84.83362, 29891, 'Asia/Shanghai'),
+(13561750, 'CN', '13', 'Huyanghe', NULL, NULL, 44.6984, 84.83362, 29891, 'Asia/Urumqi'),
 (13608000, 'CN', '23', 'Jinshan', NULL, 'Цзиншан', 30.83556, 121.29373, 822776, 'Asia/Shanghai'),
 (13608002, 'CN', '23', 'Fengxiang', NULL, 'Фэнсян', 30.85841, 121.46779, 1140872, 'Asia/Shanghai'),
 (13608003, 'CN', NULL, 'Chongming', NULL, 'Чунмин', 31.61852, 121.69621, 637921, 'Asia/Shanghai'),
@@ -7265,12 +7261,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3674453, 'CO', '12', 'Montería', NULL, 'Монтерía', 8.75081, -75.87823, 490935, 'America/Bogota'),
 (3674463, 'CO', '23', 'Montenegro', NULL, NULL, 4.56594, -75.7499, 41996, 'America/Bogota'),
 (3674470, 'CO', '12', 'Montelíbano', NULL, NULL, 7.97917, -75.4202, 90450, 'America/Bogota'),
-(3674572, 'CO', '36', 'Moniquirá', NULL, NULL, 5.87638, -73.57284, 20848, 'America/Bogota');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(3674572, 'CO', '36', 'Moniquirá', NULL, NULL, 5.87638, -73.57284, 20848, 'America/Bogota'),
 (3674597, 'CO', '35', 'Mompós', NULL, NULL, 9.24194, -74.42667, 30861, 'America/Bogota'),
 (3674603, 'CO', '12', 'Momil', NULL, 'Момил', 9.23767, -75.67489, 16264, 'America/Bogota'),
 (3674654, 'CO', '22', 'Mocoa', NULL, 'Мокоа', 1.15284, -76.65208, 56398, 'America/Bogota'),
-(3674676, 'CO', '30', 'Mitú', NULL, 'Митú', 1.25744, -70.23551, 29850, 'America/Bogota'),
+(3674676, 'CO', '30', 'Mitú', NULL, 'Митú', 1.25744, -70.23551, 29850, 'America/Bogota');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (3674702, 'CO', '09', 'Miranda', NULL, 'Миранда', 3.24987, -76.22807, 43333, 'America/Bogota'),
 (3674885, 'CO', '28', 'Melgar', NULL, 'Мельгар', 4.20475, -74.64075, 25980, 'America/Bogota'),
 (3674962, 'CO', '02', 'Medellín', NULL, 'Медельин', 6.245, -75.57151, 1999979, 'America/Bogota'),
@@ -8266,12 +8262,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (2894375, 'DE', '07', 'Kaarst', NULL, 'Карст', 51.22929, 6.61883, 42112, 'Europe/Berlin'),
 (2894553, 'DE', '07', 'Jülich', NULL, 'Юлих', 50.92149, 6.36267, 33911, 'Europe/Berlin'),
 (2894637, 'DE', '07', 'Jüchen', NULL, 'Йюхен', 51.1, 6.5, 22562, 'Europe/Berlin'),
-(2895044, 'DE', '15', 'Jena', NULL, 'Йена', 50.92878, 11.5899, 104712, 'Europe/Berlin');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(2895044, 'DE', '15', 'Jena', NULL, 'Йена', 50.92878, 11.5899, 104712, 'Europe/Berlin'),
 (2895569, 'DE', '10', 'Itzehoe', NULL, 'Итцехо', 53.92099, 9.51529, 33047, 'Europe/Berlin'),
 (2895664, 'DE', '06', 'Isernhagen Farster Bauerschaft', NULL, NULL, 52.47093, 9.84179, 22601, 'Europe/Berlin'),
 (2895669, 'DE', '07', 'Iserlohn', NULL, 'Изерлон', 51.37547, 7.70281, 91811, 'Europe/Berlin'),
-(2895992, 'DE', '02', 'Ingolstadt', NULL, 'Ингольштадт', 48.76508, 11.42372, 120658, 'Europe/Berlin'),
+(2895992, 'DE', '02', 'Ingolstadt', NULL, 'Ингольштадт', 48.76508, 11.42372, 120658, 'Europe/Berlin');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (2896020, 'DE', '08', 'Ingelheim am Rhein', 'Ingelheim', 'Ингельхайм-ам-Райн', 49.97078, 8.05883, 24998, 'Europe/Berlin'),
 (2896514, 'DE', '15', 'Ilmenau', NULL, 'Ильменау', 50.68322, 10.91858, 38834, 'Europe/Berlin'),
 (2896538, 'DE', '09', 'Illingen', NULL, 'Иллинген', 49.37362, 7.04758, 18488, 'Europe/Berlin'),
@@ -9267,12 +9263,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (354440, 'EG', '01', 'Aş Şalāḩāt', NULL, NULL, 31.00205, 31.62626, 45557, 'Africa/Cairo'),
 (354502, 'EG', '21', 'Kafr ash Shaykh', NULL, 'Кафр-эш-Шейх', 31.11174, 30.93991, 194569, 'Africa/Cairo'),
 (354605, 'EG', '01', 'Kafr al Kurdī', NULL, NULL, 31.16844, 31.7655, 44905, 'Africa/Cairo'),
-(354699, 'EG', '20', 'Kafr al Baţţīkh', NULL, NULL, 31.40398, 31.73778, 47198, 'Africa/Cairo');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(354699, 'EG', '20', 'Kafr al Baţţīkh', NULL, NULL, 31.40398, 31.73778, 47198, 'Africa/Cairo'),
 (354775, 'EG', '03', 'Kafr ad Dawwār', NULL, 'Кафр-эд-Даввар', 31.13379, 30.12969, 128539, 'Africa/Cairo'),
 (354981, 'EG', '24', 'Juhaynah', NULL, NULL, 26.67418, 31.49686, 76555, 'Africa/Cairo'),
 (355026, 'EG', '24', 'Girga', 'Jirja', 'Гирга', 26.33721, 31.89295, 151256, 'Africa/Cairo'),
-(355174, 'EG', '23', 'Jarājūs', NULL, NULL, 25.87198, 32.75585, 20427, 'Africa/Cairo'),
+(355174, 'EG', '23', 'Jarājūs', NULL, NULL, 25.87198, 32.75585, 20427, 'Africa/Cairo');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (355392, 'EG', '01', '‘Izbat al Burj', 'Ezbet el-Burg', NULL, 31.5084, 31.84106, 37953, 'Africa/Cairo'),
 (355417, 'EG', '03', 'Ītāy al Bārūd', NULL, NULL, 30.88697, 30.66724, 77606, 'Africa/Cairo'),
 (355420, 'EG', '04', 'Iţsā', NULL, NULL, 29.2376, 30.78944, 74357, 'Africa/Cairo'),
@@ -10268,12 +10264,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (652305, 'FI', '01', 'Klaukkala', NULL, 'Клауккалла', 60.38244, 24.751, 21019, 'Europe/Helsinki'),
 (653185, 'FI', '01', 'Kerava', NULL, 'Керава', 60.40338, 25.105, 38535, 'Europe/Helsinki'),
 (653281, 'FI', '19', 'Kemi', NULL, 'Кеми', 65.73641, 24.56371, 19332, 'Europe/Helsinki'),
-(653616, 'FI', '14', 'Kauhava', NULL, 'Каухава', 63.10299, 23.07129, 15066, 'Europe/Helsinki');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(653616, 'FI', '14', 'Kauhava', NULL, 'Каухава', 63.10299, 23.07129, 15066, 'Europe/Helsinki'),
 (654137, 'FI', '08', 'Karhula', NULL, 'Кархула', 60.52156, 26.93125, 22867, 'Europe/Helsinki'),
 (654440, 'FI', '06', 'Kangasala', NULL, 'Кангасала', 61.46383, 24.07602, 34315, 'Europe/Helsinki'),
 (654899, 'FI', '18', 'Kajaani', NULL, 'Каяни', 64.22728, 27.72846, 36458, 'Europe/Helsinki'),
-(655130, 'FI', '02', 'Kaarina', NULL, 'Каарина', 60.40724, 22.36904, 36631, 'Europe/Helsinki'),
+(655130, 'FI', '02', 'Kaarina', NULL, 'Каарина', 60.40724, 22.36904, 36631, 'Europe/Helsinki');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (655194, 'FI', '13', 'Jyväskylä', NULL, 'Ювяскюля', 62.24147, 25.72088, 148744, 'Europe/Helsinki'),
 (655808, 'FI', '12', 'Joensuu', NULL, 'Йоэнсуу', 62.60118, 29.76316, 78398, 'Europe/Helsinki'),
 (655958, 'FI', '01', 'Järvenpää', 'Jarvenpaa', 'Ярвенпяя', 60.47369, 25.08992, 46942, 'Europe/Helsinki'),
@@ -10624,7 +10620,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3000047, 'FR', '93', 'Les Pennes-Mirabeau', NULL, 'Ле-Пен-Мирабо', 43.41012, 5.30838, 19871, 'Europe/Paris'),
 (3000060, 'FR', '11', 'Les Pavillons-sous-Bois', NULL, NULL, 48.90683, 2.50648, 19730, 'Europe/Paris'),
 (3000192, 'FR', '11', 'Les Mureaux', NULL, NULL, 48.99173, 1.90972, 32134, 'Europe/Paris'),
-(3000491, 'FR', '11', 'Les Lilas', NULL, NULL, 48.87992, 2.42057, 21124, 'Europe/Paris'),
+(3000491, 'FR', '11', 'Les Lilas', NULL, NULL, 48.88, 2.416, 21124, 'Europe/Paris'),
 (3000648, 'FR', '52', 'Les Herbiers', NULL, NULL, 46.87095, -1.0156, 15664, 'Europe/Paris'),
 (3001402, 'FR', '11', 'Les Clayes-sous-Bois', NULL, NULL, 48.82206, 1.98677, 17776, 'Europe/Paris'),
 (3002465, 'FR', '84', 'Le Puy-en-Velay', NULL, 'Пюи-ан-Веле', 45.04366, 3.88523, 22718, 'Europe/Paris'),
@@ -11269,12 +11265,12 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (2642135, 'GB', 'SCT', 'Motherwell', NULL, 'Мазервелл', 55.78924, -3.99187, 32840, 'Europe/London'),
 (2642189, 'GB', 'ENG', 'Morley', NULL, 'Морли', 53.74013, -1.59877, 57385, 'Europe/London'),
 (2642204, 'GB', 'ENG', 'Moreton', NULL, NULL, 53.4, -3.11667, 17670, 'Europe/London'),
-(2642214, 'GB', 'ENG', 'Morecambe', NULL, 'Моркам', 54.06835, -2.86108, 51644, 'Europe/London');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(2642214, 'GB', 'ENG', 'Morecambe', NULL, 'Моркам', 54.06835, -2.86108, 51644, 'Europe/London'),
 (2642233, 'GB', 'ENG', 'Morden', NULL, NULL, 51.39822, -0.19837, 48233, 'Europe/London'),
 (2642414, 'GB', 'ENG', 'Mitcham', NULL, NULL, 51.40322, -0.16831, 63393, 'Europe/London'),
 (2642423, 'GB', 'ENG', 'Mirfield', NULL, 'Мърфийлд', 53.67343, -1.69636, 18800, 'Europe/London'),
-(2642465, 'GB', 'ENG', 'Milton Keynes', NULL, 'Милтон-Кинс', 52.04172, -0.75583, 256385, 'Europe/London'),
+(2642465, 'GB', 'ENG', 'Milton Keynes', NULL, 'Милтон-Кинс', 52.04172, -0.75583, 256385, 'Europe/London');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (2642593, 'GB', 'ENG', 'Middleton', NULL, NULL, 53.55, -2.2, 45589, 'Europe/London'),
 (2642607, 'GB', 'ENG', 'Middlesbrough', NULL, 'Мидлсбро', 54.57623, -1.23483, 142707, 'Europe/London'),
 (2642683, 'GB', 'ENG', 'Mexborough', NULL, NULL, 53.49389, -1.29243, 15079, 'Europe/London'),
@@ -11787,7 +11783,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (610864, 'GE', '66', 'Zestaponi', NULL, 'Зестафони', 42.10752, 43.03291, 20183, 'Asia/Tbilisi'),
 (611403, 'GE', '73', 'Ts’khinvali', 'Ts''khinvali', 'Цхинвали', 42.22764, 43.96861, 32180, 'Asia/Tbilisi'),
 (611694, 'GE', '67', 'Telavi', NULL, 'Телави', 41.91957, 45.47002, 19875, 'Asia/Tbilisi'),
-(611717, 'GE', '51', 'Tbilisi', NULL, 'Тбилиси', 41.69143, 44.83412, 1049498, 'Asia/Tbilisi'),
+(611717, 'GE', '51', 'Tbilisi', NULL, 'Тбилиси', 41.69143, 44.83412, 1331485, 'Asia/Tbilisi'),
 (611847, 'GE', '02', 'Sokhumi', 'Sukhumi', 'Сухум', 43.00697, 40.9893, 65439, 'Europe/Moscow'),
 (612126, 'GE', '66', 'Samtredia', NULL, 'Самтредиа', 42.1537, 42.33517, 21063, 'Asia/Tbilisi'),
 (612287, 'GE', '68', 'Rustavi', NULL, 'Рустави', 41.56271, 44.9787, 128249, 'Asia/Tbilisi'),
@@ -11797,7 +11793,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (613762, 'GE', '04', 'Kobuleti', 'K''obulet''i', 'Кобулети', 41.83283, 41.77823, 17538, 'Asia/Tbilisi'),
 (613988, 'GE', '73', 'Khashuri', NULL, 'Хашури', 41.99733, 43.59905, 23949, 'Asia/Tbilisi'),
 (614455, 'GE', '73', 'Gori', NULL, 'Гори', 41.98532, 44.1129, 41933, 'Asia/Tbilisi'),
-(615532, 'GE', '04', 'Batumi', NULL, 'Батуми', 41.64077, 41.6306, 186949, 'Asia/Tbilisi'),
+(615532, 'GE', '04', 'Batumi', NULL, 'Батуми', 41.64077, 41.6306, 235668, 'Asia/Tbilisi'),
 (615860, 'GE', '72', 'Akhaltsikhe', 'Akhalts''ikhe', 'Ахалцихе', 41.63952, 42.98604, 17445, 'Asia/Tbilisi'),
 (615912, 'GE', '02', 'Stantsiya Novyy Afon', NULL, 'Новый Афон', 43.08056, 40.83833, 26636, 'Asia/Tbilisi'),
 (3380387, 'GF', 'GF', 'Saint-Laurent-du-Maroni', NULL, 'Сен-Лоран-дю-Марони', 5.50153, -54.02916, 24287, 'America/Cayenne'),
@@ -11938,6 +11934,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (2414170, 'GN', 'F', 'Yende Millimou', NULL, NULL, 8.88722, -10.17222, 20372, 'Africa/Conakry'),
 (2414341, 'GN', 'B', 'Wendou Borou', NULL, NULL, 11.43333, -13.88333, 25150, 'Africa/Conakry'),
 (2414545, 'GN', 'L', 'Tougué', NULL, NULL, 11.44503, -11.66422, 25531, 'Africa/Conakry'),
+(2414635, 'GN', 'K', 'Tomba kanssa', NULL, NULL, 11.72321, -10.18899, 19555, 'Africa/Conakry'),
 (2414926, 'GN', 'D', 'Télimélé', NULL, NULL, 10.9, -13.03333, 30311, 'Africa/Conakry'),
 (2415703, 'GN', 'K', 'Siguiri', NULL, 'Сигири', 11.42282, -9.16852, 148018, 'Africa/Conakry'),
 (2416085, 'GN', 'B', 'Sangarédi', NULL, NULL, 11.1, -13.76667, 54824, 'Africa/Conakry'),
@@ -12270,11 +12267,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1818883, 'HK', 'HSO', 'Shek O', NULL, 'Шек-О', 22.23344, 114.25121, 20683, 'Asia/Hong_Kong'),
 (1818892, 'HK', 'NKT', 'Shek Lei', NULL, NULL, 22.36613, 114.13982, 31788, 'Asia/Hong_Kong'),
 (1818905, 'HK', 'KSS', 'Shek Kip Mei', NULL, NULL, 22.33146, 114.16799, 18078, 'Asia/Hong_Kong'),
-(1818916, 'HK', 'NST', 'Sha Tin Wai', NULL, 'Шатяньвэй', 22.37756, 114.19753, 80000, 'Asia/Hong_Kong');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1818916, 'HK', 'NST', 'Sha Tin Wai', NULL, 'Шатяньвэй', 22.37756, 114.19753, 80000, 'Asia/Hong_Kong'),
 (1818920, 'HK', 'NST', 'Sha Tin', 'Shatin', 'Ша Тин', 22.38333, 114.18333, 495200, 'Asia/Hong_Kong'),
 (1818950, 'HK', 'NTW', 'Sham Tseng', NULL, NULL, 22.36667, 114.05, 25893, 'Asia/Hong_Kong'),
-(1818953, 'HK', 'KSS', 'Sham Shui Po', NULL, 'Шам Шуи По', 22.33023, 114.15945, 431090, 'Asia/Hong_Kong'),
+(1818953, 'HK', 'KSS', 'Sham Shui Po', NULL, 'Шам Шуи По', 22.33023, 114.15945, 431090, 'Asia/Hong_Kong');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1818972, 'HK', 'KKT', 'Sau Mau Ping', NULL, NULL, 22.3202, 114.23497, 54218, 'Asia/Hong_Kong'),
 (1818992, 'HK', 'NST', 'San Tin', NULL, NULL, 22.37193, 114.18385, 16628, 'Asia/Hong_Kong'),
 (1818996, 'HK', 'NYL', 'San Tin', NULL, NULL, 22.50166, 114.06932, 19617, 'Asia/Hong_Kong'),
@@ -12779,7 +12776,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1632998, 'ID', '30', 'Pamanukan', NULL, 'Паманукан', -6.28417, 107.81056, 114290, 'Asia/Jakarta'),
 (1633034, 'ID', '21', 'Palu', NULL, 'Пал', -0.90833, 119.87083, 389959, 'Asia/Makassar'),
 (1633037, 'ID', '38', 'Palopo', NULL, 'Палопо', -2.9925, 120.19694, 184961, 'Asia/Makassar'),
-(1633056, 'ID', '30', 'Palimanan', NULL, NULL, -6.70694, 108.42417, 92600, 'Asia/Jakarta'),
+(1633056, 'ID', '30', 'Palimanan', NULL, NULL, -6.708, 108.433, 92600, 'Asia/Jakarta'),
 (1633070, 'ID', '32', 'Palembang', NULL, 'Палембанг', -2.91673, 104.7458, 1801367, 'Asia/Jakarta'),
 (1633118, 'ID', '13', 'Palangkaraya', NULL, 'Паланкарая', -2.20833, 113.91667, 318247, 'Asia/Pontianak'),
 (1633182, 'ID', '08', 'Pakisaji', NULL, NULL, -8.0665, 112.5981, 30213, 'Asia/Jakarta'),
@@ -13271,11 +13268,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1253481, 'IN', '25', 'Vallam', NULL, NULL, 10.71988, 79.05981, 16758, 'Asia/Kolkata'),
 (1253482, 'IN', '09', 'Vallabh Vidyanagar', NULL, NULL, 22.53333, 72.9, 32581, 'Asia/Kolkata'),
 (1253490, 'IN', '25', 'Valavanur', NULL, 'Валаванур', 11.92094, 79.58239, 16745, 'Asia/Kolkata'),
-(1253512, 'IN', '09', 'Valabhīpur', NULL, NULL, 21.88868, 71.87935, 18663, 'Asia/Kolkata');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1253512, 'IN', '09', 'Valabhīpur', NULL, NULL, 21.88868, 71.87935, 18663, 'Asia/Kolkata'),
 (1253544, 'IN', '13', 'Vaikam', NULL, NULL, 9.74858, 76.39637, 23234, 'Asia/Kolkata'),
 (1253545, 'IN', '16', 'Vaijāpur', NULL, NULL, 19.92672, 74.7275, 41296, 'Asia/Kolkata'),
-(1253557, 'IN', '16', 'Vagholi', NULL, NULL, 18.5823, 73.98301, 33479, 'Asia/Kolkata'),
+(1253557, 'IN', '16', 'Vagholi', NULL, NULL, 18.5823, 73.98301, 33479, 'Asia/Kolkata');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1253559, 'IN', '09', 'Vāghodia', NULL, NULL, 22.30505, 73.40016, 16604, 'Asia/Kolkata'),
 (1253573, 'IN', '09', 'Vadodara', NULL, 'Вадодара', 22.29941, 73.20812, 1822221, 'Asia/Kolkata'),
 (1253577, 'IN', '09', 'Vadnagar', NULL, NULL, 23.78593, 72.63893, 27790, 'Asia/Kolkata'),
@@ -14272,11 +14269,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1262771, 'IN', '35', 'Morena', NULL, 'Морена', 26.49892, 77.99534, 200482, 'Asia/Kolkata'),
 (1262775, 'IN', '09', 'Morvi', NULL, 'Морви', 22.81731, 70.8377, 210451, 'Asia/Kolkata'),
 (1262783, 'IN', '35', 'Morār', NULL, NULL, 26.2264, 78.22482, 48464, 'Asia/Kolkata'),
-(1262794, 'IN', '16', 'Moram', NULL, NULL, 17.78812, 76.47077, 18371, 'Asia/Kolkata');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1262794, 'IN', '16', 'Moram', NULL, NULL, 17.78812, 76.47077, 18371, 'Asia/Kolkata'),
 (1262801, 'IN', '36', 'Morādābād', NULL, 'Морадабад', 28.83893, 78.77684, 721139, 'Asia/Kolkata'),
 (1262824, 'IN', '20', 'Mon', NULL, NULL, 26.73583, 95.05841, 26328, 'Asia/Kolkata'),
-(1262843, 'IN', '20', 'Mokokchūng', NULL, NULL, 26.3248, 94.51834, 35913, 'Asia/Kolkata'),
+(1262843, 'IN', '20', 'Mokokchūng', NULL, NULL, 26.3248, 94.51834, 35913, 'Asia/Kolkata');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1262852, 'IN', '34', 'Mokameh', NULL, NULL, 25.39662, 85.9219, 60678, 'Asia/Kolkata'),
 (1262863, 'IN', '17', 'Moirāng', NULL, NULL, 24.4975, 93.77791, 19893, 'Asia/Kolkata'),
 (1262951, 'IN', '23', 'Moga', NULL, 'Могу', 30.81383, 75.16878, 163397, 'Asia/Kolkata'),
@@ -15273,11 +15270,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1273228, 'IN', '16', 'Deoli', NULL, NULL, 20.6492, 78.48023, 19288, 'Asia/Kolkata'),
 (1273232, 'IN', '16', 'Deolāli', NULL, NULL, 19.94404, 73.83441, 54027, 'Asia/Kolkata'),
 (1273234, 'IN', '16', 'Deolali', NULL, NULL, 19.47393, 74.62063, 30997, 'Asia/Kolkata'),
-(1273241, 'IN', '38', 'Deoghar', NULL, 'Деогарх', 24.48983, 86.69902, 203123, 'Asia/Kolkata');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1273241, 'IN', '38', 'Deoghar', NULL, 'Деогарх', 24.48983, 86.69902, 203123, 'Asia/Kolkata'),
 (1273246, 'IN', '21', 'Deogarh', NULL, NULL, 21.53827, 84.73337, 22390, 'Asia/Kolkata'),
 (1273265, 'IN', '36', 'Deoband', NULL, 'Деобанде', 29.69505, 77.67964, 88171, 'Asia/Kolkata'),
-(1273272, 'IN', '25', 'Denkanikota', NULL, NULL, 12.5301, 77.78887, 24252, 'Asia/Kolkata'),
+(1273272, 'IN', '25', 'Denkanikota', NULL, NULL, 12.5301, 77.78887, 24252, 'Asia/Kolkata');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1273292, 'IN', '07', 'Delhi Cantonment', NULL, 'Делхи Кантонмент', 28.6, 77.13333, 110351, 'Asia/Kolkata'),
 (1273294, 'IN', '07', 'Delhi', NULL, 'Дели', 28.65195, 77.23149, 11034555, 'Asia/Kolkata'),
 (1273313, 'IN', '39', 'Dehradun', NULL, 'Дехрадуне', 30.32443, 78.03392, 522081, 'Asia/Kolkata'),
@@ -16274,11 +16271,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (10858989, 'IN', '13', 'Ramanattukara', NULL, NULL, 11.17802, 75.86892, 35937, 'Asia/Kolkata'),
 (10877887, 'IN', '13', 'Chengala', NULL, NULL, 12.49839, 75.0503, 15588, 'Asia/Kolkata'),
 (10877918, 'IN', '13', 'Ajānūr', NULL, NULL, 12.33614, 75.09297, 33079, 'Asia/Kolkata'),
-(10878435, 'IN', '13', 'Trikarpūr North', NULL, NULL, 12.14579, 75.17475, 18210, 'Asia/Kolkata');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(10878435, 'IN', '13', 'Trikarpūr North', NULL, NULL, 12.14579, 75.17475, 18210, 'Asia/Kolkata'),
 (10878443, 'IN', '13', 'Trikarpūr South', NULL, NULL, 12.11649, 75.18517, 22991, 'Asia/Kolkata'),
 (10878482, 'IN', '22', 'Mādāyi', NULL, NULL, 12.03427, 75.23779, 35888, 'Asia/Kolkata'),
-(10878484, 'IN', '22', 'Kunnimangalam', NULL, NULL, 12.07354, 75.2412, 18965, 'Asia/Kolkata'),
+(10878484, 'IN', '22', 'Kunnimangalam', NULL, NULL, 12.07354, 75.2412, 18965, 'Asia/Kolkata');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (10880198, 'IN', '34', 'Chaita', NULL, NULL, 25.76709, 85.87916, 17613, 'Asia/Kolkata'),
 (10880526, 'IN', '34', 'Chand Chaur', NULL, NULL, 25.72759, 85.78646, 33457, 'Asia/Kolkata'),
 (10883966, 'IN', '19', 'Molakālumuru', NULL, NULL, 14.71783, 76.74677, 15797, 'Asia/Kolkata'),
@@ -16928,7 +16925,8 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (13645699, 'IN', '36', 'Kanpur Cantonment', NULL, 'Канпур Кантонмент', 26.45942, 80.37514, 108534, 'Asia/Kolkata'),
 (13665129, 'IN', '52', 'Nani Daman', NULL, NULL, 20.41431, 72.83236, 62000, 'Asia/Kolkata'),
 (13731844, 'IN', '28', 'Cooper''s Camp', NULL, NULL, 23.16614, 88.58949, 23119, 'Asia/Kolkata'),
-(89570, 'IQ', '08', 'Zaxo', 'Zakho', 'Заху', 37.14871, 42.68591, 297254, 'Asia/Baghdad'),
+(13732932, 'IN', '36', 'Baeiapur', NULL, NULL, 26.47269, 83.86281, 15043, 'Asia/Kolkata'),
+(89570, 'IQ', '08', 'Zaxo', NULL, 'Заху', 37.14871, 42.68591, 297254, 'Asia/Baghdad'),
 (89824, 'IQ', '02', 'Umm Qaşr', NULL, 'Умм-Каср', 30.0362, 47.91951, 107620, 'Asia/Baghdad'),
 (90026, 'IQ', '18', 'Ţūz Khūrmātū', 'Tuz Khurmatu District', 'Туз-Хурмату', 34.88808, 44.63256, 120712, 'Asia/Baghdad'),
 (90150, 'IQ', '18', 'Tikrīt', 'Tikrit', 'Тикрит', 34.61581, 43.67861, 42477, 'Asia/Baghdad'),
@@ -16938,6 +16936,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (90708, 'IQ', '08', 'Sīnah', NULL, 'Синах', 36.80851, 43.03935, 128776, 'Asia/Baghdad'),
 (91057, 'IQ', '18', 'Ash Sharqāt', NULL, 'Аш Шаркат', 35.51722, 43.22806, 160000, 'Asia/Baghdad'),
 (91083, 'IQ', '11', 'Shaqlāwah', NULL, NULL, 36.40422, 44.32563, 32599, 'Asia/Baghdad'),
+(91283, 'IQ', '05', 'Seyid Sadiq', NULL, NULL, 35.35278, 45.86682, 77122, 'Asia/Baghdad'),
 (91597, 'IQ', '18', 'Sāmarrā’', 'Samarra', 'Самарра', 34.1959, 43.88568, 158508, 'Asia/Baghdad'),
 (91696, 'IQ', '11', 'Pīrmām', NULL, NULL, 36.38522, 44.19703, 38686, 'Asia/Baghdad'),
 (91772, 'IQ', '02', 'Şafwān', NULL, NULL, 30.11645, 47.71635, 22929, 'Asia/Baghdad'),
@@ -16970,6 +16969,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (97825, 'IQ', '08', 'Batifa', 'Batifa District', 'Батива', 37.17454, 43.01233, 28000, 'Asia/Baghdad'),
 (97990, 'IQ', '10', 'Baqubah', NULL, 'Баакуба', 33.75403, 44.60518, 152550, 'Asia/Baghdad'),
 (98012, 'IQ', '05', 'Baynjiwayn', NULL, NULL, 35.62054, 45.94908, 27116, 'Asia/Baghdad'),
+(98109, 'IQ', '10', 'Baladrūz', NULL, NULL, 33.69631, 45.07782, 67772, 'Asia/Baghdad'),
 (98112, 'IQ', '18', 'Balad', NULL, 'Балада', 34.01485, 44.14574, 42088, 'Asia/Baghdad'),
 (98156, 'IQ', '11', 'Baḥarkah', NULL, 'Бахарках', 36.31556, 44.03533, 130518, 'Asia/Baghdad'),
 (98182, 'IQ', '07', 'Baghdad', NULL, 'Багдад', 33.34058, 44.40088, 7216000, 'Asia/Baghdad'),
@@ -19396,7 +19396,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (193624, 'KE', '22', 'Karuri', NULL, 'Карури', -1.17641, 36.7564, 194342, 'Africa/Nairobi'),
 (193627, 'KE', '38', 'Karuri', NULL, 'Карури', -0.7, 37.18333, 194342, 'Africa/Nairobi'),
 (193827, 'KE', '44', 'Karatina', NULL, NULL, -0.4841, 37.12662, 23552, 'Africa/Nairobi'),
-(194038, 'KE', '40', 'Kapsabet', NULL, NULL, 0.20387, 35.105, 41997, 'Africa/Nairobi'),
+(194038, 'KE', '40', 'Kapsabet', NULL, NULL, 0.201, 35.098, 41997, 'Africa/Nairobi'),
 (194160, 'KE', '55', 'Kapenguria', NULL, NULL, 1.23889, 35.11194, 56000, 'Africa/Nairobi'),
 (195197, 'KE', '51', 'Kakuma', NULL, NULL, 3.71363, 34.8572, 22984, 'Africa/Nairobi'),
 (195272, 'KE', '20', 'Kakamega', NULL, 'Какамеге', 0.28422, 34.75229, 1867579, 'Africa/Nairobi'),
@@ -19422,7 +19422,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (198636, 'KE', '10', 'Eldama Ravine', NULL, NULL, 0.05196, 35.72734, 21385, 'Africa/Nairobi'),
 (198644, 'KE', '39', 'Elburgon', NULL, NULL, -0.30037, 35.80935, 28359, 'Africa/Nairobi'),
 (199284, 'KE', '49', 'Chuka', NULL, NULL, -0.33316, 37.64587, 22388, 'Africa/Nairobi'),
-(199989, 'KE', '13', 'Busia', NULL, NULL, 0.46005, 34.11169, 71886, 'Africa/Nairobi'),
+(199989, 'KE', '13', 'Busia', NULL, NULL, 0.465, 34.111, 71886, 'Africa/Nairobi'),
 (200067, 'KE', '12', 'Bungoma', NULL, 'Бунгома', 0.5635, 34.56055, 68031, 'Africa/Nairobi'),
 (200305, 'KE', '46', 'Bondo', NULL, NULL, -0.0962, 34.27322, 22712, 'Africa/Nairobi'),
 (200755, 'KE', '36', 'Awendo', NULL, NULL, -0.90711, 34.52895, 16815, 'Africa/Nairobi'),
@@ -19833,7 +19833,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1520172, 'KZ', '16', 'Petropavl', NULL, 'Петропавловск', 54.87343, 69.15065, 200920, 'Asia/Almaty'),
 (1520240, 'KZ', '11', 'Pavlodar', NULL, 'Павлодар', 52.27601, 76.96881, 329002, 'Asia/Almaty'),
 (1520253, 'KZ', '12510144', 'Zharkent', NULL, 'Жаркент', 44.16619, 80.00736, 34422, 'Asia/Almaty'),
-(1520316, 'KZ', '15', 'Ust-Kamenogorsk', NULL, 'Усть-Каменогорск', 49.97143, 82.60586, 319067, 'Asia/Almaty'),
+(1520316, 'KZ', '15', 'Öskemen', 'Oskemen', 'Усть-Каменогорск', 49.97143, 82.60586, 319067, 'Asia/Almaty'),
 (1520692, 'KZ', '12510145', 'Satpayev', NULL, 'Сатпаев', 47.90409, 67.54112, 69782, 'Asia/Almaty'),
 (1520947, 'KZ', '17', 'Sarykemer', NULL, 'Сарыкемер', 43.00929, 71.5101, 15132, 'Asia/Almaty'),
 (1520969, 'KZ', '17', 'Merke', NULL, 'Мерке', 42.87183, 73.19648, 15934, 'Asia/Almaty'),
@@ -19844,6 +19844,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1521370, 'KZ', '15', 'Ridder', NULL, 'Лениногорск', 50.34524, 83.51562, 52664, 'Asia/Almaty'),
 (1521379, 'KZ', '10', 'Lenger', NULL, 'Ленгер', 42.18152, 69.88582, 21238, 'Asia/Almaty'),
 (1522203, 'KZ', '03', 'Kokshetau', NULL, 'Кокшетау', 53.28414, 69.39364, 150649, 'Asia/Almaty'),
+(1522738, 'KZ', '12510144', 'Karabulak', NULL, 'Карабулак', 44.90881, 78.49044, 19329, 'Asia/Almaty'),
 (1522751, 'KZ', '10', 'Kentau', NULL, 'Кентау', 43.51672, 68.50463, 57408, 'Asia/Almaty'),
 (1523741, 'KZ', '01', 'Esik', NULL, 'Есик', 43.3552, 77.45245, 32995, 'Asia/Almaty'),
 (1524245, 'KZ', '12510143', 'Kalbatau', 'Georgīevka', 'Георгиевка', 49.33009, 81.57275, 22047, 'Asia/Almaty'),
@@ -20275,11 +20276,11 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (617486, 'MD', '58', 'Rîbniţa', 'Rîbnița', 'Рыбница', 47.76817, 29.01, 55455, 'Europe/Chisinau'),
 (617638, 'MD', '82', 'Orhei', NULL, 'Оргеев', 47.38503, 28.82535, 24918, 'Europe/Chisinau'),
 (617993, 'MD', '77', 'Hînceşti', 'Hincesti', 'Хынчешты', 46.83089, 28.58999, 16900, 'Europe/Chisinau'),
-(618054, 'MD', '57', 'Codru', NULL, 'Кодру', 46.97648, 28.819, 15934, 'Europe/Chisinau'),
+(618054, 'MD', '57', 'Codru', NULL, 'Кодру', 46.97648, 28.819, 18310, 'Europe/Chisinau'),
 (618120, 'MD', '67', 'Căuşeni', 'Căușeni', 'Каушаны', 46.63738, 29.41087, 21690, 'Europe/Chisinau'),
-(618329, 'MD', '75', 'Floreşti', 'Floresti', 'Флорешты', 47.89168, 28.29339, 16759, 'Europe/Chisinau'),
-(618356, 'MD', '57', 'Durleşti', NULL, 'Дурлешты', 47.02156, 28.76303, 26308, 'Europe/Chisinau');--> statement-breakpoint
+(618329, 'MD', '75', 'Floreşti', 'Floresti', 'Флорешты', 47.89168, 28.29339, 16759, 'Europe/Chisinau');--> statement-breakpoint
 INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(618356, 'MD', '57', 'Durleşti', NULL, 'Дурлешты', 47.02156, 28.76303, 26308, 'Europe/Chisinau'),
 (618365, 'MD', '58', 'Dubăsari', NULL, 'Дубоссары', 47.26562, 29.16667, 23254, 'Europe/Chisinau'),
 (618370, 'MD', '71', 'Drochia', NULL, 'Дрокия', 48.03686, 27.81242, 16080, 'Europe/Chisinau'),
 (618405, 'MD', '51', 'Comrat', NULL, 'Комрат', 46.29488, 28.65713, 22911, 'Europe/Chisinau'),
@@ -21278,9 +21279,9 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (4005270, 'MX', '11', 'Guanajuato', 'Guanajuato City', 'Гуанахуато', 21.01858, -101.2591, 72237, 'America/Mexico_City'),
 (4005297, 'MX', '25', 'Guamúchil', NULL, 'Гуамучил', 25.4587, -108.07732, 72500, 'America/Mazatlan'),
 (4005380, 'MX', '10', 'Guadalupe Victoria', NULL, 'Гуадалупе Виктория', 24.44676, -104.12336, 16506, 'America/Monterrey'),
-(4005492, 'MX', '19', 'Guadalupe', NULL, 'Гвадалупе', 25.67663, -100.25907, 673616, 'America/Monterrey'),
-(4005509, 'MX', '32', 'Guadalupe', NULL, 'Гвадалупе', 22.74678, -102.5188, 170029, 'America/Mexico_City');--> statement-breakpoint
+(4005492, 'MX', '19', 'Guadalupe', NULL, 'Гвадалупе', 25.67663, -100.25907, 673616, 'America/Monterrey');--> statement-breakpoint
 INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(4005509, 'MX', '32', 'Guadalupe', NULL, 'Гвадалупе', 22.74678, -102.5188, 170029, 'America/Mexico_City'),
 (4005539, 'MX', '14', 'Guadalajara', NULL, 'Гвадалахара', 20.67738, -103.34749, 1385629, 'America/Mexico_City'),
 (4005775, 'MX', '10', 'Gómez Palacio', NULL, 'Гомес-Паласио', 25.56871, -103.4996, 257352, 'America/Monterrey'),
 (4005857, 'MX', '10', 'Vicente Guerrero', NULL, 'Висенте Герреро', 23.73267, -103.98247, 15982, 'America/Monterrey'),
@@ -22279,9 +22280,9 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (2750039, 'NL', '15', 'Nijverdal', NULL, 'Нейвердал', 52.36, 6.46806, 25000, 'Europe/Amsterdam'),
 (2750053, 'NL', '03', 'Nijmegen', NULL, 'Неймеген', 51.8425, 5.85278, 177359, 'Europe/Amsterdam'),
 (2750065, 'NL', '03', 'Nijkerk', NULL, NULL, 52.22, 5.48611, 38335, 'Europe/Amsterdam'),
-(2750121, 'NL', '07', 'Nieuw-Vennep', NULL, NULL, 52.26417, 4.63056, 31790, 'Europe/Amsterdam'),
-(2750325, 'NL', '09', 'Nieuwegein', NULL, NULL, 52.02917, 5.08056, 61489, 'Europe/Amsterdam');--> statement-breakpoint
+(2750121, 'NL', '07', 'Nieuw-Vennep', NULL, NULL, 52.26417, 4.63056, 31790, 'Europe/Amsterdam');--> statement-breakpoint
 INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(2750325, 'NL', '09', 'Nieuwegein', NULL, NULL, 52.02917, 5.08056, 61489, 'Europe/Amsterdam'),
 (2750521, 'NL', '07', 'Naarden', NULL, NULL, 52.29583, 5.1625, 18520, 'Europe/Amsterdam'),
 (2750523, 'NL', '11', 'Naaldwijk', NULL, 'Налдвейк', 51.99417, 4.20972, 17753, 'Europe/Amsterdam'),
 (2750815, 'NL', '09', 'Mijdrecht', NULL, NULL, 52.20667, 4.8625, 15230, 'Europe/Amsterdam'),
@@ -22556,6 +22557,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (6241325, 'NZ', 'E8', 'Rotorua', NULL, 'Роторуа', -38.13874, 176.24516, 65901, 'Pacific/Auckland'),
 (6243926, 'NZ', 'F4', 'Blenheim', NULL, 'Бленхейм', -41.51603, 173.9528, 29800, 'Pacific/Auckland'),
 (6244895, 'NZ', 'G2', 'Upper Hutt', NULL, 'Аппер-Хатт', -41.13827, 175.0502, 47400, 'Pacific/Auckland'),
+(286188, 'OM', '08', 'Ţāqah', NULL, NULL, 17.04826, 54.39063, 15883, 'Asia/Muscat'),
 (286245, 'OM', '04', 'Sur', NULL, 'Сур', 22.56667, 59.52889, 71152, 'Asia/Muscat'),
 (286282, 'OM', '11', 'Sohar', NULL, 'Сухар', 24.34745, 56.70937, 108274, 'Asia/Muscat'),
 (286293, 'OM', '01', 'Sufālat Samā’il', NULL, NULL, 23.31667, 58.01667, 47718, 'Asia/Muscat'),
@@ -22907,7 +22909,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1693870, 'PH', '40', 'Pila', NULL, 'Пилы', 14.2325, 121.3648, 34383, 'Asia/Manila'),
 (1694075, 'PH', '03', 'Peñaranda', NULL, 'Пеньяранда', 15.35116, 121.00393, 27465, 'Asia/Manila'),
 (1694290, 'PH', '40', 'Patuto', NULL, NULL, 14.11667, 120.96667, 52883, 'Asia/Manila'),
-(1694403, 'PH', 'NCR', 'Pateros', NULL, NULL, 14.5391, 121.0726, 63840, 'Asia/Manila'),
+(1694403, 'PH', 'NCR', 'Pateros', NULL, NULL, 14.544, 121.067, 63840, 'Asia/Manila'),
 (1694498, 'PH', '06', 'Passi', NULL, NULL, 11.10778, 122.64194, 42794, 'Asia/Manila'),
 (1694611, 'PH', 'NCR', 'Pasay', NULL, 'Пасай', 14.53748, 121.00144, 416522, 'Asia/Manila'),
 (1694775, 'PH', '14', 'Parang', NULL, NULL, 7.37035, 124.26973, 44930, 'Asia/Manila'),
@@ -23279,10 +23281,10 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1161991, 'PK', '05', 'Pir Jo Goth', NULL, NULL, 27.59178, 68.61848, 54266, 'Asia/Karachi'),
 (1162004, 'PK', '05', 'Khairpur Mir’s', 'Khairpur', 'Хайрпура', 27.52948, 68.75915, 191044, 'Asia/Karachi'),
 (1162105, 'PK', '02', 'Zhob', NULL, NULL, 31.34082, 69.4493, 50537, 'Asia/Karachi'),
-(1162261, 'PK', '03', 'Zaida', NULL, NULL, 34.0595, 72.4669, 34200, 'Asia/Karachi'),
-(1162275, 'PK', '04', 'Zahir Pir', NULL, NULL, 28.81284, 70.52341, 76979, 'Asia/Karachi'),
-(1162285, 'PK', '04', 'Zafarwal', NULL, NULL, 32.34464, 74.8999, 23078, 'Asia/Karachi');--> statement-breakpoint
+(1162261, 'PK', '03', 'Zaida', NULL, NULL, 34.0595, 72.4669, 34200, 'Asia/Karachi');--> statement-breakpoint
 INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1162275, 'PK', '04', 'Zahir Pir', NULL, NULL, 28.81284, 70.52341, 76979, 'Asia/Karachi'),
+(1162285, 'PK', '04', 'Zafarwal', NULL, NULL, 32.34464, 74.8999, 23078, 'Asia/Karachi'),
 (1162316, 'PK', '04', 'Yazman', NULL, NULL, 29.12122, 71.74459, 60738, 'Asia/Karachi'),
 (1162456, 'PK', '04', 'Wazirabad', NULL, 'Вазирабад', 32.44324, 74.12, 152624, 'Asia/Karachi'),
 (1162500, 'PK', '02', 'Washuk', NULL, NULL, 27.72728, 64.80972, 41107, 'Asia/Karachi'),
@@ -23346,7 +23348,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1166164, 'PK', '05', 'Sanghar', NULL, NULL, 26.04694, 68.94917, 62033, 'Asia/Karachi'),
 (1166265, 'PK', '04', 'Sambrial', NULL, 'Самбриал', 32.47835, 74.35338, 119571, 'Asia/Karachi'),
 (1166381, 'PK', '05', 'Sakrand', NULL, NULL, 26.13845, 68.27444, 72040, 'Asia/Karachi'),
-(1166547, 'PK', '04', 'Sahiwal', NULL, 'Сахивале', 31.97386, 72.33109, 538344, 'Asia/Karachi'),
+(1166547, 'PK', '04', 'Sahiwal', NULL, 'Сахивале', 31.97386, 72.33109, 235600, 'Asia/Karachi'),
 (1166548, 'PK', '04', 'Sahiwal', NULL, 'Сахивал', 30.66595, 73.10186, 538344, 'Asia/Karachi'),
 (1166652, 'PK', '04', 'Saddiqabad', NULL, 'Садикабад', 28.3091, 70.12652, 274210, 'Asia/Karachi'),
 (1166827, 'PK', '05', 'Rohri', NULL, NULL, 27.69203, 68.89503, 92135, 'Asia/Karachi'),
@@ -23496,6 +23498,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1175892, 'PK', '04', 'Jhang Sadr', 'Jhang Sadar', 'Джханг-Садр', 31.26981, 72.31687, 606533, 'Asia/Karachi'),
 (1176022, 'PK', '04', 'Jauharabad', NULL, 'Джаухарабад', 32.29016, 72.28182, 113188, 'Asia/Karachi'),
 (1176035, 'PK', '04', 'Jatoi Shimali', NULL, NULL, 29.51827, 70.84474, 47144, 'Asia/Karachi'),
+(1176047, 'PK', '04', 'Jattial', NULL, NULL, 33.87518, 72.44049, 16926, 'Asia/Karachi'),
 (1176106, 'PK', '04', 'Jaranwala', NULL, 'Джаранвала', 31.3332, 73.41868, 150380, 'Asia/Karachi'),
 (1176218, 'PK', '04', 'Jand', NULL, NULL, 33.43304, 72.01877, 18170, 'Asia/Karachi'),
 (1176233, 'PK', '03', 'Jamrud', NULL, 'Джамруд', 34.00152, 71.38007, 56642, 'Asia/Karachi'),
@@ -23565,6 +23568,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1180295, 'PK', '02', 'Dera Bugti', NULL, NULL, 29.03619, 69.15849, 18120, 'Asia/Karachi'),
 (1180374, 'PK', '05', 'Daur', NULL, 'Даур', 26.45528, 68.31835, 128958, 'Asia/Karachi'),
 (1180419, 'PK', '04', 'Daud Khel', NULL, NULL, 32.87533, 71.57118, 26395, 'Asia/Karachi'),
+(1180436, 'PK', '04', 'Daska', NULL, 'Даска', 32.32422, 74.35039, 126924, 'Asia/Karachi'),
 (1180454, 'PK', '04', 'Darya Khan', NULL, NULL, 31.78447, 71.10197, 68622, 'Asia/Karachi'),
 (1180752, 'PK', '04', 'Dajal', NULL, 'Даял', 29.55769, 70.37614, 200000, 'Asia/Karachi'),
 (1180809, 'PK', '05', 'Dadu', NULL, 'Даду', 26.73033, 67.7769, 201017, 'Asia/Karachi'),
@@ -23617,6 +23621,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1184845, 'PK', '04', 'Ahmadpur East', 'Ahmedpur East', 'Амидпер-Ист', 29.14269, 71.25771, 196718, 'Asia/Karachi'),
 (1185056, 'PK', '03', 'Abbottabad', NULL, 'Абботтабад', 34.1463, 73.21168, 275890, 'Asia/Karachi'),
 (1332083, 'PK', '04', 'Bahawalnagar', NULL, 'Бахауалнагар', 30.55083, 73.39083, 241873, 'Asia/Karachi'),
+(1335232, 'PK', '04', 'Talagang', NULL, NULL, 33.07278, 71.93222, 79431, 'Asia/Karachi'),
 (1340665, 'PK', '04', 'Kamra', NULL, NULL, 33.85497, 72.39421, 45738, 'Asia/Karachi'),
 (1341204, 'PK', '03', 'Nowshera Cantonment', NULL, NULL, 33.99829, 71.99834, 30599, 'Asia/Karachi'),
 (1356491, 'PK', '04', 'Ahmadpur Sial', NULL, NULL, 30.67791, 71.74344, 24889, 'Asia/Karachi'),
@@ -24277,13 +24282,13 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (935268, 'RE', 'RE', 'Saint-André', NULL, 'Санкт-Андре', -20.96333, 55.65031, 57150, 'Indian/Reunion'),
 (935582, 'RE', 'RE', 'Le Tampon', NULL, 'Ле-Тампон', -21.2766, 55.51766, 81943, 'Indian/Reunion'),
 (935616, 'RE', 'RE', 'Le Port', NULL, NULL, -20.93752, 55.29415, 33336, 'Indian/Reunion'),
-(935691, 'RE', 'RE', 'La Possession', NULL, NULL, -20.92909, 55.3348, 35245, 'Indian/Reunion'),
+(935691, 'RE', 'RE', 'La Possession', NULL, NULL, -20.92909, 55.3348, 35245, 'Indian/Reunion');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (7932385, 'RE', 'RE', 'Piton Saint-Leu', NULL, NULL, -21.21962, 55.31513, 29278, 'Indian/Reunion'),
 (662187, 'RO', '35', 'Zimnicea', NULL, 'Зимнича', 43.65638, 25.36454, 15228, 'Europe/Bucharest'),
 (662284, 'RO', '09', 'Zărnești', 'Zarnesti', NULL, 45.56093, 25.31787, 24926, 'Europe/Bucharest'),
 (662334, 'RO', '31', 'Zalău', NULL, 'Залэу', 47.2, 23.05, 52359, 'Europe/Bucharest'),
-(662432, 'RO', '21', 'Vulcan', NULL, NULL, 45.38333, 23.26667, 19772, 'Europe/Bucharest');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(662432, 'RO', '21', 'Vulcan', NULL, NULL, 45.38333, 23.26667, 19772, 'Europe/Bucharest'),
 (662476, 'RO', '43', 'Voluntari', NULL, 'Волунтари', 44.49002, 26.17338, 30323, 'Europe/Bucharest'),
 (662699, 'RO', '25', 'Vişeu de Sus', NULL, NULL, 47.7079, 24.42953, 15349, 'Europe/Bucharest'),
 (663100, 'RO', '34', 'Vatra Dornei', NULL, 'Ватра-Дорней', 47.35, 25.36667, 16054, 'Europe/Bucharest'),
@@ -24320,7 +24325,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (669870, 'RO', '43', 'Popeşti-Leordeni', NULL, NULL, 44.38333, 26.16667, 15279, 'Europe/Bucharest'),
 (670474, 'RO', '30', 'Ploieşti', NULL, 'Плоешти', 44.95, 26.01667, 180540, 'Europe/Bucharest'),
 (670609, 'RO', '03', 'Piteşti', NULL, 'Питешты', 44.85, 24.86667, 141275, 'Europe/Bucharest'),
-(670889, 'RO', '28', 'Piatra Neamţ', NULL, 'Пятра-Нямц', 46.91667, 26.33333, 102688, 'Europe/Bucharest'),
+(670889, 'RO', '28', 'Piatra Neamţ', 'Piatra Neamt', 'Пятра-Нямц', 46.91667, 26.33333, 102688, 'Europe/Bucharest'),
 (670938, 'RO', '21', 'Petroşani', NULL, 'Петрошани', 45.41667, 23.36667, 44187, 'Europe/Bucharest'),
 (670969, 'RO', '21', 'Petrila', NULL, 'Петрила', 45.45, 23.41667, 25234, 'Europe/Bucharest'),
 (671382, 'RO', '43', 'Pantelimon', NULL, 'Пантелимон', 44.45, 26.2, 16206, 'Europe/Bucharest'),
@@ -25278,13 +25283,13 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1504251, 'RU', '13', 'Kasli', NULL, 'Касли', 55.88753, 60.75478, 17911, 'Asia/Yekaterinburg'),
 (1504317, 'RU', '13', 'Kartaly', NULL, 'Карталы', 53.05962, 60.64125, 28503, 'Asia/Yekaterinburg'),
 (1504343, 'RU', '71', 'Karpinsk', NULL, 'Карпинск', 59.76831, 60.0062, 30070, 'Asia/Yekaterinburg'),
-(1504489, 'RU', '53', 'Karasuk', NULL, 'Карасук', 53.73953, 78.04387, 28589, 'Asia/Novosibirsk'),
+(1504489, 'RU', '53', 'Karasuk', NULL, 'Карасук', 53.73953, 78.04387, 28589, 'Asia/Novosibirsk');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1504636, 'RU', '13', 'Karabash', NULL, 'Карабаш', 55.48953, 60.20885, 15630, 'Asia/Yekaterinburg'),
 (1504682, 'RU', '91', 'Kansk', NULL, 'Канск', 56.20218, 95.71848, 101502, 'Asia/Krasnoyarsk'),
 (1504769, 'RU', '71', 'Kamyshlov', NULL, 'Камышлов', 56.84659, 62.71211, 28006, 'Asia/Yekaterinburg'),
 (1504826, 'RU', '71', 'Kamensk-Ural’skiy', 'Kamensk-Uralsky', 'Каменск-Уральский', 56.40626, 61.93347, 182500, 'Asia/Yekaterinburg'),
-(1504871, 'RU', '04', 'Kamen’-na-Obi', 'Kamen''-na-Obi', 'Камень-на-Оби', 53.78901, 81.33201, 44564, 'Asia/Barnaul');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1504871, 'RU', '04', 'Kamen’-na-Obi', 'Kamen''-na-Obi', 'Камень-на-Оби', 53.78901, 81.33201, 44564, 'Asia/Barnaul'),
 (1504972, 'RU', '29', 'Kaltan', NULL, 'Калтан', 53.5278, 87.27578, 25903, 'Asia/Novokuznetsk'),
 (1505074, 'RU', '54', 'Kalachinsk', NULL, 'Калачинск', 55.0522, 74.5787, 24059, 'Asia/Omsk'),
 (1505260, 'RU', '71', 'Ivdel’', 'Ivdel''', 'Ивдель', 60.69111, 60.42056, 19379, 'Asia/Yekaterinburg'),
@@ -26087,7 +26092,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (170592, 'SY', '08', 'Dūmā', 'Douma', 'Дума', 33.57175, 36.4027, 111864, 'Asia/Damascus'),
 (170654, 'SY', '13', 'Damascus', NULL, 'Дамаск', 33.5102, 36.29128, 1569394, 'Asia/Damascus'),
 (170785, 'SY', '09', 'Dayr Ḩāfir', NULL, NULL, 36.15694, 37.70778, 28905, 'Asia/Damascus'),
-(170794, 'SY', '07', 'Deir ez-Zor', 'Dayr az Zawr', 'Дейр-эз-Зор', 35.33588, 40.14084, 271800, 'Asia/Damascus'),
+(170794, 'SY', '07', 'Deir ez-Zor', NULL, 'Дейр-эз-Зор', 35.33588, 40.14084, 271800, 'Asia/Damascus'),
 (170887, 'SY', '01', 'Ad Darbāsīyah', NULL, NULL, 37.07279, 40.65199, 21481, 'Asia/Damascus'),
 (170892, 'SY', '08', 'Dārayyā', NULL, 'Дарайе', 33.45835, 36.23256, 71596, 'Asia/Damascus'),
 (170905, 'SY', '06', 'Dar‘ā', 'Daraa', 'Даръа', 32.61889, 36.10213, 97969, 'Asia/Damascus'),
@@ -26279,13 +26284,13 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1605024, 'TH', '14', 'Wichian Buri', NULL, NULL, 15.65778, 101.10603, 39272, 'Asia/Bangkok'),
 (1605069, 'TH', '75', 'Warin Chamrap', NULL, NULL, 15.19319, 104.8628, 43102, 'Asia/Bangkok'),
 (1605070, 'TH', '20', 'Warichaphum', NULL, NULL, 17.29409, 103.63816, 15760, 'Asia/Bangkok'),
-(1605102, 'TH', '18', 'Wang Saphung', NULL, NULL, 17.30097, 101.7685, 15747, 'Asia/Bangkok'),
+(1605102, 'TH', '18', 'Wang Saphung', NULL, NULL, 17.30097, 101.7685, 15747, 'Asia/Bangkok');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (1605118, 'TH', '36', 'Wang Noi', NULL, NULL, 14.22689, 100.7155, 15865, 'Asia/Bangkok'),
 (1605119, 'TH', '80', 'Wang Nam Yen', NULL, NULL, 13.50476, 102.18093, 16299, 'Asia/Bangkok'),
 (1605215, 'TH', '10', 'Uttaradit', NULL, 'Уттарадит', 17.62557, 100.09421, 58313, 'Asia/Bangkok'),
 (1605221, 'TH', '15', 'Uthai Thani', NULL, 'Утхай-Тхані', 15.37939, 100.0245, 22219, 'Asia/Bangkok'),
-(1605239, 'TH', '76', 'Udon Thani', NULL, 'Удонтхани', 17.41567, 102.78589, 130531, 'Asia/Bangkok');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(1605239, 'TH', '76', 'Udon Thani', NULL, 'Удонтхани', 17.41567, 102.78589, 130531, 'Asia/Bangkok'),
 (1605245, 'TH', '75', 'Ubon Ratchathani', NULL, 'Убонратчатхани', 15.23844, 104.84866, 122533, 'Asia/Bangkok'),
 (1605279, 'TH', '49', 'Trat', NULL, 'Трат', 12.24364, 102.51514, 21590, 'Asia/Bangkok'),
 (1605403, 'TH', '40', 'Thon Buri', NULL, 'Тон Бури', 13.725, 100.48511, 119708, 'Asia/Bangkok'),
@@ -26563,17 +26568,18 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1218021, 'TM', '05', 'Yolöten', NULL, 'Иолотань', 37.29886, 62.35975, 37705, 'Asia/Ashgabat'),
 (1218195, 'TM', '05', 'Türkmengala', NULL, 'Туркменгала', 37.42469, 62.33821, 16696, 'Asia/Ashgabat'),
 (1218239, 'TM', '01', 'Tejen', NULL, 'Теджен', 37.38338, 60.50545, 67488, 'Asia/Ashgabat'),
-(1218420, 'TM', '05', 'Seydi', NULL, 'Сейди', 39.4816, 62.91374, 17762, 'Asia/Ashgabat'),
+(1218420, 'TM', '04', 'Seýdi', NULL, 'Сейди', 39.4816, 62.91374, 29670, 'Asia/Ashgabat'),
 (1218436, 'TM', '04', 'Saýat', NULL, NULL, 38.78393, 63.88035, 17762, 'Asia/Ashgabat'),
 (1218456, 'TM', '01', 'Sarahs', NULL, 'Сарахс', 36.52381, 61.21477, 31269, 'Asia/Ashgabat'),
 (1218667, 'TM', '05', 'Mary', NULL, 'Мары', 37.59378, 61.83031, 167027, 'Asia/Ashgabat'),
 (1218987, 'TM', '04', 'Halaç', NULL, 'Халач', 38.07201, 64.87938, 20778, 'Asia/Ashgabat'),
 (1219002, 'TM', '04', 'Kerki', NULL, 'Керки', 37.84079, 65.20639, 33242, 'Asia/Ashgabat'),
 (1219392, 'TM', '04', 'Magdanly', NULL, 'Магданлы', 37.80725, 66.05688, 44508, 'Asia/Ashgabat'),
+(1219525, 'TM', '04', 'Dänew', NULL, 'Дянев', 39.26284, 63.18429, 15409, 'Asia/Ashgabat'),
 (1219638, 'TM', '05', 'Çaşgyn', NULL, 'Чашкент', 37.79729, 61.54905, 15470, 'Asia/Ashgabat'),
 (1219649, 'TM', '04', 'Türkmenabat', 'Turkmenabat', 'Туркменабад', 39.07328, 63.57861, 230861, 'Asia/Ashgabat'),
 (1219762, 'TM', '05', 'Bayramaly', NULL, 'Байрамали', 37.61852, 62.16715, 70376, 'Asia/Ashgabat'),
-(1514792, 'TM', '04', 'Gazojak', NULL, 'Газаджак', 41.18746, 61.4036, 21021, 'Asia/Ashgabat'),
+(1514792, 'TM', '04', 'Gazojak', NULL, 'Газаджак', 41.18746, 61.4036, 21035, 'Asia/Ashgabat'),
 (2463941, 'TN', '23', 'Zaouiet Sousse', NULL, NULL, 35.78553, 10.62725, 20992, 'Africa/Tunis'),
 (2464041, 'TN', '37', 'Zaghouan', NULL, 'Загуан', 36.40291, 10.14292, 20798, 'Africa/Tunis'),
 (2464168, 'TN', '39', 'Oued Lill', NULL, NULL, 36.83408, 10.04057, 66100, 'Africa/Tunis'),
@@ -27074,6 +27080,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (750598, 'TR', '11', 'Bilecik', NULL, 'Биледжик', 40.14192, 29.97932, 74457, 'Europe/Istanbul'),
 (750605, 'TR', '17', 'Biga', NULL, 'Биг', 40.22806, 27.24222, 61066, 'Europe/Istanbul'),
 (750637, 'TR', '68', 'Beypazarı', NULL, NULL, 40.1675, 31.92111, 38769, 'Europe/Istanbul'),
+(750662, 'TR', '34', 'Beykoz', NULL, NULL, 41.14389, 29.09056, 246833, 'Europe/Istanbul'),
 (750735, 'TR', '61', 'Beşikdüzü', NULL, NULL, 41.05202, 39.23294, 36987, 'Europe/Istanbul'),
 (750938, 'TR', '77', 'Bayburt', NULL, 'Байбурт', 40.25631, 40.22289, 48036, 'Europe/Istanbul'),
 (751057, 'TR', '87', 'Bartın', NULL, 'Бартин', 41.63583, 32.3375, 81692, 'Europe/Istanbul'),
@@ -27106,7 +27113,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (6947641, 'TR', '34', 'Büyükçekmece', NULL, 'Буеюекджекмедже', 41.02072, 28.58502, 163140, 'Europe/Istanbul'),
 (6955677, 'TR', '68', 'Çankaya', NULL, 'Чанкая', 39.9179, 32.86268, 792189, 'Europe/Istanbul'),
 (7458188, 'TR', '44', 'Yakınca', NULL, NULL, 38.30533, 38.23828, 23063, 'Europe/Istanbul'),
-(7627067, 'TR', '34', 'Bahçelievler', NULL, 'Бахчелиэвлер', 41.00231, 28.8598, 576799, 'Europe/Istanbul'),
+(7627067, 'TR', '34', 'Bahçelievler', NULL, 'Бахчелиэвлер', 41.001, 28.863, 576799, 'Europe/Istanbul'),
 (7628416, 'TR', '34', 'Sultangazi', NULL, 'Султангазий', 41.10652, 28.86847, 436935, 'Europe/Istanbul'),
 (7628419, 'TR', '34', 'Sultanbeyli', NULL, 'Султанбейлий', 40.96072, 29.27067, 358201, 'Europe/Istanbul'),
 (7628420, 'TR', '34', 'Sancaktepe', NULL, 'Санджактепе', 41.00244, 29.23187, 489848, 'Europe/Istanbul'),
@@ -27278,15 +27285,15 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (153600, 'TZ', '20', 'Mkoani', NULL, 'Мкоани', -5.36667, 39.65, 23719, 'Africa/Dar_es_Salaam'),
 (153709, 'TZ', '05', 'Mwandiga', NULL, NULL, -4.83, 29.65806, 16822, 'Africa/Dar_es_Salaam'),
 (153759, 'TZ', '12', 'Misungwi', NULL, NULL, -2.85, 33.08333, 35530, 'Africa/Dar_es_Salaam'),
-(153871, 'TZ', '10', 'Mikumi', NULL, NULL, -7.40409, 36.98309, 20000, 'Africa/Dar_es_Salaam'),
+(153871, 'TZ', '10', 'Mikumi', NULL, NULL, -7.40409, 36.98309, 20000, 'Africa/Dar_es_Salaam');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (154002, 'TZ', '15', 'Mhango', NULL, NULL, -3.28333, 32.85, 21553, 'Africa/Dar_es_Salaam'),
 (154097, 'TZ', '16', 'Mgandu', NULL, NULL, -5.95, 34.13333, 23718, 'Africa/Dar_es_Salaam'),
 (154313, 'TZ', '27', 'Mbulu', NULL, NULL, -3.85, 35.53333, 45384, 'Africa/Dar_es_Salaam'),
 (154321, 'TZ', '26', 'Mbuguni', NULL, NULL, -3.56667, 36.95, 49801, 'Africa/Dar_es_Salaam'),
 (154380, 'TZ', '09', 'Mbeya', NULL, 'Мбее', -8.9, 33.45, 541603, 'Africa/Dar_es_Salaam'),
 (154470, 'TZ', '18', 'Mazinde', NULL, NULL, -4.8, 38.21667, 20534, 'Africa/Dar_es_Salaam'),
-(154551, 'TZ', '09', 'Matundasi', NULL, NULL, -8.45, 33.28333, 26073, 'Africa/Dar_es_Salaam');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(154551, 'TZ', '09', 'Matundasi', NULL, NULL, -8.45, 33.28333, 26073, 'Africa/Dar_es_Salaam'),
 (154566, 'TZ', '18', 'Matui', NULL, NULL, -4.8, 38.25, 20241, 'Africa/Dar_es_Salaam'),
 (154638, 'TZ', '24', 'Matai', NULL, NULL, -8.3, 31.51667, 24070, 'Africa/Dar_es_Salaam'),
 (154648, 'TZ', '31', 'Maswa', NULL, NULL, -2.68333, 33.98333, 22025, 'Africa/Dar_es_Salaam'),
@@ -28279,15 +28286,15 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (4276248, 'US', 'KS', 'Newton', NULL, 'Ньютон', 38.04668, -97.34504, 19216, 'America/Chicago'),
 (4276614, 'US', 'KS', 'Olathe', NULL, 'Олейт', 38.8814, -94.81913, 134305, 'America/Chicago'),
 (4276873, 'US', 'KS', 'Overland Park', NULL, 'Оверленд-Парк', 38.98223, -94.67079, 186515, 'America/Chicago'),
-(4277241, 'US', 'KS', 'Pittsburg', NULL, 'Питсбург', 37.41088, -94.70496, 20409, 'America/Chicago'),
+(4277241, 'US', 'KS', 'Pittsburg', NULL, 'Питсбург', 37.41088, -94.70496, 20409, 'America/Chicago');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (4277718, 'US', 'KS', 'Prairie Village', NULL, 'Прери Виладж', 38.99167, -94.63357, 21877, 'America/Chicago'),
 (4278890, 'US', 'KS', 'Salina', NULL, 'Салина', 38.84028, -97.61142, 47813, 'America/Chicago'),
 (4279247, 'US', 'KS', 'Shawnee', NULL, 'Шони', 39.04167, -94.72024, 65046, 'America/Chicago'),
 (4280539, 'US', 'KS', 'Topeka', NULL, 'Топика', 39.04833, -95.67804, 125963, 'America/Chicago'),
 (4281730, 'US', 'KS', 'Wichita', NULL, 'Уичито', 37.69224, -97.33754, 396119, 'America/Chicago'),
 (4282757, 'US', 'KY', 'Ashland', NULL, 'Ашлэнд', 38.47841, -82.63794, 21108, 'America/New_York'),
-(4285268, 'US', 'KY', 'Bowling Green', NULL, 'Боулинг-Грин', 36.99032, -86.4436, 63616, 'America/Chicago');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(4285268, 'US', 'KY', 'Bowling Green', NULL, 'Боулинг-Грин', 36.99032, -86.4436, 63616, 'America/Chicago'),
 (4286281, 'US', 'KY', 'Burlington', NULL, 'Берлингтон', 39.02756, -84.72411, 15926, 'America/New_York'),
 (4288809, 'US', 'KY', 'Covington', NULL, 'Ковингтон', 39.08367, -84.50855, 40997, 'America/New_York'),
 (4289445, 'US', 'KY', 'Danville', NULL, 'Данвилл', 37.64563, -84.77217, 16690, 'America/New_York'),
@@ -29280,15 +29287,15 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (4922388, 'US', 'IN', 'Kokomo', NULL, 'Кокомо', 40.48643, -86.1336, 57995, 'America/Indiana/Indianapolis'),
 (4922462, 'US', 'IN', 'Lafayette', NULL, 'Лафайет', 40.4167, -86.87529, 71111, 'America/Indiana/Indianapolis'),
 (4922673, 'US', 'IN', 'Lebanon', NULL, 'Лебанон', 40.04837, -86.46917, 15892, 'America/Indiana/Indianapolis'),
-(4922968, 'US', 'IN', 'Logansport', NULL, 'Логанспорт', 40.75448, -86.35667, 17793, 'America/Indiana/Indianapolis'),
+(4922968, 'US', 'IN', 'Logansport', NULL, 'Логанспорт', 40.75448, -86.35667, 17793, 'America/Indiana/Indianapolis');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (4923210, 'US', 'IN', 'Marion', NULL, 'Мэрион', 40.55837, -85.65914, 29081, 'America/Indiana/Indianapolis'),
 (4923482, 'US', 'IN', 'Merrillville', NULL, 'Мерриллвилл', 41.48281, -87.33281, 35224, 'America/Chicago'),
 (4923531, 'US', 'IN', 'Michigan City', NULL, 'Мичиган-Сити', 41.70754, -86.89503, 31459, 'America/Chicago'),
 (4923670, 'US', 'IN', 'Mishawaka', NULL, 'Мишавока', 41.66199, -86.15862, 48261, 'America/Indiana/Indianapolis'),
 (4924006, 'US', 'IN', 'Muncie', NULL, 'Манси', 40.19338, -85.38636, 70087, 'America/Indiana/Indianapolis'),
 (4924014, 'US', 'IN', 'Munster', NULL, 'Мюнстер', 41.56448, -87.51254, 22984, 'America/Chicago'),
-(4924104, 'US', 'IN', 'New Haven', NULL, 'Нью-Хейвен', 41.0706, -85.01441, 15709, 'America/Indiana/Indianapolis');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(4924104, 'US', 'IN', 'New Haven', NULL, 'Нью-Хейвен', 41.0706, -85.01441, 15709, 'America/Indiana/Indianapolis'),
 (4924198, 'US', 'IN', 'Noblesville', NULL, 'Ноблесвилл', 40.04559, -86.0086, 59093, 'America/Indiana/Indianapolis'),
 (4925006, 'US', 'IN', 'Portage', NULL, 'Портидж', 41.57587, -87.17615, 36738, 'America/Chicago'),
 (4926170, 'US', 'IN', 'Schererville', NULL, 'Шервил', 41.47892, -87.45476, 28791, 'America/Chicago'),
@@ -30281,15 +30288,15 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (5364059, 'US', 'CA', 'La Presa', NULL, 'Ла Преса', 32.70811, -116.99725, 34169, 'America/Los_Angeles'),
 (5364066, 'US', 'CA', 'La Puente', NULL, 'Ла Пуент', 34.02001, -117.94951, 40745, 'America/Los_Angeles'),
 (5364079, 'US', 'CA', 'La Quinta', NULL, 'Ла Квинта', 33.66336, -116.31001, 40476, 'America/Los_Angeles'),
-(5364134, 'US', 'CA', 'La Verne', NULL, 'Ла-Верн', 34.10084, -117.76784, 32681, 'America/Los_Angeles'),
+(5364134, 'US', 'CA', 'La Verne', NULL, 'Ла-Верн', 34.10084, -117.76784, 32681, 'America/Los_Angeles');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (5364199, 'US', 'CA', 'Ladera Ranch', NULL, 'Ладера Ранч', 33.57086, -117.63561, 22980, 'America/Los_Angeles'),
 (5364226, 'US', 'CA', 'Lafayette', NULL, 'Лафайет', 37.88576, -122.11802, 25843, 'America/Los_Angeles'),
 (5364275, 'US', 'CA', 'Laguna Beach', NULL, 'Лагуна-Бич', 33.54225, -117.78311, 23365, 'America/Los_Angeles'),
 (5364306, 'US', 'CA', 'Laguna Hills', NULL, 'Лагуна Хиллс', 33.61252, -117.71283, 31748, 'America/Los_Angeles'),
 (5364329, 'US', 'CA', 'Laguna Niguel', NULL, 'Лагуна Нигел', 33.52253, -117.70755, 65806, 'America/Los_Angeles'),
 (5364369, 'US', 'CA', 'Laguna Woods', NULL, 'Лагуна Вудс', 33.6103, -117.72533, 16406, 'America/Los_Angeles'),
-(5364499, 'US', 'CA', 'Lake Elsinore', NULL, 'Лейк-Элсинор', 33.66808, -117.32726, 61981, 'America/Los_Angeles');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(5364499, 'US', 'CA', 'Lake Elsinore', NULL, 'Лейк-Элсинор', 33.66808, -117.32726, 61981, 'America/Los_Angeles'),
 (5364514, 'US', 'CA', 'Lake Forest', NULL, 'Лейк-Форест', 33.64697, -117.68922, 82492, 'America/Los_Angeles'),
 (5364782, 'US', 'CA', 'Lakeside', NULL, 'Лейксайд', 32.85727, -116.92225, 20648, 'America/Los_Angeles'),
 (5364855, 'US', 'CA', 'Lakewood', NULL, 'Лейквуд', 33.85363, -118.13396, 81611, 'America/Los_Angeles'),
@@ -30651,7 +30658,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (5711789, 'US', 'OR', 'Ashland', NULL, 'Ашлэнд', 42.19458, -122.70948, 20861, 'America/Los_Angeles'),
 (5713376, 'US', 'OR', 'Beaverton', NULL, 'Бивертон', 45.48706, -122.80371, 96577, 'America/Los_Angeles'),
 (5713587, 'US', 'OR', 'Bend', NULL, 'Бенд', 44.05817, -121.31531, 87014, 'America/Los_Angeles'),
-(5713759, 'US', 'OR', 'Bethany', NULL, 'Бетани', 45.55789, -122.8676, 20646, 'America/Los_Angeles'),
+(5713759, 'US', 'OR', 'Bethany', NULL, 'Бетани', 45.556, -122.834, 20646, 'America/Los_Angeles'),
 (5717758, 'US', 'OR', 'Canby', NULL, 'Канби', 45.2629, -122.69259, 17271, 'America/Los_Angeles'),
 (5718601, 'US', 'OR', 'Central Point', NULL, 'Централ Поинт', 42.37596, -122.91643, 17995, 'America/Los_Angeles'),
 (5720495, 'US', 'OR', 'Coos Bay', NULL, 'Кус Бэй', 43.3665, -124.21789, 16182, 'America/Los_Angeles'),
@@ -30871,6 +30878,8 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (7258832, 'US', 'MD', 'Lanham-Seabrook', NULL, 'Ланхэм-Сибрук', 38.96835, -76.85108, 18190, 'America/New_York'),
 (7258897, 'US', 'MD', 'Lutherville-Timonium', NULL, 'Люсервилл-Тимониум', 39.43997, -76.61099, 15814, 'America/New_York'),
 (7258965, 'US', 'NY', 'Setauket-East Setauket', NULL, 'Сетаукет-Ист Сетаукет', 40.93064, -73.10179, 15477, 'America/New_York'),
+(7259028, 'US', 'NJ', 'Springfield', 'Springfield Township', NULL, 40.69932, -74.32593, 16846, 'America/New_York'),
+(7259029, 'US', 'PA', 'Springfield', 'Springfield Township', 'Спрингфилд-Тауншип', 39.92788, -75.33614, 25070, 'America/New_York'),
 (7259034, 'US', 'MD', 'St. Charles', NULL, 'Ст. Чарльз', 38.60728, -76.92478, 33379, 'America/New_York'),
 (7259061, 'US', 'MD', 'Suitland-Silver Hill', NULL, 'Сьютленд-Силвер Хилл', 38.84685, -76.92591, 33515, 'America/New_York'),
 (7259265, 'US', 'MO', 'Fort Leonard Wood', NULL, 'Форт Леонард Вуд', 37.70573, -92.15717, 15061, 'America/Chicago'),
@@ -31280,7 +31289,8 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3646316, 'VE', '19', 'Casanay', NULL, NULL, 10.5042, -63.41729, 20609, 'America/Caracas'),
 (3646382, 'VE', '19', 'Carúpano', NULL, 'Карупано', 10.66516, -63.25387, 167187, 'America/Caracas'),
 (3646451, 'VE', '15', 'Carrizal', NULL, 'Каррисаль', 10.34985, -66.98632, 40618, 'America/Caracas'),
-(3646487, 'VE', '13', 'Carora', NULL, 'Карора', 10.17283, -70.081, 121741, 'America/Caracas'),
+(3646487, 'VE', '13', 'Carora', NULL, 'Карора', 10.17283, -70.081, 121741, 'America/Caracas');--> statement-breakpoint
+INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
 (3646534, 'VE', '16', 'Caripito', NULL, NULL, 10.11135, -63.09985, 43448, 'America/Caracas'),
 (3646581, 'VE', '19', 'Cariaco', NULL, NULL, 10.49682, -63.55286, 41589, 'America/Caracas'),
 (3646738, 'VE', '25', 'Caracas', NULL, 'Каракас', 10.48801, -66.87919, 3000000, 'America/Caracas'),
@@ -31289,8 +31299,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (3647400, 'VE', '12', 'Camaguán', NULL, NULL, 8.10732, -67.60738, 20791, 'America/Caracas'),
 (3647444, 'VE', '12', 'Calabozo', NULL, 'Калабосо', 8.92416, -67.42929, 168605, 'America/Caracas'),
 (3647462, 'VE', '23', 'Caja Seca', NULL, NULL, 9.14151, -71.06741, 34165, 'America/Caracas'),
-(3647535, 'VE', '16', 'Caicara', NULL, NULL, 9.81755, -63.61331, 23625, 'America/Caracas');--> statement-breakpoint
-INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_ru, lat, lng, population, timezone) VALUES
+(3647535, 'VE', '16', 'Caicara', NULL, NULL, 9.81755, -63.61331, 23625, 'America/Caracas'),
 (3647537, 'VE', '06', 'Caicara del Orinoco', NULL, NULL, 7.63501, -66.16815, 67277, 'America/Caracas'),
 (3647549, 'VE', '04', 'Cagua', NULL, 'Кагуа', 10.18634, -67.45935, 119033, 'America/Caracas'),
 (3647637, 'VE', '13', 'Cabudare', NULL, 'Кабударе', 10.02658, -69.26203, 102686, 'America/Caracas'),
@@ -31333,7 +31342,6 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1560551, 'VN', '01', 'Xuân Mai', NULL, NULL, 20.9, 105.58333, 25100, 'Asia/Ho_Chi_Minh'),
 (1560565, 'VN', '75', 'Xuân Lộc', NULL, 'Ксуан Лок', 10.93333, 107.23333, 253140, 'Asia/Ho_Chi_Minh'),
 (1561210, 'VN', '79', 'Xóm Mỹ Xuân', NULL, NULL, 10.61667, 107.06667, 32345, 'Asia/Ho_Chi_Minh'),
-(1561907, 'VN', '91', 'Xóm Cái Nước', NULL, NULL, 9.8, 105.1, 54397, 'Asia/Ho_Chi_Minh'),
 (1561914, 'VN', '96', 'Cái Đôi Vàm', NULL, NULL, 8.85707, 104.81199, 36444, 'Asia/Ho_Chi_Minh'),
 (1562176, 'VN', '75', 'Trảng Bom', NULL, NULL, 10.95358, 107.00589, 57560, 'Asia/Ho_Chi_Minh'),
 (1562278, 'VN', '79', 'Xã Long Hải', NULL, NULL, 10.38706, 107.23884, 35167, 'Asia/Ho_Chi_Minh'),
@@ -31489,7 +31497,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1584023, 'VN', '22', 'Thị Trấn Đầm Hà', NULL, NULL, 21.35314, 107.59722, 47060, 'Asia/Bangkok'),
 (1584071, 'VN', '68', 'Ðà Lạt', 'Da Lat', 'Далат', 11.94646, 108.44193, 258014, 'Asia/Ho_Chi_Minh'),
 (1584242, 'VN', '19', 'Thị Trấn Đại Từ', NULL, 'Ти Тран Заи Ту', 21.63384, 105.63766, 179192, 'Asia/Ho_Chi_Minh'),
-(1584287, 'VN', '01', 'Dại Mỗ', NULL, NULL, 20.98333, 105.76667, 59980, 'Asia/Bangkok'),
+(1584287, 'VN', '01', 'Dại Mỗ', NULL, NULL, 20.988, 105.767, 59980, 'Asia/Bangkok'),
 (1584301, 'VN', '48', 'Đại Lộc', NULL, NULL, 15.88214, 108.12092, 16215, 'Asia/Ho_Chi_Minh'),
 (1584661, 'VN', '79', 'Củ Chi', NULL, 'Ку-Чи', 10.97333, 106.49325, 75000, 'Asia/Ho_Chi_Minh'),
 (1584725, 'VN', '91', 'Cô Tô', NULL, NULL, 10.35, 105.01667, 31278, 'Asia/Ho_Chi_Minh'),
@@ -31545,9 +31553,9 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (1593889, 'VN', '79', 'Ấp Bình Châu', NULL, NULL, 10.55, 107.55, 15344, 'Asia/Ho_Chi_Minh'),
 (1594188, 'VN', '96', 'An Trạch', NULL, NULL, 9.06861, 105.39583, 28412, 'Asia/Ho_Chi_Minh'),
 (1594308, 'VN', '52', 'An Nhơn', NULL, 'Ан Нхон', 13.88579, 109.10823, 308396, 'Asia/Ho_Chi_Minh'),
-(1594402, 'VN', '52', 'An Khê', NULL, NULL, 13.95, 108.65, 81600, 'Asia/Ho_Chi_Minh'),
+(1594402, 'VN', '52', 'An Khê', NULL, NULL, 13.95, 108.655, 81600, 'Asia/Ho_Chi_Minh'),
 (1594436, 'VN', '48', 'An Hải', NULL, NULL, 16.06667, 108.23333, 82635, 'Asia/Ho_Chi_Minh'),
-(7289846, 'VN', '01', 'Ba Dinh', NULL, 'Ба Динх', 21.03652, 105.82684, 221893, 'Asia/Bangkok'),
+(7289846, 'VN', '01', 'Ba Dinh', NULL, 'Ба Динх', 21.037, 105.836, 221893, 'Asia/Bangkok'),
 (7304197, 'VN', '68', 'Mui Ne', NULL, 'Муи-Не', 10.93314, 108.28327, 50166, 'Asia/Ho_Chi_Minh'),
 (7910088, 'VN', '79', 'Tân Uyên', NULL, NULL, 11.08416, 106.78834, 52873, 'Asia/Ho_Chi_Minh'),
 (8336885, 'VN', '91', 'Núi Sập', NULL, NULL, 10.26478, 105.26676, 25633, 'Asia/Ho_Chi_Minh'),
@@ -31637,6 +31645,7 @@ INSERT INTO geo_cities_next (id, country_code, admin1_code, name, name_en, name_
 (13680022, 'VN', '01', 'Phú Thương', NULL, NULL, 21.08734, 105.80671, 39322, 'Asia/Bangkok'),
 (13680023, 'VN', '01', 'Tương Mai', NULL, 'Туонг Маи', 20.9888, 105.85525, 136292, 'Asia/Bangkok'),
 (2135171, 'VU', '18', 'Port-Vila', 'Port Vila', 'Порт-Вила', -17.73648, 168.31366, 35901, 'Pacific/Efate'),
+(2136150, 'VU', '13', 'Luganville', NULL, 'Люганвиль', -15.51989, 167.16235, 17719, 'Pacific/Efate'),
 (4034821, 'WF', '98613', 'Mata-Utu', NULL, 'Мата-Уту', -13.28163, -176.17453, 1200, 'Pacific/Wallis'),
 (4035413, 'WS', '10', 'Apia', NULL, 'Апиа', -13.83333, -171.76666, 40407, 'Pacific/Apia'),
 (783770, 'XK', '10097358', 'Zvečan', NULL, 'Звечан', 42.9075, 20.84028, 17000, 'Europe/Belgrade'),
@@ -35054,7 +35063,6 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('pago pago', 'Pago Pago', NULL, 'geonames', NULL, 5881576),
 ('пагопаго', 'Пагопаго', 'ru', 'geonames', NULL, 5881576),
 ('паго паго', 'Паго-Паго', 'ru', 'geonames', NULL, 5881576),
-('wolfsberg', 'Wolfsberg', NULL, 'geonames', NULL, 2760910),
 ('wiener neustadt', 'Wiener Neustadt', NULL, 'geonames', NULL, 2761353),
 ('винер ноиштадт', 'Винер-Нойштадт', 'ru', 'geonames', NULL, 2761353),
 ('wr neustadt', 'Wr. Neustadt', 'de', 'geonames', NULL, 2761353),
@@ -35066,13 +35074,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('вельс', 'Вельс', 'ru', 'geonames', NULL, 2761524),
 ('villach', 'Villach', NULL, 'geonames', NULL, 2762372),
 ('филлах', 'Филлах', 'ru', 'geonames', NULL, 2762372),
-('traun', 'Traun', NULL, 'geonames', NULL, 2763423),
 ('telfs', 'Telfs', NULL, 'geonames', NULL, 2763810),
 ('тельфс', 'Тельфс', 'ru', 'geonames', NULL, 2763810),
 ('stockerau', 'Stockerau', NULL, 'geonames', NULL, 2764279),
 ('штоккерау', 'Штоккерау', 'ru', 'geonames', NULL, 2764279),
 ('steyr', 'Steyr', NULL, 'geonames', NULL, 2764359),
 ('штаир', 'Штайр', 'ru', 'geonames', NULL, 2764359),
+('schwechat', 'Schwechat', NULL, 'geonames', NULL, 2765388),
+('швехат', 'Швехат', 'ru', 'geonames', NULL, 2765388),
 ('sankt polten', 'Sankt Pölten', NULL, 'geonames', NULL, 2766429),
 ('sankt poelten', 'Sankt Poelten', NULL, 'geonames', NULL, 2766429),
 ('санкт пельтен', 'Санкт-Пёльтен', 'ru', 'geonames', NULL, 2766429),
@@ -35081,11 +35090,6 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('saint polten', 'Saint Pölten', 'en', 'geonames', NULL, 2766429),
 ('salzburg', 'Salzburg', NULL, 'geonames', NULL, 2766824),
 ('зальцбург', 'Зальцбург', 'ru', 'geonames', NULL, 2766824),
-('saalfelden am steinernen meer', 'Saalfelden am Steinernen Meer', NULL, 'geonames', NULL, 2766922),
-('зальфельден ам штаинернен меер', 'Зальфельден-ам-Штайнернен-Меер', 'ru', 'geonames', NULL, 2766922),
-('perchtoldsdorf', 'Perchtoldsdorf', NULL, 'geonames', NULL, 2769110),
-('перхтольдсдорф', 'Перхтольдсдорф', 'ru', 'geonames', NULL, 2769110),
-('petersdorf', 'Petersdorf', 'de', 'geonames', NULL, 2769110),
 ('modling', 'Mödling', NULL, 'geonames', NULL, 2771335),
 ('moedling', 'Moedling', NULL, 'geonames', NULL, 2771335),
 ('медлинг', 'Мёдлинг', 'ru', 'geonames', NULL, 2771335),
@@ -35093,6 +35097,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('лустенау', 'Лустенау', 'ru', 'geonames', NULL, 2772173),
 ('linz', 'Linz', NULL, 'geonames', NULL, 2772400),
 ('линц', 'Линц', 'ru', 'geonames', NULL, 2772400),
+('krems an der donau', 'Krems an der Donau', NULL, 'geonames', NULL, 2773549),
+('krems', 'Krems', 'en', 'geonames', NULL, 2773549),
+('кремс на дунае', 'Кремс-на-Дунае', 'ru', 'geonames', NULL, 2773549),
 ('klosterneuburg', 'Klosterneuburg', NULL, 'geonames', NULL, 2773913),
 ('клостерноибург', 'Клостернойбург', 'ru', 'geonames', NULL, 2773913),
 ('klagenfurt am worthersee', 'Klagenfurt am Wörthersee', NULL, 'geonames', NULL, 2774326),
@@ -35107,19 +35114,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('грац', 'Грац', 'ru', 'geonames', NULL, 2778067),
 ('feldkirch', 'Feldkirch', NULL, 'geonames', NULL, 2779674),
 ('фельдкирх', 'Фельдкирх', 'ru', 'geonames', NULL, 2779674),
-('eisenzicken', 'Eisenzicken', NULL, 'geonames', NULL, 2780180);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('dornbirn', 'Dornbirn', NULL, 'geonames', NULL, 2780741),
 ('дорнбирн', 'Дорнбирн', 'ru', 'geonames', NULL, 2780741),
-('bregenz', 'Bregenz', NULL, 'geonames', NULL, 2781503),
+('bregenz', 'Bregenz', NULL, 'geonames', NULL, 2781503);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('брегенц', 'Брегенц', 'ru', 'geonames', NULL, 2781503),
-('bludenz', 'Bludenz', NULL, 'geonames', NULL, 2781680),
-('блуденц', 'Блуденц', 'ru', 'geonames', NULL, 2781680),
 ('baden', 'Baden', NULL, 'geonames', NULL, 2782067),
 ('baden bei wien', 'Baden bei Wien', 'en', 'geonames', NULL, 2782067),
 ('баден', 'Баден', 'ru', 'geonames', NULL, 2782067),
-('ansfelden', 'Ansfelden', NULL, 'geonames', NULL, 2782480),
-('ансфельден', 'Ансфельден', 'ru', 'geonames', NULL, 2782480),
 ('amstetten', 'Amstetten', NULL, 'geonames', NULL, 2782555),
 ('амштеттен', 'Амштеттен', 'ru', 'geonames', NULL, 2782555),
 ('whyalla', 'Whyalla', NULL, 'geonames', NULL, 2058430),
@@ -35735,6 +35737,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('lakshmipur', 'Lakshmīpur', NULL, 'geonames', NULL, 1196292),
 ('লকষমপর জল', 'লক্ষ্মীপুর জেলা', 'bn', 'geonames', NULL, 1196292),
 ('kesabpur', 'Kesabpur', NULL, 'geonames', NULL, 1197895),
+('kasipur', 'Kāsipur', NULL, 'geonames', NULL, 1198237),
 ('karnapara', 'Karnapāra', NULL, 'geonames', NULL, 1198385),
 ('kafrul', 'Kafrul', NULL, 'geonames', NULL, 1199503),
 ('кафрул', 'Кафрул', 'ru', 'geonames', NULL, 1199503),
@@ -36108,14 +36111,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('jumet', 'Jumet', NULL, 'geonames', NULL, 2794860),
 ('jette', 'Jette', NULL, 'geonames', NULL, 2794914),
 ('brussel jette', 'Brussel (Jette)', 'nl', 'geonames', NULL, 2794914),
-('жет', 'Жет', 'ru', 'geonames', NULL, 2794914);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('жет', 'Жет', 'ru', 'geonames', NULL, 2794914),
 ('jambes', 'Jambes', NULL, 'geonames', NULL, 2794981),
 ('izegem', 'Izegem', NULL, 'geonames', NULL, 2795009),
 ('изегем', 'Изегем', 'ru', 'geonames', NULL, 2795009),
 ('ixelles', 'Ixelles', NULL, 'geonames', NULL, 2795011),
 ('ixelles elsene', 'Ixelles-Elsene', 'en', 'geonames', NULL, 2795011),
-('иксель', 'Иксель', 'ru', 'geonames', NULL, 2795011),
+('иксель', 'Иксель', 'ru', 'geonames', NULL, 2795011);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('elsene', 'Elsene', 'nl', 'geonames', NULL, 2795011),
 ('ieper', 'Ieper', NULL, 'geonames', NULL, 2795100),
 ('ипр', 'Ипр', 'ru', 'geonames', NULL, 2795100),
@@ -37109,14 +37112,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('missao velha', 'Missão Velha', NULL, 'geonames', NULL, 3394755),
 ('miranda do norte', 'Miranda do Norte', NULL, 'geonames', NULL, 3394796),
 ('mirador', 'Mirador', NULL, 'geonames', NULL, 3394813),
-('miracema do tocantins', 'Miracema do Tocantins', NULL, 'geonames', NULL, 3394817);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('miracema do tocantins', 'Miracema do Tocantins', NULL, 'geonames', NULL, 3394817),
 ('milagres', 'Milagres', NULL, 'geonames', NULL, 3394884),
 ('miguel alves', 'Miguel Alves', NULL, 'geonames', NULL, 3394892),
 ('messias', 'Messias', NULL, 'geonames', NULL, 3394908),
 ('meruoca', 'Meruoca', NULL, 'geonames', NULL, 3394918),
 ('melgaco', 'Melgaço', NULL, 'geonames', NULL, 3394958),
-('mazagao', 'Mazagão', NULL, 'geonames', NULL, 3395042),
+('mazagao', 'Mazagão', NULL, 'geonames', NULL, 3395042);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('mauriti', 'Mauriti', NULL, 'geonames', NULL, 3395058),
 ('maues', 'Maués', NULL, 'geonames', NULL, 3395062),
 ('matriz de camaragibe', 'Matriz de Camaragibe', NULL, 'geonames', NULL, 3395077),
@@ -38110,14 +38113,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('понта гроса', 'Понта-Гроса', 'ru', 'geonames', NULL, 3453186),
 ('pompeu', 'Pompéu', NULL, 'geonames', NULL, 3453240),
 ('pompeia', 'Pompéia', NULL, 'geonames', NULL, 3453242),
-('pomerode', 'Pomerode', NULL, 'geonames', NULL, 3453245);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('pomerode', 'Pomerode', NULL, 'geonames', NULL, 3453245),
 ('pojuca', 'Pojuca', NULL, 'geonames', NULL, 3453286),
 ('poco verde', 'Poço Verde', NULL, 'geonames', NULL, 3453300),
 ('pocos de caldas', 'Poços de Caldas', NULL, 'geonames', NULL, 3453303),
 ('посус ди калдас', 'Посус-ди-Калдас', 'ru', 'geonames', NULL, 3453303),
 ('pocone', 'Poconé', NULL, 'geonames', NULL, 3453315),
-('poco fundo', 'Poço Fundo', NULL, 'geonames', NULL, 3453324),
+('poco fundo', 'Poço Fundo', NULL, 'geonames', NULL, 3453324);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('pocoes', 'Poções', NULL, 'geonames', NULL, 3453337),
 ('poa', 'Poá', NULL, 'geonames', NULL, 3453406),
 ('поа', 'Поа', 'ru', 'geonames', NULL, 3453406),
@@ -39111,14 +39114,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('cansancao', 'Cansanção', NULL, 'geonames', NULL, 3467450),
 ('canoinhas', 'Canoinhas', NULL, 'geonames', NULL, 3467452),
 ('canoas', 'Canoas', NULL, 'geonames', NULL, 3467467),
-('каноас', 'Каноас', 'ru', 'geonames', NULL, 3467467);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('каноас', 'Каноас', 'ru', 'geonames', NULL, 3467467),
 ('cangucu', 'Canguçu', NULL, 'geonames', NULL, 3467512),
 ('canela', 'Canela', NULL, 'geonames', NULL, 3467530),
 ('канела', 'Канела', 'ru', 'geonames', NULL, 3467530),
 ('candido mota', 'Cândido Mota', NULL, 'geonames', NULL, 3467542),
 ('candelaria', 'Candelária', NULL, 'geonames', NULL, 3467550),
-('candeias', 'Candeias', NULL, 'geonames', NULL, 3467555),
+('candeias', 'Candeias', NULL, 'geonames', NULL, 3467555);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('canavieiras', 'Canavieiras', NULL, 'geonames', NULL, 3467577),
 ('canarana', 'Canarana', NULL, 'geonames', NULL, 3467604),
 ('joao dourado', 'João Dourado', NULL, 'geonames', NULL, 3467612),
@@ -40112,14 +40115,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('orange walk', 'Orange Walk', NULL, 'geonames', NULL, 3581514),
 ('ориндж уолк', 'Ориндж-Уолк', 'ru', 'geonames', NULL, 3581514),
 ('belmopan', 'Belmopan', NULL, 'geonames', NULL, 3582672),
-('бельмопан', 'Бельмопан', 'ru', 'geonames', NULL, 3582672);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('бельмопан', 'Бельмопан', 'ru', 'geonames', NULL, 3582672),
 ('belize city', 'Belize City', NULL, 'geonames', NULL, 3582677),
 ('белиз', 'Белиз', 'ru', 'geonames', NULL, 3582677),
 ('abbotsford', 'Abbotsford', NULL, 'geonames', NULL, 5881791),
 ('абботсфорд', 'Абботсфорд', 'ru', 'geonames', NULL, 5881791),
 ('abbotsford british columbia', 'Abbotsford British Columbia', 'en', 'geonames', NULL, 5881791),
-('airdrie', 'Airdrie', NULL, 'geonames', NULL, 5882799),
+('airdrie', 'Airdrie', NULL, 'geonames', NULL, 5882799);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('ердри', 'Ердри', 'ru', 'geonames', NULL, 5882799),
 ('ajax', 'Ajax', NULL, 'geonames', NULL, 5882873),
 ('эиджакс', 'Эйджакс', 'ru', 'geonames', NULL, 5882873),
@@ -41113,14 +41116,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('niakaramandougou', 'Niakaramandougou', NULL, 'geonames', NULL, 2283616),
 ('niable', 'Niablé', NULL, 'geonames', NULL, 2283646),
 ('ndouci', 'Ndouci', NULL, 'geonames', NULL, 2283823),
-('nambingue', 'Nambingué', NULL, 'geonames', NULL, 2284030);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('nambingue', 'Nambingué', NULL, 'geonames', NULL, 2284030),
 ('moussadougou', 'Moussadougou', NULL, 'geonames', NULL, 2284159),
 ('mignoure', 'Mignouré', NULL, 'geonames', NULL, 2284314),
 ('m bengue', 'M’Bengué', NULL, 'geonames', NULL, 2284460),
 ('m batto', 'M’Batto', NULL, 'geonames', NULL, 2284477),
 ('m bahiakro', 'M’Bahiakro', NULL, 'geonames', NULL, 2284489),
-('mankono', 'Mankono', NULL, 'geonames', NULL, 2284589),
+('mankono', 'Mankono', NULL, 'geonames', NULL, 2284589);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('man', 'Man', NULL, 'geonames', NULL, 2284647),
 ('ман', 'Ман', 'ru', 'geonames', NULL, 2284647),
 ('aboisso comoe', 'Aboisso Comoé', NULL, 'geonames', NULL, 2284679),
@@ -41915,10 +41918,11 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('北屯', '北屯', 'zh', 'geonames', NULL, 1529594),
 ('北屯镇', '北屯镇', 'zh', 'geonames', NULL, 1529594),
 ('baijiantan', 'Baijiantan', NULL, 'geonames', NULL, 1529626),
-('aral', 'Aral', NULL, 'geonames', NULL, 1529641),
+('ala er', 'Ālā''ĕr', NULL, 'geonames', NULL, 1529641),
 ('аральское', 'Аральское', 'ru', 'geonames', NULL, 1529641),
 ('阿拉尔', '阿拉尔', 'zh', 'geonames', NULL, 1529641),
 ('阿拉尔市', '阿拉尔市', 'zh', 'geonames', NULL, 1529641),
+('aral', 'Aral', 'en', 'geonames', NULL, 1529641),
 ('jinshanlu', 'Jinshanlu', NULL, 'geonames', NULL, 1529651),
 ('altay', 'Altay', 'en', 'geonames', NULL, 1529651),
 ('阿勒泰市', '阿勒泰市', 'zh', 'geonames', NULL, 1529651),
@@ -42114,13 +42118,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('真州', '真州', 'zh', 'geonames', NULL, 1784580),
 ('真州镇', '真州镇', 'zh', 'geonames', NULL, 1784580),
 ('仪征市', '仪征市', 'zh', 'geonames', NULL, 1784580),
-('женжоу', 'Женжоу', 'ru', 'geonames', NULL, 1784580);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('женжоу', 'Женжоу', 'ru', 'geonames', NULL, 1784580),
 ('zhenxi', 'Zhenxi', NULL, 'geonames', NULL, 1784595),
 ('珍溪', '珍溪', 'zh', 'geonames', NULL, 1784595),
 ('珍溪镇', '珍溪镇', 'zh', 'geonames', NULL, 1784595),
 ('zhenping', 'Zhenping', NULL, 'geonames', NULL, 1784617),
-('женпин', 'Женпин', 'ru', 'geonames', NULL, 1784617),
+('женпин', 'Женпин', 'ru', 'geonames', NULL, 1784617);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('zhenjiang', 'Zhenjiang', NULL, 'geonames', NULL, 1784642),
 ('chinkiang', 'Chinkiang', 'en', 'geonames', NULL, 1784642),
 ('镇江', '镇江', 'zh', 'geonames', NULL, 1784642),
@@ -43115,13 +43119,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('shanji', 'Shanji', NULL, 'geonames', NULL, 1795993),
 ('shangluo', 'Shangluo', NULL, 'geonames', NULL, 1796068),
 ('шанло', 'Шанло', 'ru', 'geonames', NULL, 1796068),
-('shangqiu', 'Shangqiu', NULL, 'geonames', NULL, 1796134);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('shangqiu', 'Shangqiu', NULL, 'geonames', NULL, 1796134),
 ('шанциу', 'Шанциу', 'ru', 'geonames', NULL, 1796134),
 ('shangkou', 'Shangkou', NULL, 'geonames', NULL, 1796186),
 ('shanghuang', 'Shanghuang', NULL, 'geonames', NULL, 1796209),
 ('上磺', '上磺', 'zh', 'geonames', NULL, 1796209),
-('上磺崆', '上磺崆', 'zh', 'geonames', NULL, 1796209),
+('上磺崆', '上磺崆', 'zh', 'geonames', NULL, 1796209);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('上磺镇', '上磺镇', 'zh', 'geonames', NULL, 1796209),
 ('shanghai', 'Shanghai', NULL, 'geonames', NULL, 1796236),
 ('шанхаи', 'Шанхай', 'ru', 'geonames', NULL, 1796236),
@@ -44116,13 +44120,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('huangpi', 'Huangpi', NULL, 'geonames', NULL, 1807308),
 ('huangmei', 'Huangmei', NULL, 'geonames', NULL, 1807339),
 ('huangji', 'Huangji', NULL, 'geonames', NULL, 1807452),
-('huanghua', 'Huanghua', NULL, 'geonames', NULL, 1807467);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('huanghua', 'Huanghua', NULL, 'geonames', NULL, 1807467),
 ('huanggang', 'Huanggang', NULL, 'geonames', NULL, 1807508),
 ('хуанган', 'Хуанган', 'ru', 'geonames', NULL, 1807508),
 ('daxing', 'Daxing', NULL, 'geonames', NULL, 1807544),
 ('дасин', 'Дасин', 'ru', 'geonames', NULL, 1807544),
-('大兴', '大兴', 'zh', 'geonames', NULL, 1807544),
+('大兴', '大兴', 'zh', 'geonames', NULL, 1807544);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('huangchuan', 'Huangchuan', NULL, 'geonames', NULL, 1807553),
 ('定城', '定城', 'zh', 'geonames', NULL, 1807553),
 ('潢川', '潢川', 'zh', 'geonames', NULL, 1807553),
@@ -45117,13 +45121,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('夏坝镇', '夏坝镇', 'zh', 'geonames', NULL, 1914240),
 ('anlan', 'Anlan', NULL, 'geonames', NULL, 1914248),
 ('安澜', '安澜', 'zh', 'geonames', NULL, 1914248),
-('shilong', 'Shilong', NULL, 'geonames', NULL, 1914250);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('shilong', 'Shilong', NULL, 'geonames', NULL, 1914250),
 ('石龙', '石龙', 'zh', 'geonames', NULL, 1914250),
 ('石龙镇', '石龙镇', 'zh', 'geonames', NULL, 1914250),
 ('nanpeng', 'Nanpeng', NULL, 'geonames', NULL, 1914252),
 ('huimin', 'Huimin', NULL, 'geonames', NULL, 1914255),
-('惠民', '惠民', 'zh', 'geonames', NULL, 1914255),
+('惠民', '惠民', 'zh', 'geonames', NULL, 1914255);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('惠民镇', '惠民镇', 'zh', 'geonames', NULL, 1914255),
 ('ersheng', 'Ersheng', NULL, 'geonames', NULL, 1914256),
 ('yufengshan', 'Yufengshan', NULL, 'geonames', NULL, 1914265),
@@ -46118,13 +46122,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('gaofeng', 'Gaofeng', NULL, 'geonames', NULL, 8403883),
 ('高峰', '高峰', 'zh', 'geonames', NULL, 8403883),
 ('高峰镇', '高峰镇', 'zh', 'geonames', NULL, 8403883),
-('linxi', 'Linxi', NULL, 'geonames', NULL, 8404735);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('linxi', 'Linxi', NULL, 'geonames', NULL, 8404735),
 ('临溪', '临溪', 'zh', 'geonames', NULL, 8404735),
 ('临溪镇', '临溪镇', 'zh', 'geonames', NULL, 8404735),
 ('xialu', 'Xialu', NULL, 'geonames', NULL, 8404770),
 ('下路', '下路', 'zh', 'geonames', NULL, 8404770),
-('下路镇', '下路镇', 'zh', 'geonames', NULL, 8404770),
+('下路镇', '下路镇', 'zh', 'geonames', NULL, 8404770);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('baishi zhen', 'Báishí Zhèn', NULL, 'geonames', NULL, 8405248),
 ('白石', '白石', 'zh', 'geonames', NULL, 8405248),
 ('白石镇', '白石镇', 'zh', 'geonames', NULL, 8405248),
@@ -47119,13 +47123,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('pacho', 'Pacho', NULL, 'geonames', NULL, 3673424),
 ('ocana', 'Ocaña', NULL, 'geonames', NULL, 3673662),
 ('оканья', 'Оканья', 'ru', 'geonames', NULL, 3673662),
-('nueva granada', 'Nueva Granada', NULL, 'geonames', NULL, 3673756);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('nueva granada', 'Nueva Granada', NULL, 'geonames', NULL, 3673756),
 ('granada', 'Granada', 'es', 'geonames', NULL, 3673756),
 ('neiva', 'Neiva', NULL, 'geonames', NULL, 3673899),
 ('неива', 'Нейва', 'ru', 'geonames', NULL, 3673899),
 ('neira', 'Neira', NULL, 'geonames', NULL, 3673902),
-('nechi', 'Nechí', NULL, 'geonames', NULL, 3673976),
+('nechi', 'Nechí', NULL, 'geonames', NULL, 3673976);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('natagaima', 'Natagaima', NULL, 'geonames', NULL, 3674010),
 ('mosquera', 'Mosquera', NULL, 'geonames', NULL, 3674292),
 ('москера', 'Москера', 'ru', 'geonames', NULL, 3674292),
@@ -48120,13 +48124,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('vlotho', 'Vlotho', NULL, 'geonames', NULL, 2817105),
 ('флото', 'Флото', 'ru', 'geonames', NULL, 2817105),
 ('vilshofen', 'Vilshofen', NULL, 'geonames', NULL, 2817202),
-('vilshofen an der donau', 'Vilshofen an der Donau', 'de', 'geonames', NULL, 2817202);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('vilshofen an der donau', 'Vilshofen an der Donau', 'de', 'geonames', NULL, 2817202),
 ('villingen schwenningen', 'Villingen-Schwenningen', NULL, 'geonames', NULL, 2817220),
 ('виллинген швеннинген', 'Виллинген-Швеннинген', 'ru', 'geonames', NULL, 2817220),
 ('филлинген швеннинген', 'Филлинген-Швеннинген', 'ru', 'geonames', NULL, 2817220),
 ('viersen', 'Viersen', NULL, 'geonames', NULL, 2817311),
-('фирзен', 'Фирзен', 'ru', 'geonames', NULL, 2817311),
+('фирзен', 'Фирзен', 'ru', 'geonames', NULL, 2817311);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('viernheim', 'Viernheim', NULL, 'geonames', NULL, 2817324),
 ('фирнхаим', 'Фирнхайм', 'ru', 'geonames', NULL, 2817324),
 ('versmold', 'Versmold', NULL, 'geonames', NULL, 2817537),
@@ -49121,13 +49125,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('hoexter', 'Hoexter', NULL, 'geonames', NULL, 2898321),
 ('хекстер', 'Хёкстер', 'ru', 'geonames', NULL, 2898321),
 ('hovelhof', 'Hövelhof', NULL, 'geonames', NULL, 2898364),
-('хефельхоф', 'Хёфельхоф', 'ru', 'geonames', NULL, 2898364);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('хефельхоф', 'Хёфельхоф', 'ru', 'geonames', NULL, 2898364),
 ('horstel', 'Hörstel', NULL, 'geonames', NULL, 2898603),
 ('hoerstel', 'Hoerstel', NULL, 'geonames', NULL, 2898603),
 ('херстель', 'Хёрстель', 'ru', 'geonames', NULL, 2898603),
 ('horb am neckar', 'Horb am Neckar', NULL, 'geonames', NULL, 2899101),
-('хорб ам неккар', 'Хорб-ам-Неккар', 'ru', 'geonames', NULL, 2899101),
+('хорб ам неккар', 'Хорб-ам-Неккар', 'ru', 'geonames', NULL, 2899101);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('homburg', 'Homburg', NULL, 'geonames', NULL, 2899449),
 ('holzwickede', 'Holzwickede', NULL, 'geonames', NULL, 2899538),
 ('хольцвиккеде', 'Хольцвиккеде', 'ru', 'geonames', NULL, 2899538),
@@ -50122,13 +50126,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('holbaek', 'Holbaek', NULL, 'geonames', NULL, 2620147),
 ('хольбек', 'Хольбек', 'ru', 'geonames', NULL, 2620147),
 ('hjørring', 'Hjørring', NULL, 'geonames', NULL, 2620214),
-('hjorring', 'Hjorring', NULL, 'geonames', NULL, 2620214);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('hjorring', 'Hjorring', NULL, 'geonames', NULL, 2620214),
 ('hillerød', 'Hillerød', NULL, 'geonames', NULL, 2620320),
 ('hillerod', 'Hillerod', NULL, 'geonames', NULL, 2620320),
 ('хиллерод', 'Хиллерод', 'ru', 'geonames', NULL, 2620320),
 ('herning', 'Herning', NULL, 'geonames', NULL, 2620425),
-('хернинг', 'Хернинг', 'ru', 'geonames', NULL, 2620425),
+('хернинг', 'Хернинг', 'ru', 'geonames', NULL, 2620425);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('helsingør', 'Helsingør', NULL, 'geonames', NULL, 2620473),
 ('helsingor', 'Helsingor', NULL, 'geonames', NULL, 2620473),
 ('elsinore', 'Elsinore', 'en', 'geonames', NULL, 2620473),
@@ -51123,13 +51127,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('манфалут', 'Манфалут', 'ru', 'geonames', NULL, 352913),
 ('mallawi', 'Mallawī', NULL, 'geonames', NULL, 352951),
 ('маллави', 'Маллави', 'ru', 'geonames', NULL, 352951),
-('ملوي', 'ملوي', 'ar', 'geonames', NULL, 352951);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('ملوي', 'ملوي', 'ar', 'geonames', NULL, 352951),
 ('mahallat damanah', 'Maḩallat Damanah', NULL, 'geonames', NULL, 353136),
 ('محلة دمنة', 'محلة دمنة', 'ar', 'geonames', NULL, 353136),
 ('maghaghah', 'Maghāghah', NULL, 'geonames', NULL, 353183),
 ('مغاغة', 'مغاغة', 'ar', 'geonames', NULL, 353183),
-('магага', 'Магага', 'ru', 'geonames', NULL, 353183),
+('магага', 'Магага', 'ru', 'geonames', NULL, 353183);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('6th of october city', '6th of October City', NULL, 'geonames', NULL, 353219),
 ('город им 6 октября', 'Город им. 6 Октября', 'ru', 'geonames', NULL, 353219),
 ('madinat as sadat', 'Madīnat as Sādāt', NULL, 'geonames', NULL, 353223),
@@ -52124,13 +52128,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('aguimes', 'Agüimes', NULL, 'geonames', NULL, 2522325),
 ('агуимес', 'Агуимес', 'ru', 'geonames', NULL, 2522325),
 ('aguilas', 'Águilas', NULL, 'geonames', NULL, 2522333),
-('агилас', 'Агилас', 'ru', 'geonames', NULL, 2522333);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('агилас', 'Агилас', 'ru', 'geonames', NULL, 2522333),
 ('adra', 'Adra', NULL, 'geonames', NULL, 2522430),
 ('адра', 'Адра', 'ru', 'geonames', NULL, 2522430),
 ('adeje', 'Adeje', NULL, 'geonames', NULL, 2522437),
 ('costa adeje', 'Costa Adeje', 'es', 'geonames', NULL, 2522437),
-('адехе', 'Адехе', 'ru', 'geonames', NULL, 2522437),
+('адехе', 'Адехе', 'ru', 'geonames', NULL, 2522437);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('grao de murviedro', 'Grao de Murviedro', NULL, 'geonames', NULL, 2567529),
 ('zarautz', 'Zarautz', NULL, 'geonames', NULL, 3104316),
 ('zarauz', 'Zarauz', 'es', 'geonames', NULL, 3104316),
@@ -53125,13 +53129,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('jaervenpaeae', 'Jaervenpaeae', NULL, 'geonames', NULL, 655958),
 ('ярвенпяя', 'Ярвенпяя', 'ru', 'geonames', NULL, 655958),
 ('ярвенпяа', 'Ярвенпяа', 'ru', 'geonames', NULL, 655958),
-('janakkala', 'Janakkala', NULL, 'geonames', NULL, 656073);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('janakkala', 'Janakkala', NULL, 'geonames', NULL, 656073),
 ('янаккала', 'Янаккала', 'ru', 'geonames', NULL, 656073),
 ('jamsa', 'Jämsä', NULL, 'geonames', NULL, 656083),
 ('jaemsae', 'Jaemsae', NULL, 'geonames', NULL, 656083),
 ('иямся', 'Йямся', 'ru', 'geonames', NULL, 656083),
-('ямся', 'Ямся', 'ru', 'geonames', NULL, 656083),
+('ямся', 'Ямся', 'ru', 'geonames', NULL, 656083);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('jakobstad', 'Jakobstad', NULL, 'geonames', NULL, 656130),
 ('pietasaari', 'Pietasaari', 'fi', 'geonames', NULL, 656130),
 ('pietarsaari', 'Pietarsaari', 'fi', 'geonames', NULL, 656130),
@@ -54126,13 +54130,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('chevilly larue', 'Chevilly-Larue', NULL, 'geonames', NULL, 3025314),
 ('шевильи ларю', 'Шевильи-Ларю', 'ru', 'geonames', NULL, 3025314),
 ('cherbourg', 'Cherbourg', NULL, 'geonames', NULL, 3025466),
-('cherbourg en cotentin', 'Cherbourg-en-Cotentin', 'fr', 'geonames', NULL, 3025466);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('cherbourg en cotentin', 'Cherbourg-en-Cotentin', 'fr', 'geonames', NULL, 3025466),
 ('шербур октевиль', 'Шербур-Октевиль', 'ru', 'geonames', NULL, 3025466),
 ('chenove', 'Chenôve', NULL, 'geonames', NULL, 3025496),
 ('chennevieres sur marne', 'Chennevières-sur-Marne', NULL, 'geonames', NULL, 3025509),
 ('шеннвьер сюр марн', 'Шеннвьер-Сюр-Марн', 'ru', 'geonames', NULL, 3025509),
-('chelles', 'Chelles', NULL, 'geonames', NULL, 3025622),
+('chelles', 'Chelles', NULL, 'geonames', NULL, 3025622);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('chaville', 'Chaville', NULL, 'geonames', NULL, 3025715),
 ('шавиль', 'Шавиль', 'ru', 'geonames', NULL, 3025715),
 ('chaumont', 'Chaumont', NULL, 'geonames', NULL, 3025892),
@@ -55127,13 +55131,13 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('илфорд', 'Илфорд', 'ru', 'geonames', NULL, 2646277),
 ('hythe', 'Hythe', NULL, 'geonames', NULL, 2646317),
 ('hyde', 'Hyde', NULL, 'geonames', NULL, 2646327),
-('huyton', 'Huyton', NULL, 'geonames', NULL, 2646329);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('huyton', 'Huyton', NULL, 'geonames', NULL, 2646329),
 ('хеитон', 'Хейтон', 'ru', 'geonames', NULL, 2646329),
 ('huntingdon', 'Huntingdon', NULL, 'geonames', NULL, 2646393),
 ('the huntingdon', 'The Huntingdon', 'ru', 'geonames', NULL, 2646393),
 ('humberstone', 'Humberstone', NULL, 'geonames', NULL, 2646434),
-('huddersfield', 'Huddersfield', NULL, 'geonames', NULL, 2646458),
+('huddersfield', 'Huddersfield', NULL, 'geonames', NULL, 2646458);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('хаддерсфилд', 'Хаддерсфилд', 'ru', 'geonames', NULL, 2646458),
 ('hucknall', 'Hucknall', NULL, 'geonames', NULL, 2646460),
 ('хъкнал', 'Хъкнал', 'ru', 'geonames', NULL, 2646460),
@@ -56074,6 +56078,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('yende millimou', 'Yende Millimou', NULL, 'geonames', NULL, 2414170),
 ('wendou borou', 'Wendou Borou', NULL, 'geonames', NULL, 2414341),
 ('tougue', 'Tougué', NULL, 'geonames', NULL, 2414545),
+('tomba kanssa', 'Tomba kanssa', NULL, 'geonames', NULL, 2414635),
 ('telimele', 'Télimélé', NULL, 'geonames', NULL, 2414926),
 ('siguiri', 'Siguiri', NULL, 'geonames', NULL, 2415703),
 ('сигири', 'Сигири', 'ru', 'geonames', NULL, 2415703),
@@ -56128,12 +56133,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('bissikrima', 'Bissikrima', NULL, 'geonames', NULL, 2423018),
 ('beyla', 'Beyla', NULL, 'geonames', NULL, 2423126),
 ('banko', 'Banko', NULL, 'geonames', NULL, 2423459),
-('arfa moussaia', 'Arfa Moussaïa', NULL, 'geonames', NULL, 2423919);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('arfa moussaia', 'Arfa Moussaïa', NULL, 'geonames', NULL, 2423919),
 ('albaderia', 'Albadéria', NULL, 'geonames', NULL, 2423969),
 ('donghol sigon', 'Donghol-Sigon', NULL, 'geonames', NULL, 7669271),
 ('kolente', 'Kolenté', NULL, 'geonames', NULL, 13562331),
-('kolaboui', 'Kolaboui', NULL, 'geonames', NULL, 13562381),
+('kolaboui', 'Kolaboui', NULL, 'geonames', NULL, 13562381);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('dogomet', 'Dogomet', NULL, 'geonames', NULL, 13562531),
 ('sainte rose', 'Sainte-Rose', NULL, 'geonames', NULL, 3578447),
 ('сент роз', 'Сент-Роз', 'ru', 'geonames', NULL, 3578447),
@@ -56210,8 +56215,6 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('piraeus', 'Piraeus', NULL, 'geonames', NULL, 255274),
 ('πειραιας', 'Πειραιάς', 'el', 'geonames', NULL, 255274),
 ('пиреи', 'Пирей', 'ru', 'geonames', NULL, 255274),
-('peiraias', 'Peiraiás', 'el', 'geonames', NULL, 255274),
-('peiraiefs', 'Peiraiéfs', 'el', 'geonames', NULL, 255274),
 ('petroupolis', 'Petroúpolis', NULL, 'geonames', NULL, 255377),
 ('петроуполис', 'Петроуполис', 'ru', 'geonames', NULL, 255377),
 ('πετρουπολη', 'Πετρούπολη', 'el', 'geonames', NULL, 255377),
@@ -57129,14 +57132,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('verrettes', 'Verrettes', NULL, 'geonames', NULL, 3716044),
 ('veret', 'Vèrèt', 'ht', 'geonames', NULL, 3716044),
 ('thomazeau', 'Thomazeau', NULL, 'geonames', NULL, 3716667),
-('tomazo', 'Tomazo', 'ht', 'geonames', NULL, 3716667);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('tomazo', 'Tomazo', 'ht', 'geonames', NULL, 3716667),
 ('terrier rouge', 'Terrier Rouge', NULL, 'geonames', NULL, 3716737),
 ('terye wouj', 'Tèrye Wouj', 'ht', 'geonames', NULL, 3716737),
 ('saint raphael', 'Saint-Raphaël', NULL, 'geonames', NULL, 3717546),
 ('sen rafayel', 'Sen Rafayèl', 'ht', 'geonames', NULL, 3717546),
 ('saint michel de l atalaye', 'Saint-Michel de l''Atalaye', NULL, 'geonames', NULL, 3717560),
-('sen michel latalay', 'Sen Michèl Latalay', 'ht', 'geonames', NULL, 3717560),
+('sen michel latalay', 'Sen Michèl Latalay', 'ht', 'geonames', NULL, 3717560);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('saint marc', 'Saint-Marc', NULL, 'geonames', NULL, 3717588),
 ('сен марк', 'Сен-Марк', 'ru', 'geonames', NULL, 3717588),
 ('port de paix', 'Port-de-Paix', NULL, 'geonames', NULL, 3718420),
@@ -58130,14 +58133,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('naas', 'Naas', NULL, 'geonames', NULL, 2962334),
 ('неис', 'Нейс', 'ru', 'geonames', NULL, 2962334),
 ('an muileann gcearr', 'An Muileann gCearr', NULL, 'geonames', NULL, 2962361),
-('mullingar', 'Mullingar', 'en', 'geonames', NULL, 2962361);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('mullingar', 'Mullingar', 'en', 'geonames', NULL, 2962361),
 ('maynooth', 'Maynooth', NULL, 'geonames', NULL, 2962668),
 ('меинут', 'Мейнут', 'ru', 'geonames', NULL, 2962668),
 ('malahide', 'Malahide', NULL, 'geonames', NULL, 2962725),
 ('малахаид', 'Малахайд', 'ru', 'geonames', NULL, 2962725),
 ('lucan', 'Lucan', NULL, 'geonames', NULL, 2962785),
-('лукан', 'Лукан', 'ru', 'geonames', NULL, 2962785),
+('лукан', 'Лукан', 'ru', 'geonames', NULL, 2962785);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('limerick', 'Limerick', NULL, 'geonames', NULL, 2962943),
 ('лимерик', 'Лимерик', 'ru', 'geonames', NULL, 2962943),
 ('limerick city', 'Limerick city', 'en', 'geonames', NULL, 2962943),
@@ -59131,14 +59134,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('sopara', 'Sopāra', NULL, 'geonames', NULL, 1255716),
 ('sonkach', 'Sonkach', NULL, 'geonames', NULL, 1255743),
 ('sonipat', 'Sonīpat', NULL, 'geonames', NULL, 1255744),
-('сонипат', 'Сонипат', 'ru', 'geonames', NULL, 1255744);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('сонипат', 'Сонипат', 'ru', 'geonames', NULL, 1255744),
 ('songadh', 'Songadh', NULL, 'geonames', NULL, 1255762),
 ('sonepur', 'Sonepur', NULL, 'geonames', NULL, 1255763),
 ('сонепур', 'Сонепур', 'ru', 'geonames', NULL, 1255763),
 ('sonpet', 'Sonpet', NULL, 'geonames', NULL, 1255764),
 ('rajpur sonarpur', 'Rajpur Sonarpur', NULL, 'geonames', NULL, 1255783),
-('rajpur', 'Rajpur', 'en', 'geonames', NULL, 1255783),
+('rajpur', 'Rajpur', 'en', 'geonames', NULL, 1255783);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('sonarpur', 'Sonarpur', 'en', 'geonames', NULL, 1255783),
 ('sonarpur rajpur', 'Sonarpur Rajpur', 'en', 'geonames', NULL, 1255783),
 ('раджпур сонарпур', 'Раджпур-Сонарпур', 'ru', 'geonames', NULL, 1255783),
@@ -60132,14 +60135,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('muhammadabad', 'Muhammadābād', NULL, 'geonames', NULL, 1262625),
 ('muhammadabad', 'Muhammadābād', NULL, 'geonames', NULL, 1262626),
 ('pandit deen dayal upadhyaya nagar', 'Pandit Deen Dayal Upadhyaya Nagar', NULL, 'geonames', NULL, 1262634),
-('мугхалсараи', 'Мугхалсараи', 'ru', 'geonames', NULL, 1262634);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('мугхалсараи', 'Мугхалсараи', 'ru', 'geonames', NULL, 1262634),
 ('mudkhed', 'Mudkhed', NULL, 'geonames', NULL, 1262651),
 ('mudhol', 'Mudhol', NULL, 'geonames', NULL, 1262663),
 ('мудхол', 'Мудхол', 'ru', 'geonames', NULL, 1262663),
 ('mudgal', 'Mudgal', NULL, 'geonames', NULL, 1262664),
 ('muddebihal', 'Muddebihāl', NULL, 'geonames', NULL, 1262669),
-('mudbidri', 'Mūdbidri', NULL, 'geonames', NULL, 1262672),
+('mudbidri', 'Mūdbidri', NULL, 'geonames', NULL, 1262672);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('mubarakpur', 'Mubarakpur', NULL, 'geonames', NULL, 1262678),
 ('mothihari', 'Mothīhāri', NULL, 'geonames', NULL, 1262710),
 ('мотихари', 'Мотихари', 'ru', 'geonames', NULL, 1262710),
@@ -61133,14 +61136,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('hasanpur', 'Hasanpur', NULL, 'geonames', NULL, 1270251),
 ('harur', 'Harūr', NULL, 'geonames', NULL, 1270265),
 ('harpanahalli', 'Harpanahalli', NULL, 'geonames', NULL, 1270287),
-('harpalpur', 'Harpālpur', NULL, 'geonames', NULL, 1270291);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('harpalpur', 'Harpālpur', NULL, 'geonames', NULL, 1270291),
 ('haripad', 'Haripād', NULL, 'geonames', NULL, 1270335),
 ('harij', 'Hārij', NULL, 'geonames', NULL, 1270343),
 ('harihar', 'Harihar', NULL, 'geonames', NULL, 1270349),
 ('haridwar', 'Haridwar', NULL, 'geonames', NULL, 1270351),
 ('харидвар', 'Харидвар', 'ru', 'geonames', NULL, 1270351),
-('хардвар', 'Хардвар', 'ru', 'geonames', NULL, 1270351),
+('хардвар', 'Хардвар', 'ru', 'geonames', NULL, 1270351);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('hardoi', 'Hardoī', NULL, 'geonames', NULL, 1270370),
 ('хардои', 'Хардой', 'ru', 'geonames', NULL, 1270370),
 ('harda', 'Harda', NULL, 'geonames', NULL, 1270375),
@@ -62134,14 +62137,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('bail hongal', 'Bail-Hongal', NULL, 'geonames', NULL, 1277765),
 ('baikunthpur', 'Baikunthpur', NULL, 'geonames', NULL, 1277769),
 ('baihar', 'Baihar', NULL, 'geonames', NULL, 1277776),
-('баихар', 'Байхар', 'ru', 'geonames', NULL, 1277776);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('баихар', 'Байхар', 'ru', 'geonames', NULL, 1277776),
 ('baidyabati', 'Baidyabāti', NULL, 'geonames', NULL, 1277780),
 ('баидябати', 'Баидябати', 'ru', 'geonames', NULL, 1277780),
 ('bahraigh', 'Bahraigh', NULL, 'geonames', NULL, 1277799),
 ('bahraich', 'Bahraich', 'en', 'geonames', NULL, 1277799),
 ('бахраич', 'Бахрайч', 'ru', 'geonames', NULL, 1277799),
-('bahjoi', 'Bahjoi', NULL, 'geonames', NULL, 1277808),
+('bahjoi', 'Bahjoi', NULL, 'geonames', NULL, 1277808);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('baheri', 'Baheri', NULL, 'geonames', NULL, 1277814),
 ('baharampur', 'Baharampur', NULL, 'geonames', NULL, 1277820),
 ('бахарампур', 'Бахарампур', 'ru', 'geonames', NULL, 1277820),
@@ -63135,14 +63138,14 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('bhikshandarkovil', 'Bhikshāndārkovil', NULL, 'geonames', NULL, 11661831),
 ('nangavaram', 'Nangavaram', NULL, 'geonames', NULL, 11661969),
 ('pappakurichchi', 'Pāppākurichchi', NULL, 'geonames', NULL, 11662007),
-('tuvagudi', 'Tuvāgudi', NULL, 'geonames', NULL, 11662151);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('tuvagudi', 'Tuvāgudi', NULL, 'geonames', NULL, 11662151),
 ('sankarapatti', 'Sankarapatti', NULL, 'geonames', NULL, 11663179),
 ('ellakkudi', 'Ellakkudi', NULL, 'geonames', NULL, 11663358),
 ('tiruverumbur', 'Tiruverumbūr', NULL, 'geonames', NULL, 11663359),
 ('navalpattu', 'Navalpattu', NULL, 'geonames', NULL, 11663478),
 ('tiruppalai', 'Tiruppālai', NULL, 'geonames', NULL, 11664417),
-('ottakkadai', 'Ottakkadai', NULL, 'geonames', NULL, 11664459),
+('ottakkadai', 'Ottakkadai', NULL, 'geonames', NULL, 11664459);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('melmadai', 'Melmadai', NULL, 'geonames', NULL, 11664489),
 ('anuppanadi', 'Anuppānadi', NULL, 'geonames', NULL, 11664493),
 ('vandiyur', 'Vandiyūr', NULL, 'geonames', NULL, 11664494),
@@ -63499,10 +63502,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('канпур кантонмент', 'Канпур Кантонмент', 'ru', 'geonames', NULL, 13645699),
 ('nani daman', 'Nani Daman', NULL, 'geonames', NULL, 13665129),
 ('cooper s camp', 'Cooper''s Camp', NULL, 'geonames', NULL, 13731844),
+('baeiapur', 'Baeiapur', NULL, 'geonames', NULL, 13732932),
 ('zaxo', 'Zaxo', NULL, 'geonames', NULL, 89570),
-('zakho', 'Zakho', 'en', 'geonames', NULL, 89570),
 ('заху', 'Заху', 'ru', 'geonames', NULL, 89570),
-('زاخو', 'زاخو', 'ar', 'geonames', NULL, 89570),
 ('umm qasr', 'Umm Qaşr', NULL, 'geonames', NULL, 89824),
 ('ام قصر', 'ام قصر', 'ar', 'geonames', NULL, 89824),
 ('умм каср', 'Умм-Каср', 'ru', 'geonames', NULL, 89824),
@@ -63534,6 +63536,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('аш шаркат', 'Аш Шаркат', 'ru', 'geonames', NULL, 91057),
 ('shaqlawah', 'Shaqlāwah', NULL, 'geonames', NULL, 91083),
 ('شقلاوة', 'شقلاوة', 'ar', 'geonames', NULL, 91083),
+('seyid sadiq', 'Seyid Sadiq', NULL, 'geonames', NULL, 91283),
+('سيد صادق', 'سيد صادق', 'ar', 'geonames', NULL, 91283),
 ('samarra', 'Sāmarrā’', NULL, 'geonames', NULL, 91597),
 ('سامراء', 'سامراء', 'ar', 'geonames', NULL, 91597),
 ('самарра', 'Самарра', 'ru', 'geonames', NULL, 91597),
@@ -63638,6 +63642,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('баакуба', 'Баакуба', 'ru', 'geonames', NULL, 97990),
 ('baynjiwayn', 'Baynjiwayn', NULL, 'geonames', NULL, 98012),
 ('بينجوين', 'بينجوين', 'ar', 'geonames', NULL, 98012),
+('baladruz', 'Baladrūz', NULL, 'geonames', NULL, 98109),
+('بلدروز', 'بلدروز', 'ar', 'geonames', NULL, 98109),
 ('balad', 'Balad', NULL, 'geonames', NULL, 98112),
 ('балада', 'Балада', 'ru', 'geonames', NULL, 98112),
 ('بلد', 'بلد', 'ar', 'geonames', NULL, 98112),
@@ -64136,11 +64142,11 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('شهر قدس', 'شهر قدس', 'fa', 'geonames', NULL, 120292),
 ('قدس', 'قدس', 'fa', 'geonames', NULL, 120292),
 ('годс', 'Годс', 'ru', 'geonames', NULL, 120292),
-('rudan', 'Rūdān', NULL, 'geonames', NULL, 120351);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('rudan', 'Rūdān', NULL, 'geonames', NULL, 120351),
 ('دهبارز', 'دهبارز', 'fa', 'geonames', NULL, 120351),
 ('رودان', 'رودان', 'fa', 'geonames', NULL, 120351),
-('روگن', 'روگَن', 'fa', 'geonames', NULL, 120351),
+('روگن', 'روگَن', 'fa', 'geonames', NULL, 120351);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('قلعە ده بارز', 'قَلعِۀ دِهِ بارِز', 'fa', 'geonames', NULL, 120351),
 ('بالا شهر', 'بالا شَهر', 'fa', 'geonames', NULL, 120351),
 ('بالا شهر ده بارز', 'بالا شَهرِ دِه بارِز', 'fa', 'geonames', NULL, 120351),
@@ -64377,7 +64383,6 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('خلخال', 'خلخال', 'fa', 'geonames', NULL, 128008),
 ('هرو اباد', 'هرو آباد', 'fa', 'geonames', NULL, 128008),
 ('kermanshah', 'Kermanshah', NULL, 'geonames', NULL, 128226),
-('استان کرمانشاه', 'استان کرمانشاه', 'fa', 'geonames', NULL, 128226),
 ('کرمانشاه', 'کرمانشاه', 'fa', 'geonames', NULL, 128226),
 ('керманшах', 'Керманшах', 'ru', 'geonames', NULL, 128226),
 ('kerman', 'Kerman', NULL, 'geonames', NULL, 128234),
@@ -65137,12 +65142,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('rosolini', 'Rosolini', NULL, 'geonames', NULL, 2523581),
 ('ribera', 'Ribera', NULL, 'geonames', NULL, 2523619),
 ('рибера', 'Рибера', 'ru', 'geonames', NULL, 2523619),
-('reggio calabria', 'Reggio Calabria', NULL, 'geonames', NULL, 2523630);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('reggio calabria', 'Reggio Calabria', NULL, 'geonames', NULL, 2523630),
 ('reggio di calabria', 'Reggio di Calabria', 'it', 'geonames', NULL, 2523630),
 ('реджо ди калабрия', 'Реджо-ди-Калабрия', 'ru', 'geonames', NULL, 2523630),
 ('ragusa', 'Ragusa', NULL, 'geonames', NULL, 2523650),
-('рагуза', 'Рагуза', 'ru', 'geonames', NULL, 2523650),
+('рагуза', 'Рагуза', 'ru', 'geonames', NULL, 2523650);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('quattromiglia', 'Quattromiglia', NULL, 'geonames', NULL, 2523664),
 ('quartu sant elena', 'Quartu Sant''Elena', NULL, 'geonames', NULL, 2523665),
 ('cuartu santa aleni', 'Cuartu Santa Alèni', 'it', 'geonames', NULL, 2523665),
@@ -66138,12 +66143,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('эз зарка', 'Эз-Зарка', 'ru', 'geonames', NULL, 250090),
 ('at tafilah', 'Aţ Ţafīlah', NULL, 'geonames', NULL, 250198),
 ('الطفيلة', 'الطفيلة', 'ar', 'geonames', NULL, 250198),
-('тафила', 'Тафила', 'ru', 'geonames', NULL, 250198);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('тафила', 'Тафила', 'ru', 'geonames', NULL, 250198),
 ('as salt', 'As Salţ', NULL, 'geonames', NULL, 250258),
 ('salt', 'Salt', 'en', 'geonames', NULL, 250258),
 ('ас сальт', 'Ас-Сальт', 'ru', 'geonames', NULL, 250258),
-('السلط', 'السلط', 'ar', 'geonames', NULL, 250258),
+('السلط', 'السلط', 'ar', 'geonames', NULL, 250258);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('safi', 'Safi', NULL, 'geonames', NULL, 250267),
 ('as safi', 'Aş Şāfī', 'ar', 'geonames', NULL, 250267),
 ('الصافي', 'الصافي', 'ar', 'geonames', NULL, 250267),
@@ -67139,12 +67144,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('nonoichi', 'Nonoichi', NULL, 'geonames', NULL, 1854979),
 ('ноноичи', 'Ноноичи', 'ru', 'geonames', NULL, 1854979),
 ('野々市市', '野々市市', 'ja', 'geonames', NULL, 1854979),
-('野々', '野々', 'ja', 'geonames', NULL, 1854979);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('野々', '野々', 'ja', 'geonames', NULL, 1854979),
 ('nogata', 'Nōgata', NULL, 'geonames', NULL, 1855066),
 ('直方', '直方', 'ja', 'geonames', NULL, 1855066),
 ('noda', 'Noda', NULL, 'geonames', NULL, 1855078),
-('нода', 'Нода', 'ru', 'geonames', NULL, 1855078),
+('нода', 'Нода', 'ru', 'geonames', NULL, 1855078);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('野田', '野田', 'ja', 'geonames', NULL, 1855078),
 ('野田市', '野田市', 'ja', 'geonames', NULL, 1855078),
 ('oyanomachi noboritate', 'Ōyanomachi-noboritate', NULL, 'geonames', NULL, 1855087),
@@ -68140,12 +68145,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('handa', 'Handa', NULL, 'geonames', NULL, 1863209),
 ('半田市', '半田市', 'ja', 'geonames', NULL, 1863209),
 ('ханда', 'Ханда', 'ru', 'geonames', NULL, 1863209),
-('半田', '半田', 'ja', 'geonames', NULL, 1863209);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('半田', '半田', 'ja', 'geonames', NULL, 1863209),
 ('hamanoichi', 'Hamanoichi', NULL, 'geonames', NULL, 1863279),
 ('hamamatsu', 'Hamamatsu', NULL, 'geonames', NULL, 1863289),
 ('浜松市', '浜松市', 'ja', 'geonames', NULL, 1863289),
-('хамамацу', 'Хамамацу', 'ru', 'geonames', NULL, 1863289),
+('хамамацу', 'Хамамацу', 'ru', 'geonames', NULL, 1863289);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('hamamatsu shi', 'Hamamatsu-shi', 'en', 'geonames', NULL, 1863289),
 ('浜松', '浜松', 'ja', 'geonames', NULL, 1863289),
 ('hamamatsu city', 'Hamamatsu City', 'en', 'geonames', NULL, 1863289),
@@ -69141,12 +69146,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('кадзуно', 'Кадзуно', 'ru', 'geonames', NULL, 2130146),
 ('花輪', '花輪', 'ja', 'geonames', NULL, 2130146),
 ('hakodate', 'Hakodate', NULL, 'geonames', NULL, 2130188),
-('函館市', '函館市', 'ja', 'geonames', NULL, 2130188);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('函館市', '函館市', 'ja', 'geonames', NULL, 2130188),
 ('хакодате', 'Хакодате', 'ru', 'geonames', NULL, 2130188),
 ('函館', '函館', 'ja', 'geonames', NULL, 2130188),
 ('hachinohe', 'Hachinohe', NULL, 'geonames', NULL, 2130203),
-('八戸', '八戸', 'ja', 'geonames', NULL, 2130203),
+('八戸', '八戸', 'ja', 'geonames', NULL, 2130203);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('хачинохе', 'Хачинохе', 'ru', 'geonames', NULL, 2130203),
 ('furano', 'Furano', NULL, 'geonames', NULL, 2130306),
 ('富良野', '富良野', 'ja', 'geonames', NULL, 2130306),
@@ -70142,12 +70147,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('agano', 'Agano', NULL, 'geonames', NULL, 11837950),
 ('阿賀野', '阿賀野', 'ja', 'geonames', NULL, 11837950),
 ('ranzan', 'Ranzan', NULL, 'geonames', NULL, 13118912),
-('嵐山町', '嵐山町', 'ja', 'geonames', NULL, 13118912);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('嵐山町', '嵐山町', 'ja', 'geonames', NULL, 13118912),
 ('嵐山', '嵐山', 'ja', 'geonames', NULL, 13118912),
 ('toyoyama', 'Toyoyama', NULL, 'geonames', NULL, 13132738),
 ('oguchi', 'Ōguchi', NULL, 'geonames', NULL, 13132739),
-('fuso', 'Fusō', NULL, 'geonames', NULL, 13132740),
+('fuso', 'Fusō', NULL, 'geonames', NULL, 13132740);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('kota', 'Kōta', NULL, 'geonames', NULL, 13132741),
 ('oharu', 'Ōharu', NULL, 'geonames', NULL, 13132743),
 ('hirokawa', 'Hirokawa', NULL, 'geonames', NULL, 13132744),
@@ -71143,12 +71148,12 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('광양', '광양', 'ko', 'geonames', NULL, 1884178),
 ('кванъян', 'Кванъян', 'ru', 'geonames', NULL, 1884178),
 ('yonmu', 'Yŏnmu', NULL, 'geonames', NULL, 1886598),
-('donghae city', 'Donghae City', NULL, 'geonames', NULL, 1892823);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('donghae city', 'Donghae City', NULL, 'geonames', NULL, 1892823),
 ('донгхае', 'Донгхае', 'ru', 'geonames', NULL, 1892823),
 ('동해', '동해', 'ko', 'geonames', NULL, 1892823),
 ('pubal', 'Pubal', NULL, 'geonames', NULL, 1896953),
-('seongnam si', 'Seongnam-si', NULL, 'geonames', NULL, 1897000),
+('seongnam si', 'Seongnam-si', NULL, 'geonames', NULL, 1897000);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('성남시', '성남시', 'ko', 'geonames', NULL, 1897000),
 ('성남', '성남', 'ko', 'geonames', NULL, 1897000),
 ('seongnam', 'Seongnam', 'en', 'geonames', NULL, 1897000),
@@ -71424,9 +71429,10 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('zharkent', 'Zharkent', NULL, 'geonames', NULL, 1520253),
 ('жаркент', 'Жаркент', 'ru', 'geonames', NULL, 1520253),
 ('панфилов', 'Панфилов', 'ru', 'geonames', NULL, 1520253),
-('ust kamenogorsk', 'Ust-Kamenogorsk', NULL, 'geonames', NULL, 1520316),
-('oskemen', 'Öskemen', 'kk', 'geonames', NULL, 1520316),
+('oskemen', 'Öskemen', NULL, 'geonames', NULL, 1520316),
+('oeskemen', 'OEskemen', NULL, 'geonames', NULL, 1520316),
 ('усть каменогорск', 'Усть-Каменогорск', 'ru', 'geonames', NULL, 1520316),
+('ust kamenogorsk', 'Ust-Kamenogorsk', 'en', 'geonames', NULL, 1520316),
 ('өскемен', 'Өскемен', 'kk', 'geonames', NULL, 1520316),
 ('satpayev', 'Satpayev', NULL, 'geonames', NULL, 1520692),
 ('satbayev', 'Sätbayev', 'kk', 'geonames', NULL, 1520692),
@@ -71461,6 +71467,10 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('kokshetau', 'Kokshetau', NULL, 'geonames', NULL, 1522203),
 ('көкшетау', 'Көкшетау', 'kk', 'geonames', NULL, 1522203),
 ('кокшетау', 'Кокшетау', 'ru', 'geonames', NULL, 1522203),
+('karabulak', 'Karabulak', NULL, 'geonames', NULL, 1522738),
+('qarabulaq', 'Qarabulaq', 'kk', 'geonames', NULL, 1522738),
+('карабулак', 'Карабулак', 'ru', 'geonames', NULL, 1522738),
+('қарабұлақ', 'Қарабұлақ', 'kk', 'geonames', NULL, 1522738),
 ('kentau', 'Kentau', NULL, 'geonames', NULL, 1522751),
 ('кентау', 'Кентау', 'ru', 'geonames', NULL, 1522751),
 ('esik', 'Esik', NULL, 'geonames', NULL, 1523741),
@@ -72143,9 +72153,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('sidi bennour', 'Sidi Bennour', NULL, 'geonames', NULL, 2536074),
 ('sidi allal el bahraoui', 'Sidi Allal El Bahraoui', NULL, 'geonames', NULL, 2536392),
 ('gueznaia', 'Gueznaia', NULL, 'geonames', NULL, 2537368),
-('settat', 'Settat', NULL, 'geonames', NULL, 2537406),
-('سطات', 'سطات', 'ar', 'geonames', NULL, 2537406);--> statement-breakpoint
+('settat', 'Settat', NULL, 'geonames', NULL, 2537406);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('سطات', 'سطات', 'ar', 'geonames', NULL, 2537406),
 ('сеттат', 'Сеттат', 'ru', 'geonames', NULL, 2537406),
 ('selouane', 'Selouane', NULL, 'geonames', NULL, 2537469),
 ('zeghanghane', 'Zeghanghane', NULL, 'geonames', NULL, 2537538),
@@ -73144,9 +73154,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('sangyoung', 'Sangyoung', NULL, 'geonames', NULL, 13589382),
 ('mingala tangnyunt', 'Mingala Tangnyunt', NULL, 'geonames', NULL, 13589383),
 ('мингала тангнюнт', 'Мингала Тангнюнт', 'ru', 'geonames', NULL, 13589383),
-('uliastay', 'Uliastay', NULL, 'geonames', NULL, 1515007),
-('улиастаи', 'Улиастай', 'mn', 'geonames', NULL, 1515007);--> statement-breakpoint
+('uliastay', 'Uliastay', NULL, 'geonames', NULL, 1515007);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('улиастаи', 'Улиастай', 'mn', 'geonames', NULL, 1515007),
 ('uliastai', 'Uliastai', 'en', 'geonames', NULL, 1515007),
 ('uliyasutai', 'Uliyasutai', 'en', 'geonames', NULL, 1515007),
 ('oulia sontai', 'Oulia-Sontai', 'en', 'geonames', NULL, 1515007),
@@ -74145,9 +74155,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('тесоюка', 'Тесоюка', 'ru', 'geonames', NULL, 3817731),
 ('tepexpan', 'Tepexpan', NULL, 'geonames', NULL, 3817746),
 ('тепекспан', 'Тепекспан', 'ru', 'geonames', NULL, 3817746),
-('santa maria ajoloapan', 'Santa María Ajoloapan', NULL, 'geonames', NULL, 3817809),
-('санта мария ахолоапан', 'Санта Мария Ахолоапан', 'ru', 'geonames', NULL, 3817809);--> statement-breakpoint
+('santa maria ajoloapan', 'Santa María Ajoloapan', NULL, 'geonames', NULL, 3817809);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('санта мария ахолоапан', 'Санта Мария Ахолоапан', 'ru', 'geonames', NULL, 3817809),
 ('san andres cholula', 'San Andrés Cholula', NULL, 'geonames', NULL, 3818742),
 ('сан андрес чолула', 'Сан Андрес Чолула', 'ru', 'geonames', NULL, 3818742),
 ('alto lucero', 'Alto Lucero', NULL, 'geonames', NULL, 3824536),
@@ -75146,9 +75156,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('tanjung sepat', 'Tanjung Sepat', NULL, 'geonames', NULL, 1741562),
 ('sungai lalang', 'Sungai Lalang', NULL, 'geonames', NULL, 1742731),
 ('sungai dua', 'Sungai Dua', NULL, 'geonames', NULL, 1742815),
-('seri kembangan', 'Seri Kembangan', NULL, 'geonames', NULL, 1744246),
-('serdang', 'Serdang', 'ms', 'geonames', NULL, 1744246);--> statement-breakpoint
+('seri kembangan', 'Seri Kembangan', NULL, 'geonames', NULL, 1744246);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('serdang', 'Serdang', 'ms', 'geonames', NULL, 1744246),
 ('сери кембанган', 'Сери Кембанган', 'ru', 'geonames', NULL, 1744246),
 ('serian', 'Serian', NULL, 'geonames', NULL, 1744288),
 ('seputeh', 'Seputeh', NULL, 'geonames', NULL, 1744508),
@@ -76147,9 +76157,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('den bosch', 'Den Bosch', 'nl', 'geonames', NULL, 2747351),
 ('хертогенбос', 'Хертогенбос', 'ru', 'geonames', NULL, 2747351),
 ('s gravenzande', '''s-Gravenzande', NULL, 'geonames', NULL, 2747364),
-('the hague', 'The Hague', NULL, 'geonames', NULL, 2747373),
-('den haag', 'Den Haag', 'nl', 'geonames', NULL, 2747373);--> statement-breakpoint
+('the hague', 'The Hague', NULL, 'geonames', NULL, 2747373);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('den haag', 'Den Haag', 'nl', 'geonames', NULL, 2747373),
 ('гаага', 'Гаага', 'ru', 'geonames', NULL, 2747373),
 ('hague', 'Hague', 'en', 'geonames', NULL, 2747373),
 ('schijndel', 'Schijndel', NULL, 'geonames', NULL, 2747584),
@@ -76728,6 +76738,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('бленем', 'Бленем', 'ru', 'geonames', NULL, 6243926),
 ('upper hutt', 'Upper Hutt', NULL, 'geonames', NULL, 6244895),
 ('аппер хатт', 'Аппер-Хатт', 'ru', 'geonames', NULL, 6244895),
+('taqah', 'Ţāqah', NULL, 'geonames', NULL, 286188),
 ('sur', 'Sur', NULL, 'geonames', NULL, 286245),
 ('сур', 'Сур', 'ru', 'geonames', NULL, 286245),
 ('صور', 'صور', 'ar', 'geonames', NULL, 286245),
@@ -77147,10 +77158,10 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('tagum', 'Tagum', 'en', 'geonames', NULL, 1684269),
 ('тагум', 'Тагум', 'ru', 'geonames', NULL, 1684269),
 ('taguig', 'Taguig', NULL, 'geonames', NULL, 1684308),
-('city of taguig', 'City of Taguig', 'en', 'geonames', NULL, 1684308),
-('тагиг', 'Тагиг', 'ru', 'geonames', NULL, 1684308),
-('tagudin', 'Tagudin', NULL, 'geonames', NULL, 1684320);--> statement-breakpoint
+('city of taguig', 'City of Taguig', 'en', 'geonames', NULL, 1684308);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('тагиг', 'Тагиг', 'ru', 'geonames', NULL, 1684308),
+('tagudin', 'Tagudin', NULL, 'geonames', NULL, 1684320),
 ('tagoloan', 'Tagoloan', NULL, 'geonames', NULL, 1684379),
 ('tagbina', 'Tagbina', NULL, 'geonames', NULL, 1684491),
 ('tagbilaran city', 'Tagbilaran City', NULL, 'geonames', NULL, 1684497),
@@ -78148,10 +78159,10 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('нанкана сахиб', 'Нанкана-Сахиб', 'ru', 'geonames', NULL, 1169372),
 ('ننکانہ صاحب', 'ننکانہ صاحب', 'ur', 'geonames', NULL, 1169372),
 ('muzaffargarh', 'Muzaffargarh', NULL, 'geonames', NULL, 1169605),
-('музаффаргар', 'Музаффаргар', 'ru', 'geonames', NULL, 1169605),
-('مظفر گڑھ', 'مظفر گڑھ', 'ur', 'geonames', NULL, 1169605),
-('музаффаргарх', 'Музаффаргарх', 'ru', 'geonames', NULL, 1169605);--> statement-breakpoint
+('музаффаргар', 'Музаффаргар', 'ru', 'geonames', NULL, 1169605);--> statement-breakpoint
 INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('مظفر گڑھ', 'مظفر گڑھ', 'ur', 'geonames', NULL, 1169605),
+('музаффаргарх', 'Музаффаргарх', 'ru', 'geonames', NULL, 1169605),
 ('muzaffarabad', 'Muzaffarābād', NULL, 'geonames', NULL, 1169607),
 ('музаффарабад', 'Музаффарабад', 'ru', 'geonames', NULL, 1169607),
 ('مظفر اباد', 'مظفر آباد', 'ur', 'geonames', NULL, 1169607),
@@ -78333,6 +78344,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('jauharabad', 'Jauharabad', NULL, 'geonames', NULL, 1176022),
 ('джаухарабад', 'Джаухарабад', 'ru', 'geonames', NULL, 1176022),
 ('jatoi shimali', 'Jatoi Shimali', NULL, 'geonames', NULL, 1176035),
+('jattial', 'Jattial', NULL, 'geonames', NULL, 1176047),
+('جتیال', 'جتیال', 'ur', 'geonames', NULL, 1176047),
 ('jaranwala', 'Jaranwala', NULL, 'geonames', NULL, 1176106),
 ('جڑانوالہ', 'جڑانوالہ', 'ur', 'geonames', NULL, 1176106),
 ('джаранвала', 'Джаранвала', 'ru', 'geonames', NULL, 1176106),
@@ -78472,6 +78485,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('daur', 'Daur', NULL, 'geonames', NULL, 1180374),
 ('даур', 'Даур', 'ru', 'geonames', NULL, 1180374),
 ('daud khel', 'Daud Khel', NULL, 'geonames', NULL, 1180419),
+('daska', 'Daska', NULL, 'geonames', NULL, 1180436),
+('даска', 'Даска', 'ru', 'geonames', NULL, 1180436),
 ('darya khan', 'Darya Khan', NULL, 'geonames', NULL, 1180454),
 ('دریا خان', 'دریا خان', 'ur', 'geonames', NULL, 1180454),
 ('dajal', 'Dajal', NULL, 'geonames', NULL, 1180752),
@@ -78509,6 +78524,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('чаквал', 'Чаквал', 'ru', 'geonames', NULL, 1181636),
 ('chak azam sahu', 'Chak Azam Sahu', NULL, 'geonames', NULL, 1181887),
 ('chak', 'Chak', NULL, 'geonames', NULL, 1181910),
+('چڪ', 'چَڪ', 'ur', 'geonames', NULL, 1181910),
 ('burewala', 'Burewala', NULL, 'geonames', NULL, 1182092),
 ('бурьюала', 'Бурьюала', 'ru', 'geonames', NULL, 1182092),
 ('buni', 'Buni', NULL, 'geonames', NULL, 1182122),
@@ -78575,6 +78591,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('абботабад', 'Абботабад', 'ru', 'geonames', NULL, 1185056),
 ('bahawalnagar', 'Bahawalnagar', NULL, 'geonames', NULL, 1332083),
 ('бахауалнагар', 'Бахауалнагар', 'ru', 'geonames', NULL, 1332083),
+('talagang', 'Talagang', NULL, 'geonames', NULL, 1335232),
+('تلہ گنگ', 'تلہ گنگ', 'ur', 'geonames', NULL, 1335232),
 ('kamra', 'Kamra', NULL, 'geonames', NULL, 1340665),
 ('nowshera cantonment', 'Nowshera Cantonment', NULL, 'geonames', NULL, 1341204),
 ('ahmadpur sial', 'Ahmadpur Sial', NULL, 'geonames', NULL, 1356491),
@@ -79142,7 +79160,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('люблинец', 'Люблинец', 'ru', 'geonames', NULL, 3092906),
 ('lubin', 'Lubin', NULL, 'geonames', NULL, 3092931),
 ('любин', 'Любин', 'ru', 'geonames', NULL, 3092931),
-('luban', 'Lubań', NULL, 'geonames', NULL, 3093040),
+('luban', 'Lubań', NULL, 'geonames', NULL, 3093040);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('любань', 'Любань', 'ru', 'geonames', NULL, 3093040),
 ('łowicz', 'Łowicz', NULL, 'geonames', NULL, 3093066),
 ('lowicz', 'Lowicz', NULL, 'geonames', NULL, 3093066),
@@ -79151,8 +79170,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('lodz', 'Lodz', NULL, 'geonames', NULL, 3093133),
 ('лодзь', 'Лодзь', 'ru', 'geonames', NULL, 3093133),
 ('libiaz', 'Libiąż', NULL, 'geonames', NULL, 3093457),
-('либенж', 'Либёнж', 'ru', 'geonames', NULL, 3093457);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('либенж', 'Либёнж', 'ru', 'geonames', NULL, 3093457),
 ('leszno', 'Leszno', NULL, 'geonames', NULL, 3093524),
 ('лешно', 'Лешно', 'ru', 'geonames', NULL, 3093524),
 ('legnica', 'Legnica', NULL, 'geonames', NULL, 3093692),
@@ -80143,7 +80161,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('zajecar', 'Zaječar', NULL, 'geonames', NULL, 784024),
 ('заечар', 'Заечар', 'ru', 'geonames', NULL, 784024),
 ('зајечар', 'Зајечар', 'sr', 'geonames', NULL, 784024),
-('vrsac', 'Vršac', NULL, 'geonames', NULL, 784136),
+('vrsac', 'Vršac', NULL, 'geonames', NULL, 784136);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('вршац', 'Вршац', 'sr', 'geonames', NULL, 784136),
 ('vranje', 'Vranje', NULL, 'geonames', NULL, 784227),
 ('врање', 'Врање', 'sr', 'geonames', NULL, 784227),
@@ -80152,8 +80171,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('трстеник', 'Трстеник', 'sr', 'geonames', NULL, 784873),
 ('stara pazova', 'Stara Pazova', NULL, 'geonames', NULL, 785559),
 ('стара пазова', 'Стара Пазова', 'sr', 'geonames', NULL, 785559),
-('sremcica', 'Sremčica', NULL, 'geonames', NULL, 785615);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('sremcica', 'Sremčica', NULL, 'geonames', NULL, 785615),
 ('smederevska palanka', 'Smederevska Palanka', NULL, 'geonames', NULL, 785753),
 ('смедеревска паланка', 'Смедеревска-Паланка', 'ru', 'geonames', NULL, 785753),
 ('smederevo', 'Smederevo', NULL, 'geonames', NULL, 785756),
@@ -81144,7 +81162,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('курск', 'Курск', 'ru', 'geonames', NULL, 538560),
 ('kurovskoye', 'Kurovskoye', NULL, 'geonames', NULL, 538601),
 ('куровское', 'Куровское', 'ru', 'geonames', NULL, 538601),
-('kurganinsk', 'Kurganinsk', NULL, 'geonames', NULL, 538836),
+('kurganinsk', 'Kurganinsk', NULL, 'geonames', NULL, 538836);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('курганинск', 'Курганинск', 'ru', 'geonames', NULL, 538836),
 ('kurchatov', 'Kurchatov', NULL, 'geonames', NULL, 538908),
 ('курчатов', 'Курчатов', 'ru', 'geonames', NULL, 538908),
@@ -81153,8 +81172,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('kurcaloj', 'Kurčaloj', 'ru', 'geonames', NULL, 538913),
 ('kungur', 'Kungur', NULL, 'geonames', NULL, 539147),
 ('кунгур', 'Кунгур', 'ru', 'geonames', NULL, 539147),
-('kumertau', 'Kumertau', NULL, 'geonames', NULL, 539283);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('kumertau', 'Kumertau', NULL, 'geonames', NULL, 539283),
 ('кумертау', 'Кумертау', 'ru', 'geonames', NULL, 539283),
 ('kulebaki', 'Kulebaki', NULL, 'geonames', NULL, 539555),
 ('кулебаки', 'Кулебаки', 'ru', 'geonames', NULL, 539555),
@@ -82145,7 +82163,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('ozyorsk', 'Ozyorsk', 'en', 'geonames', NULL, 1538634),
 ('zheleznogorsk', 'Zheleznogorsk', NULL, 'geonames', NULL, 1538635),
 ('железногорск', 'Железногорск', 'ru', 'geonames', NULL, 1538635),
-('novoural sk', 'Novoural’sk', NULL, 'geonames', NULL, 1538636),
+('novoural sk', 'Novoural’sk', NULL, 'geonames', NULL, 1538636);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('верх неивинскии', 'Верх-Нейвинский', 'ru', 'geonames', NULL, 1538636),
 ('новоуральск', 'Новоуральск', 'ru', 'geonames', NULL, 1538636),
 ('свердловск 44', 'Свердловск-44', 'ru', 'geonames', NULL, 1538636),
@@ -82154,8 +82173,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('gubkinskiy', 'Gubkinskiy', NULL, 'geonames', NULL, 1539209),
 ('губкинскии', 'Губкинский', 'ru', 'geonames', NULL, 1539209),
 ('raduzhny', 'Raduzhny', NULL, 'geonames', NULL, 1540356),
-('радужныи', 'Радужный', 'ru', 'geonames', NULL, 1540356);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('радужныи', 'Радужный', 'ru', 'geonames', NULL, 1540356),
 ('muravlenko', 'Muravlenko', NULL, 'geonames', NULL, 1540711),
 ('муравленко', 'Муравленко', 'ru', 'geonames', NULL, 1540711),
 ('lyantor', 'Lyantor', NULL, 'geonames', NULL, 1541359),
@@ -83146,7 +83164,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('любляна', 'Любляна', 'ru', 'geonames', NULL, 3196359),
 ('kranj', 'Kranj', NULL, 'geonames', NULL, 3197378),
 ('крань', 'Крань', 'ru', 'geonames', NULL, 3197378),
-('koper', 'Koper', NULL, 'geonames', NULL, 3197753),
+('koper', 'Koper', NULL, 'geonames', NULL, 3197753);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('копер', 'Копер', 'ru', 'geonames', NULL, 3197753),
 ('celje', 'Celje', NULL, 'geonames', NULL, 3202781),
 ('целе', 'Целе', 'ru', 'geonames', NULL, 3202781),
@@ -83155,8 +83174,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('vranov nad toplou', 'Vranov nad Topľou', NULL, 'geonames', NULL, 723195),
 ('вранов над топлеу', 'Вранов-над-Топлёу', 'ru', 'geonames', NULL, 723195),
 ('trebisov', 'Trebišov', NULL, 'geonames', NULL, 723358),
-('требишов', 'Требишов', 'ru', 'geonames', NULL, 723358);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('требишов', 'Требишов', 'ru', 'geonames', NULL, 723358),
 ('stara lubovna', 'Stará Ľubovňa', NULL, 'geonames', NULL, 723505),
 ('стара любовня', 'Стара Любовня', 'ru', 'geonames', NULL, 723505),
 ('spisska nova ves', 'Spišská Nová Ves', NULL, 'geonames', NULL, 723526),
@@ -84147,7 +84165,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('เทศบาลเมองชมพร', 'เทศบาลเมืองชุมพร', 'th', 'geonames', NULL, 1153557),
 ('chom bueng', 'Chom Bueng', NULL, 'geonames', NULL, 1153646),
 ('จอมบง', 'จอมบึง', 'th', 'geonames', NULL, 1153646),
-('chiang rai', 'Chiang Rai', NULL, 'geonames', NULL, 1153669),
+('chiang rai', 'Chiang Rai', NULL, 'geonames', NULL, 1153669);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('чианграи', 'Чианграй', 'ru', 'geonames', NULL, 1153669),
 ('เชยงราย', 'เชียงราย', 'th', 'geonames', NULL, 1153669),
 ('เทศบาลนครเชยงราย', 'เทศบาลนครเชียงราย', 'th', 'geonames', NULL, 1153669),
@@ -84156,8 +84175,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('чианг маи', 'Чианг-Май', 'ru', 'geonames', NULL, 1153671),
 ('แมรม เชยงใหม', 'แม่ริม เชียงใหม่', 'th', 'geonames', NULL, 1153671),
 ('chiangmai', 'Chiangmai', 'en', 'geonames', NULL, 1153671),
-('cha am', 'Cha-am', NULL, 'geonames', NULL, 1153807);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('cha am', 'Cha-am', NULL, 'geonames', NULL, 1153807),
 ('ча ам', 'Ча-ам', 'ru', 'geonames', NULL, 1153807),
 ('ชะอา', 'ชะอำ', 'th', 'geonames', NULL, 1153807),
 ('bo phloi', 'Bo Phloi', NULL, 'geonames', NULL, 1153850),
@@ -84945,7 +84963,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('туркменгала', 'Туркменгала', 'ru', 'geonames', NULL, 1218195),
 ('tejen', 'Tejen', NULL, 'geonames', NULL, 1218239),
 ('теджен', 'Теджен', 'ru', 'geonames', NULL, 1218239),
-('seydi', 'Seydi', NULL, 'geonames', NULL, 1218420),
+('seydi', 'Seýdi', NULL, 'geonames', NULL, 1218420),
 ('сеиди', 'Сейди', 'ru', 'geonames', NULL, 1218420),
 ('sayat', 'Saýat', NULL, 'geonames', NULL, 1218436),
 ('sarahs', 'Sarahs', NULL, 'geonames', NULL, 1218456),
@@ -84958,6 +84976,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('керки', 'Керки', 'ru', 'geonames', NULL, 1219002),
 ('magdanly', 'Magdanly', NULL, 'geonames', NULL, 1219392),
 ('магданлы', 'Магданлы', 'ru', 'geonames', NULL, 1219392),
+('danew', 'Dänew', NULL, 'geonames', NULL, 1219525),
+('daenew', 'Daenew', NULL, 'geonames', NULL, 1219525),
+('дянев', 'Дянев', 'ru', 'geonames', NULL, 1219525),
 ('casgyn', 'Çaşgyn', NULL, 'geonames', NULL, 1219638),
 ('чашкент', 'Чашкент', 'ru', 'geonames', NULL, 1219638),
 ('turkmenabat', 'Türkmenabat', NULL, 'geonames', NULL, 1219649),
@@ -85145,7 +85166,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('zeramedine', 'Zeramedine', NULL, 'geonames', NULL, 2472838),
 ('زرمدين', 'زرمدين', 'ar', 'geonames', NULL, 2472838),
 ('sidi husayn', 'Sīdī Ḥusayn', NULL, 'geonames', NULL, 2473164),
-('сиди хусаин', 'Сиди Хусайн', 'ru', 'geonames', NULL, 2473164),
+('сиди хусаин', 'Сиди Хусайн', 'ru', 'geonames', NULL, 2473164);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('sahline', 'Sahline', NULL, 'geonames', NULL, 2473190),
 ('chebba', 'Chebba', NULL, 'geonames', NULL, 2473229),
 ('aryanah', 'Aryanah', NULL, 'geonames', NULL, 2473247),
@@ -85157,8 +85179,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('ouardenine', 'Ouardenine', NULL, 'geonames', NULL, 2473420),
 ('kairouan', 'Kairouan', NULL, 'geonames', NULL, 2473449),
 ('القيروان', 'القيروان', 'ar', 'geonames', NULL, 2473449),
-('каируан', 'Кайруан', 'ru', 'geonames', NULL, 2473449);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('каируан', 'Кайруан', 'ru', 'geonames', NULL, 2473449),
 ('kasserine', 'Kasserine', NULL, 'geonames', NULL, 2473457),
 ('кассерин', 'Кассерин', 'ru', 'geonames', NULL, 2473457),
 ('القصرين', 'القصرين', 'ar', 'geonames', NULL, 2473457),
@@ -85983,6 +86004,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('бига', 'Бига', 'ru', 'geonames', NULL, 750605),
 ('beypazarı', 'Beypazarı', NULL, 'geonames', NULL, 750637),
 ('beypazari', 'Beypazari', NULL, 'geonames', NULL, 750637),
+('beykoz', 'Beykoz', NULL, 'geonames', NULL, 750662),
 ('besikduzu', 'Beşikdüzü', NULL, 'geonames', NULL, 750735),
 ('besikduezue', 'Besikduezue', NULL, 'geonames', NULL, 750735),
 ('bayburt', 'Bayburt', NULL, 'geonames', NULL, 750938),
@@ -86145,7 +86167,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('taitung', 'Taitung', NULL, 'geonames', NULL, 1668295),
 ('臺東', '臺東', 'zh', 'geonames', NULL, 1668295),
 ('таитунг', 'Таитунг', 'ru', 'geonames', NULL, 1668295),
-('taipei', 'Taipei', NULL, 'geonames', NULL, 1668341),
+('taipei', 'Taipei', NULL, 'geonames', NULL, 1668341);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('таибэи', 'Тайбэй', 'ru', 'geonames', NULL, 1668341),
 ('台北市', '台北市', 'zh', 'geonames', NULL, 1668341),
 ('臺北市', '臺北市', 'zh', 'geonames', NULL, 1668341),
@@ -86158,8 +86181,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('xinying district', 'Xinying District', 'en', 'geonames', NULL, 1668353),
 ('新營區', '新營區', 'zh', 'geonames', NULL, 1668353),
 ('tainan', 'Tainan', NULL, 'geonames', NULL, 1668355),
-('臺南市', '臺南市', 'zh', 'geonames', NULL, 1668355);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('臺南市', '臺南市', 'zh', 'geonames', NULL, 1668355),
 ('таинань', 'Тайнань', 'ru', 'geonames', NULL, 1668355),
 ('tainan city', 'Tainan City', 'en', 'geonames', NULL, 1668355),
 ('taichung', 'Taichung', NULL, 'geonames', NULL, 1668399),
@@ -87146,7 +87168,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('хмільник', 'Хмільник', 'uk', 'geonames', NULL, 706380),
 ('kherson', 'Kherson', NULL, 'geonames', NULL, 706448),
 ('херсон', 'Херсон', 'ru', 'geonames', NULL, 706448),
-('херсонскую', 'Херсонскую', 'ru', 'geonames', NULL, 706448),
+('херсонскую', 'Херсонскую', 'ru', 'geonames', NULL, 706448);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('khartsyzk', 'Khartsyzk', NULL, 'geonames', NULL, 706466),
 ('khartsyzsk', 'Khartsyzsk', 'en', 'geonames', NULL, 706466),
 ('харцызск', 'Харцызск', 'ru', 'geonames', NULL, 706466),
@@ -87159,8 +87182,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('керчь', 'Керчь', 'ru', 'geonames', NULL, 706524),
 ('керч', 'Керч', 'uk', 'geonames', NULL, 706524),
 ('kozyatyn', 'Kozyatyn', NULL, 'geonames', NULL, 706571),
-('козятин', 'Козятин', 'uk', 'geonames', NULL, 706571);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('козятин', 'Козятин', 'uk', 'geonames', NULL, 706571),
 ('казатин', 'Казатин', 'ru', 'geonames', NULL, 706571),
 ('kaniv', 'Kaniv', NULL, 'geonames', NULL, 706900),
 ('канев', 'Канев', 'ru', 'geonames', NULL, 706900),
@@ -87913,7 +87935,6 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('дирфилд бич', 'Дирфилд-Бич', 'ru', 'geonames', NULL, 4153071),
 ('delray beach', 'Delray Beach', NULL, 'geonames', NULL, 4153132),
 ('делреи бич', 'Делрей-Бич', 'ru', 'geonames', NULL, 4153132),
-('del ray beach', 'Del Ray Beach', 'en', 'geonames', NULL, 4153132),
 ('deltona', 'Deltona', NULL, 'geonames', NULL, 4153146),
 ('делтона', 'Делтона', 'ru', 'geonames', NULL, 4153146),
 ('doral', 'Doral', NULL, 'geonames', NULL, 4153471),
@@ -88148,7 +88169,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('паин хиллс', 'Пайн Хиллс', 'ru', 'geonames', NULL, 4168459),
 ('pinecrest', 'Pinecrest', NULL, 'geonames', NULL, 4168590),
 ('паинкрест', 'Пайнкрест', 'ru', 'geonames', NULL, 4168590),
-('pinellas park', 'Pinellas Park', NULL, 'geonames', NULL, 4168630),
+('pinellas park', 'Pinellas Park', NULL, 'geonames', NULL, 4168630);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('пинелас парк', 'Пинелас Парк', 'ru', 'geonames', NULL, 4168630),
 ('pinewood', 'Pinewood', NULL, 'geonames', NULL, 4168659),
 ('паинвуд', 'Пайнвуд', 'ru', 'geonames', NULL, 4168659),
@@ -88160,8 +88182,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('poinciana', 'Poinciana', NULL, 'geonames', NULL, 4168930),
 ('поинсиана', 'Поинсиана', 'ru', 'geonames', NULL, 4168930),
 ('pompano beach', 'Pompano Beach', NULL, 'geonames', NULL, 4169014),
-('помпано бич', 'Помпано-Бич', 'ru', 'geonames', NULL, 4169014);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('помпано бич', 'Помпано-Бич', 'ru', 'geonames', NULL, 4169014),
 ('ponte vedra beach', 'Ponte Vedra Beach', NULL, 'geonames', NULL, 4169060),
 ('понте ведра бич', 'Понте-Ведра-Бич', 'ru', 'geonames', NULL, 4169060),
 ('port charlotte', 'Port Charlotte', NULL, 'geonames', NULL, 4169130),
@@ -89149,7 +89170,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('kinston', 'Kinston', NULL, 'geonames', NULL, 4474436),
 ('кинстон', 'Кинстон', 'ru', 'geonames', NULL, 4474436),
 ('laurinburg', 'Laurinburg', NULL, 'geonames', NULL, 4475347),
-('лоринберг', 'Лоринберг', 'ru', 'geonames', NULL, 4475347),
+('лоринберг', 'Лоринберг', 'ru', 'geonames', NULL, 4475347);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('leland', 'Leland', NULL, 'geonames', NULL, 4475622),
 ('лиленд', 'Лиленд', 'ru', 'geonames', NULL, 4475622),
 ('lenoir', 'Lenoir', NULL, 'geonames', NULL, 4475640),
@@ -89161,8 +89183,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('matthews', 'Matthews', NULL, 'geonames', NULL, 4478334),
 ('мэтьюс', 'Мэтьюс', 'ru', 'geonames', NULL, 4478334),
 ('mint hill', 'Mint Hill', NULL, 'geonames', NULL, 4479759),
-('минт хилл', 'Минт Хилл', 'ru', 'geonames', NULL, 4479759);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('минт хилл', 'Минт Хилл', 'ru', 'geonames', NULL, 4479759),
 ('monroe', 'Monroe', NULL, 'geonames', NULL, 4479946),
 ('монро', 'Монро', 'ru', 'geonames', NULL, 4479946),
 ('mooresville', 'Mooresville', NULL, 'geonames', NULL, 4480125),
@@ -90150,7 +90171,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('ledyard', 'Ledyard', NULL, 'geonames', NULL, 4837648),
 ('ledyard center', 'Ledyard Center', 'en', 'geonames', NULL, 4837648),
 ('ледярд', 'Ледярд', 'ru', 'geonames', NULL, 4837648),
-('madison', 'Madison', NULL, 'geonames', NULL, 4838116),
+('madison', 'Madison', NULL, 'geonames', NULL, 4838116);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('мадисон', 'Мадисон', 'ru', 'geonames', NULL, 4838116),
 ('мэдисон', 'Мэдисон', 'ru', 'geonames', NULL, 4838116),
 ('manchester', 'Manchester', NULL, 'geonames', NULL, 4838174),
@@ -90162,8 +90184,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('middletown', 'Middletown', NULL, 'geonames', NULL, 4838633),
 ('мидлтаун', 'Мидлтаун', 'ru', 'geonames', NULL, 4838633),
 ('milford', 'Milford', NULL, 'geonames', NULL, 4838652),
-('милфорд', 'Милфорд', 'ru', 'geonames', NULL, 4838652);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('милфорд', 'Милфорд', 'ru', 'geonames', NULL, 4838652),
 ('montville center', 'Montville Center', NULL, 'geonames', NULL, 4838887),
 ('монтвилл центр', 'Монтвилл Центр', 'ru', 'geonames', NULL, 4838887),
 ('naugatuck', 'Naugatuck', NULL, 'geonames', NULL, 4839222),
@@ -91151,7 +91172,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('элк ривер', 'Элк-Ривер', 'ru', 'geonames', NULL, 5025471),
 ('faribault', 'Faribault', NULL, 'geonames', NULL, 5026291),
 ('фэрибо', 'Фэрибо', 'ru', 'geonames', NULL, 5026291),
-('farmington', 'Farmington', NULL, 'geonames', NULL, 5026321),
+('farmington', 'Farmington', NULL, 'geonames', NULL, 5026321);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('фармингтон', 'Фармингтон', 'ru', 'geonames', NULL, 5026321),
 ('forest lake', 'Forest Lake', NULL, 'geonames', NULL, 5027117),
 ('форест леик', 'Форест-Лейк', 'ru', 'geonames', NULL, 5027117),
@@ -91163,8 +91185,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('хам леик', 'Хам-Лейк', 'ru', 'geonames', NULL, 5029181),
 ('hastings', 'Hastings', NULL, 'geonames', NULL, 5029500),
 ('хеистингс', 'Хейстингс', 'ru', 'geonames', NULL, 5029500),
-('hibbing', 'Hibbing', NULL, 'geonames', NULL, 5030005);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('hibbing', 'Hibbing', NULL, 'geonames', NULL, 5030005),
 ('хиббинг', 'Хиббинг', 'ru', 'geonames', NULL, 5030005),
 ('hopkins', 'Hopkins', NULL, 'geonames', NULL, 5030670),
 ('хопкинс', 'Хопкинс', 'ru', 'geonames', NULL, 5030670),
@@ -92152,7 +92173,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('абердин', 'Абердин', 'ru', 'geonames', NULL, 5225857),
 ('brookings', 'Brookings', NULL, 'geonames', NULL, 5226534),
 ('брукингз', 'Брукингз', 'ru', 'geonames', NULL, 5226534),
-('mitchell', 'Mitchell', NULL, 'geonames', NULL, 5229794),
+('mitchell', 'Mitchell', NULL, 'geonames', NULL, 5229794);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('митчелл', 'Митчелл', 'ru', 'geonames', NULL, 5229794),
 ('sioux falls', 'Sioux Falls', NULL, 'geonames', NULL, 5231851),
 ('су фолс', 'Су-Фолс', 'ru', 'geonames', NULL, 5231851),
@@ -92164,8 +92186,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('колчестер', 'Колчестер', 'ru', 'geonames', NULL, 5235024),
 ('rutland', 'Rutland', NULL, 'geonames', NULL, 5240509),
 ('ратленд', 'Ратленд', 'ru', 'geonames', NULL, 5240509),
-('south burlington', 'South Burlington', NULL, 'geonames', NULL, 5241248);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('south burlington', 'South Burlington', NULL, 'geonames', NULL, 5241248),
 ('саут берлингтон', 'Саут-Берлингтон', 'ru', 'geonames', NULL, 5241248),
 ('appleton', 'Appleton', NULL, 'geonames', NULL, 5244080),
 ('аплтон', 'Аплтон', 'ru', 'geonames', NULL, 5244080),
@@ -93153,7 +93174,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('whittier', 'Whittier', NULL, 'geonames', NULL, 5409059),
 ('виттиер', 'Виттиер', 'ru', 'geonames', NULL, 5409059),
 ('wildomar', 'Wildomar', NULL, 'geonames', NULL, 5409260),
-('уаилдомар', 'Уайлдомар', 'ru', 'geonames', NULL, 5409260),
+('уаилдомар', 'Уайлдомар', 'ru', 'geonames', NULL, 5409260);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('willowbrook', 'Willowbrook', NULL, 'geonames', NULL, 5409768),
 ('уиллоубрук', 'Уиллоубрук', 'ru', 'geonames', NULL, 5409768),
 ('windsor', 'Windsor', NULL, 'geonames', NULL, 5410004),
@@ -93165,8 +93187,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('yorba linda', 'Yorba Linda', NULL, 'geonames', NULL, 5410902),
 ('иорба линда', 'Йорба-Линда', 'ru', 'geonames', NULL, 5410902),
 ('yuba city', 'Yuba City', NULL, 'geonames', NULL, 5411015),
-('юба сити', 'Юба-Сити', 'ru', 'geonames', NULL, 5411015);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('юба сити', 'Юба-Сити', 'ru', 'geonames', NULL, 5411015),
 ('yucaipa', 'Yucaipa', NULL, 'geonames', NULL, 5411046),
 ('юкаипа', 'Юкайпа', 'ru', 'geonames', NULL, 5411046),
 ('yucca valley', 'Yucca Valley', NULL, 'geonames', NULL, 5411079),
@@ -93916,6 +93937,11 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('люсервилл тимониум', 'Люсервилл-Тимониум', 'ru', 'geonames', NULL, 7258897),
 ('setauket east setauket', 'Setauket-East Setauket', NULL, 'geonames', NULL, 7258965),
 ('сетаукет ист сетаукет', 'Сетаукет-Ист Сетаукет', 'ru', 'geonames', NULL, 7258965),
+('springfield', 'Springfield', NULL, 'geonames', NULL, 7259028),
+('springfield township', 'Springfield Township', 'en', 'geonames', NULL, 7259028),
+('springfield', 'Springfield', NULL, 'geonames', NULL, 7259029),
+('springfield township', 'Springfield Township', 'en', 'geonames', NULL, 7259029),
+('спрингфилд тауншип', 'Спрингфилд-Тауншип', 'ru', 'geonames', NULL, 7259029),
 ('st charles', 'St. Charles', NULL, 'geonames', NULL, 7259034),
 ('ст чарльз', 'Ст. Чарльз', 'ru', 'geonames', NULL, 7259034),
 ('suitland silver hill', 'Suitland-Silver Hill', NULL, 'geonames', NULL, 7259061),
@@ -94149,7 +94175,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('fray bentos', 'Fray Bentos', NULL, 'geonames', NULL, 3442568),
 ('villa de fray bentos', 'Villa de Fray Bentos', 'es', 'geonames', NULL, 3442568),
 ('villa fray bentos', 'Villa Fray Bentos', 'es', 'geonames', NULL, 3442568),
-('фраи бентос', 'Фрай-Бентос', 'ru', 'geonames', NULL, 3442568),
+('фраи бентос', 'Фрай-Бентос', 'ru', 'geonames', NULL, 3442568);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('florida', 'Florida', NULL, 'geonames', NULL, 3442585),
 ('флорида', 'Флорида', 'ru', 'geonames', NULL, 3442585),
 ('durazno', 'Durazno', NULL, 'geonames', NULL, 3442727),
@@ -94166,8 +94193,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('artigas', 'Artigas', NULL, 'geonames', NULL, 3443758),
 ('артигас', 'Артигас', 'ru', 'geonames', NULL, 3443758),
 ('barros blancos', 'Barros Blancos', NULL, 'geonames', NULL, 10098279),
-('nukus', 'Nukus', NULL, 'geonames', NULL, 601294);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('nukus', 'Nukus', NULL, 'geonames', NULL, 601294),
 ('нукус', 'Нукус', 'ru', 'geonames', NULL, 601294),
 ('qunghirot', 'Qŭnghirot', NULL, 'geonames', NULL, 601323),
 ('kungrad', 'Kungrad', 'en', 'geonames', NULL, 601323),
@@ -94766,7 +94792,6 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('xuan loc', 'Xuân Lộc', NULL, 'geonames', NULL, 1560565),
 ('ксуан лок', 'Ксуан Лок', 'ru', 'geonames', NULL, 1560565),
 ('xom my xuan', 'Xóm Mỹ Xuân', NULL, 'geonames', NULL, 1561210),
-('xom cai nuoc', 'Xóm Cái Nước', NULL, 'geonames', NULL, 1561907),
 ('cai đoi vam', 'Cái Đôi Vàm', NULL, 'geonames', NULL, 1561914),
 ('cai gjoi vam', 'Cai GJoi Vam', NULL, 'geonames', NULL, 1561914),
 ('trang bom', 'Trảng Bom', NULL, 'geonames', NULL, 1562176),
@@ -95151,7 +95176,8 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('ти тран туан чау', 'Ти Тран Туан Чау', 'ru', 'geonames', NULL, 1590900),
 ('ba na', 'Bà Nà', NULL, 'geonames', NULL, 1591236),
 ('bac quang', 'Bắc Quang', NULL, 'geonames', NULL, 1591440),
-('бак куанг', 'Бак Куанг', 'ru', 'geonames', NULL, 1591440),
+('бак куанг', 'Бак Куанг', 'ru', 'geonames', NULL, 1591440);--> statement-breakpoint
+INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
 ('bac ninh', 'Bắc Ninh', NULL, 'geonames', NULL, 1591449),
 ('бак нинь', 'Бак Нинь', 'ru', 'geonames', NULL, 1591449),
 ('bac lieu', 'Bạc Liêu', NULL, 'geonames', NULL, 1591474),
@@ -95167,8 +95193,7 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('long thanh', 'Long Thạnh', 'vi', 'geonames', NULL, 1593041),
 ('ap ho phong', 'Ấp Hô Phòng', NULL, 'geonames', NULL, 1593289),
 ('ap binh chau', 'Ấp Bình Châu', NULL, 'geonames', NULL, 1593889),
-('an trach', 'An Trạch', NULL, 'geonames', NULL, 1594188);--> statement-breakpoint
-INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id) VALUES
+('an trach', 'An Trạch', NULL, 'geonames', NULL, 1594188),
 ('an nhon', 'An Nhơn', NULL, 'geonames', NULL, 1594308),
 ('ан нхон', 'Ан Нхон', 'ru', 'geonames', NULL, 1594308),
 ('an khe', 'An Khê', NULL, 'geonames', NULL, 1594402),
@@ -95326,6 +95351,9 @@ INSERT INTO geo_aliases (normalized, alias, lang, source, country_code, city_id)
 ('туонг маи', 'Туонг Маи', 'ru', 'geonames', NULL, 13680023),
 ('port vila', 'Port-Vila', NULL, 'geonames', NULL, 2135171),
 ('порт вила', 'Порт-Вила', 'ru', 'geonames', NULL, 2135171),
+('luganville', 'Luganville', NULL, 'geonames', NULL, 2136150),
+('luganville bay', 'Luganville Bay', 'en', 'geonames', NULL, 2136150),
+('люганвиль', 'Люганвиль', 'ru', 'geonames', NULL, 2136150),
 ('mata utu', 'Mata-Utu', NULL, 'geonames', NULL, 4034821),
 ('mataʻutu', 'Matāʻutu', 'wls', 'geonames', NULL, 4034821),
 ('мата уту', 'Мата-Уту', 'ru', 'geonames', NULL, 4034821),

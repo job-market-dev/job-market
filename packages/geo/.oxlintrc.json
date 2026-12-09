@@ -19,7 +19,7 @@
               },
               {
                 "name": "pg",
-                "message": "Доступ к базе только через Db из @job-market/db."
+                "message": "Доступ к базе только через Db из @job-market/database."
               },
               {
                 "name": "@effect/ai-anthropic",

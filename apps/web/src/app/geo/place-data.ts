@@ -1,5 +1,5 @@
-import { Db, geoAliases, geoCities, geoCountries } from '@job-market/db';
-import type { GeoCityRow, GeoCountryRow } from '@job-market/db';
+import { Db, geoAliases, geoCities, geoCountries } from '@job-market/database';
+import type { GeoCityRow, GeoCountryRow } from '@job-market/database';
 import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 

@@ -8,7 +8,7 @@ const makeDatabase = PgDrizzle.makeWithDefaults();
 export class Db extends Context.Service<
   Db,
   Effect.Success<typeof makeDatabase>
->()('@job-market/db/Db') {
+>()('@job-market/database/Db') {
   static readonly layerWithoutDependencies = Layer.effect(this, makeDatabase);
 
   static readonly layer = this.layerWithoutDependencies.pipe(

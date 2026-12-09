@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { geoCities } from '@job-market/db';
+import { geoCities } from '@job-market/database';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
