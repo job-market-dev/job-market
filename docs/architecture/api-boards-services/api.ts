@@ -105,11 +105,82 @@ class JobBoardProvider extends Context.Service<JobBoardProvider, {
   readonly listJobs: (board: Board) => Effect.Effect<readonly ProviderJob[], ProviderError>;
 }>()('@job-market/api-boards/JobBoardProvider') {}
 
+export class ExtractionError extends Schema.TaggedError<ExtractionError>()('ExtractionError', {
+  apiJobId: Schema.String,
+  cause: Schema.Defect(),
+}) {}
+class ApiJobExtractor extends Context.Service<ApiJobExtractor, {
+  readonly extract: (job: ClaimedApiJob) => Effect.Effect<VacancyFields, ExtractionError | DbError>;
+}>()('@job-market/api-boards/ApiJobExtractor') {
+  static readonly layer: Layer<ApiJobExtractor, never, Db | LanguageModel>;
+}
+
 class GreenhouseClient extends Context.Service<GreenhouseClient, {
   readonly fetchJobs: (boardToken: string) => Effect.Effect<readonly GreenhouseJob[], ProviderError>;
 }>()('@job-market/api-boards/GreenhouseClient') {}
 
-// ===== @job-market/vacancies =====
+// ===== @job-market/vacancies: контракт вакансии =====
+
+export const Seniority = Schema.Literals(['intern', 'junior', 'middle', 'senior', 'lead', 'principal']);
+export const Workplace = Schema.Literals(['remote', 'hybrid', 'onsite']);
+export const EmploymentType = Schema.Literals([
+  'full_time', 'part_time', 'contract', 'freelance', 'internship',
+]);
+export const HiringParty = Schema.Literals(['employer', 'agency', 'unknown']);
+export const SalaryPeriod = Schema.Literals(['year', 'month', 'day', 'hour']);
+
+export const PlaceWords = Schema.Struct({
+  raw: Schema.String,
+  country: Schema.NullOr(Schema.String),
+  city: Schema.NullOr(Schema.String),
+  remote: Schema.Boolean,
+});
+export type PlaceWords = typeof PlaceWords.Type;
+
+export const Salary = Schema.Struct({
+  min: Schema.NullOr(Schema.Number),
+  max: Schema.NullOr(Schema.Number),
+  currency: Schema.NullOr(Schema.String),
+  period: Schema.NullOr(SalaryPeriod),
+  raw: Schema.NullOr(Schema.String),
+  gross: Schema.NullOr(Schema.Boolean),
+});
+export type Salary = typeof Salary.Type;
+
+export const VacancyFields = Schema.Struct({
+  title: Schema.String.annotate({ description: 'Название роли как в вакансии.' }),
+  company: Schema.NullOr(Schema.String),
+  companyUrl: Schema.NullOr(Schema.String),
+  hiringParty: HiringParty,
+  occupationId: Schema.NullOr(Schema.String),
+  suggestedOccupation: Schema.NullOr(Schema.String),
+  seniority: Schema.NullOr(Seniority),
+  experienceYearsMin: Schema.NullOr(Schema.Int),
+  workplace: Schema.NullOr(Workplace),
+  places: Schema.Array(PlaceWords),
+  employmentTypes: Schema.Array(EmploymentType),
+  salary: Schema.NullOr(Salary),
+  equity: Schema.NullOr(Schema.Boolean),
+  skills: Schema.Array(Schema.String),
+  niceSkills: Schema.Array(Schema.String),
+  languages: Schema.Array(Schema.Struct({ code: Schema.String, level: Schema.String })),
+  relocation: Schema.NullOr(Schema.Boolean),
+  visaSponsorship: Schema.NullOr(Schema.Boolean),
+  apply: Schema.Struct({
+    urls: Schema.Array(Schema.String),
+    emails: Schema.Array(Schema.String),
+    directMessage: Schema.Boolean,
+  }),
+  summary: Schema.String,
+  responsibilities: Schema.Array(Schema.String),
+  requirements: Schema.Array(Schema.String),
+  benefits: Schema.Array(Schema.String),
+});
+export type VacancyFields = typeof VacancyFields.Type;
+
+export declare const normalizeSalary: (salary: Salary) => Salary | undefined;
+
+// ===== @job-market/vacancies: сервисы =====
 
 export type VacancySource = 'api';
 export type VacancyDraft = {
@@ -119,7 +190,7 @@ export type VacancyDraft = {
   readonly sourceName: string;
   readonly postedAt: Date;
   readonly companyId: string | null;
-  readonly fields: ExtractedVacancy;
+  readonly fields: VacancyFields;
   readonly places: LocatedPlaces;
 };
 export class VacancyStore extends Context.Service<VacancyStore, {
@@ -140,16 +211,14 @@ export class VacancyLocator extends Context.Service<VacancyLocator, {
   static readonly layer: Layer<VacancyLocator, never, Db>;
 }
 
-// ===== @job-market/extractor =====
-
-export type VacancyText = {
-  readonly source: VacancySource;
-  readonly text: string;
-  readonly postedAt: Date;
-  readonly sourceName: string;
+export type OccupationLeaf = {
+  readonly id: string;
+  readonly path: readonly string[];
+  readonly description: string;
 };
-export class Extractor extends Context.Service<Extractor, {
-  readonly extract: (
-    input: VacancyText,
-  ) => Effect.Effect<readonly ExtractedVacancy[], ExtractionError>;
-}>()('@job-market/extractor/Extractor') {}
+export class OccupationCatalog extends Context.Service<OccupationCatalog, {
+  readonly tree: Effect.Effect<readonly OccupationLeaf[], DbError>;
+  readonly resolve: (occupationId: string | null) => Effect.Effect<string, DbError>;
+}>()('@job-market/vacancies/OccupationCatalog') {
+  static readonly layer: Layer<OccupationCatalog, never, Db>;
+}

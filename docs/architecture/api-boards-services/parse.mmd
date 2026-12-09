@@ -2,15 +2,15 @@ sequenceDiagram
   autonumber
   participant P as JobPipeline
   participant JS as ApiJobStore
-  participant X as Extractor
+  participant X as ApiJobExtractor
   participant L as VacancyLocator
   participant VS as VacancyStore
   participant QP as JobParseQueue
 
   P->>JS: claim(apiJobId)
   JS-->>P: ClaimedApiJob или ничего
-  P->>X: extract(VacancyText)
-  X-->>P: ExtractedVacancy
+  P->>X: extract(ClaimedApiJob)
+  X-->>P: VacancyFields
   P->>L: locate(places)
   L-->>P: LocatedPlaces
   P->>VS: save(VacancyDraft)

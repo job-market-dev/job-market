@@ -27,6 +27,7 @@ flowchart TB
       jobStore["<b>ApiJobStore</b>"]
       provider["<b>JobBoardProvider</b>"]
       greenhouse["<b>GreenhouseClient</b>"]
+      extractor["<b>ApiJobExtractor</b><br/><small>свой промпт</small>"]
     end
   end
 
@@ -34,10 +35,8 @@ flowchart TB
     direction LR
     locator["<b>VacancyLocator</b><br/><small>locate</small>"]
     vstore["<b>VacancyStore</b><br/><small>save · close</small>"]
-  end
-
-  subgraph ext["@job-market/extractor · domain"]
-    extractor["<b>Extractor</b><br/><small>extract</small>"]
+    occ["<b>OccupationCatalog</b><br/><small>tree · resolve</small>"]
+    contract["<b>контракт VacancyFields</b><br/><small>схема · справочники · normalizeSalary</small>"]
   end
 
   subgraph dbp["@job-market/db · domain"]
@@ -56,7 +55,9 @@ flowchart TB
   boardPipe -. "JobParseQueue" .-> qLayer
   jobPipe --> jobStore
   jobPipe --> extractor --> llm
+  extractor --> occ
+  extractor -. "схема полей" .-> contract
   jobPipe --> locator
   jobPipe --> vstore
   qLayer --> qf & qp
-  boardStore & jobStore & vstore & locator --> db
+  boardStore & jobStore & vstore & locator & occ --> db

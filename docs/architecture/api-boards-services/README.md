@@ -13,7 +13,7 @@
 | 2. Опрос | `JobBoardProvider.listJobs` | Забирает у провайдера все открытые вакансии доски. |
 | 3. Сверка | `ApiJobStore.reconcile` | Сверяет ответ со строками `api_jobs`: новые, изменённые, закрытые. |
 | 4. Итог опроса | `BoardStore.recordRun` | Пишет `api_board_runs` и расписание доски. |
-| 5. Извлечение | `Extractor.extract` | Поля вакансии моделью. |
+| 5. Извлечение | `ApiJobExtractor.extract` | Поля вакансии моделью по промпту досок; поля, которые доска даёт сама, переносит как есть. |
 | 6. Места | `VacancyLocator.locate` | Места словами текста → гео-справочник. |
 | 7. Запись | `VacancyStore.save` | Вакансия, места и пометка дубля. |
 
@@ -25,13 +25,14 @@
 
 | Пакет | Тег | Публичные сервисы | Внутренние сервисы |
 | --- | --- | --- | --- |
-| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardStore`, `ApiJobStore`, `JobBoardProvider`, `GreenhouseClient` |
-| `@job-market/vacancies` | `domain` | `VacancyStore`, `VacancyLocator` | — |
-| `@job-market/extractor` | `domain` | `Extractor` | `OccupationTree` |
+| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardStore`, `ApiJobStore`, `JobBoardProvider`, `GreenhouseClient`, `ApiJobExtractor` |
+| `@job-market/vacancies` | `domain` | `VacancyStore`, `VacancyLocator`, `OccupationCatalog` | — |
 | `@job-market/db` | `domain` | `Db` | — |
 | `apps/web` | `app` | — | `QueuesLive`, маршруты |
 
-Кроме сервисов пакет экспортирует только их ошибки и типы входа и выхода методов. Слой каждого
+Кроме сервисов пакет экспортирует только их ошибки и типы входа и выхода методов. Исключение —
+контракт вакансии в `@job-market/vacancies`: его схему и нормализаторы берут экстракторы всех
+доменов. Слой каждого
 сервиса — статическое поле `layer`; в его `R` остаётся только `Db`, его ставит `apps/web`.
 Очереди — сервисы без слоя: реализацию `QueuesLive` даёт `apps/web`.
 
@@ -69,7 +70,7 @@
 
 #### `JobPipeline` — разбор вакансии
 
-`'@job-market/api-boards/JobPipeline'` · зависит от `ApiJobStore`, `Extractor`,
+`'@job-market/api-boards/JobPipeline'` · зависит от `ApiJobStore`, `ApiJobExtractor`,
 `VacancyLocator`, `VacancyStore`, `JobParseQueue` · зовёт маршрут `queues/api-job-parse`
 
 | Метод | Принимает | Возвращает | Ошибки |
@@ -136,9 +137,34 @@
 
 `GET /v1/boards/{token}/jobs?content=true`, таймаут 30 с.
 
+#### `ApiJobExtractor` — поля вакансии с доски
+
+`'@job-market/api-boards/ApiJobExtractor'` · зависит от `LanguageModel`, `OccupationCatalog`
+
+| Метод | Принимает | Возвращает | Ошибки |
+| --- | --- | --- | --- |
+| `extract` | `ClaimedApiJob`: строка `api_jobs` с доской | `VacancyFields` — поля одной вакансии | `ExtractionError`, `DbError` |
+
+Промпт свой у домена досок: вход — одна вакансия в структуре провайдера, а не сырой пост.
+`title`, ссылку, дату и компанию доски модель не ищет, их переносит код. Модель заполняет
+остальное по описаниям полей из контракта вакансии; профессию выбирает из `OccupationCatalog.tree`,
+выбор сверяет `OccupationCatalog.resolve`. Ответ модели проходит `normalizeSalary`.
+
 ## `@job-market/vacancies`
 
-Общая вакансия: запись, места, дубли. Ей пользуются пайплайны всех источников.
+Общая вакансия: контракт полей, запись, места, дубли. Ей пользуются пайплайны всех источников.
+
+#### Контракт вакансии
+
+Результат экстрактора любого домена — `VacancyFields`. Пакет даёт его так, чтобы промпты
+доменов были независимы, а результат одинаков:
+
+| Экспорт | Что это |
+| --- | --- |
+| `VacancyFields` | `Schema` полей вакансии; у каждого поля аннотация `description` — текст для промпта. |
+| `Seniority`, `Workplace`, `EmploymentType`, `HiringParty`, `SalaryPeriod` | Справочники значений, `Schema.Literals`. |
+| `PlaceWords` | Место словами текста: `raw`, страна, город, `remote`. |
+| `normalizeSalary` | Чистая функция: вилка, валюта ISO 4217 и период из ответа модели, `undefined` у бессмыслицы. |
 
 #### `VacancyStore` — запись вакансий
 
@@ -158,17 +184,16 @@
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `locate` | места словами текста | места справочника и `isRemoteFromAnywhere` | `GeoError` |
+| `locate` | `PlaceWords[]` | места справочника и `isRemoteFromAnywhere` | `GeoError` |
 
-## `@job-market/extractor`
+#### `OccupationCatalog` — дерево профессий
 
-#### `Extractor` — поля вакансии
-
-`'@job-market/extractor/Extractor'` · зависит от `LanguageModel`, `OccupationTree`
+`'@job-market/vacancies/OccupationCatalog'` · зависит от `Db`
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `extract` | `VacancyText`: `source`, текст, дата, источник | `ExtractedVacancy[]` — поля вакансий с местами словами текста | `ExtractionError` |
+| `tree` | — | листья `occupations` с путём и описанием, для промпта | `DbError` |
+| `resolve` | `occupationId` модели или `undefined` | `occupationId` листа или `root` | `DbError` |
 
 ## Ошибки
 
@@ -177,7 +202,7 @@
 | `DbError` | `@job-market/db` | Сбой запроса к базе: `SqlError` или ошибка запроса drizzle. |
 | `EnqueueError` | `@job-market/api-boards` | Очередь не приняла задания. |
 | `ProviderError` | `@job-market/api-boards` | Сеть, таймаут, статус не 2xx или ответ не по схеме. |
-| `ExtractionError` | `@job-market/extractor` | Сбой модели, таймаут или ответ не по схеме. |
+| `ExtractionError` | `@job-market/api-boards` | Сбой модели, таймаут или ответ не по схеме. |
 | `GeoError` | `@job-market/vacancies` | Сбой запроса к гео-справочнику. |
 
 Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause`. Сигнатуры на TypeScript — в `api.ts`
