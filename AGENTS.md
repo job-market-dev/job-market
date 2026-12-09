@@ -76,7 +76,7 @@ Effect-код пишем на `effect@4.1.4`. Сверяйся с установ
 ## Проверки
 
 - **`pnpm check` запускает `format:check`, `lint` и `check-types` в каждом пакете через turbo,** у каждого пакета свои конфиги, наследующие `@job-market/oxfmt-config`, `@job-market/oxlint-config` и `@job-market/typescript-config`. Правила линтера — `packages/oxlint-config/AGENTS.md`.
-- **Затем `turbo boundaries` и `knip`.** Boundaries: у каждого пакета тег в его `turbo.json`, разрешённые направления зависимостей — в корневом `turbo.json` (`tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration`; `app` — `apps/web` и `dashboards`, от них не зависит никто). Knip (`knip.json`) ищет неиспользуемые файлы, экспорты и зависимости: экспорт, нужный только внутри файла, пишется без `export`, тесты — точки входа.
+- **Затем `turbo boundaries` и `knip`.** Boundaries: у каждого пакета тег в его `turbo.json`, разрешённые направления зависимостей — в корневом `turbo.json` (`tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration`; `app` — `apps/web`, от него не зависит никто). Knip (`knip.json`) ищет неиспользуемые файлы, экспорты и зависимости: экспорт, нужный только внутри файла, пишется без `export`, тесты — точки входа.
 - **Файлы вне пакетов** (`README.md`, `docs/`, корневые json и yaml) не форматируются и не линтятся: у корня нет своих конфигов.
 
 ## Новый пакет

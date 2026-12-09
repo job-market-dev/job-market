@@ -16,7 +16,7 @@
           },
           {
             "name": "@effect/ai-anthropic",
-            "message": "Вызовы моделей живут в @job-market/classifier и @job-market/extractor."
+            "message": "Модель зовёт только пакет, которому импорт разрешён в его .oxlintrc.json."
           }
         ]
       }

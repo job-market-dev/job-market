@@ -2,39 +2,17 @@
 
 Сбор вакансий из открытых источников для анализа рынка и быстрого поиска позиций под свой профиль.
 
-Сейчас в коде: движок сбора и разбора вакансий (в проде не запущен: у приложения нет расписания, роутов и обработчиков очередей), поиск вакансий `/vacancies` и гео-админка `/geo`. План поиска по профилю, оценка соответствия и Inbox из [пользовательского флоу](docs/01-user-flow.md) описаны только в документах.
+Сейчас в коде: гео-справочник и его админка `/geo`. Сбор вакансий переделывается на отдельные доменные пайплайны: модель описана в [docs/architecture](docs/architecture/), план поиска по профилю, оценка соответствия и Inbox — в [пользовательском флоу](docs/01-user-flow.md).
 
-## Как устроено
-
-1. **Источник** — строка `sources`: Telegram-канал, поиск постов LinkedIn или доска вакансий компании на Greenhouse или Ashby.
-2. **Тик.** Тик движка берёт источники, которые пора опросить, и кладёт на каждый задание опроса в очередь ([engine](packages/engine/AGENTS.md)). Сейчас тик и задания никто не запускает.
-3. **Опрос.** Задание опроса зовёт `drain` коннектора источника ([connectors](packages/connectors/AGENTS.md)): он читает новые публикации, дочитывает в них ссылки LinkedIn ([enricher](packages/enricher/AGENTS.md) через [apify](packages/apify/AGENTS.md)) и пишет публикации со статусом `pending`.
-4. **Расписание.** Движок пишет итог опроса в расписание источника и ставит на каждую новую публикацию задание разбора.
-5. **Разбор.** Задание разбора берёт публикацию, отсеивает копию по хэшу текста и зовёт `mine` коннектора; на сбой моделей движок даёт до трёх попыток.
-6. **Классификатор.** Публикацию канала или поиска сначала оценивает [classifier](packages/classifier/AGENTS.md): вакансия ли это. Публикация доски — всегда вакансия.
-7. **Экстрактор.** [extractor](packages/extractor/AGENTS.md) разбирает вакансию на роли: название, профессия из дерева, места, навыки, условия. Текст для обеих моделей готовит [publication-text](packages/publication-text/AGENTS.md).
-8. **Места и компании.** Места ролей сводятся к гео-справочнику ([geo](packages/geo/AGENTS.md)), работодатель — к карточке компании ([companies](packages/companies/AGENTS.md)).
-9. **Вакансии.** Роли пишутся вакансиями без дублей, публикация получает итог разбора. Таблицы, миграции и сервис `Db` — [db](packages/db/AGENTS.md).
-10. **Поиск.** Страница `/vacancies` ищет по поисковому вектору вакансий и фильтрует по профессии, месту, опыту, навыкам, зарплате и компании ([apps/web](apps/web/AGENTS.md), раздел «Правила»).
-
-Логи всех пакетов идут в один вывод pino ([logger](packages/logger/AGENTS.md)). Дашборд Grafana «Движок» показывает данные, которые движок собрал, пока работал на проде ([dashboards](packages/dashboards/AGENTS.md)).
+Логи всех пакетов идут в один вывод pino ([logger](packages/logger/AGENTS.md)).
 
 ## Пакеты
 
 | Пакет                        | Что делает                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `apps/web`                   | показывает вакансии и гео-справочник и держит скрипты обслуживания базы — [AGENTS.md](apps/web/AGENTS.md) |
-| `packages/engine`            | решает, когда опрашивать источники и разбирать публикации, и что делать с итогом — [AGENTS.md](packages/engine/AGENTS.md) |
-| `packages/connectors`        | читает источники и пишет публикации (`drain`), разбирает публикацию в вакансии (`mine`) — [AGENTS.md](packages/connectors/AGENTS.md) |
-| `packages/classifier`        | решает, вакансия ли публикация, а если нет — почему — [AGENTS.md](packages/classifier/AGENTS.md) |
-| `packages/extractor`         | достаёт из вакансии её роли: поля, профессию и места — [AGENTS.md](packages/extractor/AGENTS.md) |
-| `packages/publication-text`  | показывает публикацию языковой модели одним и тем же текстом — [AGENTS.md](packages/publication-text/AGENTS.md) |
-| `packages/enricher`          | дочитывает ссылки в тексте публикации и дописывает прочитанное в текст — [AGENTS.md](packages/enricher/AGENTS.md) |
-| `packages/apify`             | запускает акторы Apify, ждёт запуски и читает датасет — [AGENTS.md](packages/apify/AGENTS.md) |
+| `apps/web`                   | показывает гео-справочник и применяет миграции базы — [AGENTS.md](apps/web/AGENTS.md) |
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
-| `packages/companies`         | относит вакансию к компании по ключам и сливает дубли компаний — [AGENTS.md](packages/companies/AGENTS.md) |
-| `packages/db`                | таблицы, связи и миграции базы, сервис `Db` — [AGENTS.md](packages/db/AGENTS.md) |
-| `packages/dashboards`        | собирает JSON дашборда Grafana «Движок» — [AGENTS.md](packages/dashboards/AGENTS.md) |
+| `packages/db`                | таблицы и миграции базы, сервис `Db` — [AGENTS.md](packages/db/AGENTS.md) |
 | `packages/logger`            | пишет логи приложения и пакетов в один вывод pino — [AGENTS.md](packages/logger/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |
 | `packages/oxlint-config`     | общие правила oxlint — [AGENTS.md](packages/oxlint-config/AGENTS.md) |
@@ -54,10 +32,10 @@ pnpm db:migrate        # миграции в базу из apps/web/.env.local
 pnpm db:migrate:test   # миграции в тестовую базу из apps/web/.env.test
 pnpm dev               # apps/web на http://localhost:3000; сам поднимает базу и применяет миграции
 pnpm check             # format:check, lint, check-types, turbo boundaries и knip
-pnpm test              # тесты всех пакетов; тесты на базе идут в тестовую базу
+pnpm test              # тесты пакетов; тесты гео на базе идут в тестовую базу
 ```
 
-Ещё: `pnpm db:generate` — новая миграция из схемы ([db](packages/db/AGENTS.md)), `pnpm geo:build` — миграция данных справочника ([geo](packages/geo/AGENTS.md)), `pnpm grafana:up` — локальная Grafana ([dashboards](packages/dashboards/AGENTS.md)), `pnpm db:down` — остановить базу. CI (`.github/workflows/ci.yml`) сверяет миграции со схемой, применяет их к тестовой базе и запускает `pnpm check` и `pnpm test`.
+Ещё: `pnpm db:generate` — новая миграция из схемы ([db](packages/db/AGENTS.md)), `pnpm geo:build` — миграция данных справочника ([geo](packages/geo/AGENTS.md)), `pnpm db:down` — остановить базу. CI (`.github/workflows/ci.yml`) сверяет миграции со схемой, применяет их к тестовой базе и запускает `pnpm check` и `pnpm test`.
 
 ## Документы
 
