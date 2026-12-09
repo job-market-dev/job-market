@@ -63,12 +63,17 @@ Ashby. Доска хранит расписание опроса и курсор
 | `external_id` | `text` | NOT NULL | | Id вакансии у провайдера. |
 | `url` | `text` | NOT NULL | | Ссылка на вакансию. |
 | `title` | `text` | NOT NULL | | Название как в API. |
-| `location_raw` | `text` | NULL | | Место как в API. |
+| `locations` | `text[]` | NOT NULL | `'{}'` | Места как в API, все: `offices[]` Greenhouse, основное и `secondaryLocations` Ashby. |
+| `workplace` | `text` | NULL | | `remote`, `hybrid`, `onsite`, если API отдаёт готовым (`workplaceType` Ashby). |
+| `salary_min`, `salary_max` | `numeric` | NULL | | Вилка, если API отдаёт готовой (`compensation` Ashby). |
+| `salary_currency` | `text` | NULL | | Код ISO 4217. |
+| `salary_period` | `text` | NULL | | `year`, `month`, `day`, `hour`. |
 | `content` | `text` | NOT NULL | | Описание в Markdown. |
-| `published_at` | `timestamptz` | NOT NULL | | Когда опубликована у провайдера; идёт в `vacancies.posted_at`. В хеш не входит. |
+| `published_at` | `timestamptz` | NOT NULL | | Первая публикация у провайдера: `first_published` Greenhouse (не `updated_at`), `publishedAt` Ashby. Идёт в `vacancies.posted_at`, в хеш не входит. |
+| `expires_at` | `timestamptz` | NULL | | Срок приёма откликов, если провайдер его даёт: `application_deadline` Greenhouse. В хеш не входит. |
 | `raw` | `jsonb` | NOT NULL | | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. Обновляется на каждом опросе, сам повторный разбор не вызывает. |
-| `content_hash` | `text` | NOT NULL | | Хеш ровно того, что получает экстрактор: название, места, описание, зарплата, удалёнка, тип занятости. Служебные поля провайдера (`updated_at` Greenhouse, `publishedAt` Ashby, трекинг в ссылках) в хеш не входят. Другой хеш — вакансия изменилась. |
-| `closed_at` | `timestamptz` | NULL | | Когда вакансия пропала с доски. NULL — открыта. |
+| `content_hash` | `text` | NOT NULL | | Хеш ровно того, что получает экстрактор: название, места, описание, `workplace`, зарплата, тип занятости. Служебные поля провайдера (`updated_at` Greenhouse, `publishedAt` Ashby, трекинг в ссылках) в хеш не входят. Другой хеш — вакансия изменилась. |
+| `closed_at` | `timestamptz` | NULL | | Когда вакансия закрылась: пропала из полного списка доски или API отдал её закрытой. NULL — открыта. |
 | `vacancy_id` **FK** | `uuid` | NULL | | Вакансия, созданная разбором → `vacancies.id`, `ON DELETE SET NULL`: удалённая вакансия отвязывается, и строку можно разобрать заново. NULL — ещё не разобрана. |
 | `status` | `text` | NOT NULL | `'pending'` | Где вакансия в разборе: `pending`, `done`, `failed`. |
 | `attempts` | `integer` | NOT NULL | `0` | Сколько раз очередь доставляла разбор: `deliveryCount` последней попытки. Повторы ведёт очередь, столбец — для наглядности. |
@@ -82,6 +87,8 @@ Ashby. Доска хранит расписание опроса и курсор
 | UNIQUE | `(vacancy_id)` | У вакансии один источник; индекс служит и для JOIN от вакансии. |
 | CHECK | `vacancy_id IS NULL OR status = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
 | CHECK | `status IN ('pending', 'done', 'failed')` | Только эти статусы. |
+| CHECK | `workplace IN ('remote', 'hybrid', 'onsite')` | Известные форматы. |
+| CHECK | `salary_period IN ('year', 'month', 'day', 'hour')` | Известные периоды. |
 | CHECK | `(status = 'failed') = (last_error IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
 | INDEX | `(board_id) WHERE status = 'pending'` | Неразобранные строки доски: их сообщения отправляются снова при опросе. |
 | INDEX | `(board_id) WHERE closed_at IS NULL` | Открытые вакансии доски: сверка при опросе. |

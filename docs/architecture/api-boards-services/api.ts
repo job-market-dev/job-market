@@ -72,9 +72,13 @@ export type BoardJob = {
   readonly externalId: string;
   readonly url: string;
   readonly title: string;
-  readonly location: string | null;
+  readonly locations: readonly string[];
   readonly content: string;
   readonly publishedAt: Date;
+  readonly expiresAt: Date | null;
+  readonly closed: boolean;
+  readonly workplace: typeof Workplace.Type | null;
+  readonly salary: Salary | null;
   readonly raw: unknown;
   readonly contentHash: string;
 };

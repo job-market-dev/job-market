@@ -132,15 +132,22 @@ WHERE id IN (
 | `fetchJobs` | доска: `provider`, `boardToken` | `BoardJob[]` | `BoardFetchError` |
 
 Выбирает функцию провайдера по `boards.provider` и приводит ответ к `BoardJob`: `externalId`,
-`url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw` и `contentHash` — хеш
-полей, которые получает экстрактор. Опрос всегда забирает весь список доски: курсора и даты изменения
-от провайдера не нужно. Новый провайдер — новая
-функция и ветка выбора, не новый сервис.
+`url`, `title`, `locations`, `content` в Markdown, `publishedAt` (первая публикация),
+`expiresAt`, `closed`, готовые `workplace` и `salary`, если API их отдаёт, `raw` и
+`contentHash` — хеш полей, которые получает экстрактор. Новый провайдер — новая функция и
+ветка выбора, не новый сервис.
+
+- **Список всегда полный.** `fetchJobs` забирает весь список доски, все страницы: курсора и даты
+  изменения от провайдера не нужно. Не дочитал страницу, получил ошибку или редирект (неверный
+  слаг у Breezy и BambooHR даёт 302 на сайт продукта) — `BoardFetchError`, а не пустая доска.
+- **`closed`** — API сам отдал вакансию закрытой: `status: closed`, `active: false`, `archived`.
+- **Готовые поля идут в вакансию как есть.** `workplace` и `salary` из API код переносит в
+  `vacancies`, экстрактор заполняет только пустые. Они входят в `contentHash`.
 
 | Провайдер | Запрос | Особенности |
 | --- | --- | --- |
-| `greenhouse` | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | — |
-| `ashby` | `GET api.ashbyhq.com/posting-api/job-board/{адрес}?includeCompensation=true` | Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `boards.company_id`. |
+| `greenhouse` | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | `publishedAt` — `first_published`, не `updated_at`. Места — `offices[]`. `expiresAt` — `application_deadline`. |
+| `ashby` | `GET api.ashbyhq.com/posting-api/job-board/{адрес}?includeCompensation=true` | Места — основное и `secondaryLocations`, `workplace` — `workplaceType`, `salary` — `compensation`. Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `boards.company_id`. |
 
 Таймаут запроса — 30 с.
 
@@ -153,7 +160,7 @@ WHERE id IN (
 | `extract` | `ClaimedRawJob`: строка `raw_jobs` с доской | `VacancyFields` — поля одной вакансии | `ExtractionError`, `DbError` |
 
 Промпт свой у домена досок: вход — одна вакансия в структуре провайдера, а не сырой пост.
-`title`, ссылку, дату и компанию доски модель не ищет, их переносит код. Модель заполняет
+`title`, ссылку, дату, компанию доски и готовые `workplace` и `salary` модель не ищет, их переносит код. Модель заполняет
 остальное по описаниям полей из контракта вакансии; профессию выбирает из `OccupationCatalog.tree`,
 выбор сверяет `OccupationCatalog.resolve`. Ответ модели проходит `normalizeSalary`.
 
@@ -242,8 +249,12 @@ WHERE id IN (
 | есть | нет | новая строка `pending` |
 | есть | есть, `content_hash` другой | поля, `raw` и хеш обновлены, статус `pending` |
 | есть | есть, хеш тот же | обновлён только `raw`, статус прежний |
+| есть, `closed` | есть, открыта | `closed_at = now`; её `vacancy_id` попадает в `VacancyStore.close` |
 | есть | есть, `closed_at` заполнен | `closed_at = NULL`, дальше как по строкам выше |
 | нет | есть, открыта | `closed_at = now`; её `vacancy_id` попадает в `VacancyStore.close` |
+
+Сверка идёт только после удачного опроса: `BoardFetchError` значит, что список неполный, и не
+закрывается ничего.
 
 `applyDiff`, `VacancyStore.close`, `recordRun` и отправка `JobParseJob` идут одной транзакцией.
 
