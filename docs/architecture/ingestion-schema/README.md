@@ -68,7 +68,7 @@ Ashby. Доска хранит расписание опроса и курсор
 | `workplace` | `text` | NULL | | `remote`, `hybrid`, `onsite`, если API отдаёт готовым (`workplaceType` Ashby). |
 | `salary_min`, `salary_max` | `numeric` | NULL | | Вилка, если API отдаёт готовой (`compensation` Ashby). |
 | `salary_currency` | `text` | NULL | | Код ISO 4217. |
-| `salary_period` | `text` | NULL | | `year`, `month`, `day`, `hour`. |
+| `salary_period` | `text` | NULL | | `hour`, `day`, `week`, `month`, `year`: как у `vacancies.salary_period`. |
 | `content` | `text` | NOT NULL | | Описание в Markdown. |
 | `published_at` | `timestamptz` | NOT NULL | | Первая публикация у провайдера: `first_published` Greenhouse (не `updated_at`), `publishedAt` Ashby. Идёт в `vacancies.posted_at`, в хеш не входит. |
 | `expires_at` | `timestamptz` | NULL | | Срок приёма откликов, если провайдер его даёт: `application_deadline` Greenhouse. В хеш не входит. |
@@ -89,7 +89,7 @@ Ashby. Доска хранит расписание опроса и курсор
 | CHECK | `vacancy_id IS NULL OR status = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
 | CHECK | `status IN ('pending', 'done', 'failed')` | Только эти статусы. |
 | CHECK | `workplace IN ('remote', 'hybrid', 'onsite')` | Известные форматы. |
-| CHECK | `salary_period IN ('year', 'month', 'day', 'hour')` | Известные периоды. |
+| CHECK | `salary_period IN ('hour', 'day', 'week', 'month', 'year')` | Известные периоды. |
 | CHECK | `(status = 'failed') = (last_error IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
 | INDEX | `(board_id) WHERE status = 'pending'` | Неразобранные строки доски: их сообщения отправляются снова при опросе. |
 | INDEX | `(board_id) WHERE closed_at IS NULL` | Открытые вакансии доски: сверка при опросе. |
