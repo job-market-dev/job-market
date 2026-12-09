@@ -9,6 +9,20 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'architecture');
 const out = join(root, '.build');
 
+// ER-диаграмма для чтения: столбец пишется «имя тип», а не «тип имя» как в исходнике,
+// раскладка — ELK, чтобы связи и подписи не накладывались.
+function forReading(diagram) {
+  if (!diagram.startsWith('erDiagram')) return diagram;
+  let inEntity = false;
+  const lines = diagram.split('\n').map((line) => {
+    if (/\{\s*$/.test(line)) inEntity = true;
+    else if (/^\s*\}\s*$/.test(line)) inEntity = false;
+    else if (inEntity) return line.replace(/^(\s*)(\S+)\s+(\S+)/, '$1$3 $2');
+    return line;
+  });
+  return '---\nconfig:\n  layout: elk\n---\n' + lines.join('\n');
+}
+
 async function expand(dir) {
   const text = await readFile(join(dir, 'README.md'), 'utf8');
   const lines = await Promise.all(
@@ -16,7 +30,7 @@ async function expand(dir) {
       const match = /^@diagram\s+(\S+\.mmd)\s*$/.exec(line);
       if (!match) return line;
       const diagram = await readFile(join(dir, match[1]), 'utf8');
-      return '```mermaid\n' + diagram.trimEnd() + '\n```';
+      return '```mermaid\n' + forReading(diagram.trimEnd()) + '\n```';
     }),
   );
   // Ссылки между исходниками ведут на собранные страницы.
@@ -60,6 +74,7 @@ td{border:0;padding:4px 0}td::before{content:attr(data-label);display:block;colo
 .cols td:last-child{padding-top:6px}
 }
 .mermaid{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--card)}
+.attribute-type{font-weight:600}
 #viewer{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:hidden;touch-action:none}
 #viewer[hidden]{display:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -75,6 +90,7 @@ ${back}
 <script type="module">
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js';
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+import elkLayouts from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1/dist/mermaid-layout-elk.esm.min.mjs';
 const doc = document.getElementById('doc');
 doc.innerHTML = marked.parse(${source});
 for (const code of doc.querySelectorAll('code.language-mermaid')) {
@@ -208,7 +224,11 @@ viewer.addEventListener('dblclick', (event) => {
 document.getElementById('close').addEventListener('click', closeViewer);
 addEventListener('keydown', (event) => event.key === 'Escape' && closeViewer());
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', er: { useMaxWidth: false }, sequence: { useMaxWidth: false }, flowchart: { useMaxWidth: false }, c4: { useMaxWidth: false } });
+mermaid.registerLayoutLoaders(elkLayouts);
+const erColors = dark
+  ? { rowOdd: '#1c2230', rowEven: '#262d3d', primaryTextColor: '#eef1f6', textColor: '#eef1f6', lineColor: '#9aa4b5' }
+  : { rowOdd: '#ffffff', rowEven: '#f1f4f9', primaryTextColor: '#1a1d24', textColor: '#1a1d24' };
+mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', themeVariables: erColors, er: { useMaxWidth: false }, sequence: { useMaxWidth: false }, flowchart: { useMaxWidth: false }, c4: { useMaxWidth: false } });
 await mermaid.run();
 </script>
 </body>
