@@ -13,15 +13,11 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "test": "NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts'",
     "db:up": "docker compose -f ../../compose.yaml up -d --wait postgres",
     "db:migrate": "node scripts/migrate.ts",
-    "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts",
-    "companies:match": "node scripts/companies-match.ts",
-    "companies:merge": "node scripts/companies-merge.ts"
+    "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts"
   },
   "dependencies": {
-    "@job-market/companies": "workspace:*",
     "@job-market/db": "workspace:*",
     "@job-market/geo": "workspace:*",
     "@job-market/logger": "workspace:*",

@@ -7,7 +7,7 @@ const dataRuntime = ManagedRuntime.make(
   Layer.mergeAll(Db.layer, PinoLoggerLayer),
 );
 
-export function asError(cause: Cause.Cause<unknown>): Error {
+function asError(cause: Cause.Cause<unknown>): Error {
   const squashed = Cause.squash(cause);
   return squashed instanceof Error
     ? squashed
