@@ -36,7 +36,7 @@
 ## Зависимости
 
 - Использует: `@job-market/db` (тип `Connector` из `./values`).
-- Используют: `@job-market/classifier`, `@job-market/extractor`, `@job-market/connectors`; `apps/web` держит пакет в `transpilePackages` (`next.config.ts`).
+- Используют: `@job-market/classifier`, `@job-market/extractor`, `@job-market/connectors`.
 
 ## Команды
 

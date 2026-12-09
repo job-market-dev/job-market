@@ -83,7 +83,7 @@
 ## Зависимости
 
 - Использует: `@job-market/db` (`Db`, `NewVacancyRow`, значения перечислений), `@job-market/geo` (`REGIONS` в промпте; в `eval` — `resolvePlaces`, `placeKey`, `parsePlaceKey`), `@job-market/publication-text` (текст публикации для модели); внешние: `effect` (`effect/ai`, `Schema`), `@effect/ai-anthropic` (клиент и модель Anthropic через gateway).
-- Используют: `@job-market/connectors` (`Extractor`, `ExtractedRole`, `ExtractionError`); `apps/web` держит пакет в `transpilePackages` (`next.config.ts`).
+- Используют: `@job-market/connectors` (`Extractor`, `ExtractedRole`, `ExtractionError`).
 
 ## Команды
 
