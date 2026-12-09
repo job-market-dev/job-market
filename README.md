@@ -13,7 +13,6 @@
 | `apps/web`                   | показывает гео-справочник и применяет миграции базы — [AGENTS.md](apps/web/AGENTS.md) |
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
 | `packages/db`                | таблицы и миграции базы, сервис `Db` — [AGENTS.md](packages/db/AGENTS.md) |
-| `packages/database`          | таблицы и связи базы сбора вакансий — [AGENTS.md](packages/database/AGENTS.md) |
 | `packages/logger`            | пишет логи приложения и пакетов в один вывод pino — [AGENTS.md](packages/logger/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |
 | `packages/oxlint-config`     | общие правила oxlint — [AGENTS.md](packages/oxlint-config/AGENTS.md) |
