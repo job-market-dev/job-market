@@ -28,6 +28,7 @@ import {
 import type { VacancyApply, VacancyLanguage } from '../../values.ts';
 import { sqlTextList } from '../columns/sql-text-list.ts';
 import { tsvector } from '../columns/tsvector.ts';
+import { companies } from '../company/company.ts';
 
 const emptyTextArray = sql`'{}'::text[]`;
 
@@ -58,7 +59,9 @@ export const vacancies = snakeCase.table(
     experienceYearsMin: smallint(),
     company: text(),
     companyUrl: text(),
-    companyId: uuid(),
+    companyId: uuid().references(() => companies.id, {
+      onDelete: 'restrict',
+    }),
     hiringParty: text({ enum: HIRING_PARTIES }).notNull(),
     workplace: text({ enum: WORKPLACES }),
     isRemoteFromAnywhere: boolean().notNull(),
