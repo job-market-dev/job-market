@@ -94,6 +94,6 @@
 | `pnpm --filter @job-market/extractor eval --case geekjobs-10533 --case synthetic-paris` | только эти случаи                                                                     |
 | `pnpm --filter @job-market/extractor eval --compare eval/reports/<отчёт>.json`          | рядом с долей совпадений печатает разницу с тем отчётом                               |
 
-Тесты на базе — да: `eval/occupations.test.ts` читает дерево профессий из тестовой базы `apps/web/.env.test`. Остальные тесты базу не трогают.
+Тесты на базе — да: `eval/occupations.test.ts` читает дерево профессий из тестовой базы из `.env.test` пакета. Остальные тесты базу не трогают.
 
-`eval` берёт `AI_GATEWAY_API_KEY` и `DATABASE_URL` из окружения или `apps/web/.env.local`; в базе должен быть справочник `geo_*`. Без ключа прогон падает с `ConfigError` до первого вызова модели. `eval/reports/` в git не попадает: базовый отчёт для `--compare` хранится локально.
+`eval` берёт `AI_GATEWAY_API_KEY` и `DATABASE_URL` из окружения или `.env.local` пакета (в git не попадает); в базе должен быть справочник `geo_*`. Без ключа прогон падает с `ConfigError` до первого вызова модели. `eval/reports/` в git не попадает: базовый отчёт для `--compare` хранится локально.

@@ -13,6 +13,7 @@ dist/
 !.env.example
 # Только локальная тестовая база, без секретов.
 !apps/web/.env.test
+!packages/*/.env.test
 
 .DS_Store
 next-env.d.ts

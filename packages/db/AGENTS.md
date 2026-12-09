@@ -115,7 +115,7 @@
 | `pnpm db:migrate`                     | применяет миграции к dev-базе: адрес из `apps/web/.env.local`                                                                                      |
 | `pnpm db:migrate:test`                | то же для тестовой базы: адрес из `apps/web/.env.test`                                                                                             |
 | `NODE_ENV=production pnpm db:migrate` | только переменные окружения, файлы не читаются (Vercel, CI)                                                                                        |
-| `pnpm --filter @job-market/db test`   | тесты схемы на тестовой базе из `apps/web/.env.test`                                                                                               |
+| `pnpm --filter @job-market/db test`   | тесты схемы на тестовой базе из `.env.test` пакета                                                                                                 |
 
 Тесты на базе — да: перед ними `pnpm db:up && pnpm db:migrate:test`. Тесты пакетов идут параллельно на одной базе, поэтому у каждого файла свои строки: вектор — источник и публикация `db-vacancy-search-test`; представления — площадка `test-monitoring` и источники с префиксом `test_db_monitoring_`, события читаются только по их `source_id`. Тест удаляет только свои строки.
 
