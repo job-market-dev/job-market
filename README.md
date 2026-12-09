@@ -34,6 +34,7 @@
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
 | `packages/companies`         | относит вакансию к компании по ключам и сливает дубли компаний — [AGENTS.md](packages/companies/AGENTS.md) |
 | `packages/db`                | таблицы, связи и миграции базы, сервис `Db` — [AGENTS.md](packages/db/AGENTS.md) |
+| `packages/database`          | таблицы и связи базы сбора вакансий — [AGENTS.md](packages/database/AGENTS.md) |
 | `packages/dashboards`        | собирает JSON дашборда Grafana «Движок» — [AGENTS.md](packages/dashboards/AGENTS.md) |
 | `packages/logger`            | пишет логи приложения и пакетов в один вывод pino — [AGENTS.md](packages/logger/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |
