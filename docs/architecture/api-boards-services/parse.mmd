@@ -17,6 +17,6 @@ sequenceDiagram
   VS-->>P: vacancyId, duplicateOfId
   P->>JS: link(apiJobId, vacancyId)
   alt ExtractionError или GeoError
-    P->>JS: release(apiJobId, error)
-    P->>QP: enqueue(повтор с паузой) или failed
+    P->>JS: release(apiJobId): next_attempt_at += пауза или failed
+    P->>QP: enqueue(JobParseJob, пауза) до COMMIT
   end

@@ -35,10 +35,10 @@ Ashby. Доска хранит расписание опроса и курсор
 | `published_after` | `timestamptz` | NULL | | Курсор: вакансии новее этого момента ещё не читались. NULL — опросов не было. |
 | `enabled` | `boolean` | NOT NULL | `true` | Опрашивать ли доску. Доска с вакансиями не удаляется, а выключается. |
 | `interval_minutes` | `integer` | NOT NULL | `1440` | Через сколько минут после опроса опросить снова. |
-| `next_run_at` | `timestamptz` | NOT NULL | `now()` | Не раньше какого момента опрос. |
+| `next_run_at` | `timestamptz` | NOT NULL | `now()` | Не раньше какого момента опрос. Планировщик сдвигает его в момент, когда берёт доску, поэтому второй запуск ту же доску не возьмёт. |
 | `last_fetched_at` | `timestamptz` | NULL | | Конец последнего опроса, удачного или нет. |
 | `last_success_at` | `timestamptz` | NULL | | Конец последнего удачного опроса. |
-| `consecutive_failures` | `integer` | NOT NULL | `0` | Сколько опросов подряд упали. |
+| `consecutive_failures` | `integer` | NOT NULL | `0` | Сколько опросов подряд упали; задаёт паузу до следующего опроса. |
 | `last_error` | `text` | NULL | | Ошибка последнего неудачного опроса. |
 | `created_at`, `updated_at` | `timestamptz` | NOT NULL | `now()` | Время создания и последнего изменения. |
 
@@ -67,9 +67,9 @@ Ashby. Доска хранит расписание опроса и курсор
 | `raw` | `jsonb` | NOT NULL | | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. |
 | `closed_at` | `timestamptz` | NULL | | Когда вакансия пропала с доски. NULL — открыта. |
 | `vacancy_id` **FK** | `uuid` | NULL | | Вакансия, созданная разбором → `vacancies.id`, `ON DELETE SET NULL`: удалённая вакансия отвязывается, и строку можно разобрать заново. NULL — ещё не разобрана. |
-| `status` | `text` | NOT NULL | `'pending'` | Где вакансия в разборе: `pending`, `processing`, `done`, `failed`. |
+| `status` | `text` | NOT NULL | `'pending'` | Где вакансия в разборе: `pending`, `done`, `failed`. |
 | `attempts` | `integer` | NOT NULL | `0` | Сколько раз вакансию брали в разбор. |
-| `claimed_at` | `timestamptz` | NULL | | Когда вакансию последний раз взяли в разбор; по нему находят зависшие. |
+| `next_attempt_at` | `timestamptz` | NULL | `now()` | Не раньше какого момента разбор. Разбор сдвигает его на 15 минут, когда берёт строку: упавший разбор отпускает строку сам. NULL у `done` и `failed`. |
 | `processed_at` | `timestamptz` | NULL | | Когда разбор закончился, с любым итогом. |
 | `last_error` | `text` | NULL | | Ошибка последнего неудачного разбора. |
 | `created_at`, `updated_at` | `timestamptz` | NOT NULL | `now()` | Время записи и последнего изменения. |
@@ -79,9 +79,10 @@ Ashby. Доска хранит расписание опроса и курсор
 | UNIQUE | `(board_id, external_id)` | Одна вакансия доски — одна строка. |
 | UNIQUE | `(vacancy_id)` | У вакансии один источник; индекс служит и для JOIN от вакансии. |
 | CHECK | `vacancy_id IS NULL OR status = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
-| CHECK | `status IN ('pending', 'processing', 'done', 'failed')` | Только эти статусы. |
+| CHECK | `status IN ('pending', 'done', 'failed')` | Только эти статусы. |
+| CHECK | `(status = 'pending') = (next_attempt_at IS NOT NULL)` | Время следующего разбора есть только у ждущей строки. |
 | CHECK | `(status = 'failed') = (last_error IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
-| INDEX | `(status, claimed_at) WHERE status IN ('pending', 'processing')` | Очередь разбора и зависшие. |
+| INDEX | `(next_attempt_at) WHERE status = 'pending'` | Строки, которые пора разобрать. |
 | INDEX | `(board_id) WHERE closed_at IS NULL` | Открытые вакансии доски: сверка при опросе. |
 
 #### `api_board_runs`

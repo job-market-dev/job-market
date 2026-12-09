@@ -14,7 +14,6 @@ export type BoardFetchJob = typeof BoardFetchJob.Type;
 export const JobParseJob = Schema.Struct({
   v: Schema.Literal(1),
   apiJobId: Schema.String,
-  attempt: Schema.Int,
 });
 export type JobParseJob = typeof JobParseJob.Type;
 
@@ -36,7 +35,7 @@ export class EnqueueError extends Schema.TaggedError<EnqueueError>()('EnqueueErr
 // ===== @job-market/api-boards: публичные сервисы =====
 
 export class BoardScheduler extends Context.Service<BoardScheduler, {
-  readonly tick: Effect.Effect<{ readonly queued: number }, DbError | EnqueueError>;
+  readonly tick: Effect.Effect<{ readonly boards: number; readonly jobs: number }, DbError | EnqueueError>;
 }>()('@job-market/api-boards/BoardScheduler') {
   static readonly layer: Layer<BoardScheduler, never, Db | BoardFetchQueue>;
 }
@@ -104,7 +103,7 @@ class ApiJobExtractor extends Context.Service<ApiJobExtractor, {
 
 declare const makeBoardQueries: Effect.Effect<
   {
-    readonly claimDue: (limit: number) => Effect.Effect<readonly DueBoard[], DbError>;
+    readonly claimDueBoards: (limit: number) => Effect.Effect<readonly string[], DbError>;
     readonly get: (boardId: string) => Effect.Effect<Board | undefined, DbError>;
     readonly recordRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError>;
   },
@@ -130,6 +129,7 @@ declare const diffBoardJobs: (stored: readonly StoredApiJob[], fetched: readonly
 
 declare const makeApiJobQueries: Effect.Effect<
   {
+    readonly listDueJobs: (limit: number) => Effect.Effect<readonly string[], DbError>;
     readonly listForBoard: (boardId: string) => Effect.Effect<readonly StoredApiJob[], DbError>;
     readonly applyDiff: (
       boardId: string,
@@ -139,7 +139,9 @@ declare const makeApiJobQueries: Effect.Effect<
     readonly link: (apiJobId: string, vacancyId: string) => Effect.Effect<void, DbError>;
     readonly release: (
       apiJobId: string,
-      state: { readonly status: 'pending' | 'failed'; readonly error: string },
+      outcome:
+        | { readonly status: 'pending'; readonly retryAt: Date; readonly error: string }
+        | { readonly status: 'failed'; readonly error: string },
     ) => Effect.Effect<void, DbError>;
   },
   never,

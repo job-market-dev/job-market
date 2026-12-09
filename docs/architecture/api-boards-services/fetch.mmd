@@ -10,8 +10,14 @@ sequenceDiagram
   participant QP as JobParseQueue
 
   R->>S: tick
-  S->>DB: claimDue(limit)
+  rect rgba(128,128,128,0.12)
+  Note over S,QF: одна транзакция
+  S->>DB: claimDueBoards(limit): next_run_at += интервал
   S->>QF: enqueue(BoardFetchJob[])
+  S->>DB: listDueJobs(limit)
+  S->>QP: enqueue(JobParseJob[])
+  S->>DB: COMMIT
+  end
   QF-->>P: run(boardId) из маршрута очереди
   P->>DB: get(boardId)
   P->>F: fetchJobs(board)
