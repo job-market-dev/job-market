@@ -6,6 +6,8 @@ erDiagram
   companies ||--o{ vacancies : "работодатель"
   occupations ||--o{ vacancies : "профессия"
   vacancies ||--o{ vacancy_locations : "места"
+  vacancies ||--o{ vacancy_skills : "навыки"
+  skills |o--o{ vacancy_skills : "справочник"
   vacancies |o--o{ vacancies : "дубль (duplicate_of_id)"
 
   boards {
@@ -48,9 +50,14 @@ erDiagram
     text source_url
     timestamptz posted_at
     text source_name
+    timestamptz expires_at
     timestamptz closed_at
+    text closed_reason "ровно при closed_at"
+    char language
+    text fingerprint "кандидаты в дубли"
     uuid company_id FK
     text occupation_id FK
+    numeric salary_month_min_usd "+ max"
     uuid duplicate_of_id FK
     text title "+ поля экстрактора"
   }
@@ -66,5 +73,17 @@ erDiagram
   occupations {
     text id PK
     text parent_id FK
+    text name
+  }
+  vacancy_skills {
+    uuid vacancy_id PK, FK
+    smallint position PK
+    text raw
+    boolean required
+    uuid skill_id FK "NULL — не узнан"
+  }
+  skills {
+    uuid id PK
+    text slug "UNIQUE"
     text name
   }

@@ -164,13 +164,14 @@ declare const makeRawJobQueries: Effect.Effect<
 
 // ===== @job-market/vacancies: контракт вакансии =====
 
-export const Seniority = Schema.Literals(['intern', 'junior', 'middle', 'senior', 'lead', 'principal']);
-export const Workplace = Schema.Literals(['remote', 'hybrid', 'onsite']);
-export const EmploymentType = Schema.Literals([
-  'full_time', 'part_time', 'contract', 'freelance', 'internship',
+export const Seniority = Schema.Literals([
+  'intern', 'junior', 'middle', 'senior', 'lead', 'principal', 'head',
 ]);
+export const Workplace = Schema.Literals(['remote', 'hybrid', 'onsite']);
+export const WorkHours = Schema.Literals(['full_time', 'part_time']);
+export const ContractType = Schema.Literals(['employee', 'contractor', 'freelance', 'temporary']);
 export const HiringParty = Schema.Literals(['employer', 'agency', 'unknown']);
-export const SalaryPeriod = Schema.Literals(['year', 'month', 'day', 'hour']);
+export const SalaryPeriod = Schema.Literals(['hour', 'day', 'week', 'month', 'year']);
 
 export const PlaceWords = Schema.Struct({
   raw: Schema.String,
@@ -197,15 +198,16 @@ export const VacancyFields = Schema.Struct({
   hiringParty: HiringParty,
   occupationId: Schema.NullOr(Schema.String),
   suggestedOccupation: Schema.NullOr(Schema.String),
-  seniority: Schema.NullOr(Seniority),
+  language: Schema.String,
+  seniorities: Schema.Array(Seniority),
   experienceYearsMin: Schema.NullOr(Schema.Int),
   workplace: Schema.NullOr(Workplace),
   places: Schema.Array(PlaceWords),
-  employmentTypes: Schema.Array(EmploymentType),
+  workHours: Schema.Array(WorkHours),
+  contractTypes: Schema.Array(ContractType),
   salary: Schema.NullOr(Salary),
   equity: Schema.NullOr(Schema.Boolean),
-  skills: Schema.Array(Schema.String),
-  niceSkills: Schema.Array(Schema.String),
+  skills: Schema.Array(Schema.Struct({ raw: Schema.String, required: Schema.Boolean })),
   languages: Schema.Array(Schema.Struct({ code: Schema.String, level: Schema.String })),
   relocation: Schema.NullOr(Schema.Boolean),
   visaSponsorship: Schema.NullOr(Schema.Boolean),

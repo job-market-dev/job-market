@@ -193,7 +193,7 @@ WHERE id IN (
 | Экспорт | Что это |
 | --- | --- |
 | `VacancyFields` | `Schema` полей вакансии; у каждого поля аннотация `description` — текст для промпта. |
-| `Seniority`, `Workplace`, `EmploymentType`, `HiringParty`, `SalaryPeriod` | Справочники значений, `Schema.Literals`. |
+| `Seniority`, `Workplace`, `WorkHours`, `ContractType`, `HiringParty`, `SalaryPeriod` | Справочники значений, `Schema.Literals`. |
 | `PlaceWords` | Место словами текста: `raw`, страна, город, `remote`. |
 | `normalizeSalary` | Чистая функция: вилка, валюта ISO 4217 и период из ответа модели, `undefined` у бессмыслицы. |
 
@@ -206,8 +206,9 @@ WHERE id IN (
 | `save` | `VacancyDraft`: `vacancyId` или `null`, `source`, ссылка, дата, название источника, `companyId`, поля вакансии, места | `vacancyId`, `duplicateOfId` | `DbError` |
 | `close` | `vacancyId[]` | — | `DbError` |
 
-`save` вставляет новую вакансию или обновляет переданную, заменяет её места и ищет оригинал
-среди открытых вакансий той же компании.
+`save` вставляет новую вакансию или обновляет переданную и одной транзакцией заменяет её места и
+`vacancy_skills`, считает `fingerprint`, `salary_month_*_usd` по `currency_rates` и
+`search_vector`. Оригинал для пометки дубля ищет по `fingerprint` среди открытых вакансий.
 
 #### `VacancyLocator` — места вакансии
 

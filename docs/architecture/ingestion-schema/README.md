@@ -131,31 +131,37 @@ Ashby. Доска хранит расписание опроса и курсор
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id строки. |
 | `source` | `text` | NOT NULL | | Вид источника: `api` — строка `raw_jobs` с этим `vacancy_id`. |
 | `source_url` | `text` | NOT NULL | | Ссылка на вакансию в источнике. |
-| `posted_at` | `timestamptz` | NOT NULL | | Дата публикации в источнике. |
 | `source_name` | `text` | NOT NULL | | Название источника: доски. |
-| `closed_at` | `timestamptz` | NULL | | Когда вакансия закрылась в источнике; NULL — открыта. |
+| `posted_at` | `timestamptz` | NOT NULL | | Первая публикация в источнике. |
+| `expires_at` | `timestamptz` | NULL | | Срок от источника, копия из строки источника. |
+| `closed_at` | `timestamptz` | NULL | | Когда вакансия закрылась. |
+| `closed_reason` | `text` | NULL | | Почему закрылась: `gone` — пропала из источника, `source_closed` — источник отдал её закрытой, `expired` — прошёл `expires_at`, `manual` — закрыли руками. Есть ровно при `closed_at`. |
+| `language` | `char(2)` | NOT NULL | | Язык текста объявления, ISO 639-1; определяет экстрактор. |
+| `requisition_id` | `text` | NULL | | Id заявки на найм, если API его отдаёт. |
+| `fingerprint` | `text` | NOT NULL | | Хеш компании, нормализованного названия и стран: поиск кандидатов в дубли. Считает код. |
 | `duplicate_of_id` **FK** | `uuid` | NULL | | Дубль: та же вакансия, сохранённая раньше из другого источника → `vacancies.id`, `ON DELETE SET NULL`. Оригинал — всегда вакансия с NULL, цепочек нет: дубль ссылается прямо на оригинал. Лента показывает только строки с NULL. Дубли не сливаются: у каждого свой источник и свои поля, ошибочную пометку снимает запись NULL. |
 | `title` | `text` | NOT NULL | | Название роли. |
+| `occupation_id` **FK** | `text` | NOT NULL | | Профессия → `occupations.id`, `ON DELETE RESTRICT`; один лист дерева, `root` — отнести некуда. |
+| `suggested_occupation` | `text` | NULL | | Профессия словами модели, если подходящего листа в дереве нет. |
+| `seniorities` | `text[]` | NOT NULL | `'{}'` | `intern`, `junior`, `middle`, `senior`, `lead`, `principal`, `head`. «Middle/Senior» — два значения, стажировка — `intern`. |
+| `experience_years_min` | `smallint` | NULL | | Минимум лет опыта. |
 | `company` | `text` | NULL | | Компания как в тексте. |
 | `company_url` | `text` | NULL | | Сайт или страница компании. |
-| `hiring_party` | `text` | NOT NULL | | Кто нанимает: `employer`, `agency`, `unknown`. |
 | `company_id` **FK** | `uuid` | NULL | | Компания → `companies.id`, `ON DELETE RESTRICT`. У вакансии с доски — компания доски. |
-| `occupation_id` **FK** | `text` | NOT NULL | | Профессия → `occupations.id`, `ON DELETE RESTRICT`; `root` — отнести некуда. |
-| `suggested_occupation` | `text` | NULL | | Профессия словами модели, если подходящего листа в дереве нет. |
-| `seniority` | `text` | NULL | | `intern`, `junior`, `middle`, `senior`, `lead`, `principal`. |
-| `experience_years_min` | `smallint` | NULL | | Минимум лет опыта. |
+| `hiring_party` | `text` | NOT NULL | | Кто нанимает: `employer`, `agency`, `unknown`. |
 | `workplace` | `text` | NULL | | `remote`, `hybrid`, `onsite`. |
 | `is_remote_from_anywhere` | `boolean` | NOT NULL | | Можно работать из любой страны. |
-| `locations` | `text[]` | NOT NULL | `'{}'` | `raw` мест по порядку, включая «откуда угодно»: копия для поиска. |
-| `employment_types` | `text[]` | NOT NULL | `'{}'` | `full_time`, `part_time`, `contract`, `freelance`, `internship`. |
-| `salary_min`, `salary_max` | `numeric` | NULL | | Вилка зарплаты. |
+| `locations` | `text[]` | NOT NULL | `'{}'` | `raw` мест по порядку, включая «откуда угодно»: копия для показа. |
+| `work_hours` | `text[]` | NOT NULL | `'{}'` | Объём: `full_time`, `part_time`. |
+| `contract_types` | `text[]` | NOT NULL | `'{}'` | Форма отношений: `employee` — штат, `contractor` — контракт, B2B, ИП, `freelance` — проект, `temporary` — срочный найм. |
+| `salary_min`, `salary_max` | `numeric` | NULL | | Базовая вилка как в источнике; одна граница может отсутствовать. |
 | `salary_currency` | `text` | NULL | | Код ISO 4217. |
-| `salary_period` | `text` | NULL | | `year`, `month`, `day`, `hour`. |
-| `salary_raw` | `text` | NULL | | Зарплата дословно. |
+| `salary_period` | `text` | NULL | | `hour`, `day`, `week`, `month`, `year`. |
 | `salary_gross` | `boolean` | NULL | | `true` — до налогов, `false` — на руки. |
+| `salary_source` | `text` | NULL | | Откуда вилка: `provider` — из полей API, `text` — из описания. |
+| `salary_month_min_usd`, `salary_month_max_usd` | `numeric` | NULL | | Вилка в USD за месяц для фильтра и сортировки. Код считает один раз при записи: период × коэффициент (час — 173, день — 21, неделя — 4,33, год — ÷ 12) × курс из `currency_rates`. |
+| `salary_raw` | `text` | NULL | | Зарплата дословно. |
 | `equity` | `boolean` | NULL | | Предлагают долю или опционы. |
-| `skills` | `text[]` | NOT NULL | `'{}'` | Обязательные навыки. |
-| `nice_skills` | `text[]` | NOT NULL | `'{}'` | Навыки «будет плюсом». |
 | `languages` | `jsonb` | NOT NULL | `'[]'` | Языки: `[{code, level}]`, `code` — ISO 639-1, `level` — CEFR или `native`. |
 | `relocation` | `boolean` | NULL | | Помогают с переездом. |
 | `visa_sponsorship` | `boolean` | NULL | | Спонсируют визу. |
@@ -164,19 +170,59 @@ Ashby. Доска хранит расписание опроса и курсор
 | `responsibilities` | `text[]` | NOT NULL | `'{}'` | Обязанности пунктами. |
 | `requirements` | `text[]` | NOT NULL | `'{}'` | Требования пунктами. |
 | `benefits` | `text[]` | NOT NULL | `'{}'` | Условия пунктами. |
-| `search_vector` | `tsvector` | NOT NULL | generated | Полнотекстовый поиск: название — A, компания и навыки — B, остальное — C. |
+| `search_vector` | `tsvector` | NOT NULL | | Полнотекстовый поиск; строит код, см. «Поиск». |
 | `created_at`, `updated_at` | `timestamptz` | NOT NULL | `now()` | Время извлечения и последнего изменения. |
+
+Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.
+Закрытая вакансия, которая снова появилась в источнике, получает `closed_at` и `closed_reason` NULL.
+Перечисления — `text` с CHECK. Навыков в этой таблице нет: они в `vacancy_skills`.
 
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
 | CHECK | `source IN ('api')` | Известные виды источников. |
+| CHECK | `(closed_at IS NULL) = (closed_reason IS NULL)` | Причина есть ровно у закрытой вакансии. |
+| CHECK | `closed_reason IN ('gone', 'source_closed', 'expired', 'manual')` | Известные причины. |
+| CHECK | `seniorities <@ ARRAY['intern', 'junior', 'middle', 'senior', 'lead', 'principal', 'head']` | Известные грейды. |
+| CHECK | `work_hours <@ ARRAY['full_time', 'part_time']`, `contract_types <@ ARRAY['employee', 'contractor', 'freelance', 'temporary']` | Известные значения занятости. |
+| CHECK | `salary_period IN ('hour', 'day', 'week', 'month', 'year')`, `salary_source IN ('provider', 'text')` | Известные периоды и источники вилки. |
 | CHECK | `experience_years_min BETWEEN 0 AND 30` | Больше — ошибка разбора. |
 | CHECK | `jsonb_typeof(languages) = 'array'` | Языки — массив. |
-| INDEX | GIN `(search_vector)` | Полнотекстовый поиск. |
 | CHECK | `duplicate_of_id <> id` | Вакансия не дубль самой себя. |
+| INDEX | GIN `(search_vector)` | Полнотекстовый поиск. |
 | INDEX | `(posted_at) WHERE duplicate_of_id IS NULL AND closed_at IS NULL` | Лента открытых вакансий. |
+| INDEX | `(salary_month_min_usd)`, `(salary_month_max_usd)` | Фильтр и сортировка по зарплате. |
+| INDEX | `(fingerprint)` | Кандидаты в дубли. |
 | INDEX | `(duplicate_of_id) WHERE duplicate_of_id IS NOT NULL` | Дубли оригинала: показ «ещё в источниках» и `SET NULL` при удалении оригинала. |
 | INDEX | `(company_id)`, `(occupation_id)`, `(source)` | Фильтры по компании, профессии и источнику. |
+
+#### `vacancy_skills`
+
+Навык вакансии: как в тексте и, если узнан, ссылка на справочник.
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `vacancy_id` **PK, FK** | `uuid` | NOT NULL | | Вакансия → `vacancies.id`, `ON DELETE CASCADE`. |
+| `position` **PK** | `smallint` | NOT NULL | | Порядок навыка с 0. |
+| `raw` | `text` | NOT NULL | | Навык словами текста. |
+| `required` | `boolean` | NOT NULL | | `false` — «будет плюсом». |
+| `skill_id` **FK** | `uuid` | NULL | | Навык справочника → `skills.id`; NULL — пока не узнан. |
+
+#### Поиск
+
+Код строит `search_vector` в той же транзакции, что пишет вакансию и `vacancy_skills`. Текст
+индексируется словарями `russian` и `english` сразу.
+
+| Вес | Что входит |
+| --- | --- |
+| A | Название. |
+| B | Навыки (`raw`), компания. |
+| C | Обязанности, требования, условия, `summary`. |
+| D | Исходное описание из строки источника. |
+
+Перед индексацией и перед запросом текст проходит одну функцию нормализации: Postgres читает
+«React.js» как `react.js`, «ReactJS» как `reactjs`, а C++ и C# — как `c`. Функция добавляет `react` к
+`react.js` и превращает `c++` в `cpp`, `c#` в `csharp`. Запрос — `websearch_to_tsquery`, ранжирование
+по весам, при равенстве свежие выше.
 
 #### `vacancy_locations`
 
@@ -215,6 +261,26 @@ Ashby. Доска хранит расписание опроса и курсор
 | `company_keys.value` **PK** | `text` | NOT NULL | | Значение ключа в нормальной форме. |
 | `company_keys.company_id` **FK** | `uuid` | NOT NULL | | Компания → `companies.id`, `ON DELETE RESTRICT`. |
 | `created_at` (обе), `updated_at` (`companies`) | `timestamptz` | NOT NULL | `now()` | Время создания и изменения. |
+
+#### `skills`
+
+Справочник навыков. Минимальный: алиасов пока нет.
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id навыка. |
+| `slug` | `text` | NOT NULL | | Ключ: `react`, `postgresql`. UNIQUE. |
+| `name` | `text` | NOT NULL | | Название для людей: «React». |
+
+#### `currency_rates`
+
+Курс валюты к доллару на день: нужен только для `salary_month_*_usd`.
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `date` **PK** | `date` | NOT NULL | | День курса. |
+| `currency` **PK** | `text` | NOT NULL | | Код ISO 4217. |
+| `usd_rate` | `numeric` | NOT NULL | | Сколько USD за единицу валюты. |
 
 #### `occupations`
 
