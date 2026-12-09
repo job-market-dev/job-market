@@ -20,7 +20,8 @@
     "db:generate": "pnpm --filter @job-market/db generate",
     "db:migrate": "pnpm --filter @job-market/web db:migrate",
     "db:migrate:test": "pnpm --filter @job-market/web db:migrate:test",
-    "geo:build": "pnpm --filter @job-market/geo geo:build"
+    "geo:build": "pnpm --filter @job-market/geo geo:build",
+    "docs:build": "node scripts/docs-build.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

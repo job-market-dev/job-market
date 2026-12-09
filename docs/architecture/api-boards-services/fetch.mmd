@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  participant R as route cron/api-boards
+  participant S as BoardScheduler
+  participant QF as BoardFetchQueue
+  participant P as BoardPipeline
+  participant F as BoardFetcher
+  participant DB as Db
+  participant VS as VacancyStore
+  participant QP as JobParseQueue
+
+  R->>S: tick
+  rect rgba(128,128,128,0.12)
+  Note over S,QF: одна транзакция
+  S->>DB: claimDueBoards(limit): next_run_at += интервал
+  S->>QF: enqueue(BoardFetchJob[])
+  S->>DB: COMMIT
+  end
+  QF-->>P: run(boardId) из маршрута очереди
+  P->>DB: get(boardId)
+  P->>F: fetchJobs(board)
+  F-->>P: BoardJob[]
+  P->>DB: listForBoard(boardId)
+  Note over P: diffBoardJobs(stored, fetched)
+  P->>DB: applyDiff(boardId, diff)
+  P->>VS: close(closedVacancyIds)
+  P->>DB: recordRun(boardId, итог)
+  P->>QP: enqueue(JobParseJob[] всех pending, ключ externalId:content_hash)

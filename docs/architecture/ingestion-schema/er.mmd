@@ -1,0 +1,96 @@
+erDiagram
+  companies ||--o{ boards : "владеет доской"
+  boards ||--o{ raw_jobs : "отдаёт"
+  boards ||--o{ fetch_runs : "опросы"
+  vacancies |o--o| raw_jobs : "источник (vacancy_id)"
+  companies ||--o{ vacancies : "работодатель"
+  occupations ||--o{ vacancies : "профессия"
+  vacancies ||--o{ vacancy_locations : "места"
+  vacancies ||--o{ vacancy_skills : "навыки"
+  skills |o--o{ vacancy_skills : "справочник"
+  vacancies |o--o{ vacancies : "дубль"
+
+  boards {
+    uuid id PK "id доски"
+    text provider "greenhouse или ashby"
+    text url UK "адрес доски"
+    text name "название"
+    uuid company_id FK "компания доски"
+    boolean enabled "опрашивать ли"
+    timestamptz next_run_at "когда опросить"
+    int consecutive_failures "сбоев подряд"
+  }
+  raw_jobs {
+    uuid id PK "id строки"
+    uuid board_id FK "доска"
+    text external_id "id у провайдера"
+    text url "ссылка"
+    text title "название"
+    text content "описание, Markdown"
+    text[] locations "места как в API"
+    text workplace "формат, если есть"
+    numeric salary_min "+ max, валюта, период"
+    jsonb raw "ответ API"
+    timestamptz published_at "первая публикация"
+    timestamptz expires_at "срок откликов"
+    text content_hash "вход экстрактора"
+    timestamptz closed_at "закрыта"
+    uuid vacancy_id FK "вакансия, UNIQUE"
+    text status "pending, done, failed"
+  }
+  fetch_runs {
+    uuid id PK "id опроса"
+    uuid board_id FK "доска"
+    text status "done или failed"
+    int inserted "+ updated, closed"
+    text error "ошибка опроса"
+    timestamptz finished_at "конец"
+  }
+  vacancies {
+    uuid id PK "id вакансии"
+    text source "вид источника"
+    text source_url "ссылка"
+    timestamptz posted_at "публикация"
+    timestamptz expires_at "срок"
+    timestamptz closed_at "закрыта"
+    text closed_reason "почему закрыта"
+    char language "язык текста"
+    text fingerprint "поиск дублей"
+    uuid duplicate_of_id FK "оригинал дубля"
+    text title "название роли"
+    text occupation_id FK "профессия"
+    text[] seniorities "грейды"
+    uuid company_id FK "компания"
+    text workplace "remote, hybrid, onsite"
+    text[] work_hours "объём"
+    text[] contract_types "форма найма"
+    numeric salary_min "+ max, валюта, период"
+    numeric salary_month_min_usd "+ max, USD в месяц"
+    tsvector search_vector "поиск"
+  }
+  vacancy_locations {
+    uuid vacancy_id PK, FK "вакансия"
+    smallint position PK "порядок"
+    text raw "место словами"
+  }
+  vacancy_skills {
+    uuid vacancy_id PK, FK "вакансия"
+    smallint position PK "порядок"
+    text raw "навык словами"
+    boolean required "обязателен"
+    uuid skill_id FK "навык справочника"
+  }
+  skills {
+    uuid id PK "id навыка"
+    text slug UK "react, postgresql"
+    text name "название"
+  }
+  companies {
+    uuid id PK "id компании"
+    text name "название"
+  }
+  occupations {
+    text id PK "id профессии"
+    text parent_id FK "родитель"
+    text name "название"
+  }

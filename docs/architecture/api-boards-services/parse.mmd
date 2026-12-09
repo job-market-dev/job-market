@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  participant Q as Vercel Queues
+  participant R as route queues/api-job-parse
+  participant P as JobPipeline
+  participant X as RawJobExtractor
+  participant L as VacancyLocator
+  participant VS as VacancyStore
+  participant DB as Db
+
+  Q->>R: JobParseJob, deliveryCount
+  R->>P: run(job, deliveryCount)
+  P->>DB: load(rawJobId)
+  alt строки нет или done
+    P-->>R: skipped
+  else pending
+    P->>X: extract(ClaimedRawJob)
+    X-->>P: VacancyFields
+    P->>L: locate(places)
+    L-->>P: LocatedPlaces
+    P->>VS: save(VacancyDraft) + link — одна транзакция
+    P-->>R: done
+  end
+  R-->>Q: успех: сообщение удаляется
+  alt ошибка
+    R->>R: retry(error, deliveryCount)
+    alt deliveryCount < 5
+      R-->>Q: afterSeconds = min(2^(n-1)·60, 1800)
+    else попытки кончились
+      R->>P: fail(job, error, deliveryCount)
+      P->>DB: markFailed
+      R-->>Q: acknowledge
+    end
+  end

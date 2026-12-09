@@ -14,5 +14,5 @@
       "entry": ["src/**/*.test.ts"]
     }
   },
-  "ignore": ["scripts/spike-search.mjs"]
+  "ignore": ["scripts/spike-search.mjs", "docs/**"]
 }
