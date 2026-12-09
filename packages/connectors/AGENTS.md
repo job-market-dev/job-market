@@ -146,7 +146,7 @@
 ## Зависимости
 
 - Использует: `@job-market/apify` (актор поиска LinkedIn, признак 402), `@job-market/classifier` (вердикт), `@job-market/extractor` (роли), `@job-market/enricher` (ссылки), `@job-market/geo` (места), `@job-market/companies` (компании ролей), `@job-market/db` (`Db`, таблицы), `@job-market/publication-text` (вид публикации для моделей); внешние: `effect` (`HttpClient`, `Schema`), `drizzle-orm` (запросы).
-- Используют: `@job-market/engine` (`Connectors`: `drain` и `mine`), `apps/web` (`Connectors.layer` в `src/engine/runtime.ts`).
+- Используют: `@job-market/engine` (`Connectors`: `drain` и `mine`).
 
 ## Команды
 
