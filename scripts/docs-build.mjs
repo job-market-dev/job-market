@@ -119,7 +119,11 @@ function openViewer(svg) {
   stage.replaceChildren(copy);
   viewer.hidden = false;
   document.body.style.overflow = 'hidden';
-  const { width, height } = copy.getBoundingClientRect();
+  const box = copy.viewBox.baseVal;
+  const width = parseFloat(copy.getAttribute('width')) || box.width;
+  const height = parseFloat(copy.getAttribute('height')) || box.height;
+  copy.setAttribute('width', width);
+  copy.setAttribute('height', height);
   const fit = Math.min(innerWidth / width, innerHeight / height) * 0.95;
   fitView = {
     scale: fit,
