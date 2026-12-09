@@ -25,4 +25,4 @@ sequenceDiagram
   P->>DB: applyDiff(boardId, diff)
   P->>VS: close(closedVacancyIds)
   P->>DB: recordRun(boardId, итог)
-  P->>QP: enqueue(JobParseJob[] всех pending, ключ apiJobId:published_at)
+  P->>QP: enqueue(JobParseJob[] всех pending, ключ rawJobId:published_at)

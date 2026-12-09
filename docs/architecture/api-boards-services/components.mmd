@@ -24,9 +24,9 @@ flowchart TB
     subgraph int["внутренние сервисы"]
       direction LR
       fetcher["<b>BoardFetcher</b><br/><small>fetchJobs</small>"]
-      extractor["<b>ApiJobExtractor</b><br/><small>extract · свой промпт</small>"]
+      extractor["<b>RawJobExtractor</b><br/><small>extract · свой промпт</small>"]
     end
-    queries["<b>запросы</b><br/><small>makeBoardQueries · makeApiJobQueries · diffBoardJobs</small>"]
+    queries["<b>запросы</b><br/><small>makeBoardQueries · makeRawJobQueries · diffBoardJobs</small>"]
   end
 
   subgraph vac["@job-market/vacancies · domain"]

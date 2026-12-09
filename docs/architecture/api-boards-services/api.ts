@@ -13,7 +13,7 @@ export const BoardFetchJob = Schema.Struct({ v: Schema.Literal(1), boardId: Sche
 export type BoardFetchJob = typeof BoardFetchJob.Type;
 export const JobParseJob = Schema.Struct({
   v: Schema.Literal(1),
-  apiJobId: Schema.String,
+  rawJobId: Schema.String,
 });
 export type JobParseJob = typeof JobParseJob.Type;
 
@@ -94,13 +94,13 @@ declare const fetchAshbyJobs: (
 ) => Effect.Effect<readonly BoardJob[], BoardFetchError, HttpClient>;
 
 export class ExtractionError extends Schema.TaggedError<ExtractionError>()('ExtractionError', {
-  apiJobId: Schema.String,
+  rawJobId: Schema.String,
   cause: Schema.Defect(),
 }) {}
-class ApiJobExtractor extends Context.Service<ApiJobExtractor, {
-  readonly extract: (job: ClaimedApiJob) => Effect.Effect<VacancyFields, ExtractionError | DbError>;
-}>()('@job-market/api-boards/ApiJobExtractor') {
-  static readonly layer: Layer<ApiJobExtractor, never, Db | LanguageModel>;
+class RawJobExtractor extends Context.Service<RawJobExtractor, {
+  readonly extract: (job: ClaimedRawJob) => Effect.Effect<VacancyFields, ExtractionError | DbError>;
+}>()('@job-market/api-boards/RawJobExtractor') {
+  static readonly layer: Layer<RawJobExtractor, never, Db | LanguageModel>;
 }
 
 // ===== @job-market/api-boards: запросы и сверка (не сервисы) =====
@@ -115,7 +115,7 @@ declare const makeBoardQueries: Effect.Effect<
   Db
 >;
 
-export type StoredApiJob = {
+export type StoredRawJob = {
   readonly id: string;
   readonly externalId: string;
   readonly publishedAt: Date;
@@ -124,16 +124,16 @@ export type StoredApiJob = {
 };
 export type BoardJobsDiff = {
   readonly inserts: readonly BoardJob[];
-  readonly updates: readonly { readonly apiJobId: string; readonly job: BoardJob }[];
+  readonly updates: readonly { readonly rawJobId: string; readonly job: BoardJob }[];
   readonly reopenIds: readonly string[];
   readonly closeIds: readonly string[];
   readonly closedVacancyIds: readonly string[];
 };
-declare const diffBoardJobs: (stored: readonly StoredApiJob[], fetched: readonly BoardJob[]) => BoardJobsDiff;
+declare const diffBoardJobs: (stored: readonly StoredRawJob[], fetched: readonly BoardJob[]) => BoardJobsDiff;
 
-declare const makeApiJobQueries: Effect.Effect<
+declare const makeRawJobQueries: Effect.Effect<
   {
-    readonly listForBoard: (boardId: string) => Effect.Effect<readonly StoredApiJob[], DbError>;
+    readonly listForBoard: (boardId: string) => Effect.Effect<readonly StoredRawJob[], DbError>;
     readonly applyDiff: (
       boardId: string,
       diff: BoardJobsDiff,
@@ -141,9 +141,9 @@ declare const makeApiJobQueries: Effect.Effect<
       { readonly pending: readonly { readonly id: string; readonly publishedAt: Date }[] },
       DbError
     >;
-    readonly load: (apiJobId: string) => Effect.Effect<ClaimedApiJob | undefined, DbError>;
-    readonly link: (apiJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, DbError>;
-    readonly markFailed: (apiJobId: string, error: string, attempts: number) => Effect.Effect<void, DbError>;
+    readonly load: (rawJobId: string) => Effect.Effect<ClaimedRawJob | undefined, DbError>;
+    readonly link: (rawJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, DbError>;
+    readonly markFailed: (rawJobId: string, error: string, attempts: number) => Effect.Effect<void, DbError>;
   },
   never,
   Db

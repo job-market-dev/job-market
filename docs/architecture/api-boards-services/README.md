@@ -3,11 +3,12 @@
 Домен забирает вакансии с досок компаний у провайдеров с открытым API и превращает каждую в
 строку `vacancies`. Работа разбита на шаги, каждый шаг — метод сервиса Effect. Наружу из пакета
 видны только сервисы и их слои. Внутри пакета сервис заводится только там, где есть внешняя
-зависимость: сеть или модель. Запросы к базе — функции, которые пайплайн берёт в своём `make`. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md).
+зависимость: сеть или модель. Запросы к базе — функции, которые пайплайн берёт в своём `make`. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md): таблицы
+домена `boards`, `raw_jobs` и `fetch_runs` лежат в схеме Postgres `api_boards`.
 
 ## Очереди и база
 
-- **Расписание досок — в базе.** Когда опросить доску, знает `api_boards.next_run_at`. Взять
+- **Расписание досок — в базе.** Когда опросить доску, знает `boards.next_run_at`. Взять
   доску — значит сдвинуть это время одним `UPDATE`: второй запуск её уже не видит, меток «в
   работе» нет.
 - **Повторы разбора — у очереди.** Сколько раз пробовали и когда пробовать снова, знает Vercel
@@ -23,9 +24,9 @@
 | --- | --- | --- |
 | 1. Планирование | `BoardScheduler.tick` | Берёт доски, которые пора опросить, и ставит по заданию опроса на каждую. |
 | 2. Опрос | `BoardFetcher.fetchJobs` | Забирает у Greenhouse или Ashby все открытые вакансии доски. |
-| 3. Сверка | `diffBoardJobs`, запрос `applyDiff` | Чистая функция решает, какие вакансии новые, изменённые и закрытые; запрос записывает решение в `api_jobs`. |
-| 4. Итог опроса | запрос `recordRun` | Пишет `api_board_runs` и расписание доски. |
-| 5. Извлечение | `ApiJobExtractor.extract` | Поля вакансии моделью по промпту досок; поля, которые доска даёт сама, переносит как есть. |
+| 3. Сверка | `diffBoardJobs`, запрос `applyDiff` | Чистая функция решает, какие вакансии новые, изменённые и закрытые; запрос записывает решение в `raw_jobs`. |
+| 4. Итог опроса | запрос `recordRun` | Пишет `fetch_runs` и расписание доски. |
+| 5. Извлечение | `RawJobExtractor.extract` | Поля вакансии моделью по промпту досок; поля, которые доска даёт сама, переносит как есть. |
 | 6. Места | `VacancyLocator.locate` | Места словами текста → гео-справочник. |
 | 7. Запись | `VacancyStore.save` | Вакансия, места и пометка дубля. |
 
@@ -37,7 +38,7 @@
 
 | Пакет | Тег | Публичные сервисы | Внутренние сервисы |
 | --- | --- | --- | --- |
-| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardFetcher`, `ApiJobExtractor` |
+| `@job-market/api-boards` | `pipeline` | `BoardScheduler`, `BoardPipeline`, `JobPipeline`, `BoardFetchQueue`, `JobParseQueue` | `BoardFetcher`, `RawJobExtractor` |
 | `@job-market/vacancies` | `domain` | `VacancyStore`, `VacancyLocator`, `OccupationCatalog` | — |
 | `@job-market/db` | `domain` | `Db` | — |
 | `apps/web` | `app` | — | `QueuesLive`, маршруты |
@@ -68,9 +69,9 @@
 задания `BoardFetchJob` уходят в очередь, затем коммит. Время — из `Clock`.
 
 ```sql
-UPDATE api_boards SET next_run_at = now() + interval_minutes * interval '1 minute'
+UPDATE api_boards.boards SET next_run_at = now() + interval_minutes * interval '1 minute'
 WHERE id IN (
-  SELECT id FROM api_boards WHERE enabled AND next_run_at <= now()
+  SELECT id FROM api_boards.boards WHERE enabled AND next_run_at <= now()
   ORDER BY next_run_at LIMIT 2000
   FOR UPDATE SKIP LOCKED
 ) RETURNING id;
@@ -95,12 +96,12 @@ WHERE id IN (
 
 #### `JobPipeline` — разбор вакансии
 
-`'@job-market/api-boards/JobPipeline'` · зависит от `Db`, `ApiJobExtractor`,
+`'@job-market/api-boards/JobPipeline'` · зависит от `Db`, `RawJobExtractor`,
 `VacancyLocator`, `VacancyStore` · зовёт маршрут `queues/api-job-parse`
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `run` | `JobParseJob`: `apiJobId`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `ExtractionError`, `GeoError`, `DbError` |
+| `run` | `JobParseJob`: `rawJobId`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `ExtractionError`, `GeoError`, `DbError` |
 | `fail` | `JobParseJob`, ошибка, `deliveryCount` | — | `DbError` |
 
 `run` — шаги 5–7. Строки нет или она уже `done` — `skipped`. Ошибка не ловится: её получает колбэк
@@ -116,7 +117,7 @@ WHERE id IN (
 | --- | --- | --- | --- |
 | `enqueue` | задания: тело, ключ идемпотентности, пауза | — | `EnqueueError` |
 
-Тела сообщений — `BoardFetchJob` (`boardId`) и `JobParseJob` (`apiJobId`); их схемы
+Тела сообщений — `BoardFetchJob` (`boardId`) и `JobParseJob` (`rawJobId`); их схемы
 `Schema` экспортируются для маршрутов.
 
 ### Внутренние сервисы
@@ -130,24 +131,24 @@ WHERE id IN (
 | --- | --- | --- | --- |
 | `fetchJobs` | доска: `provider`, `boardToken` | `BoardJob[]` | `BoardFetchError` |
 
-Выбирает функцию провайдера по `api_boards.provider` и приводит ответ к `BoardJob`: `externalId`,
+Выбирает функцию провайдера по `boards.provider` и приводит ответ к `BoardJob`: `externalId`,
 `url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw`. Новый провайдер — новая
 функция и ветка выбора, не новый сервис.
 
 | Провайдер | Запрос | Особенности |
 | --- | --- | --- |
 | `greenhouse` | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | — |
-| `ashby` | `GET api.ashbyhq.com/posting-api/job-board/{адрес}?includeCompensation=true` | Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `api_boards.company_id`. |
+| `ashby` | `GET api.ashbyhq.com/posting-api/job-board/{адрес}?includeCompensation=true` | Вакансии с `isListed: false` не берутся. Зарплата идёт в текст, только если доска её показывает (`shouldDisplayCompensationOnJobPostings`). Названия компании в ответе нет: компания вакансии — `boards.company_id`. |
 
 Таймаут запроса — 30 с.
 
-#### `ApiJobExtractor` — поля вакансии с доски
+#### `RawJobExtractor` — поля вакансии с доски
 
-`'@job-market/api-boards/ApiJobExtractor'` · зависит от `LanguageModel`, `OccupationCatalog`
+`'@job-market/api-boards/RawJobExtractor'` · зависит от `LanguageModel`, `OccupationCatalog`
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `extract` | `ClaimedApiJob`: строка `api_jobs` с доской | `VacancyFields` — поля одной вакансии | `ExtractionError`, `DbError` |
+| `extract` | `ClaimedRawJob`: строка `raw_jobs` с доской | `VacancyFields` — поля одной вакансии | `ExtractionError`, `DbError` |
 
 Промпт свой у домена досок: вход — одна вакансия в структуре провайдера, а не сырой пост.
 `title`, ссылку, дату и компанию доски модель не ищет, их переносит код. Модель заполняет
@@ -162,13 +163,13 @@ WHERE id IN (
 | --- | --- | --- |
 | `makeBoardQueries.claimDueBoards` | До `limit` досок с `next_run_at ≤ now`, сдвигает им `next_run_at` на интервал. | `BoardScheduler` |
 | `makeBoardQueries.get` | Доска по id или `undefined`. | `BoardPipeline` |
-| `makeBoardQueries.recordRun` | Строка `api_board_runs` и счётчик сбоев; при сбое — пауза в `next_run_at`. | `BoardPipeline` |
-| `makeApiJobQueries.listForBoard` | Строки `api_jobs` доски: `externalId`, `publishedAt`, `closedAt`, `vacancyId`. | `BoardPipeline` |
+| `makeBoardQueries.recordRun` | Строка `fetch_runs` и счётчик сбоев; при сбое — пауза в `next_run_at`. | `BoardPipeline` |
+| `makeRawJobQueries.listForBoard` | Строки `raw_jobs` доски: `externalId`, `publishedAt`, `closedAt`, `vacancyId`. | `BoardPipeline` |
 | `diffBoardJobs` | Чистая функция: сохранённые строки и ответ доски → `BoardJobsDiff`. | `BoardPipeline` |
-| `makeApiJobQueries.applyDiff` | Записывает `BoardJobsDiff`, возвращает id и `published_at` всех строк доски в `pending`. | `BoardPipeline` |
-| `makeApiJobQueries.load` | Строка с доской или `undefined`. | `JobPipeline` |
-| `makeApiJobQueries.link` | Ставит строке `vacancy_id`, `done` и `attempts`. | `JobPipeline` |
-| `makeApiJobQueries.markFailed` | Ставит строке `failed`, `last_error` и `attempts`. | `JobPipeline.fail` |
+| `makeRawJobQueries.applyDiff` | Записывает `BoardJobsDiff`, возвращает id и `published_at` всех строк доски в `pending`. | `BoardPipeline` |
+| `makeRawJobQueries.load` | Строка с доской или `undefined`. | `JobPipeline` |
+| `makeRawJobQueries.link` | Ставит строке `vacancy_id`, `done` и `attempts`. | `JobPipeline` |
+| `makeRawJobQueries.markFailed` | Ставит строке `failed`, `last_error` и `attempts`. | `JobPipeline.fail` |
 
 ## `@job-market/vacancies`
 
@@ -234,7 +235,7 @@ WHERE id IN (
 
 `diffBoardJobs` сверяет ответ со строками доски:
 
-| Вакансия в ответе | Строка в `api_jobs` | Итог |
+| Вакансия в ответе | Строка в `raw_jobs` | Итог |
 | --- | --- | --- |
 | есть | нет | новая строка `pending` |
 | есть | есть, `published_at` в ответе новее | текст, `raw` и `published_at` обновлены, статус `pending` |
@@ -251,7 +252,7 @@ WHERE id IN (
 На примере новой вакансии `42`:
 
 1. **Опрос нашёл вакансию.** `BoardPipeline` вставляет строку `42` в `pending` и в той же
-   транзакции отправляет `{ apiJobId: 42 }` с ключом `42:published_at`. Повторная отправка той
+   транзакции отправляет `{ rawJobId: 42 }` с ключом `42:published_at`. Повторная отправка той
    же версии отбрасывается очередью, изменённая вакансия даёт новый ключ.
 2. **Очередь доставляет сообщение** в маршрут `queues/api-job-parse` с `deliveryCount = 1` и
    держит его в аренде: другим обработчикам его не отдают.
@@ -271,10 +272,10 @@ WHERE id IN (
 Редкие случаи:
 
 - **Дубль.** Вторая копия увидит `done` и выйдет. Пришли одновременно — модель вызовется дважды,
-  но вакансия запишется одна: `api_jobs.vacancy_id` уникален, `save` обновляет связанную.
+  но вакансия запишется одна: `raw_jobs.vacancy_id` уникален, `save` обновляет связанную.
 - **Сообщение пропало** по TTL очереди (24 ч). Строка осталась `pending`, следующий опрос доски
   отправит её снова.
-- Компания вакансии — `api_boards.company_id`.
+- Компания вакансии — `boards.company_id`.
 
 ## Очереди и расписание
 

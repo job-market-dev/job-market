@@ -3,7 +3,7 @@
 Вакансии собираются с досок вакансий компаний у провайдеров с открытым API: Greenhouse и
 Ashby. Доска хранит расписание опроса и курсор, каждая вакансия доски — сырой элемент
 со статусом разбора. Разбор создаёт из неё строку `vacancies`, которую дальше показывает сайт.
-Вакансия не ссылается на источник: ссылку держит строка источника (`api_jobs.vacancy_id`), а
+Вакансия не ссылается на источник: ссылку держит строка источника (`raw_jobs.vacancy_id`), а
 вакансия знает только вид источника, `source`.
 Справочники компаний, профессий и гео общие.
 
@@ -11,7 +11,7 @@ Ashby. Доска хранит расписание опроса и курсор
 
 @diagram er.mmd
 
-Каждая вакансия доски даёт одну строку `vacancies`; ссылка идёт от `api_jobs` к вакансии.
+Каждая вакансия доски даёт одну строку `vacancies`; ссылка идёт от `raw_jobs` к вакансии.
 Вакансию и ссылку на неё пишет одна транзакция. Компания вакансии известна из доски.
 
 ## Словарь данных
@@ -21,7 +21,10 @@ Ashby. Доска хранит расписание опроса и курсор
 
 ### Доски
 
-#### `api_boards`
+Таблицы домена досок лежат в схеме Postgres `api_boards`; вакансия и справочники — в `public`.
+В тексте таблицы домена названы без схемы.
+
+#### `api_boards.boards`
 
 Доска вакансий одной компании у провайдера с открытым API.
 
@@ -50,14 +53,14 @@ Ashby. Доска хранит расписание опроса и курсор
 | CHECK | `consecutive_failures >= 0` | Счётчик не отрицательный. |
 | INDEX | `(next_run_at) WHERE enabled` | Поиск досок, которые пора опросить. |
 
-#### `api_jobs`
+#### `api_boards.raw_jobs`
 
 Вакансия с доски, как её отдал API. Каждая строка — вакансия, классификация не нужна.
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id строки. |
-| `board_id` **FK** | `uuid` | NOT NULL | | Доска → `api_boards.id`, `ON DELETE RESTRICT`. |
+| `board_id` **FK** | `uuid` | NOT NULL | | Доска → `boards.id`, `ON DELETE RESTRICT`. |
 | `external_id` | `text` | NOT NULL | | Id вакансии у провайдера. |
 | `url` | `text` | NOT NULL | | Ссылка на вакансию. |
 | `title` | `text` | NOT NULL | | Название как в API. |
@@ -83,24 +86,26 @@ Ashby. Доска хранит расписание опроса и курсор
 | INDEX | `(board_id) WHERE status = 'pending'` | Неразобранные строки доски: их сообщения отправляются снова при опросе. |
 | INDEX | `(board_id) WHERE closed_at IS NULL` | Открытые вакансии доски: сверка при опросе. |
 
-#### `api_board_runs`
+#### `api_boards.fetch_runs`
 
 Один опрос одной доски с итогом. По нему дашборд считает ошибки опросов.
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id строки. |
-| `board_id` **FK** | `uuid` | NOT NULL | | Доска → `api_boards.id`, `ON DELETE CASCADE`. |
-| `status` | `text` | NOT NULL | | `done` — дочитана, `more` — продолжение в очереди, `failed` — сбой. |
-| `inserted` | `integer` | NOT NULL | | Сколько новых вакансий записано. |
+| `board_id` **FK** | `uuid` | NOT NULL | | Доска → `boards.id`, `ON DELETE CASCADE`. |
+| `status` | `text` | NOT NULL | | `done` — доска прочитана и сверена, `failed` — сбой опроса. |
+| `inserted` | `integer` | NOT NULL | `0` | Сколько новых вакансий записано. |
+| `updated` | `integer` | NOT NULL | `0` | Сколько вакансий изменилось. |
+| `closed` | `integer` | NOT NULL | `0` | Сколько вакансий пропало с доски. |
 | `error` | `text` | NULL | | Ошибка опроса. |
 | `started_at` | `timestamptz` | NOT NULL | | Начало опроса. |
 | `finished_at` | `timestamptz` | NOT NULL | `now()` | Конец опроса. |
 
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
-| CHECK | `status IN ('done', 'more', 'failed')` | Только эти итоги. |
-| CHECK | `inserted >= 0` | Счётчик не отрицательный. |
+| CHECK | `status IN ('done', 'failed')` | Только эти итоги. |
+| CHECK | `inserted >= 0 AND updated >= 0 AND closed >= 0` | Счётчики не отрицательные. |
 | CHECK | `(status = 'failed') = (error IS NOT NULL)` | Ошибка есть ровно у неудачного опроса. |
 | INDEX | `(finished_at)` | Период дашборда. |
 | INDEX | `(board_id)` | История одной доски. |
@@ -116,7 +121,7 @@ Ashby. Доска хранит расписание опроса и курсор
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id строки. |
-| `source` | `text` | NOT NULL | | Вид источника: `api` — строка `api_jobs` с этим `vacancy_id`. |
+| `source` | `text` | NOT NULL | | Вид источника: `api` — строка `raw_jobs` с этим `vacancy_id`. |
 | `source_url` | `text` | NOT NULL | | Ссылка на вакансию в источнике. |
 | `posted_at` | `timestamptz` | NOT NULL | | Дата публикации в источнике. |
 | `source_name` | `text` | NOT NULL | | Название источника: доски. |

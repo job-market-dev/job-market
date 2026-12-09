@@ -3,18 +3,18 @@ sequenceDiagram
   participant Q as Vercel Queues
   participant R as route queues/api-job-parse
   participant P as JobPipeline
-  participant X as ApiJobExtractor
+  participant X as RawJobExtractor
   participant L as VacancyLocator
   participant VS as VacancyStore
   participant DB as Db
 
   Q->>R: JobParseJob, deliveryCount
   R->>P: run(job, deliveryCount)
-  P->>DB: load(apiJobId)
+  P->>DB: load(rawJobId)
   alt строки нет или done
     P-->>R: skipped
   else pending
-    P->>X: extract(ClaimedApiJob)
+    P->>X: extract(ClaimedRawJob)
     X-->>P: VacancyFields
     P->>L: locate(places)
     L-->>P: LocatedPlaces
