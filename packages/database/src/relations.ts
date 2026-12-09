@@ -10,5 +10,12 @@ export const relations = defineRelations(schema, (r) => ({
       alias: 'duplicate',
     }),
     duplicates: r.many.vacancies({ alias: 'duplicate' }),
+    linkedCompany: r.one.companies({
+      from: r.vacancies.companyId,
+      to: r.companies.id,
+    }),
+  },
+  companies: {
+    vacancies: r.many.vacancies(),
   },
 }));
