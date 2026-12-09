@@ -101,10 +101,10 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `run` | `JobParseJob`: `rawJobId`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `ExtractionError`, `GeoError`, `DbError` |
+| `run` | `JobParseJob`: `rawJobId`, `contentHash`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `ExtractionError`, `GeoError`, `DbError` |
 | `fail` | `JobParseJob`, ошибка, `deliveryCount` | — | `DbError` |
 
-`run` — шаги 5–7. Строки нет или она уже `done` — `skipped`. Ошибка не ловится: её получает колбэк
+`run` — шаги 5–7. Строки нет, она `done` с тем же хешем или хеш в сообщении устарел — `skipped`. Ошибка не ловится: её получает колбэк
 `retry` маршрута, и повтор назначает очередь. `fail` зовёт колбэк, когда попытки кончились: строка
 получает `failed`, `last_error` и `attempts`.
 
@@ -132,7 +132,9 @@ WHERE id IN (
 | `fetchJobs` | доска: `provider`, `boardToken` | `BoardJob[]` | `BoardFetchError` |
 
 Выбирает функцию провайдера по `boards.provider` и приводит ответ к `BoardJob`: `externalId`,
-`url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw`. Новый провайдер — новая
+`url`, `title`, `location`, `content` в Markdown, `publishedAt`, `raw` и `contentHash` — хеш
+полей, которые получает экстрактор. Опрос всегда забирает весь список доски: курсора и даты изменения
+от провайдера не нужно. Новый провайдер — новая
 функция и ветка выбора, не новый сервис.
 
 | Провайдер | Запрос | Особенности |
@@ -164,9 +166,9 @@ WHERE id IN (
 | `makeBoardQueries.claimDueBoards` | До `limit` досок с `next_run_at ≤ now`, сдвигает им `next_run_at` на интервал. | `BoardScheduler` |
 | `makeBoardQueries.get` | Доска по id или `undefined`. | `BoardPipeline` |
 | `makeBoardQueries.recordRun` | Строка `fetch_runs` и счётчик сбоев; при сбое — пауза в `next_run_at`. | `BoardPipeline` |
-| `makeRawJobQueries.listForBoard` | Строки `raw_jobs` доски: `externalId`, `publishedAt`, `closedAt`, `vacancyId`. | `BoardPipeline` |
+| `makeRawJobQueries.listForBoard` | Строки `raw_jobs` доски: `externalId`, `contentHash`, `closedAt`, `vacancyId`. | `BoardPipeline` |
 | `diffBoardJobs` | Чистая функция: сохранённые строки и ответ доски → `BoardJobsDiff`. | `BoardPipeline` |
-| `makeRawJobQueries.applyDiff` | Записывает `BoardJobsDiff`, возвращает id и `published_at` всех строк доски в `pending`. | `BoardPipeline` |
+| `makeRawJobQueries.applyDiff` | Записывает `BoardJobsDiff`: у всех строк ответа обновляет `raw`, у изменённых — ещё хеш и поля и сбрасывает в `pending`. Возвращает `externalId` и `contentHash` всех строк доски в `pending`. | `BoardPipeline` |
 | `makeRawJobQueries.load` | Строка с доской или `undefined`. | `JobPipeline` |
 | `makeRawJobQueries.link` | Ставит строке `vacancy_id`, `done` и `attempts`. | `JobPipeline` |
 | `makeRawJobQueries.markFailed` | Ставит строке `failed`, `last_error` и `attempts`. | `JobPipeline.fail` |
@@ -238,8 +240,8 @@ WHERE id IN (
 | Вакансия в ответе | Строка в `raw_jobs` | Итог |
 | --- | --- | --- |
 | есть | нет | новая строка `pending` |
-| есть | есть, `published_at` в ответе новее | текст, `raw` и `published_at` обновлены, статус `pending` |
-| есть | есть, не новее | без изменений |
+| есть | есть, `content_hash` другой | поля, `raw` и хеш обновлены, статус `pending` |
+| есть | есть, хеш тот же | обновлён только `raw`, статус прежний |
 | есть | есть, `closed_at` заполнен | `closed_at = NULL`, дальше как по строкам выше |
 | нет | есть, открыта | `closed_at = now`; её `vacancy_id` попадает в `VacancyStore.close` |
 
@@ -252,12 +254,14 @@ WHERE id IN (
 На примере новой вакансии `42`:
 
 1. **Опрос нашёл вакансию.** `BoardPipeline` вставляет строку `42` в `pending` и в той же
-   транзакции отправляет `{ rawJobId: 42 }` с ключом `42:published_at`. Повторная отправка той
-   же версии отбрасывается очередью, изменённая вакансия даёт новый ключ.
+   транзакции отправляет `{ rawJobId: 42, contentHash }` с ключом `externalId:content_hash`.
+   Повторная отправка той же версии отбрасывается очередью, изменённая вакансия даёт новый
+   хеш и новый ключ.
 2. **Очередь доставляет сообщение** в маршрут `queues/api-job-parse` с `deliveryCount = 1` и
    держит его в аренде: другим обработчикам его не отдают.
-3. **`JobPipeline.run` разбирает.** Строки нет или она `done` — `skipped`. Иначе модель и гео,
-   затем одной транзакцией `VacancyStore.save` и `link`: вакансия, `vacancy_id`, `done`.
+3. **`JobPipeline.run` разбирает.** Строки нет, она `done` с тем же хешем или хеш в сообщении
+   устарел — `skipped`. Иначе модель и гео, затем одной транзакцией `VacancyStore.save` и
+   `link`: у строки с `vacancy_id` `save` обновляет ту же вакансию, без него создаёт новую.
 4. **Итог:**
    - **успех** — очередь удаляет сообщение;
    - **ошибка** (`ExtractionError`, `GeoError`, `DbError`) — колбэк `retry` отвечает «повторить
@@ -271,10 +275,12 @@ WHERE id IN (
 
 Редкие случаи:
 
-- **Дубль.** Вторая копия увидит `done` и выйдет. Пришли одновременно — модель вызовется дважды,
+- **Дубль.** Вторая копия увидит `done` с тем же хешем и выйдет. Пришли одновременно — модель вызовется дважды,
   но вакансия запишется одна: `raw_jobs.vacancy_id` уникален, `save` обновляет связанную.
 - **Сообщение пропало** по TTL очереди (24 ч). Строка осталась `pending`, следующий опрос доски
   отправит её снова.
+- **Вакансия изменилась на доске.** Следующий опрос видит другой хеш, `applyDiff` сбрасывает
+  строку в `pending` и отправляет сообщение с новым ключом; разбор обновляет ту же вакансию.
 - Компания вакансии — `boards.company_id`.
 
 ## Очереди и расписание

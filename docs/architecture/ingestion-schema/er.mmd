@@ -14,7 +14,6 @@ erDiagram
     text board_token
     text name
     uuid company_id FK
-    timestamptz published_after "курсор"
     boolean enabled
     timestamptz next_run_at "+ остальное расписание"
   }
@@ -27,6 +26,7 @@ erDiagram
     text content
     jsonb raw "ответ API как есть"
     timestamptz published_at
+    text content_hash "вход экстрактора"
     timestamptz closed_at
     uuid vacancy_id FK "UNIQUE, NULL до разбора"
     text status "pending | done | failed"

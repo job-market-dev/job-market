@@ -14,6 +14,7 @@ export type BoardFetchJob = typeof BoardFetchJob.Type;
 export const JobParseJob = Schema.Struct({
   v: Schema.Literal(1),
   rawJobId: Schema.String,
+  contentHash: Schema.String,
 });
 export type JobParseJob = typeof JobParseJob.Type;
 
@@ -75,6 +76,7 @@ export type BoardJob = {
   readonly content: string;
   readonly publishedAt: Date;
   readonly raw: unknown;
+  readonly contentHash: string;
 };
 export class BoardFetchError extends Schema.TaggedError<BoardFetchError>()('BoardFetchError', {
   provider: Schema.Literals(['greenhouse', 'ashby']),
@@ -118,13 +120,14 @@ declare const makeBoardQueries: Effect.Effect<
 export type StoredRawJob = {
   readonly id: string;
   readonly externalId: string;
-  readonly publishedAt: Date;
+  readonly contentHash: string;
   readonly closedAt: Date | null;
   readonly vacancyId: string | null;
 };
 export type BoardJobsDiff = {
   readonly inserts: readonly BoardJob[];
-  readonly updates: readonly { readonly rawJobId: string; readonly job: BoardJob }[];
+  readonly changed: readonly { readonly rawJobId: string; readonly job: BoardJob }[];
+  readonly unchanged: readonly { readonly rawJobId: string; readonly raw: unknown }[];
   readonly reopenIds: readonly string[];
   readonly closeIds: readonly string[];
   readonly closedVacancyIds: readonly string[];
@@ -138,7 +141,13 @@ declare const makeRawJobQueries: Effect.Effect<
       boardId: string,
       diff: BoardJobsDiff,
     ) => Effect.Effect<
-      { readonly pending: readonly { readonly id: string; readonly publishedAt: Date }[] },
+      {
+        readonly pending: readonly {
+          readonly id: string;
+          readonly externalId: string;
+          readonly contentHash: string;
+        }[];
+      },
       DbError
     >;
     readonly load: (rawJobId: string) => Effect.Effect<ClaimedRawJob | undefined, DbError>;

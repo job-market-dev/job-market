@@ -35,7 +35,6 @@ Ashby. Доска хранит расписание опроса и курсор
 | `board_token` | `text` | NOT NULL | | Токен доски у провайдера: `wrike` у Greenhouse, адрес из `jobs.ashbyhq.com/<адрес>` в нижнем регистре у Ashby. |
 | `name` | `text` | NOT NULL | | Название для людей. |
 | `company_id` **FK** | `uuid` | NOT NULL | | Компания доски → `companies.id`, `ON DELETE RESTRICT`. Все вакансии доски — её. |
-| `published_after` | `timestamptz` | NULL | | Курсор: вакансии новее этого момента ещё не читались. NULL — опросов не было. |
 | `enabled` | `boolean` | NOT NULL | `true` | Опрашивать ли доску. Доска с вакансиями не удаляется, а выключается. |
 | `interval_minutes` | `integer` | NOT NULL | `1440` | Через сколько минут после опроса опросить снова. |
 | `next_run_at` | `timestamptz` | NOT NULL | `now()` | Не раньше какого момента опрос. Планировщик сдвигает его в момент, когда берёт доску, поэтому второй запуск ту же доску не возьмёт. |
@@ -66,8 +65,9 @@ Ashby. Доска хранит расписание опроса и курсор
 | `title` | `text` | NOT NULL | | Название как в API. |
 | `location_raw` | `text` | NULL | | Место как в API. |
 | `content` | `text` | NOT NULL | | Описание в Markdown. |
-| `published_at` | `timestamptz` | NOT NULL | | Когда опубликована или обновлена у провайдера. |
-| `raw` | `jsonb` | NOT NULL | | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. |
+| `published_at` | `timestamptz` | NOT NULL | | Когда опубликована у провайдера; идёт в `vacancies.posted_at`. В хеш не входит. |
+| `raw` | `jsonb` | NOT NULL | | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. Обновляется на каждом опросе, сам повторный разбор не вызывает. |
+| `content_hash` | `text` | NOT NULL | | Хеш ровно того, что получает экстрактор: название, места, описание, зарплата, удалёнка, тип занятости. Служебные поля провайдера (`updated_at` Greenhouse, `publishedAt` Ashby, трекинг в ссылках) в хеш не входят. Другой хеш — вакансия изменилась. |
 | `closed_at` | `timestamptz` | NULL | | Когда вакансия пропала с доски. NULL — открыта. |
 | `vacancy_id` **FK** | `uuid` | NULL | | Вакансия, созданная разбором → `vacancies.id`, `ON DELETE SET NULL`: удалённая вакансия отвязывается, и строку можно разобрать заново. NULL — ещё не разобрана. |
 | `status` | `text` | NOT NULL | `'pending'` | Где вакансия в разборе: `pending`, `done`, `failed`. |
