@@ -25,7 +25,7 @@
 ## Устройство
 
 - `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, сама берёт `HttpClient`; `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`.
-- `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `listEnabledBoards` (`src/board-queries.ts`) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
+- `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `listEnabledBoards` (в том же файле) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
 - `src/board-job.ts` — `BoardJob`, `contentHashOf` и `BoardFetchError`.
 
 ## Правила
