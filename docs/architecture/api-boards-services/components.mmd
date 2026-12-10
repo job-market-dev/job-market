@@ -26,7 +26,7 @@ flowchart TB
       fetcher["<b>BoardFetcher</b><br/><small>fetchJobs</small>"]
       extractor["<b>RawJobExtractor</b><br/><small>extract · свой промпт</small>"]
     end
-    queries["<b>запросы</b><br/><small>makeBoardQueries · makeRawJobQueries · diffBoardJobs</small>"]
+    queries["<b>запросы</b><br/><small>функции с yield* Db · diffBoardJobs</small>"]
   end
 
   subgraph vac["@job-market/vacancies · domain"]

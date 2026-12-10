@@ -3,7 +3,7 @@
 Домен забирает вакансии с досок компаний у провайдеров с открытым API и превращает каждую в
 строку `vacancies`. Работа разбита на шаги, каждый шаг — метод сервиса Effect. Наружу из пакета
 видны только сервисы и их слои. Внутри пакета сервис заводится только там, где есть внешняя
-зависимость: сеть или модель. Запросы к базе — функции, которые пайплайн берёт в своём `make`. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md): таблицы
+зависимость: сеть или модель. Запросы к базе — обычные функции `Effect.fn`, которые сами делают `yield* Db`. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md): таблицы
 домена `boards`, `raw_jobs` и `fetch_runs` лежат в схеме Postgres `api_boards`.
 
 ## Очереди и база
@@ -24,8 +24,8 @@
 | --- | --- | --- |
 | 1. Планирование | `BoardScheduler.tick` | Берёт доски, которые пора опросить, и ставит по заданию опроса на каждую. |
 | 2. Опрос | `BoardFetcher.fetchJobs` | Забирает у Greenhouse или Ashby все открытые вакансии доски. |
-| 3. Сверка | `diffBoardJobs`, запрос `applyDiff` | Чистая функция решает, какие вакансии новые, изменённые и закрытые; запрос записывает решение в `raw_jobs`. |
-| 4. Итог опроса | запрос `recordRun` | Пишет `fetch_runs` и расписание доски. |
+| 3. Сверка | `diffBoardJobs`, запрос `applyBoardJobsDiff` | Чистая функция решает, какие вакансии новые, изменённые и закрытые; запрос записывает решение в `raw_jobs`. |
+| 4. Итог опроса | запрос `recordBoardRun` | Пишет `fetch_runs` и расписание доски. |
 | 5. Извлечение | `RawJobExtractor.extract` | Поля вакансии моделью по промпту досок; поля, которые доска даёт сама, переносит как есть. |
 | 6. Места | `VacancyLocator.locate` | Места словами текста → гео-справочник. |
 | 7. Запись | `VacancyStore.save` | Вакансия, места и пометка дубля. |
@@ -167,19 +167,19 @@ WHERE id IN (
 
 ### Запросы и сверка
 
-Не сервисы: `make*` берёт `Db` в `make` пайплайна и возвращает функции с `R = never`.
+Не сервисы, а обычные функции модуля `Effect.fn`: каждый запрос сам делает `yield* Db`, его `R` — `Db`. Пайплайн, который их зовёт, берёт `Db` в `make` своего слоя и подставляет в методы через `Effect.provideService(Db, db)`, поэтому у методов `R = never`.
 
 | Функция | Что делает | Кто зовёт |
 | --- | --- | --- |
-| `makeBoardQueries.claimDueBoards` | До `limit` досок с `next_run_at ≤ now`, сдвигает им `next_run_at` на интервал. | `BoardScheduler` |
-| `makeBoardQueries.get` | Доска по id или `undefined`. | `BoardPipeline` |
-| `makeBoardQueries.recordRun` | Строка `fetch_runs` и счётчик сбоев; при сбое — пауза в `next_run_at`. | `BoardPipeline` |
-| `makeRawJobQueries.listForBoard` | Строки `raw_jobs` доски: `externalId`, `contentHash`, `closedAt`, `vacancyId`. | `BoardPipeline` |
+| `claimDueBoards` | До `limit` досок с `next_run_at ≤ now`, сдвигает им `next_run_at` на интервал. | `BoardScheduler` |
+| `getBoard` | Доска по id или `undefined`. | `BoardPipeline` |
+| `recordBoardRun` | Строка `fetch_runs` и счётчик сбоев; при сбое — пауза в `next_run_at`. | `BoardPipeline` |
+| `listBoardRawJobs` | Строки `raw_jobs` доски: `externalId`, `contentHash`, `closedAt`, `vacancyId`. | `BoardPipeline` |
 | `diffBoardJobs` | Чистая функция: сохранённые строки и ответ доски → `BoardJobsDiff`. | `BoardPipeline` |
-| `makeRawJobQueries.applyDiff` | Записывает `BoardJobsDiff`: у всех строк ответа обновляет `raw`, у изменённых — ещё хеш и поля и сбрасывает в `pending`. Возвращает `externalId` и `contentHash` всех строк доски в `pending`. | `BoardPipeline` |
-| `makeRawJobQueries.load` | Строка с доской или `undefined`. | `JobPipeline` |
-| `makeRawJobQueries.link` | Ставит строке `vacancy_id`, `done` и `attempts`. | `JobPipeline` |
-| `makeRawJobQueries.markFailed` | Ставит строке `failed`, `last_error` и `attempts`. | `JobPipeline.fail` |
+| `applyBoardJobsDiff` | Записывает `BoardJobsDiff`: у всех строк ответа обновляет `raw`, у изменённых — ещё хеш и поля и сбрасывает в `pending`. Возвращает `externalId` и `contentHash` всех строк доски в `pending`. | `BoardPipeline` |
+| `loadRawJob` | Строка с доской или `undefined`. | `JobPipeline` |
+| `linkRawJob` | Ставит строке `vacancy_id`, `done` и `attempts`. | `JobPipeline` |
+| `markRawJobFailed` | Ставит строке `failed`, `last_error` и `attempts`. | `JobPipeline.fail` |
 
 ## `@job-market/vacancies`
 
@@ -258,7 +258,7 @@ WHERE id IN (
 Сверка идёт только после удачного опроса: `BoardFetchError` значит, что список неполный, и не
 закрывается ничего.
 
-`applyDiff`, `VacancyStore.close`, `recordRun` и отправка `JobParseJob` идут одной транзакцией.
+`applyBoardJobsDiff`, `VacancyStore.close`, `recordBoardRun` и отправка `JobParseJob` идут одной транзакцией.
 
 ## Разбор вакансии
 
@@ -274,7 +274,7 @@ WHERE id IN (
    держит его в аренде: другим обработчикам его не отдают.
 3. **`JobPipeline.run` разбирает.** Строки нет, она `done` с тем же хешем или хеш в сообщении
    устарел — `skipped`. Иначе модель и гео, затем одной транзакцией `VacancyStore.save` и
-   `link`: у строки с `vacancy_id` `save` обновляет ту же вакансию, без него создаёт новую.
+   `linkRawJob`: у строки с `vacancy_id` `save` обновляет ту же вакансию, без него создаёт новую.
 4. **Итог:**
    - **успех** — очередь удаляет сообщение;
    - **ошибка** (`ExtractionError`, `GeoError`, `DbError`) — колбэк `retry` отвечает «повторить
@@ -292,7 +292,7 @@ WHERE id IN (
   но вакансия запишется одна: `raw_jobs.vacancy_id` уникален, `save` обновляет связанную.
 - **Сообщение пропало** по TTL очереди (24 ч). Строка осталась `pending`, следующий опрос доски
   отправит её снова.
-- **Вакансия изменилась на доске.** Следующий опрос видит другой хеш, `applyDiff` сбрасывает
+- **Вакансия изменилась на доске.** Следующий опрос видит другой хеш, `applyBoardJobsDiff` сбрасывает
   строку в `pending` и отправляет сообщение с новым ключом; разбор обновляет ту же вакансию.
 - Компания вакансии — `boards.company_id`.
 
