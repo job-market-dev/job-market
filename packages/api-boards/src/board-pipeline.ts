@@ -1,9 +1,9 @@
 import { Db, boards, rawJobs } from '@job-market/database';
 import { eq, sql } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { Clock, Effect } from 'effect';
 
 import { BoardFetcher } from './board-fetcher.ts';
-import type { BoardRawJob } from './board-job.ts';
+import type { Board, BoardRawJob } from './board-job.ts';
 
 const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
   const db = yield* Db;
@@ -18,9 +18,9 @@ const upsertBoardRawJobs = Effect.fn('upsertBoardRawJobs')(function* (
   boardId: string,
   jobs: readonly (typeof BoardRawJob.Type)[],
 ) {
-  if (jobs.length === 0) return;
+  if (jobs.length === 0) return 0;
   const db = yield* Db;
-  yield* db
+  const rows = yield* db
     .insert(rawJobs)
     .values(
       jobs.map((job) => ({ ...job, boardId, locations: [...job.locations] })),
@@ -43,28 +43,54 @@ const upsertBoardRawJobs = Effect.fn('upsertBoardRawJobs')(function* (
         contentHash: sql`excluded.content_hash`,
         updatedAt: sql`now()`,
       },
-    });
+    })
+    .returning({ inserted: sql<boolean>`xmax = 0` });
+  return rows.filter((row) => row.inserted).length;
 });
+
+export type BoardPoll = {
+  readonly boardId: string;
+  readonly provider: string;
+  readonly url: string;
+  readonly fetched: number;
+  readonly inserted: number;
+  readonly durationMs: number;
+};
 
 export type BoardPipelineRun = {
   readonly boards: number;
-  readonly jobs: number;
+  readonly fetched: number;
+  readonly inserted: number;
+  readonly polls: readonly BoardPoll[];
 };
 
-export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
+const pollBoard = Effect.fn('pollBoard')(function* (
+  board: Board & { readonly id: string },
+) {
   const fetcher = yield* BoardFetcher;
+  const startedAt = yield* Clock.currentTimeMillis;
+  const boardJobs = yield* fetcher.fetchJobs(board);
+  const inserted = yield* upsertBoardRawJobs(board.id, boardJobs);
+  const poll: BoardPoll = {
+    boardId: board.id,
+    provider: board.provider,
+    url: board.url,
+    fetched: boardJobs.length,
+    inserted,
+    durationMs: (yield* Clock.currentTimeMillis) - startedAt,
+  };
+  yield* Effect.logInfo('API board polled').pipe(Effect.annotateLogs(poll));
+  return poll;
+});
+
+export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
   const enabledBoards = yield* listEnabledBoards();
-  const savedPerBoard = yield* Effect.forEach(
-    enabledBoards,
-    Effect.fn('runBoard')(function* (board) {
-      const boardJobs = yield* fetcher.fetchJobs(board);
-      yield* upsertBoardRawJobs(board.id, boardJobs);
-      return boardJobs.length;
-    }),
-  );
+  const polls = yield* Effect.forEach(enabledBoards, pollBoard);
   const summary: BoardPipelineRun = {
-    boards: enabledBoards.length,
-    jobs: savedPerBoard.reduce((sum, saved) => sum + saved, 0),
+    boards: polls.length,
+    fetched: polls.reduce((sum, poll) => sum + poll.fetched, 0),
+    inserted: polls.reduce((sum, poll) => sum + poll.inserted, 0),
+    polls,
   };
   return summary;
 });
