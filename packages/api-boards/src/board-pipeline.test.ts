@@ -10,6 +10,7 @@ import { BoardFetcher } from './board-fetcher.ts';
 import { contentHashOf } from './board-job.ts';
 import type { Board, BoardRawJob } from './board-job.ts';
 import { runBoardPipeline } from './board-pipeline.ts';
+import type { BoardPipelineRun } from './board-pipeline.ts';
 
 function boardJob(externalId: string, title: string): typeof BoardRawJob.Type {
   const fields = {
@@ -71,7 +72,7 @@ function createBoard(enabled: boolean): Promise<{ id: string; url: string }> {
 function runPipeline(
   jobsByUrl: ReadonlyMap<string, readonly (typeof BoardRawJob.Type)[]>,
   fetchedUrls: string[] = [],
-): Promise<unknown> {
+): Promise<BoardPipelineRun> {
   const fetcher = Layer.succeed(
     BoardFetcher,
     BoardFetcher.of({
@@ -181,5 +182,40 @@ describe('runBoardPipeline', () => {
     assert.ok(fetchedUrls.includes('https://boards.greenhouse.io/airbnb'));
     assert.ok(!fetchedUrls.includes(disabled.url));
     assert.equal((await rawJobsOf(disabled.id)).length, 0);
+  });
+
+  test('a poll counts only rows new to the board as inserted', async () => {
+    const board = await createBoard(true);
+    const pollOf = (run: BoardPipelineRun) =>
+      run.polls.find((poll) => poll.boardId === board.id);
+
+    const firstRun = await runPipeline(
+      new Map([
+        [board.url, [boardJob('1', 'Engineer'), boardJob('2', 'Designer')]],
+      ]),
+    );
+    const secondRun = await runPipeline(
+      new Map([
+        [
+          board.url,
+          [
+            boardJob('1', 'Senior Engineer'),
+            boardJob('2', 'Designer'),
+            boardJob('3', 'Manager'),
+          ],
+        ],
+      ]),
+    );
+
+    assert.deepEqual(
+      [pollOf(firstRun), pollOf(secondRun)].map((poll) => [
+        poll?.fetched,
+        poll?.inserted,
+      ]),
+      [
+        [2, 2],
+        [3, 1],
+      ],
+    );
   });
 });
