@@ -173,7 +173,7 @@ const run = await runEffect(cronRuntime, runBoardPipeline());
 const memoMap = Layer.makeMemoMapUnsafe();
 
 export function runtimeFor<R, E>(layer: Layer.Layer<R, E>) {
-  return ManagedRuntime.make(Layer.merge(layer, LoggerLayer), { memoMap });
+  return ManagedRuntime.make(Layer.merge(layer, PinoLoggerLayer), { memoMap });
 }
 ```
 
