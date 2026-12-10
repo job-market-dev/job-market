@@ -9,7 +9,7 @@
 | рантайм Effect приложения и запуск эффектов из серверного кода и скриптов | слой `Db` — `@job-market/database`                            |
 | запросы, которые нужны только страницам (`src/app/**`)                    | таблицы и миграции — `@job-market/database`                   |
 | гео-админка (`src/app/geo`): чтение справочника для экрана                | данные справочника и правила разбора мест — `@job-market/geo` |
-| лог входящих запросов (`src/request-logging.ts`)                          | логгер и мост `Effect.log*` → pino — `@job-market/logger`     |
+| логгер Effect приложения (`src/runtime.ts`)                               | логи пакетов — сами пакеты через `Effect.log*`                |
 | скрипт `db:migrate` (`scripts/`)                                          | применение миграций — `@job-market/database/migrate`          |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
@@ -28,27 +28,22 @@
 
 ## Устройство
 
-- **`src/runtime.ts`** — рантайм данных `ManagedRuntime` = `Db.layer` + `PinoLoggerLayer`. Серверный код страниц запускает эффекты через `runQuery(effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`), её логирует страница. Рантайму данных нужен только `DATABASE_URL`.
+- **`src/runtime.ts`** — рантайм данных `ManagedRuntime` = `Db.layer` + слой логгера. Серверный код страниц запускает эффекты через `runQuery(effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`). Рантайму данных нужен `DATABASE_URL`.
+- **Логгер — стандартный логгер Effect.** При `NODE_ENV=production` — `Logger.consoleJson`: одна JSON-строка на запись, её разбирают логи Vercel. В остальных окружениях — `Logger.consolePretty()` для чтения глазами. Минимальный уровень `References.MinimumLogLevel` — из `LOG_LEVEL`, по умолчанию `Info`. Обе переменные читаются через `Config`.
 - Рантайм — константа модуля; слои собираются при первом запуске эффекта, пул соединений один на процесс.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runQuery`.
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
-
-### Лог входящих запросов
-
-- `src/instrumentation.ts` в рантайме Node.js регистрирует `registerRequestLogging()`; в edge-сборку pino и OpenTelemetry SDK не попадают.
-- `src/request-logging.ts` ставит провайдер OpenTelemetry, через который Next отдаёт span'ы. Span запроса (`next.span_type` = `BaseServer.handleRequest`) закрывается после ответа, и по нему пишется одна запись `module: 'http'`: метод, путь, маршрут, статус, длительность, `rsc`, `traceId`. Уровень: статус 5xx — `error`, 4xx — `warn`, служебные пути Next (`/_next`, `/__nextjs`) — `debug`, остальное — `info`.
-- **`traceId` в каждой записи.** `configureLogContext` добавляет `traceId` активного span'а во все записи `log`, поэтому записи кода сопоставляются с записью запроса. Менеджер контекста `AsyncLocalStorage` нужен, чтобы Next нашёл корневой span запроса через async-вызовы и дописал в него маршрут.
-- **Встроенный лог входящих запросов Next выключен** (`logging: { incomingRequests: false }` в `next.config.ts`): запросы уже пишет `request-logging.ts`, встроенный лог дублировал бы их.
 
 ### Переменные окружения
 
 Образец — `.env.example`; локально — `.env.local`, тестовая база для `db:migrate:test` — `.env.test`.
 
-| Переменная                | Кто читает                                                |
-| ------------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`            | `Db.layer` в рантайме                                     |
-| `DATABASE_URL_UNPOOLED`   | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней |
-| `LOG_LEVEL`, `LOG_FORMAT` | `@job-market/logger`                                      |
+| Переменная              | Кто читает                                                  |
+| ----------------------- | ----------------------------------------------------------- |
+| `DATABASE_URL`          | `Db.layer` в рантайме                                       |
+| `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней   |
+| `NODE_ENV`              | логгер в рантайме: `production` — JSON, иначе pretty        |
+| `LOG_LEVEL`             | логгер в рантайме: минимальный уровень, по умолчанию `Info` |
 
 ## Правила
 
@@ -60,6 +55,7 @@
 - **Города страны — по 100 на страницу** (`CITIES_PAGE_SIZE`), от больших к меньшим, архивные тоже, с пометкой. Фильтр `?city=` ищет часть названия в `name`, `name_ru` и `name_en` без учёта регистра; `%`, `_` и `\` в нём экранируются, поэтому ищутся буквально. Страница живёт в адресе: её можно открыть в новой вкладке.
 - **Поиск места — то же автодополнение, что в приложении** (`searchPlaces`, до 50 подсказок): по началу названия, от двух символов, без архивных мест. Поле поиска пересоздаётся по запросу (`key={query}`): при переходе по истории оно показывает запрос из адреса.
 - **Неверный адрес — 404, а не ошибка.** Код страны проверяет `isCountryCode`, код региона — форма `^[a-z][a-z_]*$` как в `geo_regions`, id города — целое положительное число.
+- **Сбой запроса пишет в лог сама страница** через `logFailure` (`src/app/geo/log-failure.ts`) в эффекте, который отдаёт в `runQuery`: `Effect.logError` с `Cause` и аннотациями `module: 'geo-admin'`, `action` (имя запроса) и параметрами запроса. Пользователю страница показывает `LoadError`.
 - **Данные GeoNames — CC BY 4.0.** Подвал `src/app/geo/layout.tsx` ссылается на GeoNames и лицензию на каждой странице админки.
 
 Скрипты (`scripts/`):
@@ -71,11 +67,11 @@
 ## Эджкейсы
 
 - **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server` и `src/runtime.ts` затянут драйвер базы в браузерный бандл.
-- **Добавишь `proxy.ts`** — Next станет обрабатывать запрос в два прохода (proxy и рендер), и на один запрос придут два span'а `BaseServer.handleRequest`: проход proxy в `request-logging.ts` придётся отсеять, иначе запрос попадёт в лог дважды.
+- **`LOG_LEVEL` — имя уровня Effect** с заглавной буквы: `All`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `None`. Другое значение — ошибка конфигурации: рантайм не соберётся, и каждый `runQuery` вернёт `Error`.
 
 ## Зависимости
 
-- Использует: `@job-market/database` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в рантайме, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
+- Использует: `@job-market/database` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов).
 - Используют: никто — приложение конечное.
 
 ## Команды

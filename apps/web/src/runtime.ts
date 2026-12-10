@@ -1,11 +1,33 @@
 import { Db } from '@job-market/database';
-import { PinoLoggerLayer } from '@job-market/logger';
-import { Cause, Exit, Layer, ManagedRuntime } from 'effect';
-import type { Effect } from 'effect';
+import {
+  Cause,
+  Config,
+  Effect,
+  Exit,
+  Layer,
+  Logger,
+  ManagedRuntime,
+  References,
+} from 'effect';
 
-const dataRuntime = ManagedRuntime.make(
-  Layer.mergeAll(Db.layer, PinoLoggerLayer),
+const isProduction = Config.String('NODE_ENV').pipe(
+  Config.map((nodeEnv) => nodeEnv === 'production'),
+  Config.withDefault(false),
 );
+
+const LoggerLayer = Layer.mergeAll(
+  Logger.layer([
+    Effect.map(isProduction, (production) =>
+      production ? Logger.consoleJson : Logger.consolePretty(),
+    ),
+  ]),
+  Layer.effect(
+    References.MinimumLogLevel,
+    Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info')),
+  ),
+);
+
+const dataRuntime = ManagedRuntime.make(Layer.mergeAll(Db.layer, LoggerLayer));
 
 function asError(cause: Cause.Cause<unknown>): Error {
   const squashed = Cause.squash(cause);
