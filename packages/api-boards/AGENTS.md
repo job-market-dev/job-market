@@ -10,7 +10,7 @@
 | запись вакансий доски в `raw_jobs`                                     | расписание запуска и доступ к нему — крон `apps/web`              |
 | выбор досок для опроса: все включённые                                 | пул базы — `Db.layer`, его ставит `apps/web`                      |
 
-Наружу виден только `BoardPipeline` и типы и ошибки его метода. `BoardFetcher` и запросы к базе (`makeBoardQueries`, `makeRawJobQueries`) — внутренние.
+Наружу виден только `BoardPipeline` и типы и ошибки его метода. `BoardFetcher` и запросы к базе (`listEnabledBoards`, `upsertBoardRawJobs`) — внутренние.
 
 ## API
 
@@ -25,8 +25,8 @@
 
 ## Устройство
 
-- `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse: `makeFetchGreenhouseJobs` берёт `HttpClient` при сборке слоя.
-- `src/board-pipeline.ts` — `BoardPipeline`: в `make` берёт `BoardFetcher` и запросы `makeBoardQueries` (`src/board-queries.ts`) и `makeRawJobQueries` (`src/raw-job-queries.ts`).
+- `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, сама берёт `HttpClient`; `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`.
+- `src/board-pipeline.ts` — `BoardPipeline`: в `make` берёт `BoardFetcher` и `Db` и подставляет `Db` в запросы `listEnabledBoards` (`src/board-queries.ts`) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`.
 - `src/board-job.ts` — `BoardJob`, `contentHashOf` и `BoardFetchError`.
 
 ## Правила

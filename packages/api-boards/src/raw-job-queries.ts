@@ -25,37 +25,32 @@ function toRawJobRow(boardId: string, job: BoardJob): NewRawJobRow {
   };
 }
 
-export const makeRawJobQueries = Effect.gen(function* () {
+export const upsertBoardRawJobs = Effect.fn('upsertBoardRawJobs')(function* (
+  boardId: string,
+  jobs: readonly BoardJob[],
+) {
+  if (jobs.length === 0) return;
   const db = yield* Db;
-
-  const upsertForBoard = Effect.fn('RawJobQueries.upsertForBoard')(function* (
-    boardId: string,
-    jobs: readonly BoardJob[],
-  ) {
-    if (jobs.length === 0) return;
-    yield* db
-      .insert(rawJobs)
-      .values(jobs.map((job) => toRawJobRow(boardId, job)))
-      .onConflictDoUpdate({
-        target: [rawJobs.boardId, rawJobs.externalId],
-        set: {
-          url: sql`excluded.url`,
-          title: sql`excluded.title`,
-          locations: sql`excluded.locations`,
-          workplace: sql`excluded.workplace`,
-          salaryMin: sql`excluded.salary_min`,
-          salaryMax: sql`excluded.salary_max`,
-          salaryCurrency: sql`excluded.salary_currency`,
-          salaryPeriod: sql`excluded.salary_period`,
-          content: sql`excluded.content`,
-          publishedAt: sql`excluded.published_at`,
-          expiresAt: sql`excluded.expires_at`,
-          raw: sql`excluded.raw`,
-          contentHash: sql`excluded.content_hash`,
-          updatedAt: sql`now()`,
-        },
-      });
-  });
-
-  return { upsertForBoard };
+  yield* db
+    .insert(rawJobs)
+    .values(jobs.map((job) => toRawJobRow(boardId, job)))
+    .onConflictDoUpdate({
+      target: [rawJobs.boardId, rawJobs.externalId],
+      set: {
+        url: sql`excluded.url`,
+        title: sql`excluded.title`,
+        locations: sql`excluded.locations`,
+        workplace: sql`excluded.workplace`,
+        salaryMin: sql`excluded.salary_min`,
+        salaryMax: sql`excluded.salary_max`,
+        salaryCurrency: sql`excluded.salary_currency`,
+        salaryPeriod: sql`excluded.salary_period`,
+        content: sql`excluded.content`,
+        publishedAt: sql`excluded.published_at`,
+        expiresAt: sql`excluded.expires_at`,
+        raw: sql`excluded.raw`,
+        contentHash: sql`excluded.content_hash`,
+        updatedAt: sql`now()`,
+      },
+    });
 });

@@ -1,8 +1,9 @@
+import { Db } from '@job-market/database';
 import { Context, Effect, Layer } from 'effect';
 
 import { BoardFetcher } from './board-fetcher.ts';
-import { makeBoardQueries } from './board-queries.ts';
-import { makeRawJobQueries } from './raw-job-queries.ts';
+import { listEnabledBoards } from './board-queries.ts';
+import { upsertBoardRawJobs } from './raw-job-queries.ts';
 
 export type BoardPipelineRun = {
   readonly boards: number;
@@ -14,25 +15,27 @@ export class BoardPipeline extends Context.Service<BoardPipeline>()(
   {
     make: Effect.gen(function* () {
       const fetcher = yield* BoardFetcher;
-      const boardQueries = yield* makeBoardQueries;
-      const rawJobQueries = yield* makeRawJobQueries;
+      const db = yield* Db;
 
-      const run = Effect.fn('BoardPipeline.run')(function* () {
-        const enabledBoards = yield* boardQueries.listEnabled();
-        const savedPerBoard = yield* Effect.forEach(
-          enabledBoards,
-          Effect.fn('BoardPipeline.runBoard')(function* (board) {
-            const boardJobs = yield* fetcher.fetchJobs(board);
-            yield* rawJobQueries.upsertForBoard(board.id, boardJobs);
-            return boardJobs.length;
-          }),
-        );
-        const summary: BoardPipelineRun = {
-          boards: enabledBoards.length,
-          jobs: savedPerBoard.reduce((sum, saved) => sum + saved, 0),
-        };
-        return summary;
-      });
+      const run = Effect.fn('BoardPipeline.run')(
+        function* () {
+          const enabledBoards = yield* listEnabledBoards();
+          const savedPerBoard = yield* Effect.forEach(
+            enabledBoards,
+            Effect.fn('BoardPipeline.runBoard')(function* (board) {
+              const boardJobs = yield* fetcher.fetchJobs(board);
+              yield* upsertBoardRawJobs(board.id, boardJobs);
+              return boardJobs.length;
+            }),
+          );
+          const summary: BoardPipelineRun = {
+            boards: enabledBoards.length,
+            jobs: savedPerBoard.reduce((sum, saved) => sum + saved, 0),
+          };
+          return summary;
+        },
+        Effect.provideService(Db, db),
+      );
 
       return { run };
     }),

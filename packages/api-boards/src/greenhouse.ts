@@ -64,7 +64,17 @@ const decodeJobs = Effect.fn('decodeGreenhouseJobs')(function* (body: unknown) {
   );
 });
 
-export const makeFetchGreenhouseJobs = Effect.gen(function* () {
+export const fetchGreenhouseJobs = Effect.fn('fetchGreenhouseJobs')(function* (
+  boardUrl: string,
+) {
+  const token = greenhouseBoardToken(boardUrl);
+  if (token === undefined)
+    return yield* new BoardFetchError({
+      provider: 'greenhouse',
+      url: boardUrl,
+      cause: 'board url has no Greenhouse board token',
+    });
+
   const client = (yield* HttpClient.HttpClient).pipe(
     HttpClient.transform((sendRequest) =>
       Effect.provideService(sendRequest, FetchHttpClient.RequestInit, {
@@ -74,32 +84,22 @@ export const makeFetchGreenhouseJobs = Effect.gen(function* () {
     HttpClient.filterStatusOk,
   );
 
-  return Effect.fn('fetchGreenhouseJobs')(function* (boardUrl: string) {
-    const token = greenhouseBoardToken(boardUrl);
-    if (token === undefined)
-      return yield* new BoardFetchError({
-        provider: 'greenhouse',
-        url: boardUrl,
-        cause: 'board url has no Greenhouse board token',
-      });
-
-    return yield* client
-      .get(
-        `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`,
-        { urlParams: { content: 'true' } },
-      )
-      .pipe(
-        Effect.flatMap((response) => response.json),
-        Effect.flatMap(decodeJobs),
-        Effect.timeout(REQUEST_TIMEOUT),
-        Effect.mapError(
-          (cause) =>
-            new BoardFetchError({
-              provider: 'greenhouse',
-              url: boardUrl,
-              cause,
-            }),
-        ),
-      );
-  });
+  return yield* client
+    .get(
+      `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`,
+      { urlParams: { content: 'true' } },
+    )
+    .pipe(
+      Effect.flatMap((response) => response.json),
+      Effect.flatMap(decodeJobs),
+      Effect.timeout(REQUEST_TIMEOUT),
+      Effect.mapError(
+        (cause) =>
+          new BoardFetchError({
+            provider: 'greenhouse',
+            url: boardUrl,
+            cause,
+          }),
+      ),
+    );
 });
