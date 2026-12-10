@@ -67,7 +67,8 @@ export const countEnabledBoards = Effect.fn('countEnabledBoards')(function* () {
 пайплайна знает только интерфейс порта. Что за ним стоит, решает слой: в проде — настоящий HTTP,
 в тесте — подделка. Как розетка: пайплайн включается в неё и не знает, что на другом конце.
 
-У порта три части. **Интерфейс** — тег сервиса и тип его методов:
+У порта три части. **Интерфейс** — тег сервиса и тип его методов, **прод-реализация** — его
+слой. В коде они живут в одном классе:
 
 ```ts
 export class BoardFetcher extends Context.Service<
@@ -78,32 +79,28 @@ export class BoardFetcher extends Context.Service<
     ) => Effect.Effect<readonly BoardJob[], BoardFetchError>;
   }
 >()('@job-market/api-boards/BoardFetcher') {
-  static readonly layer = boardFetcherLayer;
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+      const fetchJobs = Effect.fn('BoardFetcher.fetchJobs')(
+        function* (board: Board) {
+          if (board.provider === 'greenhouse')
+            return yield* fetchGreenhouseJobs(board.url);
+          return yield* fetchAshbyJobs(board.url);
+        },
+        Effect.provideService(HttpClient.HttpClient, client),
+      );
+      return BoardFetcher.of({ fetchJobs });
+    }),
+  ).pipe(Layer.provide(FetchHttpClient.layer));
 }
 ```
 
-В типе метода нет `R`: тот, кто зовёт `fetchJobs`, не знает, что внутри HTTP.
-
-**Прод-реализация** — слой. Он берёт `HttpClient` один раз при сборке и отдаёт его функциям
-провайдеров:
-
-```ts
-const boardFetcherLayer = Layer.effect(
-  BoardFetcher,
-  Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-    const fetchJobs = Effect.fn('BoardFetcher.fetchJobs')(
-      function* (board: Board) {
-        if (board.provider === 'greenhouse')
-          return yield* fetchGreenhouseJobs(board.url);
-        return yield* fetchAshbyJobs(board.url);
-      },
-      Effect.provideService(HttpClient.HttpClient, client),
-    );
-    return BoardFetcher.of({ fetchJobs });
-  }),
-).pipe(Layer.provide(FetchHttpClient.layer));
-```
+В типе метода нет `R`: тот, кто зовёт `fetchJobs`, не знает, что внутри HTTP. Слой берёт
+`HttpClient` один раз при сборке и отдаёт его функциям провайдеров. Слой ссылается на класс через
+`this`: отдельная константа слоя рядом с классом упала бы при загрузке модуля, потому что класс и
+константа ссылались бы друг на друга до объявления.
 
 **Подделка** — в тесте, без сети. Отдаёт то, что нужно сценарию:
 
