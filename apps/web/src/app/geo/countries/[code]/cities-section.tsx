@@ -14,7 +14,7 @@ import {
 } from '@mantine/core';
 import type { ReactNode } from 'react';
 
-import { PageLinks } from '../../page-links.tsx';
+import { PageLinks } from '../../../page-links.tsx';
 import { CITIES_PAGE_SIZE } from '../../place-data.ts';
 import type { CityItem, CityPage } from '../../place-data.ts';
 import { ArchivedBadge, Section, formatNumber } from '../../ui.tsx';
