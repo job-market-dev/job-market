@@ -15,7 +15,7 @@ import {
 } from '@mantine/core';
 import type { ReactNode } from 'react';
 
-import { runQuery } from '../../runtime.ts';
+import { runGeoQuery } from './geo-runtime.ts';
 import { logFailure } from './log-failure.ts';
 import { LoadError, formatNumber, placeHref } from './ui.tsx';
 
@@ -31,7 +31,7 @@ const KINDS = {
 async function SearchResults({
   query,
 }: Readonly<{ query: string }>): Promise<ReactNode> {
-  const result = await runQuery(
+  const result = await runGeoQuery(
     searchPlaces(query, { locale: 'ru', limit: SEARCH_LIMIT }).pipe(
       logFailure('Geo search failed', { action: 'searchPlaces', query }),
     ),

@@ -1,4 +1,3 @@
-import { Db } from '@job-market/database';
 import {
   Cause,
   Config,
@@ -27,7 +26,15 @@ const LoggerLayer = Layer.mergeAll(
   ),
 );
 
-const dataRuntime = ManagedRuntime.make(Layer.mergeAll(Db.layer, LoggerLayer));
+const processMemoMap = Layer.makeMemoMapUnsafe();
+
+export function runtimeFor<R, E>(
+  layer: Layer.Layer<R, E>,
+): ManagedRuntime.ManagedRuntime<R, E | Config.ConfigError> {
+  return ManagedRuntime.make(Layer.merge(layer, LoggerLayer), {
+    memoMap: processMemoMap,
+  });
+}
 
 function asError(cause: Cause.Cause<unknown>): Error {
   const squashed = Cause.squash(cause);
@@ -37,17 +44,18 @@ function asError(cause: Cause.Cause<unknown>): Error {
 }
 
 const logRuntimeBuildFailure = (cause: Cause.Cause<unknown>) =>
-  Effect.logError('Рантайм данных не собрался', cause).pipe(
+  Effect.logError('Рантайм не собрался', cause).pipe(
     Effect.annotateLogs({ module: 'runtime' }),
   );
 
-export async function runQuery<A, E>(
-  effect: Effect.Effect<A, E, Db>,
+export async function runEffect<A, E, R>(
+  runtime: ManagedRuntime.ManagedRuntime<R, unknown>,
+  effect: Effect.Effect<A, E, R>,
 ): Promise<Error | A> {
   const contextExit = await Effect.runPromiseExit(
-    dataRuntime.contextEffect.pipe(Effect.tapCause(logRuntimeBuildFailure)),
+    runtime.contextEffect.pipe(Effect.tapCause(logRuntimeBuildFailure)),
   );
   if (Exit.isFailure(contextExit)) return asError(contextExit.cause);
-  const exit = await dataRuntime.runPromiseExit(effect);
+  const exit = await runtime.runPromiseExit(effect);
   return Exit.isSuccess(exit) ? exit.value : asError(exit.cause);
 }

@@ -12,7 +12,6 @@ import {
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
 import { getRegion } from '../../geo-data.ts';
 import type {
@@ -20,6 +19,7 @@ import type {
   RegionDetails,
   RegionSummary,
 } from '../../geo-data.ts';
+import { runGeoQuery } from '../../geo-runtime.ts';
 import { logFailure } from '../../log-failure.ts';
 import {
   AncestorChain,
@@ -137,7 +137,7 @@ export default async function RegionPage({
 }: RegionPageProps): Promise<ReactNode> {
   const { code } = await params;
   if (!/^[a-z][a-z_]*$/u.test(code)) notFound();
-  const details = await runQuery(
+  const details = await runGeoQuery(
     getRegion(code).pipe(
       logFailure('Geo region failed', { action: 'getRegion', code }),
     ),

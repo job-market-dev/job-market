@@ -10,7 +10,8 @@
 
 | Пакет                        | Что делает                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `apps/web`                   | показывает гео-справочник и применяет миграции базы — [AGENTS.md](apps/web/AGENTS.md) |
+| `apps/web`                   | показывает гео-справочник, запускает опрос досок API по крону и применяет миграции базы — [AGENTS.md](apps/web/AGENTS.md) |
+| `packages/api-boards`        | забирает вакансии с досок компаний у провайдеров с открытым API в `raw_jobs` — [AGENTS.md](packages/api-boards/AGENTS.md) |
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
 | `packages/database`          | таблицы, связи и миграции базы, сервис `Db` — [AGENTS.md](packages/database/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |

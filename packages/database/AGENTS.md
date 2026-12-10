@@ -28,7 +28,7 @@
 | `apiBoards`                                                                                           | объект `pgSchema` схемы Postgres `api_boards`; экспортируется, чтобы drizzle-kit видел схему и писал `CREATE SCHEMA`                                                                                                                                                                                                                                                                                                      |
 | `relations`                                                                                           | связи для реляционных запросов: `vacancies.duplicateOf` — оригинал дубля, `vacancies.duplicates` — его дубли, `vacancies.linkedCompany` — компания вакансии из справочника, `companies.vacancies` — вакансии компании, `companies.boards` — доски компании, `boards.company` — компания доски, `boards.rawJobs` — вакансии доски, `rawJobs.board` — доска строки, `rawJobs.vacancy` — вакансия, созданная разбором строки |
 | `Db`                                                                                                  | сервис: drizzle-клиент `effect-postgres`; запросы — `Effect`, ошибка запроса — `EffectDrizzleQueryError`, ошибка Postgres лежит в её `cause`                                                                                                                                                                                                                                                                              |
-| `Db.layer`                                                                                            | готов к запуску: читает `DATABASE_URL` через `Config` и открывает пул `PgClient`; без переменной падает с `ConfigError`. Слой один на процесс: общая ссылка на `Db.layer` даёт один пул                                                                                                                                                                                                                                   |
+| `Db.layer`                                                                                            | готов к запуску: читает `DATABASE_URL` через `Config` и открывает пул `PgClient`; без переменной падает с `ConfigError`. Рантаймы с общим `MemoMap` (`runtimeFor` в `apps/web`) строят `Db.layer` один раз — один пул на процесс                                                                                                                                                                                          |
 | `Db.layerWithoutDependencies`                                                                         | требует `PgClient` — для теста с другим клиентом (недоступная база, счётчик соединений)                                                                                                                                                                                                                                                                                                                                   |
 
 Вход `@job-market/database/migrate`:
@@ -54,7 +54,7 @@
 ## Правила
 
 - **Таблицы новых доменов заводятся по документам `docs/architecture`.**
-- **Схема и миграции сверяются шагом CI «Migrations match the schema».** Он запускает `pnpm db:generate` и падает, если в `packages/database/migrations` что-то появилось. Меняешь таблицу — меняй схему здесь, запускай `pnpm db:generate` и коммить миграцию вместе со схемой. Миграцию с данными (справочник гео) заводит `pnpm --filter @job-market/database exec drizzle-kit generate --custom --name <имя>`: пустой `migration.sql` заполняется руками.
+- **Схема и миграции сверяются шагом CI «Migrations match the schema».** Он запускает `pnpm db:generate` и падает, если в `packages/database/migrations` что-то появилось. Меняешь таблицу — меняй схему здесь, запускай `pnpm db:generate` и коммить миграцию вместе со схемой. Миграцию с данными (справочник гео, сид-доска) заводит `pnpm --filter @job-market/database exec drizzle-kit generate --custom --name <имя>`: пустой `migration.sql` заполняется руками.
 - **Расширения Postgres создаются в миграции руками.** `drizzle-kit` не пишет `CREATE EXTENSION`, поэтому первая строка миграции `init` — `CREATE EXTENSION IF NOT EXISTS pg_trgm`: он нужен gin-индексу `geo_aliases_normalized_trgm_index`. Индекс или функция из нового расширения требует такой же строки в своей миграции.
 - **Перечисления — `text` с `CHECK` из констант `values.ts`, а не `pgEnum`.** Список значений в `CHECK` строится из той же константы, что и тип столбца, поэтому они не расходятся; новое значение требует миграции `pnpm db:generate`.
 - **Город и регион справочника не удаляются, их архивирует генератор** (`packages/geo/AGENTS.md`).
@@ -67,6 +67,7 @@
 - **Таблицы досок API лежат в схеме `api_boards`, вакансия и справочники — в `public`** (`docs/architecture/ingestion-schema/README.md`, раздел «Доски»). Новая таблица домена досок объявляется через `apiBoards.table`.
 - **Доску не удалить, пока на неё ссылаются строки `raw_jobs`.** `raw_jobs.board_id` → `boards.id` с `ON DELETE RESTRICT`: доску с вакансиями не удаляют, а выключают через `enabled`. Компанию не удалить, пока у неё есть доски (`boards.company_id`, `RESTRICT`).
 - **Строка доски ссылается на вакансию, а не вакансия на строку.** `raw_jobs.vacancy_id` → `vacancies.id` с `ON DELETE SET NULL` и `UNIQUE`: у вакансии один источник, удалённая вакансия отвязывается, и строку можно разобрать заново. Ссылка есть только у разобранной строки (`CHECK`).
+- **Сид-доска Airbnb — миграция данных `api_boards_airbnb`.** Она вставляет компанию и доску `https://boards.greenhouse.io/airbnb` (`greenhouse`) одним запросом с CTE: у `companies` нет уникального ключа, искать компанию по имени ненадёжно. Миграция попадает в прод и в тестовую базу.
 - **`raw_jobs.salary_period` и `vacancies.salary_period` берут одну константу `SALARY_PERIODS`:** значение из строки доски переходит в вакансию без перевода.
 
 ## Ограничения
@@ -76,7 +77,7 @@
 ## Зависимости
 
 - Использует: внешние `drizzle-orm` (схема, связи, клиент и migrator `effect-postgres`), `@effect/sql-pg` (пул `PgClient`), `effect`, `drizzle-kit` (генерация миграций; версия равна `drizzle-orm` и поднимается только вместе с ним: формат снимков между rc меняется).
-- Используют: `@job-market/geo` (таблицы `geo_*`, `Db`; генератор `geo:build` пишет в `MIGRATIONS_FOLDER`), `apps/web` (рантайм `src/runtime.ts`, страницы гео; `scripts/migrate.ts` — вход `migrate`).
+- Используют: `@job-market/geo` (таблицы `geo_*`, `Db`; генератор `geo:build` пишет в `MIGRATIONS_FOLDER`), `@job-market/api-boards` (таблицы `boards`, `raw_jobs`, `Db`), `apps/web` (`Db.layer` в рантаймах гео-админки `src/app/geo/geo-runtime.ts` и крона `src/app/api/cron/api-boards/route.ts`, страницы гео; `scripts/migrate.ts` — вход `migrate`).
 
 ## Команды
 

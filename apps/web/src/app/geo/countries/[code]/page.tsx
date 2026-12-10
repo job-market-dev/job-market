@@ -4,8 +4,8 @@ import { Anchor, Text } from '@mantine/core';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
+import { runGeoQuery } from '../../geo-runtime.ts';
 import { logFailure } from '../../log-failure.ts';
 import { getCountry } from '../../place-data.ts';
 import type { CountryDetails } from '../../place-data.ts';
@@ -89,7 +89,7 @@ export default async function CountryPage({
     typeof search['city'] === 'string' ? search['city'] : ''
   ).trim();
 
-  const details = await runQuery(
+  const details = await runGeoQuery(
     getCountry(code, { page, name }).pipe(
       logFailure('Geo country failed', { action: 'getCountry', code }),
     ),

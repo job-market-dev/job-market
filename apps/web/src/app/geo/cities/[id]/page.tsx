@@ -4,8 +4,8 @@ import { Anchor, Text } from '@mantine/core';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
+import { runGeoQuery } from '../../geo-runtime.ts';
 import { logFailure } from '../../log-failure.ts';
 import { getCity } from '../../place-data.ts';
 import type { CityDetails } from '../../place-data.ts';
@@ -79,7 +79,7 @@ export default async function CityPage({
   const id = /^[1-9]\d*$/u.test(rawId) ? Number(rawId) : Number.NaN;
   if (!Number.isSafeInteger(id)) notFound();
 
-  const details = await runQuery(
+  const details = await runGeoQuery(
     getCity(id).pipe(logFailure('Geo city failed', { action: 'getCity', id })),
   );
   if (details === null) notFound();
