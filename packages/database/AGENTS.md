@@ -77,7 +77,7 @@
 ## Зависимости
 
 - Использует: внешние `drizzle-orm` (схема, связи, клиент и migrator `effect-postgres`), `@effect/sql-pg` (пул `PgClient`), `effect`, `drizzle-kit` (генерация миграций; версия равна `drizzle-orm` и поднимается только вместе с ним: формат снимков между rc меняется).
-- Используют: `@job-market/geo` (таблицы `geo_*`, `Db`; генератор `geo:build` пишет в `MIGRATIONS_FOLDER`), `@job-market/api-boards` (таблицы `boards`, `raw_jobs`, `Db`), `apps/web` (рантайм `src/runtime.ts`, страницы гео; `scripts/migrate.ts` — вход `migrate`).
+- Используют: `@job-market/geo` (таблицы `geo_*`, `Db`; генератор `geo:build` пишет в `MIGRATIONS_FOLDER`), `@job-market/api-boards` (таблицы `boards`, `raw_jobs`, `Db`, `Db.layer` в `BoardPipeline.layer`), `apps/web` (`Db.layer` в рантайме гео-админки `src/app/geo/geo-runtime.ts`, страницы гео; `scripts/migrate.ts` — вход `migrate`).
 
 ## Команды
 
