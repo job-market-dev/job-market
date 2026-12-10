@@ -95,15 +95,9 @@ class RawJobExtractor extends Context.Service<RawJobExtractor, {
   static readonly layer: Layer<RawJobExtractor, never, Db>;
 }
 
-declare const makeBoardQueries: Effect.Effect<
-  {
-    readonly claimDueBoards: (limit: number) => Effect.Effect<readonly string[], DbError>;
-    readonly get: (boardId: string) => Effect.Effect<Board | undefined, DbError>;
-    readonly recordRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError>;
-  },
-  never,
-  Db
->;
+declare const claimDueBoards: (limit: number) => Effect.Effect<readonly string[], DbError, Db>;
+declare const getBoard: (boardId: string) => Effect.Effect<Board | undefined, DbError, Db>;
+declare const recordBoardRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError, Db>;
 
 export type StoredRawJob = {
   readonly id: string;
@@ -122,26 +116,25 @@ export type BoardJobsDiff = {
 };
 declare const diffBoardJobs: (stored: readonly StoredRawJob[], fetched: readonly BoardJob[]) => BoardJobsDiff;
 
-declare const makeRawJobQueries: Effect.Effect<
+declare const listBoardRawJobs: (boardId: string) => Effect.Effect<readonly StoredRawJob[], DbError, Db>;
+declare const applyBoardJobsDiff: (
+  boardId: string,
+  diff: BoardJobsDiff,
+) => Effect.Effect<
   {
-    readonly listForBoard: (boardId: string) => Effect.Effect<readonly StoredRawJob[], DbError>;
-    readonly applyDiff: (
-      boardId: string,
-      diff: BoardJobsDiff,
-    ) => Effect.Effect<
-      {
-        readonly pending: readonly {
-          readonly id: string;
-          readonly externalId: string;
-          readonly contentHash: string;
-        }[];
-      },
-      DbError
-    >;
-    readonly load: (rawJobId: string) => Effect.Effect<ClaimedRawJob | undefined, DbError>;
-    readonly link: (rawJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, DbError>;
-    readonly markFailed: (rawJobId: string, error: string, attempts: number) => Effect.Effect<void, DbError>;
+    readonly pending: readonly {
+      readonly id: string;
+      readonly externalId: string;
+      readonly contentHash: string;
+    }[];
   },
-  never,
+  DbError,
   Db
 >;
+declare const loadRawJob: (rawJobId: string) => Effect.Effect<ClaimedRawJob | undefined, DbError, Db>;
+declare const linkRawJob: (rawJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, DbError, Db>;
+declare const markRawJobFailed: (
+  rawJobId: string,
+  error: string,
+  attempts: number,
+) => Effect.Effect<void, DbError, Db>;

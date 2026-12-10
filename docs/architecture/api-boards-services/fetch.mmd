@@ -17,12 +17,12 @@ sequenceDiagram
   S->>DB: COMMIT
   end
   QF-->>P: run(boardId) из маршрута очереди
-  P->>DB: get(boardId)
+  P->>DB: getBoard(boardId)
   P->>F: fetchJobs(board)
   F-->>P: BoardJob[]
-  P->>DB: listForBoard(boardId)
+  P->>DB: listBoardRawJobs(boardId)
   Note over P: diffBoardJobs(stored, fetched)
-  P->>DB: applyDiff(boardId, diff)
+  P->>DB: applyBoardJobsDiff(boardId, diff)
   P->>VS: close(closedVacancyIds)
-  P->>DB: recordRun(boardId, итог)
+  P->>DB: recordBoardRun(boardId, итог)
   P->>QP: enqueue(JobParseJob[] всех pending, ключ externalId:content_hash)
