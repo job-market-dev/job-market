@@ -8,7 +8,7 @@
 
 1. **В Effect три вида кода:** чистая функция, функция с зависимостью в `R` и сервис. Почти весь
    наш код — первые два вида. Сервис — исключение, у него должна быть причина.
-2. **Сервис — это порт наружу.** Сеть, модель, очередь, пул базы, кэш на процесс. Или то, что
+2. **Сервис — это порт наружу** (подробно — в разделе «Что такое порт»). Сеть, модель, очередь, пул базы, кэш на процесс. Или то, что
    тесты вызывающего кода подменяют подделкой. «Нужно нескольким пайплайнам» — не причина: общую
    функцию просто импортируют.
 3. **Пайплайн — функция, а не сервис.** `runBoardPipeline()` с `R = BoardFetcher | Db`. Тогда
@@ -24,13 +24,19 @@
 
 | Вид | Как выглядит | Когда |
 | --- | --- | --- |
-| Чистая функция | `diffBoardJobs(stored, fetched)` | Нет ввода-вывода: решение, разбор, расчёт. |
+| Чистая функция | обычная функция TypeScript | Нет ввода-вывода: решение, разбор, расчёт. |
 | Функция с `R` | `Effect.fn` с `yield* Db` внутри | Запрос, шаг пайплайна, сам пайплайн. |
 | Сервис | `Context.Service` + `layer` | Порт наружу или подмена в тестах. |
 
-Функция с `R` — обычный способ писать код с зависимостью. Так устроена и сама библиотека:
-`HttpClient.get(url)` требует `HttpClient`, `LanguageModel.generateText(...)` требует
-`LanguageModel`. `R` честно показывает, что нужно функции, а подставляет это тот, кто запускает.
+**Чистая функция** не знает про Effect. Получает данные, возвращает данные:
+
+```ts
+export function isChanged(stored: StoredRawJob, fetched: BoardJob): boolean {
+  return stored.contentHash !== fetched.contentHash;
+}
+```
+
+**Функция с `R`** берёт зависимость сама. Тип `R` показывает, что ей нужно:
 
 ```ts
 export const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
@@ -38,6 +44,84 @@ export const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
   return yield* db.select().from(boards).where(eq(boards.enabled, true));
 });
 ```
+
+`listEnabledBoards()` имеет тип `Effect<Board[], DbError, Db>`. Третий параметр, `Db`, —
+это и есть `R`: «чтобы меня запустить, дай мне `Db`». Подставляет `Db` тот, кто запускает:
+рантайм роута или тест. Так устроена и сама библиотека: `HttpClient.get(url)` требует
+`HttpClient`, `LanguageModel.generateText(...)` требует `LanguageModel`.
+
+Функция с `R` зовёт другую функцию с `R`, и требования складываются сами:
+
+```ts
+export const countEnabledBoards = Effect.fn('countEnabledBoards')(function* () {
+  const enabled = yield* listEnabledBoards();
+  return enabled.length;
+});
+```
+
+**Сервис** — следующий раздел.
+
+## Что такое порт
+
+Порт — сервис, через который наш код выходит из процесса: в сеть, к модели, в очередь. Код
+пайплайна знает только интерфейс порта. Что за ним стоит, решает слой: в проде — настоящий HTTP,
+в тесте — подделка. Как розетка: пайплайн включается в неё и не знает, что на другом конце.
+
+У порта три части. **Интерфейс** — тег сервиса и тип его методов:
+
+```ts
+export class BoardFetcher extends Context.Service<
+  BoardFetcher,
+  {
+    readonly fetchJobs: (
+      board: Board,
+    ) => Effect.Effect<readonly BoardJob[], BoardFetchError>;
+  }
+>()('@job-market/api-boards/BoardFetcher') {
+  static readonly layer = boardFetcherLayer;
+}
+```
+
+В типе метода нет `R`: тот, кто зовёт `fetchJobs`, не знает, что внутри HTTP.
+
+**Прод-реализация** — слой. Он берёт `HttpClient` один раз при сборке и отдаёт его функциям
+провайдеров:
+
+```ts
+const boardFetcherLayer = Layer.effect(
+  BoardFetcher,
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    const fetchJobs = Effect.fn('BoardFetcher.fetchJobs')(
+      function* (board: Board) {
+        if (board.provider === 'greenhouse')
+          return yield* fetchGreenhouseJobs(board.url);
+        return yield* fetchAshbyJobs(board.url);
+      },
+      Effect.provideService(HttpClient.HttpClient, client),
+    );
+    return BoardFetcher.of({ fetchJobs });
+  }),
+).pipe(Layer.provide(FetchHttpClient.layer));
+```
+
+**Подделка** — в тесте, без сети. Отдаёт то, что нужно сценарию:
+
+```ts
+const fakeFetcher = BoardFetcher.of({
+  fetchJobs: () => Effect.succeed([boardJob('1', 'Backend Engineer')]),
+});
+```
+
+Пайплайн пишется один раз и работает с обеими реализациями:
+
+```ts
+const fetcher = yield* BoardFetcher;
+const jobs = yield* fetcher.fetchJobs(board);
+```
+
+Порты у нас: `BoardFetcher` (сеть), `RawJobExtractor` (модель), `BoardFetchQueue` и
+`JobParseQueue` (очереди), `Db` (база). Всё остальное — функции.
 
 ## Сервис или функция
 
@@ -75,30 +159,52 @@ export const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
 иначе зависимости реализации становятся частью контракта. Значит, `provideService` — штатная плата
 за то, что функция внутри сервиса берёт зависимость из контекста.
 
-Платить её стоит только в портах. Пример — `BoardFetcher`: функции провайдеров требуют
-`HttpClient`, метод его подставляет.
+Как это выглядит в коде. Пусть сервис зовёт функцию `listEnabledBoards`, которая делает
+`yield* Db`:
 
 ```ts
-export class BoardFetcher extends Context.Service<BoardFetcher>()(
-  '@job-market/api-boards/BoardFetcher',
-  {
-    make: Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const fetchJobs = Effect.fn('BoardFetcher.fetchJobs')(
-        function* (board: Board) {
-          return yield* fetchGreenhouseJobs(board.url);
-        },
-        Effect.provideService(HttpClient.HttpClient, client),
-      );
-      return { fetchJobs };
-    }),
-  },
-) {}
+make: Effect.gen(function* () {
+  const db = yield* Db;
+  const run = Effect.fn('BoardPipeline.run')(function* () {
+    return yield* listEnabledBoards();
+  });
+  return { run };
+}),
 ```
 
-Если зависимостей несколько, одна строка закрывает все:
-`const context = yield* Effect.context<Db | HttpClient.HttpClient>()` в `make` и
-`Effect.provideContext(context)` в методе. Проверено типами: `R` метода — `never`.
+`db` из `make` здесь никто не использует. `listEnabledBoards` ищет `Db` заново, когда `run`
+запустят, и ищет у вызывающего. Тип `run` — `Effect<Board[], DbError, Db>`: `Db` утёк в метод.
+Роут, у которого в рантайме только `BoardPipeline.layer`, падает с `Service not found: Db`.
+
+Исправление — отдать методу то, что получил `make`:
+
+```ts
+const run = Effect.fn('BoardPipeline.run')(
+  function* () {
+    return yield* listEnabledBoards();
+  },
+  Effect.provideService(Db, db),
+);
+```
+
+Теперь тип `run` — `Effect<Board[], DbError, never>`.
+
+Если зависимостей несколько, их закрывает одна строка:
+
+```ts
+make: Effect.gen(function* () {
+  const context = yield* Effect.context<Db | BoardFetcher>();
+  const run = Effect.fn('BoardPipeline.run')(function* () {
+    return yield* runBoardPipeline();
+  }, Effect.provideContext(context));
+  return { run };
+}),
+```
+
+Проверено типами: `R` метода — `never`.
+
+Платить эту строку стоит только в портах, как `BoardFetcher` выше. Пайплайн, который сделан
+функцией, ничего не подставляет: следующий раздел.
 
 ## Пайплайн — функция
 
@@ -124,13 +230,42 @@ export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
 `R` получается `BoardFetcher | Db` сам. Роут собирает эти слои:
 
 ```ts
+import { BoardFetcher, runBoardPipeline } from '@job-market/api-boards';
+import { Db } from '@job-market/database';
+import { Effect, Layer } from 'effect';
+
+import { runEffect, runtimeFor } from '../../../../runtime.ts';
+
 const cronRuntime = runtimeFor(Layer.mergeAll(BoardFetcher.layer, Db.layer));
 
-const run = await runEffect(cronRuntime, runBoardPipeline());
+const runCron = runBoardPipeline().pipe(
+  Effect.tap((run) => Effect.logInfo('API boards run finished', run)),
+  Effect.tapCause((cause) => Effect.logError('API boards run failed', cause)),
+  Effect.annotateLogs({ module: 'cron-api-boards' }),
+);
+
+export async function GET(request: Request): Promise<Response> {
+  if (!hasCronSecret(request))
+    return new Response('Unauthorized', { status: 401 });
+  const run = await runEffect(cronRuntime, runCron);
+  if (run instanceof Error)
+    return new Response('API boards run failed', { status: 500 });
+  return Response.json(run);
+}
 ```
 
-Забыть слой нельзя: `runEffect` требует, чтобы `R` эффекта входил в сервисы рантайма, иначе
-ошибка типов.
+Забыть слой нельзя: `runEffect` требует, чтобы `R` эффекта входил в сервисы рантайма. Проверено:
+
+```ts
+const onlyDb = runtimeFor(Db.layer);
+runEffect(onlyDb, runBoardPipeline());
+```
+
+```text
+Type 'Db | BoardFetcher' is not assignable to type 'Db'.
+```
+
+Как такой пайплайн тестировать — в разделе «Тесты».
 
 ### Когда пайплайн всё же сервис
 
@@ -154,6 +289,42 @@ const run = await runEffect(cronRuntime, runBoardPipeline());
 - **Чистая функция получает данные,** а не клиентов.
 - **Конфигурация — `Config` в слое,** секреты — `Config.Redacted`. Параметры вызова (`boardId`,
   лимит) — аргументы.
+
+Так не пишем: клиент аргументом.
+
+```ts
+export const listEnabledBoards = Effect.fn('listEnabledBoards')(function* (
+  db: Db['Service'],
+) {
+  return yield* db.select().from(boards).where(eq(boards.enabled, true));
+});
+```
+
+Каждый вызывающий теперь должен где-то достать `db` и протащить его через все слои вызовов. Так
+пишем: функция берёт `Db` сама, вызывающий о нём не думает.
+
+```ts
+export const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
+  const db = yield* Db;
+  return yield* db.select().from(boards).where(eq(boards.enabled, true));
+});
+```
+
+Аргументы — это данные вызова:
+
+```ts
+export const getBoard = Effect.fn('getBoard')(function* (boardId: string) {
+  const db = yield* Db;
+  const [board] = yield* db.select().from(boards).where(eq(boards.id, boardId));
+  return board;
+});
+```
+
+Конфигурация читается в слое через `Config`, а не из `process.env`:
+
+```ts
+const pgLayer = PgClient.layerConfig({ url: Config.Redacted('DATABASE_URL') });
+```
 
 ## Слои и рантаймы
 
@@ -239,33 +410,157 @@ yield* db.transaction(() =>
 | `failRawJob(job, error, deliveryCount)` | `Db` |
 
 Пакет экспортирует эти функции, порты для сборки (`BoardFetcher`, `RawJobExtractor`), теги очередей
-со схемами сообщений, ошибки и типы. Роут очереди разбора собирает
-`runtimeFor(Layer.mergeAll(RawJobExtractor.layer, QueuesLive, Db.layer))`.
+со схемами сообщений, ошибки и типы:
+
+```ts
+export { runBoardPipeline } from './board-pipeline.ts';
+export { BoardFetcher } from './board-fetcher.ts';
+export { BoardFetchError } from './board-job.ts';
+export type { BoardPipelineRun } from './board-pipeline.ts';
+```
+
+Набросок `parseRawJob` — шаги 5–7 подряд, транзакция вокруг записи:
+
+```ts
+export const parseRawJob = Effect.fn('parseRawJob')(function* (job: JobParseJob) {
+  const rawJob = yield* loadRawJob(job.rawJobId);
+  if (rawJob === undefined || rawJob.contentHash !== job.contentHash)
+    return { status: 'skipped' } as const;
+
+  const extractor = yield* RawJobExtractor;
+  const fields = yield* extractor.extract(rawJob);
+  const places = yield* locateVacancyPlaces(fields.places);
+
+  const db = yield* Db;
+  const saved = yield* db.transaction(() =>
+    Effect.gen(function* () {
+      const vacancy = yield* saveVacancy(toVacancyDraft(rawJob, fields, places));
+      yield* linkRawJob(rawJob.id, vacancy.vacancyId);
+      return vacancy;
+    }),
+  );
+  return { status: 'done', vacancyId: saved.vacancyId } as const;
+});
+```
+
+`R` у неё — `RawJobExtractor | Db`, хотя она зовёт функции двух пакетов. Роут очереди разбора
+собирает `runtimeFor(Layer.mergeAll(RawJobExtractor.layer, QueuesLive, Db.layer))`.
 
 ### `RawJobExtractor`
 
 Сервис: модель — внешняя зависимость, а тест разбора должен отдать готовые `VacancyFields` без
-модели. В `make` берёт `LanguageModel`; дерево профессий читает функцией `loadOccupationTree`
-(в `R` метода её `Db` закрывает `provideContext`). Его `layer` ставит клиент модели с ключом из
-`Config.Redacted`.
+модели. Дерево профессий он читает функцией `loadOccupationTree`, поэтому методу нужны и модель, и
+база — их закрывает `provideContext`:
+
+```ts
+const rawJobExtractorLayer = Layer.effect(
+  RawJobExtractor,
+  Effect.gen(function* () {
+    const context = yield* Effect.context<LanguageModel.LanguageModel | Db>();
+    const extract = Effect.fn('RawJobExtractor.extract')(
+      function* (rawJob: ClaimedRawJob) {
+        const tree = yield* loadOccupationTree();
+        const response = yield* LanguageModel.generateObject({
+          prompt: extractionPrompt(rawJob, tree),
+          schema: VacancyFields,
+        });
+        return response.value;
+      },
+      (effect, rawJob) =>
+        Effect.mapError(effect, (cause) => new ExtractionError({ rawJobId: rawJob.id, cause })),
+      Effect.provideContext(context),
+    );
+    return RawJobExtractor.of({ extract });
+  }),
+);
+```
+
+Подделка в тесте `parseRawJob` отдаёт готовые поля без модели:
+
+```ts
+const fakeExtractor = RawJobExtractor.of({
+  extract: () => Effect.succeed(backendVacancyFields),
+});
+```
 
 ### `@job-market/vacancies`: `VacancyStore`, `VacancyLocator`, `OccupationCatalog`
 
 Функции. Внешней зависимости нет, только база; тесты пайплайнов идут на тестовой базе, подделка не
 нужна. То, что их зовут все пайплайны, — просто импорт. Транзакция пайплайна их накрывает сама.
+
+```ts
+export const closeVacancies = Effect.fn('closeVacancies')(function* (
+  vacancyIds: readonly string[],
+) {
+  if (vacancyIds.length === 0) return;
+  const db = yield* Db;
+  yield* db
+    .update(vacancies)
+    .set({ closedAt: sql`now()` })
+    .where(inArray(vacancies.id, vacancyIds));
+});
+```
+
+Пайплайн досок зовёт её как свою: `yield* closeVacancies(diff.closedVacancyIds)`. Пайплайн
+Telegram позже — так же. Сервис для этого не нужен.
 `OccupationCatalog` становится сервисом, если дерево профессий захотим держать в памяти процесса:
 кэш — состояние, ему нужен слой.
 
 ### Очереди
 
 Теги с интерфейсом `enqueue` в пакете пайплайна, реализация `QueuesLive` в `apps/web` (Vercel
-Queues). Тесты подставляют подделку, которая складывает сообщения в массив.
+Queues). У тега в пакете нет слоя:
+
+```ts
+export class JobParseQueue extends Context.Service<
+  JobParseQueue,
+  {
+    readonly enqueue: (
+      jobs: readonly JobParseJob[],
+    ) => Effect.Effect<void, EnqueueError>;
+  }
+>()('@job-market/api-boards/JobParseQueue') {}
+```
+
+Реализацию даёт приложение:
+
+```ts
+export const QueuesLive = Layer.succeed(
+  JobParseQueue,
+  JobParseQueue.of({
+    enqueue: (jobs) =>
+      Effect.tryPromise({
+        try: () => Promise.all(jobs.map((job) => send('api-job-parse', job))),
+        catch: (cause) => new EnqueueError({ cause }),
+      }),
+  }),
+);
+```
+
+Тест складывает сообщения в массив и проверяет, что ушло:
+
+```ts
+const sent: JobParseJob[] = [];
+const fakeQueue = JobParseQueue.of({
+  enqueue: (jobs) => Effect.sync(() => void sent.push(...jobs)),
+});
+```
 
 ### Логгер
 
 Логгер Effect — встроенная ссылка контекста, не наш сервис. Код пишет `Effect.log*` и
 `Effect.annotateLogs`, логгер ставит `runtimeFor` один раз (issue #34). Логгер аргументом не
 передаётся.
+
+```ts
+export const runBoardPipeline = Effect.fn('runBoardPipeline')(
+  function* () {
+    const enabled = yield* listEnabledBoards();
+    yield* Effect.logInfo('Polling boards', { boards: enabled.length });
+  },
+  Effect.annotateLogs({ module: 'api-boards' }),
+);
+```
 
 ### Гео-страницы и роуты
 
@@ -313,6 +608,31 @@ await Effect.runPromise(
   сбой гео-запроса — тот же `DbError`.
 - **Ожидаемый исход — значение, а не ошибка.** Сбой опроса доски в полном пайплайне — `status:
   'failed'` с паузой, потому что пайплайн его обработал.
+
+Своя ошибка и место, где она рождается:
+
+```ts
+export class BoardFetchError extends Schema.TaggedError<BoardFetchError>()(
+  'BoardFetchError',
+  { provider: BoardProvider, url: Schema.String, cause: Schema.Defect() },
+) {}
+
+client.get(jobsUrl).pipe(
+  Effect.flatMap((response) => response.json),
+  Effect.mapError((cause) => new BoardFetchError({ provider: 'greenhouse', url, cause })),
+);
+```
+
+Пайплайн превращает ожидаемую ошибку в итог, и в канале ошибок её больше нет:
+
+```ts
+const outcome = yield* fetcher.fetchJobs(board).pipe(
+  Effect.map((jobs) => ({ status: 'done', jobs }) as const),
+  Effect.catchTag('BoardFetchError', (error) =>
+    Effect.as(Effect.logWarning('Board fetch failed', error), { status: 'failed' } as const),
+  ),
+);
+```
 - **Пишет в лог тот, кто решает, что делать с ошибкой** — обычно роут. Функция, вернувшая ошибку,
   её не логирует.
 
@@ -337,6 +657,48 @@ await Effect.runPromise(
 - **Тег `orchestration` сейчас не нужен:** пайплайны независимы, соединяет их только база.
 
 ## Антипаттерны
+
+Сервис без причины — обёртка над одной функцией:
+
+```ts
+export class BoardQueries extends Context.Service<BoardQueries>()('…/BoardQueries', {
+  make: Effect.gen(function* () {
+    const db = yield* Db;
+    const listEnabled = Effect.fn('BoardQueries.listEnabled')(function* () {
+      return yield* db.select().from(boards).where(eq(boards.enabled, true));
+    });
+    return { listEnabled };
+  }),
+}) {}
+```
+
+Тег, слой и интерфейс ради одного запроса, который никто не подменяет. Хватает функции
+`listEnabledBoards` из раздела «Три вида кода».
+
+Слой внутри пакета:
+
+```ts
+export const fetchBoard = Effect.fn('fetchBoard')(function* (board: Board) {
+  const fetcher = yield* BoardFetcher;
+  return yield* fetcher.fetchJobs(board);
+}, Effect.provide(BoardFetcher.layer));
+```
+
+Слой строится заново на каждый вызов, а тест уже не подставит подделку. Слои подставляет только
+край.
+
+Ошибка, проглоченная молча:
+
+```ts
+const jobs = yield* fetcher.fetchJobs(board).pipe(
+  Effect.catch(() => Effect.succeed([])),
+);
+```
+
+Пустой список вместо сбоя — и сверка закроет все вакансии доски. Ошибку либо пропускаем дальше,
+либо превращаем в итог с логом, как в разделе «Ошибки».
+
+Остальное списком:
 
 - **Сервис без причины:** обёртка над одной функцией, репозиторий над двумя запросами, фасад с одним
   методом, который зовёт одну функцию.
