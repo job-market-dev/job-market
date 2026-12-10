@@ -1,3 +1,4 @@
-export { BoardPipeline } from './board-pipeline.ts';
+export { runBoardPipeline } from './board-pipeline.ts';
 export type { BoardPipelineRun } from './board-pipeline.ts';
+export { BoardFetcher } from './board-fetcher.ts';
 export { BoardFetchError } from './board-job.ts';

@@ -2,10 +2,14 @@ import { PinoLoggerLayer } from '@job-market/logger';
 import { Cause, Exit, Layer, ManagedRuntime } from 'effect';
 import type { Effect } from 'effect';
 
+const processMemoMap = Layer.makeMemoMapUnsafe();
+
 export function runtimeFor<R, E>(
   layer: Layer.Layer<R, E>,
 ): ManagedRuntime.ManagedRuntime<R, E> {
-  return ManagedRuntime.make(Layer.merge(layer, PinoLoggerLayer));
+  return ManagedRuntime.make(Layer.merge(layer, PinoLoggerLayer), {
+    memoMap: processMemoMap,
+  });
 }
 
 function asError(cause: Cause.Cause<unknown>): Error {

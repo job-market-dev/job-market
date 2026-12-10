@@ -8,25 +8,24 @@
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | опрос доски провайдера и приведение ответа к `BoardJob`, `contentHash` | таблицы `boards`, `raw_jobs` и сид-доски — `@job-market/database` |
 | запись вакансий доски в `raw_jobs`                                     | расписание запуска и доступ к нему — крон `apps/web`              |
-| выбор досок для опроса: все включённые                                 | пул базы и `DATABASE_URL` — `Db.layer` из `@job-market/database`  |
+| выбор досок для опроса: все включённые                                 | пул базы и `DATABASE_URL` — `Db.layer`, его ставит рантайм крона  |
 
-Наружу виден только `BoardPipeline` и типы и ошибки его метода. `BoardFetcher` и запросы к базе (`listEnabledBoards`, `upsertBoardRawJobs`) — внутренние.
+Наружу видны `runBoardPipeline`, его итог и ошибки и `BoardFetcher` — его слой ставит рантайм точки входа. Запросы к базе (`listEnabledBoards`, `upsertBoardRawJobs`) — внутренние.
 
 ## API
 
-| Что                                                                                            | Зачем / контракт                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BoardPipeline.run()` → `Effect<BoardPipelineRun, BoardFetchError \| EffectDrizzleQueryError>` | по очереди опрашивает включённые доски и пишет их вакансии в `raw_jobs`; итог — `boards` (сколько досок опрошено) и `jobs` (сколько вакансий записано) |
-| `BoardFetchError`                                                                              | доску не удалось прочитать целиком: `provider`, `url` и исходная ошибка в `cause`                                                                      |
-| `BoardPipeline.layer`                                                                          | готов к запуску, `R` пуст: `Db.layer`, HTTP-клиент (`FetchHttpClient`) и `BoardFetcher` слой ставит сам                                                |
-| `BoardPipeline.layerWithoutDependencies`                                                       | требует `Db` и `BoardFetcher` — для теста с подменённым `BoardFetcher`                                                                                 |
+| Что                                                                                                               | Зачем / контракт                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runBoardPipeline()` → `Effect<BoardPipelineRun, BoardFetchError \| EffectDrizzleQueryError, BoardFetcher \| Db>` | по очереди опрашивает включённые доски и пишет их вакансии в `raw_jobs`; итог — `boards` (сколько досок опрошено) и `jobs` (сколько вакансий записано) |
+| `BoardFetchError`                                                                                                 | доску не удалось прочитать целиком: `provider`, `url` и исходная ошибка в `cause`                                                                      |
+| `BoardFetcher.layer`                                                                                              | готов к запуску: HTTP-клиент (`FetchHttpClient`) ставит сам                                                                                            |
 
 Ошибка запроса drizzle приходит как есть.
 
 ## Устройство
 
 - `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, сама берёт `HttpClient`; `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`.
-- `src/board-pipeline.ts` — `BoardPipeline`: в `make` берёт `BoardFetcher` и `Db` и подставляет `Db` в запросы `listEnabledBoards` (`src/board-queries.ts`) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`.
+- `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `listEnabledBoards` (`src/board-queries.ts`) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
 - `src/board-job.ts` — `BoardJob`, `contentHashOf` и `BoardFetchError`.
 
 ## Правила
@@ -34,7 +33,7 @@
 - **Список всегда полный.** Любой сбой опроса — `BoardFetchError`, а не пустой список: сеть, таймаут 30 с на запрос вместе с чтением тела, статус не 2xx, редирект, ответ не по схеме, адрес доски без токена, провайдер без функции опроса. Редирект не следуется (`redirect: 'manual'`): неверный токен у провайдера может увести на сайт продукта, и пустая страница сошла бы за пустую доску.
 - **`contentHash` — SHA-256 от JSON-массива полей в этом порядке:** `url`, `title`, `locations`, `content`, `publishedAt` (ISO), `expiresAt` (ISO или `null`), `workplace`, `salary` (`[min, max, currency, period]` или `null`). Это поля, которые получит экстрактор. `externalId` — ключ строки, `closed` — состояние, а не содержание, `raw` меняется без смены вакансии, поэтому в хеш они не входят. Сверка доски должна считать хеш той же формулой (`contentHashOf`), иначе все строки сочтутся изменёнными.
 - **Upsert по `(board_id, external_id)` обновляет только поля `BoardJob`, `raw` и `content_hash`.** `status`, `attempts`, `vacancy_id`, `closed_at`, `last_error`, `processed_at` не трогает: их ведут разбор вакансии и сверка.
-- **Доски опрашиваются по очереди, сбой одной прерывает `run`.** Следующие доски в этом запуске не опрашиваются, уже записанные вакансии остаются.
+- **Доски опрашиваются по очереди, сбой одной прерывает весь опрос.** Следующие доски в этом запуске не опрашиваются, уже записанные вакансии остаются.
 
 ### Greenhouse
 
@@ -46,11 +45,11 @@
 
 ## Ограничения
 
-`run` — минимальная версия опроса из `docs/architecture/api-boards-services/README.md`:
+`runBoardPipeline` — минимальная версия опроса из `docs/architecture/api-boards-services/README.md`:
 
 - **Нет сверки.** Вакансии, пропавшие с доски, остаются в `raw_jobs` открытыми: `closed_at` никто не ставит.
-- **Нет расписания доски и учёта сбоев.** `run` не принимает `boardId` от планировщика и сам берёт включённые доски; `fetch_runs`, `consecutive_failures` и `next_run_at` не пишутся. Сбой опроса — ошибка метода.
-- **Нет постановки разбора.** `run` не зависит от `VacancyStore` и `JobParseQueue`: строки остаются в `pending`.
+- **Нет расписания доски и учёта сбоев.** `runBoardPipeline` не принимает `boardId` от планировщика и сам берёт включённые доски; `fetch_runs`, `consecutive_failures` и `next_run_at` не пишутся. Сбой опроса — ошибка функции.
+- **Нет постановки разбора.** `runBoardPipeline` не зависит от `VacancyStore` и `JobParseQueue`: строки остаются в `pending`.
 - **Вакансии доски пишутся одним `INSERT`.** Доска больше примерно 4 тыс. вакансий упрётся в лимит параметров Postgres (65 535).
 
 ## Зависимости

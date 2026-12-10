@@ -1,19 +1,15 @@
 import { timingSafeEqual } from 'node:crypto';
 
-import { BoardPipeline } from '@job-market/api-boards';
+import { BoardFetcher, runBoardPipeline } from '@job-market/api-boards';
+import { Db } from '@job-market/database';
 import { log } from '@job-market/logger';
-import { Effect } from 'effect';
+import { Layer } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
 
 const cronLog = log.with({ module: 'cron-api-boards' });
 
-const cronRuntime = runtimeFor(BoardPipeline.layer);
-
-const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
-  const pipeline = yield* BoardPipeline;
-  return yield* pipeline.run();
-});
+const cronRuntime = runtimeFor(Layer.mergeAll(BoardFetcher.layer, Db.layer));
 
 function hasCronSecret(request: Request): boolean {
   const secret = process.env['CRON_SECRET'];

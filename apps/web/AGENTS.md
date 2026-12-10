@@ -25,14 +25,14 @@
 | `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                               |
 | `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                          |
 | `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                    |
-| `GET /api/cron/api-boards` | запускает `BoardPipeline.run`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог `run` в JSON, сбой — 500 |
+| `GET /api/cron/api-boards` | запускает `runBoardPipeline`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог опроса в JSON, сбой — 500 |
 
 ## Устройство
 
-- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и `PinoLoggerLayer`; `runEffect(runtime, effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`), её логирует вызывающий.
-- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «У каждой точки входа свой рантайм из слоёв только её сервисов»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), крон — константа в своём роуте (`BoardPipeline.layer`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и `PinoLoggerLayer` через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`; `runEffect(runtime, effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`), её логирует вызывающий.
+- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), крон — константа в своём роуте (`BoardFetcher.layer` и `Db.layer` для `runBoardPipeline`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
-- **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Сбой `run` роут пишет в лог (`module: 'cron-api-boards'`, поле `err`) и отвечает 500.
+- **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Сбой опроса роут пишет в лог (`module: 'cron-api-boards'`, поле `err`) и отвечает 500.
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
 ### Лог входящих запросов
@@ -82,7 +82,7 @@
 
 ## Зависимости
 
-- Использует: `@job-market/api-boards` (`BoardPipeline` в рантайме крона), `@job-market/database` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в `runtimeFor`, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
+- Использует: `@job-market/api-boards` (`runBoardPipeline` и `BoardFetcher.layer` в кроне), `@job-market/database` (схема гео, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в `runtimeFor`, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
 - Используют: никто — приложение конечное.
 
 ## Команды

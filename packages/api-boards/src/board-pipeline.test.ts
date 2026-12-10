@@ -9,7 +9,7 @@ import { Effect, Layer } from 'effect';
 import { BoardFetcher } from './board-fetcher.ts';
 import { contentHashOf } from './board-job.ts';
 import type { Board, BoardJob, BoardJobFields } from './board-job.ts';
-import { BoardPipeline } from './board-pipeline.ts';
+import { runBoardPipeline } from './board-pipeline.ts';
 
 function boardJob(externalId: string, title: string): BoardJob {
   const fields: BoardJobFields = {
@@ -80,13 +80,7 @@ function runPipeline(
         }),
     }),
   );
-  return runOnTestDb(
-    BoardPipeline.use((pipeline) => pipeline.run()).pipe(
-      Effect.provide(
-        BoardPipeline.layerWithoutDependencies.pipe(Layer.provide(fetcher)),
-      ),
-    ),
-  );
+  return runOnTestDb(runBoardPipeline().pipe(Effect.provide(fetcher)));
 }
 
 function rawJobsOf(boardId: string) {
@@ -120,7 +114,7 @@ after(() =>
   ),
 );
 
-describe('BoardPipeline.run', () => {
+describe('runBoardPipeline', () => {
   test('a repeated run updates the rows of the board instead of adding new ones', async () => {
     const board = await createBoard(true);
 
