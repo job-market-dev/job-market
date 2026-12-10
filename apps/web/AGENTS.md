@@ -68,6 +68,7 @@
 
 - **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server` и `src/runtime.ts` затянут драйвер базы в браузерный бандл.
 - **`LOG_LEVEL` — имя уровня Effect** с заглавной буквы: `All`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `None`. Другое значение — ошибка конфигурации: рантайм не соберётся, и каждый `runQuery` вернёт `Error`.
+- **Сбой сборки рантайма пишет в лог `runQuery`, а не страница:** эффект страницы тогда не запускается, и `logFailure` не срабатывает. `runQuery` сначала собирает слои (`dataRuntime.contextEffect`) и при сбое пишет `Effect.logError` с `Cause` и `module: 'runtime'` логгером Effect по умолчанию: слой логгера мог не собраться сам. Сбой сборки кешируется, поэтому запись повторяется на каждом `runQuery`.
 
 ## Зависимости
 

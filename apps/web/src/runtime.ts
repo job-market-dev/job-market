@@ -36,9 +36,18 @@ function asError(cause: Cause.Cause<unknown>): Error {
     : new Error(Cause.pretty(cause), { cause: squashed });
 }
 
+const logRuntimeBuildFailure = (cause: Cause.Cause<unknown>) =>
+  Effect.logError('Рантайм данных не собрался', cause).pipe(
+    Effect.annotateLogs({ module: 'runtime' }),
+  );
+
 export async function runQuery<A, E>(
   effect: Effect.Effect<A, E, Db>,
 ): Promise<Error | A> {
+  const contextExit = await Effect.runPromiseExit(
+    dataRuntime.contextEffect.pipe(Effect.tapCause(logRuntimeBuildFailure)),
+  );
+  if (Exit.isFailure(contextExit)) return asError(contextExit.cause);
   const exit = await dataRuntime.runPromiseExit(effect);
   return Exit.isSuccess(exit) ? exit.value : asError(exit.cause);
 }
