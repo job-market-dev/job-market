@@ -44,6 +44,6 @@ export class BoardPipeline extends Context.Service<BoardPipeline>()(
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
 
   static readonly layer = this.layerWithoutDependencies.pipe(
-    Layer.provide(BoardFetcher.layer),
+    Layer.provide([BoardFetcher.layer, Db.layer]),
   );
 }

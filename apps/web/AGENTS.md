@@ -4,14 +4,14 @@
 
 ## Граница
 
-| Отвечает                                                                  | Не отвечает (кто отвечает)                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| рантайм Effect приложения и запуск эффектов из серверного кода и скриптов | слой `Db` — `@job-market/database`                            |
-| запросы, которые нужны только страницам (`src/app/**`)                    | таблицы и миграции — `@job-market/database`                   |
-| крон опроса досок API: расписание и доступ по `CRON_SECRET`               | опрос досок и запись `raw_jobs` — `@job-market/api-boards`    |
-| гео-админка (`src/app/geo`): чтение справочника для экрана                | данные справочника и правила разбора мест — `@job-market/geo` |
-| лог входящих запросов (`src/request-logging.ts`)                          | логгер и мост `Effect.log*` → pino — `@job-market/logger`     |
-| скрипт `db:migrate` (`scripts/`)                                          | применение миграций — `@job-market/database/migrate`          |
+| Отвечает                                                         | Не отвечает (кто отвечает)                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| рантаймы Effect точек входа и запуск эффектов из серверного кода | слой `Db` — `@job-market/database`                            |
+| запросы, которые нужны только страницам (`src/app/**`)           | таблицы и миграции — `@job-market/database`                   |
+| крон опроса досок API: расписание и доступ по `CRON_SECRET`      | опрос досок и запись `raw_jobs` — `@job-market/api-boards`    |
+| гео-админка (`src/app/geo`): чтение справочника для экрана       | данные справочника и правила разбора мест — `@job-market/geo` |
+| лог входящих запросов (`src/request-logging.ts`)                 | логгер и мост `Effect.log*` → pino — `@job-market/logger`     |
+| скрипт `db:migrate` (`scripts/`)                                 | применение миграций — `@job-market/database/migrate`          |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
 
@@ -19,20 +19,19 @@
 
 У приложения нет экспортов для других пакетов. Его контракт — страницы и скрипты.
 
-| Что                                                           | Зачем / контракт                                                                                                                       |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/geo`                                                        | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                 |
-| `/geo/countries/[code]`                                       | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                               |
-| `/geo/cities/[id]`                                            | город, предки, названия; id не целое положительное число или города нет — 404                                                          |
-| `/geo/regions/[code]`                                         | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                    |
-| `GET /api/cron/api-boards`                                    | запускает `BoardPipeline.run`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог `run` в JSON, сбой — 500 |
-| `runQuery(effect)` → `Promise<Error \| A>` (`src/runtime.ts`) | запуск эффекта с `Db` и `BoardPipeline` из серверного кода страниц и роутов                                                            |
+| Что                        | Зачем / контракт                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/geo`                     | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                 |
+| `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                               |
+| `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                          |
+| `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                    |
+| `GET /api/cron/api-boards` | запускает `BoardPipeline.run`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог `run` в JSON, сбой — 500 |
 
 ## Устройство
 
-- **`src/runtime.ts`** — рантайм данных `ManagedRuntime` = `Db.layer` + `BoardPipeline.layer` + `PinoLoggerLayer`. `BoardPipeline.layer` получает тот же `Db.layer`, поэтому пул один. Серверный код страниц и роутов запускает эффекты через `runQuery(effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`), её логирует вызывающий. Рантайму данных нужен только `DATABASE_URL`.
-- Рантайм — константа модуля; слои собираются при первом запуске эффекта, пул соединений один на процесс.
-- Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runQuery`.
+- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и `PinoLoggerLayer`; `runEffect(runtime, effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`), её логирует вызывающий.
+- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «У каждой точки входа свой рантайм из слоёв только её сервисов»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), крон — константа в своём роуте (`BoardPipeline.layer`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
 - **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Сбой `run` роут пишет в лог (`module: 'cron-api-boards'`, поле `err`) и отвечает 500.
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
@@ -49,7 +48,7 @@
 
 | Переменная                | Кто читает                                                |
 | ------------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`            | `Db.layer` в рантайме                                     |
+| `DATABASE_URL`            | `Db.layer` в рантаймах гео-админки и крона                |
 | `DATABASE_URL_UNPOOLED`   | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней |
 | `LOG_LEVEL`, `LOG_FORMAT` | `@job-market/logger`                                      |
 | `CRON_SECRET`             | `GET /api/cron/api-boards`; задаётся в проекте Vercel     |
@@ -78,12 +77,12 @@
 
 ## Эджкейсы
 
-- **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server` и `src/runtime.ts` затянут драйвер базы в браузерный бандл.
+- **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server`, `src/runtime.ts` и `src/app/geo/geo-runtime.ts` затянут драйвер базы в браузерный бандл.
 - **Добавишь `proxy.ts`** — Next станет обрабатывать запрос в два прохода (proxy и рендер), и на один запрос придут два span'а `BaseServer.handleRequest`: проход proxy в `request-logging.ts` придётся отсеять, иначе запрос попадёт в лог дважды.
 
 ## Зависимости
 
-- Использует: `@job-market/api-boards` (`BoardPipeline` в рантайме и кроне), `@job-market/database` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в рантайме, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
+- Использует: `@job-market/api-boards` (`BoardPipeline` в рантайме крона), `@job-market/database` (схема гео, `Db`, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/logger` (`log` в страницах, `PinoLoggerLayer` в `runtimeFor`, `configureLogContext`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@opentelemetry/*` (span'ы запросов).
 - Используют: никто — приложение конечное.
 
 ## Команды

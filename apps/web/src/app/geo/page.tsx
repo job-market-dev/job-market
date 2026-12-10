@@ -2,9 +2,9 @@ import { log as rootLog } from '@job-market/logger';
 import { Stack, Text, Title } from '@mantine/core';
 import type { ReactNode } from 'react';
 
-import { runQuery } from '../../runtime.ts';
 import { getOverview } from './geo-data.ts';
 import type { CountrySummary, GeoOverview } from './geo-data.ts';
+import { runGeoQuery } from './geo-runtime.ts';
 import {
   ContinentFilter,
   CountriesTable,
@@ -66,7 +66,7 @@ export default async function GeoPage({
       ? continentParam
       : null;
 
-  const overview = await runQuery(getOverview());
+  const overview = await runGeoQuery(getOverview());
   if (overview instanceof Error)
     log.error('Geo overview failed', { err: overview });
 

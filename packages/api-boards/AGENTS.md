@@ -8,7 +8,7 @@
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | опрос доски провайдера и приведение ответа к `BoardJob`, `contentHash` | таблицы `boards`, `raw_jobs` и сид-доски — `@job-market/database` |
 | запись вакансий доски в `raw_jobs`                                     | расписание запуска и доступ к нему — крон `apps/web`              |
-| выбор досок для опроса: все включённые                                 | пул базы — `Db.layer`, его ставит `apps/web`                      |
+| выбор досок для опроса: все включённые                                 | пул базы и `DATABASE_URL` — `Db.layer` из `@job-market/database`  |
 
 Наружу виден только `BoardPipeline` и типы и ошибки его метода. `BoardFetcher` и запросы к базе (`listEnabledBoards`, `upsertBoardRawJobs`) — внутренние.
 
@@ -18,7 +18,7 @@
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `BoardPipeline.run()` → `Effect<BoardPipelineRun, BoardFetchError \| EffectDrizzleQueryError>` | по очереди опрашивает включённые доски и пишет их вакансии в `raw_jobs`; итог — `boards` (сколько досок опрошено) и `jobs` (сколько вакансий записано) |
 | `BoardFetchError`                                                                              | доску не удалось прочитать целиком: `provider`, `url` и исходная ошибка в `cause`                                                                      |
-| `BoardPipeline.layer`                                                                          | в `R` только `Db`; HTTP-клиент (`FetchHttpClient`) и `BoardFetcher` слой ставит сам                                                                    |
+| `BoardPipeline.layer`                                                                          | готов к запуску, `R` пуст: `Db.layer`, HTTP-клиент (`FetchHttpClient`) и `BoardFetcher` слой ставит сам                                                |
 | `BoardPipeline.layerWithoutDependencies`                                                       | требует `Db` и `BoardFetcher` — для теста с подменённым `BoardFetcher`                                                                                 |
 
 Ошибка запроса drizzle приходит как есть.

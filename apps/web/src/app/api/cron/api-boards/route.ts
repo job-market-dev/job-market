@@ -4,9 +4,11 @@ import { BoardPipeline } from '@job-market/api-boards';
 import { log } from '@job-market/logger';
 import { Effect } from 'effect';
 
-import { runQuery } from '../../../../runtime.ts';
+import { runEffect, runtimeFor } from '../../../../runtime.ts';
 
 const cronLog = log.with({ module: 'cron-api-boards' });
+
+const cronRuntime = runtimeFor(BoardPipeline.layer);
 
 const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
   const pipeline = yield* BoardPipeline;
@@ -27,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!hasCronSecret(request))
     return new Response('Unauthorized', { status: 401 });
 
-  const run = await runQuery(runBoardPipeline());
+  const run = await runEffect(cronRuntime, runBoardPipeline());
   if (run instanceof Error) {
     cronLog.error('API boards run failed', { err: run });
     return new Response('API boards run failed', { status: 500 });
