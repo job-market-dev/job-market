@@ -2,12 +2,9 @@ import { timingSafeEqual } from 'node:crypto';
 
 import { BoardFetcher, runBoardPipeline } from '@job-market/api-boards';
 import { Db } from '@job-market/database';
-import { log } from '@job-market/logger';
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
-
-const cronLog = log.with({ module: 'cron-api-boards' });
 
 const cronRuntime = runtimeFor(Layer.mergeAll(BoardFetcher.layer, Db.layer));
 
@@ -25,11 +22,21 @@ export async function GET(request: Request): Promise<Response> {
   if (!hasCronSecret(request))
     return new Response('Unauthorized', { status: 401 });
 
-  const run = await runEffect(cronRuntime, runBoardPipeline());
-  if (run instanceof Error) {
-    cronLog.error('API boards run failed', { err: run });
+  const run = await runEffect(
+    cronRuntime,
+    runBoardPipeline().pipe(
+      Effect.tap((summary) =>
+        Effect.logInfo('API boards run finished').pipe(
+          Effect.annotateLogs(summary),
+        ),
+      ),
+      Effect.tapCause((cause) =>
+        Effect.logError('API boards run failed', cause),
+      ),
+      Effect.annotateLogs({ module: 'cron-api-boards' }),
+    ),
+  );
+  if (run instanceof Error)
     return new Response('API boards run failed', { status: 500 });
-  }
-  cronLog.info('API boards run finished', run);
   return Response.json(run);
 }

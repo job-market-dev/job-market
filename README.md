@@ -4,7 +4,7 @@
 
 Сейчас в коде: гео-справочник и его админка `/geo`. Сбор вакансий переделывается на отдельные доменные пайплайны: модель описана в [docs/architecture](docs/architecture/), план поиска по профилю, оценка соответствия и Inbox — в [пользовательском флоу](docs/01-user-flow.md).
 
-Логи всех пакетов идут в один вывод pino ([logger](packages/logger/AGENTS.md)).
+Логи всех пакетов пишет стандартный логгер Effect, его ставит приложение (`apps/web/src/runtime.ts`).
 
 ## Пакеты
 
@@ -14,7 +14,6 @@
 | `packages/api-boards`        | забирает вакансии с досок компаний у провайдеров с открытым API в `raw_jobs` — [AGENTS.md](packages/api-boards/AGENTS.md) |
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
 | `packages/database`          | таблицы, связи и миграции базы, сервис `Db` — [AGENTS.md](packages/database/AGENTS.md) |
-| `packages/logger`            | пишет логи приложения и пакетов в один вывод pino — [AGENTS.md](packages/logger/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |
 | `packages/oxlint-config`     | общие правила oxlint — [AGENTS.md](packages/oxlint-config/AGENTS.md) |
 | `packages/oxfmt-config`      | общий стиль форматирования oxfmt — [AGENTS.md](packages/oxfmt-config/AGENTS.md) |

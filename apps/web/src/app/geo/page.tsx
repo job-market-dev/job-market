@@ -1,10 +1,10 @@
-import { log as rootLog } from '@job-market/logger';
 import { Stack, Text, Title } from '@mantine/core';
 import type { ReactNode } from 'react';
 
 import { getOverview } from './geo-data.ts';
 import type { CountrySummary, GeoOverview } from './geo-data.ts';
 import { runGeoQuery } from './geo-runtime.ts';
+import { logFailure } from './log-failure.ts';
 import {
   ContinentFilter,
   CountriesTable,
@@ -13,8 +13,6 @@ import {
 } from './overview-tables.tsx';
 import { PlaceSearch } from './place-search.tsx';
 import { CONTINENTS, LoadError, Section } from './ui.tsx';
-
-const log = rootLog.with({ module: 'geo-admin', action: 'getOverview' });
 
 type GeoPageProps = Readonly<{
   searchParams: Promise<
@@ -66,9 +64,11 @@ export default async function GeoPage({
       ? continentParam
       : null;
 
-  const overview = await runGeoQuery(getOverview());
-  if (overview instanceof Error)
-    log.error('Geo overview failed', { err: overview });
+  const overview = await runGeoQuery(
+    getOverview().pipe(
+      logFailure('Geo overview failed', { action: 'getOverview' }),
+    ),
+  );
 
   return (
     <>

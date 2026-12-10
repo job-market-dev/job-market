@@ -1,5 +1,4 @@
 import { ancestors, covers } from '@job-market/geo';
-import { log as rootLog } from '@job-market/logger';
 import {
   Anchor,
   Table,
@@ -21,6 +20,7 @@ import type {
   RegionSummary,
 } from '../../geo-data.ts';
 import { runGeoQuery } from '../../geo-runtime.ts';
+import { logFailure } from '../../log-failure.ts';
 import {
   AncestorChain,
   Field,
@@ -32,8 +32,6 @@ import {
   formatDate,
   formatNumber,
 } from '../../ui.tsx';
-
-const log = rootLog.with({ module: 'geo-admin', action: 'getRegion' });
 
 type RegionPageProps = Readonly<{
   params: Promise<Readonly<{ code: string }>>;
@@ -139,10 +137,13 @@ export default async function RegionPage({
 }: RegionPageProps): Promise<ReactNode> {
   const { code } = await params;
   if (!/^[a-z][a-z_]*$/u.test(code)) notFound();
-  const details = await runGeoQuery(getRegion(code));
+  const details = await runGeoQuery(
+    getRegion(code).pipe(
+      logFailure('Geo region failed', { action: 'getRegion', code }),
+    ),
+  );
   if (details === null) notFound();
   if (details instanceof Error) {
-    log.error('Geo region failed', { err: details, code });
     return <LoadError message="Не удалось загрузить регион" />;
   }
   const { region, countries, aliases } = details;
