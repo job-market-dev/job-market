@@ -25,7 +25,7 @@
 ## Устройство
 
 - `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, сама берёт `HttpClient`; `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`.
-- `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `listEnabledBoards` (в том же файле) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
+- `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `listEnabledBoards` и `upsertBoardRawJobs` из того же файла, которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
 - `src/board-job.ts` — `BoardRawJob`, `contentHashOf` и `BoardFetchError`. `BoardRawJob` — схема ещё не сохранённой строки `raw_jobs` без `board_id`: поля берутся из схемы таблицы (`createSelectSchema` из `drizzle-orm/effect-schema`), поэтому отдельного типа вакансии доски нет, а `upsertBoardRawJobs` пишет её как есть, добавив `boardId`.
 - **Схема провайдера переводит ответ сразу в `BoardRawJob`:** у Greenhouse это `GreenhouseRawJob` в `src/greenhouse.ts` — объект вакансии из ответа → `BoardRawJob`. Перевод только в одну сторону: строку обратно в ответ провайдера не собрать, кодирование запрещено. Схема берёт на вход объект как есть, а не разобранный, чтобы в `raw` попал весь ответ, включая поля, которые мы не читаем.
 
