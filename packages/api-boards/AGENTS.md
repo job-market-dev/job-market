@@ -4,11 +4,11 @@
 
 ## Граница
 
-| Отвечает                                                               | Не отвечает (кто отвечает)                                        |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| опрос доски провайдера и приведение ответа к `BoardJob`, `contentHash` | таблицы `boards`, `raw_jobs` и сид-доски — `@job-market/database` |
-| запись вакансий доски в `raw_jobs`                                     | расписание запуска и доступ к нему — крон `apps/web`              |
-| выбор досок для опроса: все включённые                                 | пул базы и `DATABASE_URL` — `Db.layer`, его ставит рантайм крона  |
+| Отвечает                                                                   | Не отвечает (кто отвечает)                                        |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| опрос доски провайдера и перевод ответа в строку `raw_jobs`, `contentHash` | таблицы `boards`, `raw_jobs` и сид-доски — `@job-market/database` |
+| запись вакансий доски в `raw_jobs`                                         | расписание запуска и доступ к нему — крон `apps/web`              |
+| выбор досок для опроса: все включённые                                     | пул базы и `DATABASE_URL` — `Db.layer`, его ставит рантайм крона  |
 
 Наружу видны `runBoardPipeline`, его итог и ошибки и `BoardFetcher` — его слой ставит рантайм точки входа. Запросы к базе (`listEnabledBoards`, `upsertBoardRawJobs`) — внутренние.
 
@@ -26,13 +26,14 @@
 
 - `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, сама берёт `HttpClient`; `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`.
 - `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `listEnabledBoards` (в том же файле) и `upsertBoardRawJobs` (`src/raw-job-queries.ts`), которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
-- `src/board-job.ts` — `BoardJob`, `contentHashOf` и `BoardFetchError`.
+- `src/board-job.ts` — `BoardRawJob`, `contentHashOf` и `BoardFetchError`. `BoardRawJob` — схема ещё не сохранённой строки `raw_jobs` без `board_id`: поля берутся из схемы таблицы (`createSelectSchema` из `drizzle-orm/effect-schema`), поэтому отдельного типа вакансии доски нет, а `upsertBoardRawJobs` пишет её как есть, добавив `boardId`.
+- **Схема провайдера переводит ответ сразу в `BoardRawJob`:** у Greenhouse это `GreenhouseRawJob` в `src/greenhouse.ts` — объект вакансии из ответа → `BoardRawJob`. Перевод только в одну сторону: строку обратно в ответ провайдера не собрать, кодирование запрещено. Схема берёт на вход объект как есть, а не разобранный, чтобы в `raw` попал весь ответ, включая поля, которые мы не читаем.
 
 ## Правила
 
 - **Список всегда полный.** Любой сбой опроса — `BoardFetchError`, а не пустой список: сеть, таймаут 30 с на запрос вместе с чтением тела, статус не 2xx, редирект, ответ не по схеме, адрес доски без токена, провайдер без функции опроса. Редирект не следуется (`redirect: 'manual'`): неверный токен у провайдера может увести на сайт продукта, и пустая страница сошла бы за пустую доску.
-- **`contentHash` — SHA-256 от JSON-массива полей в этом порядке:** `url`, `title`, `locations`, `content`, `publishedAt` (ISO), `expiresAt` (ISO или `null`), `workplace`, `salary` (`[min, max, currency, period]` или `null`). Это поля, которые получит экстрактор. `externalId` — ключ строки, `closed` — состояние, а не содержание, `raw` меняется без смены вакансии, поэтому в хеш они не входят. Сверка доски должна считать хеш той же формулой (`contentHashOf`), иначе все строки сочтутся изменёнными.
-- **Upsert по `(board_id, external_id)` обновляет только поля `BoardJob`, `raw` и `content_hash`.** `status`, `attempts`, `vacancy_id`, `closed_at`, `last_error`, `processed_at` не трогает: их ведут разбор вакансии и сверка.
+- **`contentHash` — SHA-256 от JSON-массива полей в этом порядке:** `url`, `title`, `locations`, `content`, `publishedAt` (ISO), `expiresAt` (ISO или `null`), `workplace`, зарплата (`[salaryMin, salaryMax, salaryCurrency, salaryPeriod]` или `null`, если все четыре `null`). Это поля, которые получит экстрактор. `externalId` — ключ строки, `raw` меняется без смены вакансии, поэтому в хеш они не входят. Сверка доски должна считать хеш той же формулой (`contentHashOf`), иначе все строки сочтутся изменёнными.
+- **Upsert по `(board_id, external_id)` обновляет только поля `BoardRawJob`: поля вакансии, `raw` и `content_hash`.** `status`, `attempts`, `vacancy_id`, `closed_at`, `last_error`, `processed_at` не трогает: их ведут разбор вакансии и сверка.
 - **Доски опрашиваются по очереди, сбой одной прерывает весь опрос.** Следующие доски в этом запуске не опрашиваются, уже записанные вакансии остаются.
 
 ### Greenhouse
@@ -41,7 +42,7 @@
 - **`publishedAt` — `first_published`, не `updated_at`:** `updated_at` меняется от правок в Greenhouse, а нужна дата публикации. `expiresAt` — `application_deadline`.
 - **Места — `name` у `offices[]`:** `location` офиса часто `null`, а `name` есть всегда.
 - **`content` раскодируется из HTML-сущностей, затем переводится в Markdown** (`entities`, `turndown`): Greenhouse отдаёт HTML экранированным (`&lt;p&gt;`).
-- **`closed` — всегда `false`, `workplace` и `salary` — `null`:** список Greenhouse отдаёт только открытые вакансии, а формат места работы и зарплаты у него не общий, а в своих полях каждой компании.
+- **`workplace` и поля зарплаты — `null`:** формат места работы и зарплаты у Greenhouse не общий, а в своих полях каждой компании. Список Greenhouse отдаёт только открытые вакансии, поэтому признака закрытой вакансии у него нет.
 
 ## Ограничения
 

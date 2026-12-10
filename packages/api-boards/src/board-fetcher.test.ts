@@ -8,7 +8,7 @@ import { TestClock } from 'effect/testing';
 
 import { BoardFetcher } from './board-fetcher.ts';
 import { BoardFetchError } from './board-job.ts';
-import type { Board, BoardJob } from './board-job.ts';
+import type { Board, BoardRawJob } from './board-job.ts';
 
 const AIRBNB: Board = {
   provider: 'greenhouse',
@@ -45,7 +45,7 @@ function respondingWith(
 function fetchJobs(
   board: Board,
   client: Layer.Layer<HttpClient.HttpClient>,
-): Promise<Exit.Exit<readonly BoardJob[], BoardFetchError>> {
+): Promise<Exit.Exit<readonly (typeof BoardRawJob.Type)[], BoardFetchError>> {
   return Effect.runPromiseExit(
     BoardFetcher.use((fetcher) => fetcher.fetchJobs(board)).pipe(
       Effect.provide(
@@ -88,9 +88,8 @@ describe('BoardFetcher for Greenhouse', () => {
         locations: job.locations,
         publishedAt: job.publishedAt.toISOString(),
         expiresAt: job.expiresAt?.toISOString() ?? null,
-        closed: job.closed,
         workplace: job.workplace,
-        salary: job.salary,
+        salaryMin: job.salaryMin,
         raw: job.raw,
       })),
       [
@@ -101,9 +100,8 @@ describe('BoardFetcher for Greenhouse', () => {
           locations: ['Barcelona, Spain'],
           publishedAt: '2026-11-10T09:49:33.000Z',
           expiresAt: null,
-          closed: false,
           workplace: null,
-          salary: null,
+          salaryMin: null,
           raw: rawJob('8365363'),
         },
         {
@@ -113,9 +111,8 @@ describe('BoardFetcher for Greenhouse', () => {
           locations: ['United States'],
           publishedAt: '2026-12-01T07:45:00.000Z',
           expiresAt: '2027-01-05T07:45:00.000Z',
-          closed: false,
           workplace: null,
-          salary: null,
+          salaryMin: null,
           raw: rawJob('8360382'),
         },
         {
@@ -125,9 +122,8 @@ describe('BoardFetcher for Greenhouse', () => {
           locations: ['Singapore, Singapore', 'Sydney, Australia'],
           publishedAt: '2026-12-09T06:47:53.000Z',
           expiresAt: null,
-          closed: false,
           workplace: null,
-          salary: null,
+          salaryMin: null,
           raw: rawJob('8467045'),
         },
       ],

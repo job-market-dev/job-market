@@ -1,39 +1,20 @@
 import { Db, rawJobs } from '@job-market/database';
-import type { NewRawJobRow } from '@job-market/database';
 import { sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import type { BoardJob } from './board-job.ts';
-
-function toRawJobRow(boardId: string, job: BoardJob): NewRawJobRow {
-  return {
-    boardId,
-    externalId: job.externalId,
-    url: job.url,
-    title: job.title,
-    locations: [...job.locations],
-    workplace: job.workplace,
-    salaryMin: job.salary?.min ?? null,
-    salaryMax: job.salary?.max ?? null,
-    salaryCurrency: job.salary?.currency ?? null,
-    salaryPeriod: job.salary?.period ?? null,
-    content: job.content,
-    publishedAt: job.publishedAt,
-    expiresAt: job.expiresAt,
-    raw: job.raw,
-    contentHash: job.contentHash,
-  };
-}
+import type { BoardRawJob } from './board-job.ts';
 
 export const upsertBoardRawJobs = Effect.fn('upsertBoardRawJobs')(function* (
   boardId: string,
-  jobs: readonly BoardJob[],
+  jobs: readonly (typeof BoardRawJob.Type)[],
 ) {
   if (jobs.length === 0) return;
   const db = yield* Db;
   yield* db
     .insert(rawJobs)
-    .values(jobs.map((job) => toRawJobRow(boardId, job)))
+    .values(
+      jobs.map((job) => ({ ...job, boardId, locations: [...job.locations] })),
+    )
     .onConflictDoUpdate({
       target: [rawJobs.boardId, rawJobs.externalId],
       set: {

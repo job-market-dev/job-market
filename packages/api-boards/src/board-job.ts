@@ -1,37 +1,37 @@
 import { createHash } from 'node:crypto';
 
+import { rawJobs } from '@job-market/database';
 import type { BoardRow } from '@job-market/database';
 import { BOARD_PROVIDERS } from '@job-market/database/values';
-import type { SalaryPeriod, Workplace } from '@job-market/database/values';
-import { Schema } from 'effect';
+import { createSelectSchema } from 'drizzle-orm/effect-schema';
+import { Schema, Struct } from 'effect';
 
 export type Board = Pick<BoardRow, 'provider' | 'url'>;
 
-type BoardJobSalary = {
-  readonly min: number | null;
-  readonly max: number | null;
-  readonly currency: string | null;
-  readonly period: SalaryPeriod | null;
-};
+export const BoardRawJob = createSelectSchema(rawJobs).mapFields(
+  Struct.pick([
+    'externalId',
+    'url',
+    'title',
+    'locations',
+    'workplace',
+    'salaryMin',
+    'salaryMax',
+    'salaryCurrency',
+    'salaryPeriod',
+    'content',
+    'publishedAt',
+    'expiresAt',
+    'raw',
+    'contentHash',
+  ]),
+);
+type HashedFields = Omit<
+  typeof BoardRawJob.Type,
+  'externalId' | 'raw' | 'contentHash'
+>;
 
-export type BoardJob = {
-  readonly externalId: string;
-  readonly url: string;
-  readonly title: string;
-  readonly locations: readonly string[];
-  readonly content: string;
-  readonly publishedAt: Date;
-  readonly expiresAt: Date | null;
-  readonly closed: boolean;
-  readonly workplace: Workplace | null;
-  readonly salary: BoardJobSalary | null;
-  readonly raw: unknown;
-  readonly contentHash: string;
-};
-
-export type BoardJobFields = Omit<BoardJob, 'raw' | 'contentHash'>;
-
-export function contentHashOf(job: BoardJobFields): string {
+export function contentHashOf(job: HashedFields): string {
   const hashedFields = [
     job.url,
     job.title,
@@ -40,14 +40,12 @@ export function contentHashOf(job: BoardJobFields): string {
     job.publishedAt.toISOString(),
     job.expiresAt?.toISOString() ?? null,
     job.workplace,
-    job.salary === null
+    job.salaryMin === null &&
+    job.salaryMax === null &&
+    job.salaryCurrency === null &&
+    job.salaryPeriod === null
       ? null
-      : [
-          job.salary.min,
-          job.salary.max,
-          job.salary.currency,
-          job.salary.period,
-        ],
+      : [job.salaryMin, job.salaryMax, job.salaryCurrency, job.salaryPeriod],
   ];
   return createHash('sha256')
     .update(JSON.stringify(hashedFields))

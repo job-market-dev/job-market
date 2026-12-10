@@ -8,24 +8,26 @@ import { Effect, Layer } from 'effect';
 
 import { BoardFetcher } from './board-fetcher.ts';
 import { contentHashOf } from './board-job.ts';
-import type { Board, BoardJob, BoardJobFields } from './board-job.ts';
+import type { Board, BoardRawJob } from './board-job.ts';
 import { runBoardPipeline } from './board-pipeline.ts';
 
-function boardJob(externalId: string, title: string): BoardJob {
-  const fields: BoardJobFields = {
-    externalId,
+function boardJob(externalId: string, title: string): typeof BoardRawJob.Type {
+  const fields = {
     url: `https://careers.example.com/${externalId}`,
     title,
     locations: ['Berlin, Germany'],
     content: `About ${title}`,
     publishedAt: new Date('2026-12-01T10:00:00Z'),
     expiresAt: null,
-    closed: false,
     workplace: null,
-    salary: null,
+    salaryMin: null,
+    salaryMax: null,
+    salaryCurrency: null,
+    salaryPeriod: null,
   };
   return {
     ...fields,
+    externalId,
     raw: { id: externalId },
     contentHash: contentHashOf(fields),
   };
@@ -67,7 +69,7 @@ function createBoard(enabled: boolean): Promise<{ id: string; url: string }> {
 }
 
 function runPipeline(
-  jobsByUrl: ReadonlyMap<string, readonly BoardJob[]>,
+  jobsByUrl: ReadonlyMap<string, readonly (typeof BoardRawJob.Type)[]>,
   fetchedUrls: string[] = [],
 ): Promise<unknown> {
   const fetcher = Layer.succeed(
