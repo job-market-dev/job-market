@@ -10,7 +10,7 @@ sequenceDiagram
 
   Q->>R: JobParseJob, deliveryCount
   R->>P: run(job, deliveryCount)
-  P->>DB: load(rawJobId)
+  P->>DB: loadRawJob(rawJobId)
   alt строки нет или done
     P-->>R: skipped
   else pending
@@ -28,7 +28,7 @@ sequenceDiagram
       R-->>Q: afterSeconds = min(2^(n-1)·60, 1800)
     else попытки кончились
       R->>P: fail(job, error, deliveryCount)
-      P->>DB: markFailed
+      P->>DB: markRawJobFailed
       R-->>Q: acknowledge
     end
   end
