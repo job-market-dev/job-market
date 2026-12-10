@@ -5,6 +5,7 @@
 
 - [ingestion-schema](ingestion-schema/README.md) — схема базы: доски вакансий API и вакансия.
 - [api-boards-services](api-boards-services/README.md) — сервисы домена досок API.
+- [effect-guidelines](effect-guidelines/README.md) — как организовывать код на Effect: сервисы, функции, слои, границы.
 
 ## Как читать
 
