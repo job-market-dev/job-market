@@ -57,11 +57,11 @@
         "paths": [
           {
             "name": "pino",
-            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* (AGENTS.md)."
           },
           {
             "name": "pino-pretty",
-            "message": "Логгер один: Effect.log* или log из @job-market/logger (AGENTS.md)."
+            "message": "Логгер один: Effect.log* (AGENTS.md)."
           },
           {
             "name": "pg",

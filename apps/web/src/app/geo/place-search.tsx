@@ -1,5 +1,4 @@
 import { searchPlaces } from '@job-market/geo/server';
-import { log as rootLog } from '@job-market/logger';
 import {
   Anchor,
   Badge,
@@ -17,9 +16,8 @@ import {
 import type { ReactNode } from 'react';
 
 import { runQuery } from '../../runtime.ts';
+import { logFailure } from './log-failure.ts';
 import { LoadError, formatNumber, placeHref } from './ui.tsx';
-
-const log = rootLog.with({ module: 'geo-admin', action: 'searchPlaces' });
 
 const SEARCH_LIMIT = 50;
 
@@ -34,10 +32,11 @@ async function SearchResults({
   query,
 }: Readonly<{ query: string }>): Promise<ReactNode> {
   const result = await runQuery(
-    searchPlaces(query, { locale: 'ru', limit: SEARCH_LIMIT }),
+    searchPlaces(query, { locale: 'ru', limit: SEARCH_LIMIT }).pipe(
+      logFailure('Geo search failed', { action: 'searchPlaces', query }),
+    ),
   );
   if (result instanceof Error) {
-    log.error('Geo search failed', { err: result, query });
     return <LoadError message="Не удалось выполнить поиск" />;
   }
   if (result.length === 0) {

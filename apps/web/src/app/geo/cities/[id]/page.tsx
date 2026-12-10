@@ -1,12 +1,12 @@
 import { ancestors, formatPlace, isCountryCode } from '@job-market/geo';
 import type { CountryCode, Place } from '@job-market/geo';
-import { log as rootLog } from '@job-market/logger';
 import { Anchor, Text } from '@mantine/core';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
+import { logFailure } from '../../log-failure.ts';
 import { getCity } from '../../place-data.ts';
 import type { CityDetails } from '../../place-data.ts';
 import {
@@ -20,8 +20,6 @@ import {
   formatDate,
   formatNumber,
 } from '../../ui.tsx';
-
-const log = rootLog.with({ module: 'geo-admin', action: 'getCity' });
 
 type CityPageProps = Readonly<{ params: Promise<Readonly<{ id: string }>> }>;
 
@@ -81,10 +79,11 @@ export default async function CityPage({
   const id = /^[1-9]\d*$/u.test(rawId) ? Number(rawId) : Number.NaN;
   if (!Number.isSafeInteger(id)) notFound();
 
-  const details = await runQuery(getCity(id));
+  const details = await runQuery(
+    getCity(id).pipe(logFailure('Geo city failed', { action: 'getCity', id })),
+  );
   if (details === null) notFound();
   if (details instanceof Error) {
-    log.error('Geo city failed', { err: details, id });
     return <LoadError message="Не удалось загрузить город" />;
   }
   const { city, country, aliases } = details;

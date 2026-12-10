@@ -1,12 +1,12 @@
 import { ancestors, isCountryCode } from '@job-market/geo';
 import type { CountryCode } from '@job-market/geo';
-import { log as rootLog } from '@job-market/logger';
 import { Anchor, Text } from '@mantine/core';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { runQuery } from '../../../../runtime.ts';
 import { AliasesTable } from '../../aliases-table.tsx';
+import { logFailure } from '../../log-failure.ts';
 import { getCountry } from '../../place-data.ts';
 import type { CountryDetails } from '../../place-data.ts';
 import {
@@ -23,8 +23,6 @@ import {
   formatNumber,
 } from '../../ui.tsx';
 import { CitiesSection } from './cities-section.tsx';
-
-const log = rootLog.with({ module: 'geo-admin', action: 'getCountry' });
 
 type SearchValue = string | readonly string[] | undefined;
 
@@ -91,10 +89,13 @@ export default async function CountryPage({
     typeof search['city'] === 'string' ? search['city'] : ''
   ).trim();
 
-  const details = await runQuery(getCountry(code, { page, name }));
+  const details = await runQuery(
+    getCountry(code, { page, name }).pipe(
+      logFailure('Geo country failed', { action: 'getCountry', code }),
+    ),
+  );
   if (details === null) notFound();
   if (details instanceof Error) {
-    log.error('Geo country failed', { err: details, code });
     return <LoadError message="Не удалось загрузить страну" />;
   }
 
