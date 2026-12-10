@@ -1,6 +1,6 @@
 # `@job-market/web`
 
-Показывает гео-справочник, запускает опрос досок API по крону и применяет миграции базы.
+Показывает гео-справочник и собранные вакансии, запускает опрос досок API по крону и применяет миграции базы.
 
 ## Граница
 
@@ -10,6 +10,7 @@
 | запросы, которые нужны только страницам (`src/app/**`)           | таблицы и миграции — `@job-market/database`                   |
 | крон опроса досок API: расписание и доступ по `CRON_SECRET`      | опрос досок и запись `raw_jobs` — `@job-market/api-boards`    |
 | гео-админка (`src/app/geo`): чтение справочника для экрана       | данные справочника и правила разбора мест — `@job-market/geo` |
+| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`       | сбор вакансий и `closed_at` — `@job-market/api-boards`        |
 | логгер Effect приложения (`src/runtime.ts`)                      | логи пакетов — сами пакеты через `Effect.log*`                |
 | скрипт `db:migrate` (`scripts/`)                                 | применение миграций — `@job-market/database/migrate`          |
 
@@ -25,14 +26,16 @@
 | `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                               |
 | `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                          |
 | `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                    |
+| `/vacancies`               | открытые вакансии из `raw_jobs`, новые сверху, по 50 на страницу (`?page=`); общее число открытых                                      |
 | `GET /api/cron/api-boards` | запускает `runBoardPipeline`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог опроса в JSON, сбой — 500 |
 
 ## Устройство
 
 - **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`).
-- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), крон — константа в своём роуте (`BoardFetcher.layer` и `Db.layer` для `runBoardPipeline`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer` и `Db.layer` для `runBoardPipeline`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
 - **Логгер — стандартный логгер Effect.** При `NODE_ENV=production` — `Logger.consoleJson`: одна JSON-строка на запись, её разбирают логи Vercel. В остальных окружениях — `Logger.consolePretty()` для чтения глазами. Минимальный уровень `References.MinimumLogLevel` — из `LOG_LEVEL`, по умолчанию `Info`. Обе переменные читаются через `Config`.
-- Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
+- Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`, `src/app/vacancies/vacancies-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
+- **Переключатель страниц** `src/app/page-links.tsx` общий для разделов: им пользуются города страны и вакансии.
 - **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Итог и сбой опроса роут пишет в лог в эффекте, который отдаёт в `runEffect` (`module: 'cron-api-boards'`, сбой — `Effect.logError` с `Cause`), и при сбое отвечает 500.
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
@@ -42,7 +45,7 @@
 
 | Переменная              | Кто читает                                                   |
 | ----------------------- | ------------------------------------------------------------ |
-| `DATABASE_URL`          | `Db.layer` в рантаймах гео-админки и крона                   |
+| `DATABASE_URL`          | `Db.layer` в рантаймах гео-админки, вакансий и крона         |
 | `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней    |
 | `NODE_ENV`              | логгер в рантаймах: `production` — JSON, иначе pretty        |
 | `LOG_LEVEL`             | логгер в рантаймах: минимальный уровень, по умолчанию `Info` |
@@ -61,6 +64,15 @@
 - **Сбой запроса пишет в лог сама страница** через `logFailure` (`src/app/geo/log-failure.ts`) в эффекте, который отдаёт в `runGeoQuery`: `Effect.logError` с `Cause` и аннотациями `module: 'geo-admin'`, `action` (имя запроса) и параметрами запроса. Пользователю страница показывает `LoadError`.
 - **Данные GeoNames — CC BY 4.0.** Подвал `src/app/geo/layout.tsx` ссылается на GeoNames и лицензию на каждой странице админки.
 
+Вакансии (`src/app/vacancies`):
+
+- **Открытая вакансия — строка `raw_jobs` с `closed_at IS NULL`;** то же условие у счётчика. `expires_at` страница не учитывает: она показывает сырые данные, как их собрал крон.
+- **Порядок — `published_at DESC`, затем `id`,** по 50 строк (`VACANCIES_PAGE_SIZE`). Неверный `?page` (не целое положительное число) — первая страница. Страница за последней — сообщение и переключатель, без падения; нет ни одной вакансии — «Вакансий пока нет» без переключателя.
+- **Ссылка на вакансию — только для `http:` и `https:`.** `url` приходит из API доски без проверки схемы; другая схема (например, `javascript:`) оставляет название текстом. Ссылка открывается в новой вкладке с `rel="noopener noreferrer"`.
+- **Дата публикации — день в UTC,** её форматирует запрос (`to_char` в `UTC`): пояс сервера на показ не влияет.
+- **Рендер на каждый запрос, без кэша** (`dynamic = 'force-dynamic'`).
+- **Сбой запроса пишет в лог сама страница:** `Effect.logError` с `Cause` и аннотациями `module: 'vacancies'`, `page`. `logFailure` гео-админки не подходит — он ставит `module: 'geo-admin'`. Пользователю страница показывает сообщение об ошибке.
+
 Крон (`src/app/api/cron`):
 
 - **Без `CRON_SECRET` крон отказывает всем.** Незаданная или пустая переменная — 401 на любой запрос: иначе проверка пропустила бы `Bearer undefined`. Заголовок сравнивается за постоянное время (`timingSafeEqual`), чтобы секрет нельзя было подобрать по времени ответа.
@@ -73,13 +85,13 @@
 
 ## Эджкейсы
 
-- **Клиентские компоненты** (`src/app/geo/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server`, `src/runtime.ts` и `src/app/geo/geo-runtime.ts` затянут драйвер базы в браузерный бандл.
+- **Клиентские компоненты** (`src/app/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server`, `src/runtime.ts` и `src/app/geo/geo-runtime.ts` затянут драйвер базы в браузерный бандл.
 - **`LOG_LEVEL` — имя уровня Effect** с заглавной буквы: `All`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `None`. Другое значение — ошибка конфигурации: рантайм не соберётся, и каждый `runEffect` вернёт `Error`.
 - **Сбой сборки рантайма пишет в лог `runEffect`, а не точка входа:** её эффект тогда не запускается, и её лог сбоя не срабатывает. `runEffect` сначала собирает слои (`runtime.contextEffect`) и при сбое пишет `Effect.logError` с `Cause` и `module: 'runtime'` логгером Effect по умолчанию: слой логгера мог не собраться сам. Сбой сборки кешируется, поэтому запись повторяется на каждом `runEffect`.
 
 ## Зависимости
 
-- Использует: `@job-market/api-boards` (`runBoardPipeline` и `BoardFetcher.layer` в кроне), `@job-market/database` (схема гео, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов).
+- Использует: `@job-market/api-boards` (`runBoardPipeline` и `BoardFetcher.layer` в кроне), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов).
 - Используют: никто — приложение конечное.
 
 ## Команды

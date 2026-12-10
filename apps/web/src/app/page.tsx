@@ -9,6 +9,7 @@ export default function HomePage(): ReactNode {
       </Title>
       <Stack gap="xs">
         <Anchor href="/geo">Гео-справочник</Anchor>
+        <Anchor href="/vacancies">Вакансии</Anchor>
       </Stack>
     </Container>
   );
