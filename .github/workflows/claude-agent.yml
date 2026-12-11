@@ -1,62 +1,43 @@
 name: Claude agent
 
 on:
-  issues:
-    types: [labeled]
   schedule:
-    - cron: "0 12-23,0-2 * * *"
+    - cron: "*/15 12-23,0-2 * * *"
   workflow_dispatch:
   workflow_run:
     workflows: ["Claude review", "CI"]
     types: [completed]
 
 env:
-  OWNER_LOGIN: spotsccc
+  PROJECT_OWNER: ${{ github.repository_owner }}
+  PROJECT_NUMBER: 1
   MAX_ACTIVE: 2
   MAX_FIX_ROUNDS: 5
   BRANCH_PREFIX: claude/issue-
 
 jobs:
   pick:
-    if: >-
-      (github.event_name == 'issues' && github.event.label.name == 'ready-to-work' && github.event.sender.login == 'spotsccc') ||
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     concurrency:
       group: claude-agent-pick
       cancel-in-progress: false
     permissions:
-      issues: write
+      contents: read
     outputs:
       issues: ${{ steps.pick.outputs.issues }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - id: pick
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          active=$(gh api "repos/$REPO/issues?state=open&labels=in-progress&per_page=100" --jq '[.[] | select(.pull_request == null)] | length')
-          free=$((MAX_ACTIVE - active))
-          echo "Активных задач: $active из $MAX_ACTIVE"
-          picked='[]'
-          if [ "$free" -gt 0 ]; then
-            candidates=$(gh api "repos/$REPO/issues?state=open&labels=ready-to-work&sort=created&direction=asc&per_page=100" \
-              --jq '.[] | select(.pull_request == null) | select([.labels[].name] | (index("in-progress") or index("blocked")) | not) | .number')
-            for n in $candidates; do
-              [ "$free" -gt 0 ] || break
-              labeler=$(gh api "repos/$REPO/issues/$n/events?per_page=100" \
-                --jq '[.[] | select(.event == "labeled" and .label.name == "ready-to-work")] | last | .actor.login // ""')
-              if [ "$labeler" != "$OWNER_LOGIN" ]; then
-                echo "#$n: метку ready-to-work поставил «$labeler», а не $OWNER_LOGIN — пропускаю"
-                continue
-              fi
-              gh api "repos/$REPO/issues/$n/labels" -f 'labels[]=in-progress' >/dev/null
-              picked=$(jq -c --argjson n "$n" '. + [$n]' <<<"$picked")
-              free=$((free - 1))
-            done
-          fi
-          echo "Берём в работу: $picked"
+          picked=$(.github/scripts/board.sh pick "$MAX_ACTIVE")
           echo "issues=$picked" >> "$GITHUB_OUTPUT"
 
   implement:
@@ -97,6 +78,7 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+      - run: cp .github/scripts/board.sh "$RUNNER_TEMP/board.sh"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -134,6 +116,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ matrix.issue }}
           OUTPUT: ${{ steps.agent.outputs.structured_output }}
@@ -147,8 +130,7 @@ jobs:
           [ -n "$reason" ] || reason="Агент завершился без результата, подробности в логе: $RUN_URL"
           jq -n --arg body "$(printf '🛑 **Нужно решение человека.** %s' "$reason")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
-          gh api "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=blocked' >/dev/null
-          gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/in-progress" >/dev/null 2>&1 || true
+          GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$ISSUE" Blocked
 
   fix:
     if: >-
@@ -182,10 +164,19 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          path: board-scripts
+          persist-credentials: false
+      - run: cp board-scripts/.github/scripts/board.sh "$RUNNER_TEMP/board.sh"
+
       - name: Check round
         id: round
         env:
           GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
@@ -201,8 +192,7 @@ jobs:
           labels=$(gh api "repos/$REPO/issues/$pr/labels" --jq '[.[].name] | join(",")')
           if [[ ",$labels," == *",blocked,"* ]]; then
             echo "PR ждёт решения человека (метка blocked) — пропускаю"
-            gh api "repos/$REPO/issues/$issue/labels" -f 'labels[]=blocked' >/dev/null
-            gh api -X DELETE "repos/$REPO/issues/$issue/labels/in-progress" >/dev/null 2>&1 || true
+            GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$issue" Blocked
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -211,8 +201,7 @@ jobs:
             body="🛑 **Нужно решение человека.** Агент сделал $rounds раундов исправлений, а ревью или CI всё ещё не проходят. Посмотри открытые треды и последний итог ревью."
             jq -n --arg body "$body" '{body: $body}' | gh api "repos/$REPO/issues/$pr/comments" --input - >/dev/null
             gh api "repos/$REPO/issues/$pr/labels" -f 'labels[]=blocked' >/dev/null
-            gh api "repos/$REPO/issues/$issue/labels" -f 'labels[]=blocked' >/dev/null
-            gh api -X DELETE "repos/$REPO/issues/$issue/labels/in-progress" >/dev/null 2>&1 || true
+            GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$issue" Blocked
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -279,6 +268,7 @@ jobs:
         if: always() && steps.round.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ steps.round.outputs.pr }}
           ISSUE: ${{ steps.round.outputs.issue }}
@@ -296,5 +286,4 @@ jobs:
           jq -n --arg body "$(printf '🛑 **Нужно решение человека.** %s' "$msg")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
           gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=blocked' >/dev/null
-          gh api "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=blocked' >/dev/null
-          gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/in-progress" >/dev/null 2>&1 || true
+          GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$ISSUE" Blocked
