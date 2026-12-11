@@ -1,0 +1,64 @@
+name: Claude mention
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  answer:
+    if: >-
+      github.event.sender.login == 'spotsccc' && (
+        (github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: claude-pr-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: job_market
+          POSTGRES_PASSWORD: job_market
+          POSTGRES_DB: job_market_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U job_market -d job_market_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ github.event.issue.number || github.event.pull_request.number }}/head
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
+          claude_args: |
+            --model opus
+            --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,WebFetch,Bash(git:*),Bash(gh:*),Bash(pnpm:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(find:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(jq:*),Bash(mkdir:*),Bash(mv:*),Bash(cp:*),Bash(rm:*)"
+            --append-system-prompt "Тебя позвал владелец репозитория комментарием с @claude в pull request. Пиши по-русски. Прочитай корневой AGENTS.md и AGENTS.md пакетов, которые меняешь: это обязательные правила, по ним PR ревьюит другой Claude. Если просят поправить код — поправь, прогони pnpm check и pnpm test (тестовая база поднята, перед тестами pnpm db:migrate:test), закоммить и запушь в ветку PR. В ветку могут пушить треды и раунд исправлений: перед пушем git pull --rebase, историю не переписывай, force-push запрещён. Если просят ответить или объяснить — ответь, ничего не пуша. Метки не ставь и не снимай, не мержи, треды ревью не закрывай."
