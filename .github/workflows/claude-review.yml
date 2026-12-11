@@ -19,6 +19,20 @@ jobs:
       issues: write
       id-token: write
     steps:
+      - name: Dismiss stale approvals
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          stale=$(gh api "repos/$REPO/pulls/$PR/reviews?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and .state == \"APPROVED\" and .commit_id != \"$SHA\") | .id")
+          for id in $stale; do
+            gh api -X PUT "repos/$REPO/pulls/$PR/reviews/$id/dismissals" \
+              -f message="Новый коммит ${SHA:0:7}: ревью заново" -f event=DISMISS >/dev/null
+          done
+
       - uses: actions/checkout@v6
         with:
           fetch-depth: 1
@@ -111,27 +125,21 @@ jobs:
           fi
 
           if [ "$verdict" = "ready" ] && [ "$blocking" = "0" ]; then
+            event=APPROVE
             header="✅ **Готово к мержу** (коммит ${SHA:0:7}). Блокирующих замечаний нет."
           else
+            event=REQUEST_CHANGES
             header="❌ **Нужны исправления** (коммит ${SHA:0:7}). Блокирующих замечаний: $blocking."
           fi
+          body=$(printf '<!-- claude-review-verdict -->\n%s\n\n%s' "$header" "$summary")
 
-          jq -n --arg body "$(printf '<!-- claude-review-verdict -->\n%s\n\n%s' "$header" "$summary")" '{body: $body}' \
-            | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
+          if ! jq -n --arg body "$body" --arg event "$event" --arg sha "$SHA" '{body: $body, event: $event, commit_id: $sha}' \
+            | gh api "repos/$REPO/pulls/$PR/reviews" --input - >/dev/null; then
+            echo "::warning::Не удалось поставить $event. Проверь «Allow GitHub Actions to create and approve pull requests» в Settings → Actions → General организации и репозитория."
+            jq -n --arg body "$body" '{body: $body}' | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
+          fi
 
-          gh api "repos/$REPO/labels/ready-to-merge" >/dev/null 2>&1 \
-            || gh api "repos/$REPO/labels" -f name=ready-to-merge -f color=0e8a16 -f description="Claude review: блокирующих замечаний нет" >/dev/null
-
-          if [ "$verdict" = "ready" ] && [ "$blocking" = "0" ]; then
-            gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=ready-to-merge' >/dev/null
-          else
-            gh api -X DELETE "repos/$REPO/issues/$PR/labels/ready-to-merge" >/dev/null 2>&1 || true
+          if [ "$event" = "REQUEST_CHANGES" ]; then
             echo "::error::Claude review: блокирующих замечаний $blocking"
             exit 1
           fi
-
-      - name: Drop stale label
-        if: failure() && steps.review.outputs.structured_output == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ready-to-merge" >/dev/null 2>&1 || true
