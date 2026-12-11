@@ -92,7 +92,7 @@ pick() {
   ready=$(option_id "$board" Ready)
   in_progress=$(option_id "$board" "In progress")
   if [ -z "$ready" ] || [ -z "$in_progress" ]; then
-    echo "::warning::На доске нет колонок Ready и In progress в поле Status — задачи не берём"
+    echo "::warning::На доске нет колонок Ready и In progress в поле Status — задачи не берём" >&2
     echo '[]'
     return
   fi
