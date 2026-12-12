@@ -1,8 +1,10 @@
 import { Db } from '@job-market/database';
 import { saveVacancy } from '@job-market/vacancies';
-import { Effect } from 'effect';
+import { Cause, Effect, Result } from 'effect';
+import { AiError } from 'effect/ai';
 
 import { RawJobExtractor } from './raw-job-extractor.ts';
+import type { ModelVacancyFields } from './raw-job-extractor.ts';
 import { linkRawJob, listPendingRawJobs, markRawJobFailed } from './raw-job.ts';
 import type { ClaimedRawJob, RawJobOutcome } from './raw-job.ts';
 import { vacancyDraftOf } from './vacancy-draft.ts';
@@ -16,30 +18,44 @@ export type RawJobParsingRun = {
   readonly skipped: number;
 };
 
+function failsOnlyThisRawJob(
+  error: AiError.AiError | Cause.TimeoutError,
+): boolean {
+  return (
+    Cause.isTimeoutError(error) ||
+    error.reason instanceof AiError.StructuredOutputError ||
+    error.reason instanceof AiError.InvalidOutputError ||
+    error.reason instanceof AiError.ContentPolicyError
+  );
+}
+
+const saveRawJobVacancy = Effect.fn('saveRawJobVacancy')(function* (
+  rawJob: ClaimedRawJob,
+  answer: typeof ModelVacancyFields.Type,
+) {
+  const vacancyId = yield* saveVacancy(vacancyDraftOf(rawJob, answer));
+  yield* linkRawJob(rawJob.id, vacancyId);
+});
+
 const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
   const extractor = yield* RawJobExtractor;
   const db = yield* Db;
-  const markFailed = (error: Error) => markRawJobFailed(rawJob.id, error);
 
-  return yield* extractor.extract(rawJob).pipe(
-    Effect.flatMap((answer) =>
-      db.transaction(() =>
-        saveVacancy(vacancyDraftOf(rawJob, answer)).pipe(
-          Effect.flatMap((vacancyId) => linkRawJob(rawJob.id, vacancyId)),
-        ),
+  const answer = yield* Effect.result(extractor.extract(rawJob));
+  if (Result.isFailure(answer)) {
+    if (failsOnlyThisRawJob(answer.failure))
+      return yield* markRawJobFailed(rawJob.id, answer.failure);
+    return yield* answer.failure;
+  }
+
+  return yield* db
+    .transaction(() => saveRawJobVacancy(rawJob, answer.success))
+    .pipe(
+      Effect.as<RawJobOutcome>('done'),
+      Effect.catchTag('RawJobAlreadyParsed', () =>
+        Effect.succeed<RawJobOutcome>('skipped'),
       ),
-    ),
-    Effect.as<RawJobOutcome>('done'),
-    Effect.catchTag('RawJobAlreadyParsed', () =>
-      Effect.succeed<RawJobOutcome>('skipped'),
-    ),
-    Effect.catchTag('TimeoutError', markFailed),
-    Effect.catchReasons('AiError', {
-      StructuredOutputError: markFailed,
-      InvalidOutputError: markFailed,
-      ContentPolicyError: markFailed,
-    }),
-  );
+    );
 });
 
 export const runRawJobParsing = Effect.fn('runRawJobParsing')(function* () {
