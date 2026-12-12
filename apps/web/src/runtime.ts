@@ -1,5 +1,6 @@
 import {
   Cause,
+  Clock,
   Config,
   Effect,
   Exit,
@@ -36,6 +37,46 @@ export function runtimeFor<R, E>(
   });
 }
 
+export type RunLog<A> = {
+  readonly module: string;
+  readonly name: string;
+  readonly annotations?: Readonly<Record<string, unknown>>;
+  readonly summary?: (value: A) => Readonly<Record<string, unknown>>;
+};
+
+const withRunLog = Effect.fn('withRunLog')(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  { module, name, annotations, summary }: RunLog<A>,
+) {
+  const startedAt = yield* Clock.currentTimeMillis;
+  const elapsed = Effect.map(Clock.currentTimeMillis, (now) => ({
+    durationMs: now - startedAt,
+  }));
+  return yield* effect.pipe(
+    Effect.tap((value) =>
+      summary === undefined
+        ? Effect.void
+        : Effect.flatMap(elapsed, (timing) =>
+            Effect.logInfo(`${name} finished`).pipe(
+              Effect.annotateLogs({
+                status: 'ok',
+                ...timing,
+                ...summary(value),
+              }),
+            ),
+          ),
+    ),
+    Effect.tapCause((cause) =>
+      Effect.flatMap(elapsed, (timing) =>
+        Effect.logError(`${name} failed`, cause).pipe(
+          Effect.annotateLogs({ status: 'failed', ...timing }),
+        ),
+      ),
+    ),
+    Effect.annotateLogs({ module, ...annotations }),
+  );
+});
+
 function asError(cause: Cause.Cause<unknown>): Error {
   const squashed = Cause.squash(cause);
   return squashed instanceof Error
@@ -51,11 +92,12 @@ const logRuntimeBuildFailure = (cause: Cause.Cause<unknown>) =>
 export async function runEffect<A, E, R>(
   runtime: ManagedRuntime.ManagedRuntime<R, unknown>,
   effect: Effect.Effect<A, E, R>,
+  log: RunLog<A>,
 ): Promise<Error | A> {
   const contextExit = await Effect.runPromiseExit(
     runtime.contextEffect.pipe(Effect.tapCause(logRuntimeBuildFailure)),
   );
   if (Exit.isFailure(contextExit)) return asError(contextExit.cause);
-  const exit = await runtime.runPromiseExit(effect);
+  const exit = await runtime.runPromiseExit(withRunLog(effect, log));
   return Exit.isSuccess(exit) ? exit.value : asError(exit.cause);
 }

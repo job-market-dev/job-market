@@ -23,7 +23,7 @@ export type ClaimedRawJob = {
 
 export class RawJobAlreadyParsed extends Schema.TaggedError<RawJobAlreadyParsed>()(
   'RawJobAlreadyParsed',
-  { rawJobId: Schema.String },
+  {},
 ) {}
 
 export const listPendingRawJobs = Effect.fn('listPendingRawJobs')(function* (
@@ -85,7 +85,7 @@ export const linkRawJob = Effect.fn('linkRawJob')(function* (
       ),
     )
     .returning({ id: rawJobs.id });
-  if (linked.length === 0) return yield* new RawJobAlreadyParsed({ rawJobId });
+  if (linked.length === 0) return yield* new RawJobAlreadyParsed();
 });
 
 export const markRawJobFailed = Effect.fn('markRawJobFailed')(function* (

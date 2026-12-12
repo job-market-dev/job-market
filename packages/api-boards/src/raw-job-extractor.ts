@@ -4,7 +4,6 @@ import { Config, Context, Duration, Effect, Layer, Struct } from 'effect';
 import { LanguageModel, Prompt } from 'effect/ai';
 import { FetchHttpClient } from 'effect/http';
 
-import { ExtractionError } from './extraction-error.ts';
 import { RAW_JOB_INSTRUCTIONS, rawJobForModel } from './raw-job-prompt.ts';
 import type { ClaimedRawJob } from './raw-job.ts';
 
@@ -32,28 +31,22 @@ export class RawJobExtractor extends Context.Service<RawJobExtractor>()(
     make: Effect.gen(function* () {
       const model = yield* LanguageModel.LanguageModel;
 
-      const extract = Effect.fn('RawJobExtractor.extract')(
-        function* (rawJob: ClaimedRawJob) {
-          const { value } = yield* model.generateObject({
-            objectName: 'vacancy',
-            schema: ModelVacancyFields,
-            prompt: Prompt.make([
-              { role: 'system', content: RAW_JOB_INSTRUCTIONS },
-              {
-                role: 'user',
-                content: [{ type: 'text', text: rawJobForModel(rawJob) }],
-              },
-            ]),
-          });
-          return value;
-        },
-        Effect.timeout(MODEL_CALL_TIMEOUT),
-        (effect, rawJob) =>
-          Effect.mapError(
-            effect,
-            (cause) => new ExtractionError({ rawJobId: rawJob.id, cause }),
-          ),
-      );
+      const extract = Effect.fn('RawJobExtractor.extract')(function* (
+        rawJob: ClaimedRawJob,
+      ) {
+        const { value } = yield* model.generateObject({
+          objectName: 'vacancy',
+          schema: ModelVacancyFields,
+          prompt: Prompt.make([
+            { role: 'system', content: RAW_JOB_INSTRUCTIONS },
+            {
+              role: 'user',
+              content: [{ type: 'text', text: rawJobForModel(rawJob) }],
+            },
+          ]),
+        });
+        return value;
+      }, Effect.timeout(MODEL_CALL_TIMEOUT));
 
       return { extract };
     }),

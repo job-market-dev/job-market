@@ -3,8 +3,8 @@ import { after, describe, test } from 'node:test';
 
 import { saveVacancy } from '@job-market/vacancies';
 import { Effect, Layer } from 'effect';
+import { AiError } from 'effect/ai';
 
-import { ExtractionError } from './extraction-error.ts';
 import { RawJobExtractor } from './raw-job-extractor.ts';
 import { runRawJobParsing } from './raw-job-parsing.ts';
 import {
@@ -71,9 +71,13 @@ describe('runRawJobParsing', () => {
     const run = await runParsing((rawJob) =>
       rawJob.title === 'Designer'
         ? Effect.fail(
-            new ExtractionError({
-              rawJobId: rawJob.id,
-              cause: new Error('model is down'),
+            AiError.make({
+              module: 'test',
+              method: 'generateObject',
+              reason: new AiError.StructuredOutputError({
+                description: 'answer does not match the schema',
+                responseText: '{}',
+              }),
             }),
           )
         : Effect.succeed(modelAnswer()),
@@ -84,7 +88,7 @@ describe('runRawJobParsing', () => {
     assert.ok(engineer !== undefined && designer !== undefined);
     assert.equal(engineer.status, 'done');
     assert.equal(designer.status, 'failed');
-    assert.equal(designer.lastError, 'model is down');
+    assert.match(designer.lastError ?? '', /answer does not match the schema/u);
     assert.equal(designer.attempts, 1);
     assert.equal(designer.vacancyId, null);
     assert.equal((await vacanciesOfCompany(companyId)).length, 1);
@@ -113,5 +117,26 @@ describe('runRawJobParsing', () => {
     assert.equal(parsed.length, 1);
     assert.equal(row.vacancyId, parsed[0]?.id);
     assert.equal(row.attempts, 1);
+  });
+
+  test('a model outage stops the run and leaves the rows pending', async () => {
+    const { boardId } = await createBoardWithJobs(['Engineer']);
+
+    await assert.rejects(
+      runParsing(() =>
+        Effect.fail(
+          AiError.make({
+            module: 'test',
+            method: 'generateObject',
+            reason: new AiError.AuthenticationError({ kind: 'InvalidKey' }),
+          }),
+        ),
+      ),
+    );
+
+    const [row] = await rawJobsOf(boardId);
+    assert.ok(row !== undefined);
+    assert.equal(row.status, 'pending');
+    assert.equal(row.attempts, 0);
   });
 });

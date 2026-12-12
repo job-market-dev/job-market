@@ -16,7 +16,6 @@ import {
 import type { ReactNode } from 'react';
 
 import { runGeoQuery } from './geo-runtime.ts';
-import { logFailure } from './log-failure.ts';
 import { LoadError, formatNumber, placeHref } from './ui.tsx';
 
 const SEARCH_LIMIT = 50;
@@ -32,9 +31,9 @@ async function SearchResults({
   query,
 }: Readonly<{ query: string }>): Promise<ReactNode> {
   const result = await runGeoQuery(
-    searchPlaces(query, { locale: 'ru', limit: SEARCH_LIMIT }).pipe(
-      logFailure('Geo search failed', { action: 'searchPlaces', query }),
-    ),
+    searchPlaces(query, { locale: 'ru', limit: SEARCH_LIMIT }),
+    'Geo search',
+    { action: 'searchPlaces', query },
   );
   if (result instanceof Error) {
     return <LoadError message="Не удалось выполнить поиск" />;

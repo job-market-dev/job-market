@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Duration, Effect, Exit, Fiber, Layer, Option, Stream } from 'effect';
-import { LanguageModel } from 'effect/ai';
-import type { AiError, Response as AiResponse } from 'effect/ai';
+import {
+  Cause,
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Option,
+  Stream,
+} from 'effect';
+import { AiError, LanguageModel } from 'effect/ai';
+import type { Response as AiResponse } from 'effect/ai';
 import { TestClock } from 'effect/testing';
 
-import { ExtractionError } from './extraction-error.ts';
 import { RawJobExtractor } from './raw-job-extractor.ts';
 import { claimedRawJob, modelAnswer } from './raw-job.test-utils.ts';
 
@@ -48,11 +56,9 @@ function extract(
   );
 }
 
-function extractionError(exit: Exit.Exit<unknown, ExtractionError>) {
+function failure<E>(exit: Exit.Exit<unknown, E>): E {
   assert.ok(Exit.isFailure(exit));
-  const error = Option.getOrThrow(Exit.findErrorOption(exit));
-  assert.ok(error instanceof ExtractionError);
-  return error;
+  return Option.getOrThrow(Exit.findErrorOption(exit));
 }
 
 describe('RawJobExtractor.extract', () => {
@@ -71,19 +77,22 @@ describe('RawJobExtractor.extract', () => {
       { ...modelAnswer(), seniorities: ['staff'] },
     ],
   ] as const) {
-    test(`an answer with ${name} is ExtractionError, not a database error`, async () => {
-      const error = extractionError(await extract(answering(answer)));
+    test(`an answer with ${name} fails the vacancy, not the database`, async () => {
+      const error = failure(await extract(answering(answer)));
 
-      assert.equal(error.rawJobId, claimedRawJob().id);
+      assert.ok(AiError.isAiError(error));
+      assert.ok(error.reason instanceof AiError.StructuredOutputError);
     });
   }
 
-  test('a model that does not answer in 60 s is ExtractionError', async () => {
-    extractionError(
+  test('a model that does not answer in 60 s is TimeoutError', async () => {
+    const error = failure(
       await extract(
         fakeModel(() => Effect.never),
         Duration.seconds(61),
       ),
     );
+
+    assert.ok(Cause.isTimeoutError(error));
   });
 });

@@ -158,12 +158,8 @@ export default async function VacanciesPage({
     Effect.all({
       vacancyPage: loadVacancyPage(page),
       now: DateTime.nowAsDate,
-    }).pipe(
-      Effect.tapCause((cause) =>
-        Effect.logError('Не удалось загрузить вакансии', cause),
-      ),
-      Effect.annotateLogs({ module: 'vacancies', page }),
-    ),
+    }),
+    { module: 'vacancies', name: 'Vacancies page', annotations: { page } },
   );
 
   return (
