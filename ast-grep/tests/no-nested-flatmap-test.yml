@@ -1,0 +1,7 @@
+id: no-nested-flatmap
+valid:
+  - 'const a = Effect.flatMap(x, (v) => Effect.succeed(v));'
+  - 'const b = Effect.tap(x, (v) => Effect.logInfo(v));'
+invalid:
+  - 'const a = Effect.flatMap(x, (v) => Effect.flatMap(y, (w) => z));'
+  - 'const b = Effect.tap(x, () => Effect.andThen(y, z));'

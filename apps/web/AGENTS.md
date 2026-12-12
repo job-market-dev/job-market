@@ -31,12 +31,13 @@
 
 ## Устройство
 
-- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`).
+- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect, log)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`). Это единственное место, где эффект запускается и разбирается `Exit` (корневой `AGENTS.md`, раздел «Effect», «Граница запуска»).
 - **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer` и `Db.layer` для `runBoardPipeline`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- **Итог и сбой запуска пишет `runEffect`** по `log` точки входа (`RunLog`: `module`, `name`, `annotations`, `summary`). Все записи эффекта идут с `module` и `annotations`. Сбой — `Effect.logError('<name> failed', cause)` с `status: 'failed'` и `durationMs`. Успех пишется, только если задан `summary`: `'<name> finished'` с `status: 'ok'`, `durationMs` и полями `summary(значение)`. Страницам лог успеха не нужен, поэтому `summary` задаёт только крон.
 - **Логгер — стандартный логгер Effect.** При `NODE_ENV=production` — `Logger.consoleJson`: одна JSON-строка на запись, её разбирают логи Vercel. В остальных окружениях — `Logger.consolePretty()` для чтения глазами. Минимальный уровень `References.MinimumLogLevel` — из `LOG_LEVEL`, по умолчанию `Info`. Обе переменные читаются через `Config`.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`, `src/app/vacancies/vacancies-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
 - **Переключатель страниц** `src/app/page-links.tsx` общий для разделов: им пользуются города страны и вакансии.
-- **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Итог и сбой опроса роут пишет одной записью лога на запуск в эффекте, который отдаёт в `runEffect` (`module: 'cron-api-boards'`): успех — `API boards run finished` с `status: 'ok'`, `boards`, `fetched`, `inserted`, `durationMs`; сбой — `Effect.logError('API boards run failed', cause)` с `status: 'failed'` и `durationMs`, и ответ 500. По этим записям в Axiom (лог-дрейн Vercel) видно, когда крон запускался и чем закончился.
+- **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Роут отдаёт `runBoardPipeline()` в `runEffect` с `module: 'cron-api-boards'`, `name: 'API boards run'` и `summary`, поэтому на запуск — одна запись лога: успех — `API boards run finished` с `status: 'ok'`, `boards`, `fetched`, `inserted`, `durationMs`; сбой — `API boards run failed` с `Cause`, `status: 'failed'` и `durationMs`, и ответ 500. По этим записям в Axiom (лог-дрейн Vercel) видно, когда крон запускался и чем закончился.
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
 ### Переменные окружения
@@ -61,7 +62,7 @@
 - **Города страны — по 100 на страницу** (`CITIES_PAGE_SIZE`), от больших к меньшим, архивные тоже, с пометкой. Фильтр `?city=` ищет часть названия в `name`, `name_ru` и `name_en` без учёта регистра; `%`, `_` и `\` в нём экранируются, поэтому ищутся буквально. Страница живёт в адресе: её можно открыть в новой вкладке.
 - **Поиск места — то же автодополнение, что в приложении** (`searchPlaces`, до 50 подсказок): по началу названия, от двух символов, без архивных мест. Поле поиска пересоздаётся по запросу (`key={query}`): при переходе по истории оно показывает запрос из адреса.
 - **Неверный адрес — 404, а не ошибка.** Код страны проверяет `isCountryCode`, код региона — форма `^[a-z][a-z_]*$` как в `geo_regions`, id города — целое положительное число.
-- **Сбой запроса пишет в лог сама страница** через `logFailure` (`src/app/geo/log-failure.ts`) в эффекте, который отдаёт в `runGeoQuery`: `Effect.logError` с `Cause` и аннотациями `module: 'geo-admin'`, `action` (имя запроса) и параметрами запроса. Пользователю страница показывает `LoadError`.
+- **Сбой запроса пишет в лог `runEffect`:** страница передаёт в `runGeoQuery(effect, name, annotations)` имя запроса (`'Geo city'` → запись `Geo city failed`) и аннотации `action` и параметры запроса, `runGeoQuery` добавляет `module: 'geo-admin'`. Пользователю страница показывает `LoadError`.
 - **Данные GeoNames — CC BY 4.0.** Подвал `src/app/geo/layout.tsx` ссылается на GeoNames и лицензию на каждой странице админки.
 
 Вакансии (`src/app/vacancies`):
@@ -73,7 +74,7 @@
 - **Зарплата — в валюте и периоде источника:** вилка «A – B», «от A» или «до B», затем период («в час», «в день», «в неделю», «в месяц», «в год»). Совпадающие границы — одно число. Сумма выводится до двух знаков после запятой без лишних нулей, чтобы дробная почасовая ставка (18.5) не округлялась: «18,5 $», а целая — «100 000 $». Нет ни `salary_min`, ни `salary_max` — «Зарплата не указана». Валюту форматирует `Intl.NumberFormat` с `style: 'currency'`, только если код из трёх латинских букв: на другой строке он бросает `RangeError`, а `salary_currency` — свободный текст. Такой код показывается как есть после чисел.
 - **Дата публикации — относительная, по дням в UTC:** «сегодня», «вчера», «N дней назад»; точная дата (день в UTC) — во всплывающей подсказке. «Сейчас» берёт эффект страницы (`DateTime.nowAsDate`), обе даты считаются на сервере при рендере: пояс сервера и браузера на показ не влияет, расхождения при гидрации нет. Дата в будущем (часы источника спешат) — «сегодня».
 - **Рендер на каждый запрос, без кэша** (`dynamic = 'force-dynamic'`).
-- **Сбой запроса пишет в лог сама страница:** `Effect.logError` с `Cause` и аннотациями `module: 'vacancies'`, `page`. `logFailure` гео-админки не подходит — он ставит `module: 'geo-admin'`. Пользователю страница показывает сообщение об ошибке.
+- **Сбой запроса пишет в лог `runEffect`:** `Vacancies page failed` с `Cause` и аннотациями `module: 'vacancies'`, `page`. Пользователю страница показывает сообщение об ошибке.
 
 Крон (`src/app/api/cron`):
 
@@ -90,7 +91,7 @@
 - **`agentRules: false` в `next.config.ts`.** Иначе `next dev`, запущенный AI-агентом, дописывает в этот `AGENTS.md` английский блок `nextjs-agent-rules` вне шаблона документации пакета и возвращает его после удаления. С этой настройкой `next dev` такой блок из файла удаляет.
 - **Клиентские компоненты** (`src/app/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server`, `src/runtime.ts` и `src/app/geo/geo-runtime.ts` затянут драйвер базы в браузерный бандл.
 - **`LOG_LEVEL` — имя уровня Effect** с заглавной буквы: `All`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `None`. Другое значение — ошибка конфигурации: рантайм не соберётся, и каждый `runEffect` вернёт `Error`.
-- **Сбой сборки рантайма пишет в лог `runEffect`, а не точка входа:** её эффект тогда не запускается, и её лог сбоя не срабатывает. `runEffect` сначала собирает слои (`runtime.contextEffect`) и при сбое пишет `Effect.logError` с `Cause` и `module: 'runtime'` логгером Effect по умолчанию: слой логгера мог не собраться сам. Сбой сборки кешируется, поэтому запись повторяется на каждом `runEffect`.
+- **Сбой сборки рантайма пишет в лог `runEffect`, а не точка входа:** эффект точки входа тогда не запускается, и запись `'<name> failed'` не пишется. `runEffect` сначала собирает слои (`runtime.contextEffect`) и при сбое пишет `Effect.logError` с `Cause` и `module: 'runtime'` логгером Effect по умолчанию: слой логгера мог не собраться сам. Сбой сборки кешируется, поэтому запись повторяется на каждом `runEffect`.
 
 ## Зависимости
 

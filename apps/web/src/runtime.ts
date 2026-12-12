@@ -1,5 +1,6 @@
 import {
   Cause,
+  Clock,
   Config,
   Effect,
   Exit,
@@ -36,6 +37,34 @@ export function runtimeFor<R, E>(
   });
 }
 
+export type RunLog<A> = {
+  readonly module: string;
+  readonly name: string;
+  readonly annotations?: Readonly<Record<string, unknown>>;
+  readonly summary?: (value: A) => Readonly<Record<string, unknown>>;
+};
+
+const withRunLog = Effect.fn('withRunLog')(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  { name, summary }: RunLog<A>,
+) {
+  const startedAt = yield* Clock.currentTimeMillis;
+  const exit = yield* Effect.exit(effect);
+  const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
+  if (Exit.isFailure(exit)) {
+    yield* Effect.logError(`${name} failed`, exit.cause).pipe(
+      Effect.annotateLogs({ status: 'failed', durationMs }),
+    );
+    return yield* exit;
+  }
+  if (summary !== undefined) {
+    yield* Effect.logInfo(`${name} finished`).pipe(
+      Effect.annotateLogs({ status: 'ok', durationMs, ...summary(exit.value) }),
+    );
+  }
+  return exit.value;
+});
+
 function asError(cause: Cause.Cause<unknown>): Error {
   const squashed = Cause.squash(cause);
   return squashed instanceof Error
@@ -51,11 +80,16 @@ const logRuntimeBuildFailure = (cause: Cause.Cause<unknown>) =>
 export async function runEffect<A, E, R>(
   runtime: ManagedRuntime.ManagedRuntime<R, unknown>,
   effect: Effect.Effect<A, E, R>,
+  log: RunLog<A>,
 ): Promise<Error | A> {
   const contextExit = await Effect.runPromiseExit(
     runtime.contextEffect.pipe(Effect.tapCause(logRuntimeBuildFailure)),
   );
   if (Exit.isFailure(contextExit)) return asError(contextExit.cause);
-  const exit = await runtime.runPromiseExit(effect);
+  const exit = await runtime.runPromiseExit(
+    withRunLog(effect, log).pipe(
+      Effect.annotateLogs({ module: log.module, ...log.annotations }),
+    ),
+  );
   return Exit.isSuccess(exit) ? exit.value : asError(exit.cause);
 }

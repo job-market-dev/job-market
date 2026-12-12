@@ -20,7 +20,6 @@ import type {
   RegionSummary,
 } from '../../geo-data.ts';
 import { runGeoQuery } from '../../geo-runtime.ts';
-import { logFailure } from '../../log-failure.ts';
 import {
   AncestorChain,
   Field,
@@ -137,11 +136,10 @@ export default async function RegionPage({
 }: RegionPageProps): Promise<ReactNode> {
   const { code } = await params;
   if (!/^[a-z][a-z_]*$/u.test(code)) notFound();
-  const details = await runGeoQuery(
-    getRegion(code).pipe(
-      logFailure('Geo region failed', { action: 'getRegion', code }),
-    ),
-  );
+  const details = await runGeoQuery(getRegion(code), 'Geo region', {
+    action: 'getRegion',
+    code,
+  });
   if (details === null) notFound();
   if (details instanceof Error) {
     return <LoadError message="Не удалось загрузить регион" />;

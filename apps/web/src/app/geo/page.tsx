@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { getOverview } from './geo-data.ts';
 import type { CountrySummary, GeoOverview } from './geo-data.ts';
 import { runGeoQuery } from './geo-runtime.ts';
-import { logFailure } from './log-failure.ts';
 import {
   ContinentFilter,
   CountriesTable,
@@ -64,11 +63,9 @@ export default async function GeoPage({
       ? continentParam
       : null;
 
-  const overview = await runGeoQuery(
-    getOverview().pipe(
-      logFailure('Geo overview failed', { action: 'getOverview' }),
-    ),
-  );
+  const overview = await runGeoQuery(getOverview(), 'Geo overview', {
+    action: 'getOverview',
+  });
 
   return (
     <>

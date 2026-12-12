@@ -8,6 +8,35 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [{ "name": "next" }]
+    "plugins": [
+      {
+        "name": "next"
+      },
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        "diagnosticSeverity": {
+          "unstableApiUsage": "off",
+          "missingConcurrencyOption": "error",
+          "runEffectInsideEffect": "error",
+          "catchAllTagDispatchToCatchTag": "error",
+          "catchIfTagToCatchTag": "error",
+          "multipleCatchTag": "error",
+          "catchToIgnore": "error",
+          "effectDoNotation": "error",
+          "unnecessaryEffectGen": "error",
+          "unnecessaryPipeChain": "error",
+          "returnEffectInGen": "error",
+          "missingReturnYieldStar": "error",
+          "globalDateInEffect": "error",
+          "globalTimersInEffect": "error",
+          "processEnvInEffect": "error",
+          "promiseAllInEffect": "error",
+          "globalConsoleInEffect": "error",
+          "preferSchemaTaggedError": "error",
+          "floatingEffect": "error"
+        }
+      }
+    ]
   }
 }
