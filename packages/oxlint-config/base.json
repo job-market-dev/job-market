@@ -121,16 +121,6 @@
       {
         "object": "Exit",
         "message": "Exit разбирает только runtime.ts; ожидаемую ошибку лови catchTag (AGENTS.md, «Effect», «Ошибки»)."
-      },
-      {
-        "object": "Effect",
-        "property": "flatMap",
-        "message": "Пиши линейно через yield* в Effect.fn (AGENTS.md, «Effect», «Линейный код»)."
-      },
-      {
-        "object": "Effect",
-        "property": "andThen",
-        "message": "Пиши линейно через yield* в Effect.fn (AGENTS.md, «Effect», «Линейный код»)."
       }
     ],
     "no-restricted-imports": [

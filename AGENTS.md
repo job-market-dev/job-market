@@ -80,11 +80,11 @@ const run = await runEffect(cronRuntime, runBoardPipeline(), {
 
 ### Линейный код
 
-- **Шаги пишем подряд через `yield*` в `Effect.fn` или `Effect.gen`.** Результат шага — переменная, следующий шаг её берёт. Цепочки `Effect.flatMap`/`Effect.andThen`, вложенные стрелки и длинные `pipe` из шагов не пишем: `Effect.flatMap` и `Effect.andThen` вне `runtime.ts` и тестов запрещает oxlint, вложенный `flatMap` и `pipe` из трёх и больше комбинаторов со `flatMap` ловит ast-grep (`ast-grep/rules`).
-- **`pipe` — для одного-двух комбинаторов к одному шагу:** `catchTag`, `timeout`, `mapError`, `annotateLogs`.
+- **Цепочка шагов — плоская.** Плоский `pipe`, где каждый `flatMap`/`map` берёт результат предыдущего шага, — нормально. Вложенность запрещена: `flatMap` или `andThen` внутри колбэка другого `flatMap`, `andThen` или `tap`. Это ловит ast-grep (`ast-grep/rules/no-nested-flatmap.yml`).
+- **Когда шагу нужен не только результат предыдущего, пишем через `yield*` в `Effect.fn` или `Effect.gen`:** результат шага — переменная, любой следующий шаг её берёт. Колбэк внутри колбэка ради доступа к раннему результату не пишем.
 - **Дополнительные аргументы `Effect.fn` — только сквозные комбинаторы, которым не нужны аргументы функции:** `Effect.timeout(...)`, `Effect.annotateLogs(...)`. Обработку ошибок вторым аргументом вида `(effect, ...args) => …` не пишем: ошибку ловят в теле через `catchTag` или `Effect.result`.
 
-До:
+Можно — плоский `pipe`:
 
 ```ts
 return yield* client.get(url).pipe(
@@ -96,15 +96,24 @@ return yield* client.get(url).pipe(
 );
 ```
 
+Нельзя — вложенный `flatMap`, чтобы последний шаг увидел и строку, и ответ модели:
+
+```ts
+return yield* loadRawJob(rawJobId).pipe(
+  Effect.flatMap((rawJob) =>
+    extractor.extract(rawJob).pipe(
+      Effect.flatMap((answer) => saveRawJobVacancy(rawJob, answer)),
+    ),
+  ),
+);
+```
+
 После:
 
 ```ts
-const requestGreenhouseJobs = Effect.fn('requestGreenhouseJobs')(function* (token: string) {
-  const response = yield* client.get(jobsUrl(token));
-  const body = yield* response.json;
-  const { jobs } = yield* Schema.decodeUnknownEffect(GreenhouseJobsResponse)(body);
-  return jobs;
-}, Effect.timeout(REQUEST_TIMEOUT));
+const rawJob = yield* loadRawJob(rawJobId);
+const answer = yield* extractor.extract(rawJob);
+return yield* saveRawJobVacancy(rawJob, answer);
 ```
 
 ### Ошибки
@@ -211,7 +220,7 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob) {
 - **`pnpm check` запускает `format:check`, `lint` и `check-types` в каждом пакете через turbo,** у каждого пакета свои конфиги, наследующие `@job-market/oxfmt-config`, `@job-market/oxlint-config` и `@job-market/typescript-config`. Правила линтера — `packages/oxlint-config/AGENTS.md`.
 - **`check-types` в пакетах с Effect запускает `effect-tsgo tsc`:** это `tsc` с диагностиками Effect из `@effect/tsgo` (`concurrency` у `forEach`/`all`, `Date` и таймеры в Effect-коде, `catchTag` вместо разбора `_tag` и другие). Набор и строгость диагностик — плагин `@effect/language-service` в `@job-market/typescript-config`.
 - **Затем `turbo boundaries` и `knip`.** Boundaries: у каждого пакета тег в его `turbo.json`, разрешённые направления зависимостей — в корневом `turbo.json` (`tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration`; `app` — `apps/web`, от него не зависит никто). Knip (`knip.json`) ищет неиспользуемые файлы, экспорты и зависимости: экспорт, нужный только внутри файла, пишется без `export`, тесты — точки входа.
-- **Последний шаг — `pnpm effect-patterns`:** ast-grep по правилам из `ast-grep/rules` (`sgconfig.yml` в корне) ищет вложенный `flatMap` и длинный `pipe` из шагов Effect, а `ast-grep test` сверяет сами правила с примерами из `ast-grep/tests`.
+- **Последний шаг — `pnpm effect-patterns`:** ast-grep по правилам из `ast-grep/rules` (`sgconfig.yml` в корне) ищет вложенный `flatMap`/`andThen`, а `ast-grep test` сверяет сами правила с примерами из `ast-grep/tests`.
 - **Файлы вне пакетов** (`README.md`, `docs/`, корневые json и yaml) не форматируются и не линтятся: у корня нет своих конфигов.
 
 ## Новый пакет
@@ -244,7 +253,7 @@ Issue заводится только по прямой просьбе чело�
 
 - **Описание PR начинается с раздела «Задача»:** зачем изменение, что должно получиться и критерии готовности списком; задача из issue — ссылка `Closes #N`. Ревьюер сверяет дифф с этим разделом и с текстом issue, которые PR закрывает: workflow сам подкладывает их ревьюеру. Если описание расходится с issue, прав issue. Без раздела «Задача» ревью не пройдёт. Изменения сверх задачи перечисли там же с причиной.
 - **Замечания — инлайн от `claude[bot]`,** итог — ревью от `github-actions[bot]` с меткой `<!-- claude-review-verdict -->` для последнего коммита: approve, если блокирующих замечаний нет, иначе request changes. Замечание, которое начинается с «Не блокирует:», можно не исправлять.
-- **Ревью блокирует по чек-листу простоты** из `claude-review.yml`: дубли, прокладки, ручной `Exit`, переупаковка ошибок, нелинейный код, поведение сверх issue без вопроса в «Открытых вопросах». Зависимости в ревью установлены, и API Effect ревьюер сверяет с `node_modules`.
+- **Ревью блокирует по чек-листу простоты** из `claude-review.yml`: дубли, прокладки, ручной `Exit`, переупаковка ошибок, вложенный `flatMap`, поведение сверх issue без вопроса в «Открытых вопросах». Зависимости в ревью установлены, и API Effect ревьюер сверяет с `node_modules`.
 - **Каждое замечание сначала проверь, а не исправляй вслепую.** Ревьюер ошибается: неверно читает код, не видит контекст, ссылается не на то правило. Воспроизведи проблему по коду, тесту или правилу и только потом правь.
 - **Неверное замечание оспорь ответом в его треде, с доказательством:** ссылка на файл и строку, которые закрывают случай, тест, который его покрывает, правило или документация, из которых следует обратное. «Не согласен» без доказательства ревьюер не примет. На следующем проходе он перепроверит доказательство и либо закроет тред, либо ответит, что не сходится.
 - **Спор по одному треду — не больше трёх возражений.** Если ревьюер отклонил третье возражение, а ты по-прежнему уверен, ответь в треде «Нужно решение человека» с кратким итогом спора и переходи к остальному. Каждое следующее возражение должно приносить новый довод или доказательство, а не повторять прошлое.

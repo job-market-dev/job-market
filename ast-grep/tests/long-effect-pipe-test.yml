@@ -1,7 +1,0 @@
-id: long-effect-pipe
-valid:
-  - 'const a = x.pipe(Effect.timeout(t), Effect.mapError(f), Effect.as(1));'
-  - 'const b = Schema.String.pipe(Schema.check(c), Schema.brand("b"), Schema.optional);'
-  - 'const c = x.pipe(Effect.flatMap(f), Effect.timeout(t));'
-invalid:
-  - 'const a = x.pipe(Effect.flatMap(f), Effect.flatMap(g), Effect.map(h));'

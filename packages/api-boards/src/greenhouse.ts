@@ -73,28 +73,6 @@ const GreenhouseJobsResponse = Schema.Struct({
   jobs: Schema.Array(GreenhouseRawJob),
 });
 
-const requestGreenhouseJobs = Effect.fn('requestGreenhouseJobs')(function* (
-  token: string,
-) {
-  const client = (yield* HttpClient.HttpClient).pipe(
-    HttpClient.transform((sendRequest) =>
-      Effect.provideService(sendRequest, FetchHttpClient.RequestInit, {
-        redirect: 'manual',
-      }),
-    ),
-    HttpClient.filterStatusOk,
-  );
-  const response = yield* client.get(
-    `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`,
-    { urlParams: { content: 'true' } },
-  );
-  const body = yield* response.json;
-  const { jobs } = yield* Schema.decodeUnknownEffect(GreenhouseJobsResponse)(
-    body,
-  );
-  return jobs;
-}, Effect.timeout(REQUEST_TIMEOUT));
-
 export const fetchGreenhouseJobs = Effect.fn('fetchGreenhouseJobs')(function* (
   boardUrl: string,
 ) {
@@ -106,10 +84,32 @@ export const fetchGreenhouseJobs = Effect.fn('fetchGreenhouseJobs')(function* (
       cause: 'board url has no Greenhouse board token',
     });
 
-  return yield* requestGreenhouseJobs(token).pipe(
-    Effect.mapError(
-      (cause) =>
-        new BoardFetchError({ provider: 'greenhouse', url: boardUrl, cause }),
+  const client = (yield* HttpClient.HttpClient).pipe(
+    HttpClient.transform((sendRequest) =>
+      Effect.provideService(sendRequest, FetchHttpClient.RequestInit, {
+        redirect: 'manual',
+      }),
     ),
+    HttpClient.filterStatusOk,
   );
+
+  return yield* client
+    .get(
+      `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`,
+      { urlParams: { content: 'true' } },
+    )
+    .pipe(
+      Effect.flatMap((response) => response.json),
+      Effect.flatMap(Schema.decodeUnknownEffect(GreenhouseJobsResponse)),
+      Effect.map((response) => response.jobs),
+      Effect.timeout(REQUEST_TIMEOUT),
+      Effect.mapError(
+        (cause) =>
+          new BoardFetchError({
+            provider: 'greenhouse',
+            url: boardUrl,
+            cause,
+          }),
+      ),
+    );
 });
