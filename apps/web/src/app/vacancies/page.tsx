@@ -155,15 +155,11 @@ export default async function VacanciesPage({
   const page = readPage((await searchParams)['page']);
   const result = await runEffect(
     vacanciesRuntime,
-    Effect.all({
-      vacancyPage: loadVacancyPage(page),
-      now: DateTime.nowAsDate,
-    }).pipe(
-      Effect.tapCause((cause) =>
-        Effect.logError('Не удалось загрузить вакансии', cause),
-      ),
-      Effect.annotateLogs({ module: 'vacancies', page }),
+    Effect.all(
+      { vacancyPage: loadVacancyPage(page), now: DateTime.nowAsDate },
+      { concurrency: 'unbounded' },
     ),
+    { module: 'vacancies', name: 'Vacancies page', annotations: { page } },
   );
 
   return (

@@ -11,7 +11,7 @@
   },
   "scripts": {
     "generate": "drizzle-kit generate",
-    "check-types": "tsc --noEmit",
+    "check-types": "effect-tsgo tsc --noEmit",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
@@ -23,6 +23,7 @@
     "effect": "4.1.4"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.77.1",
     "@job-market/oxfmt-config": "workspace:*",
     "@job-market/oxlint-config": "workspace:*",
     "@job-market/typescript-config": "workspace:*",

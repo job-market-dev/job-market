@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 
 import { AliasesTable } from '../../aliases-table.tsx';
 import { runGeoQuery } from '../../geo-runtime.ts';
-import { logFailure } from '../../log-failure.ts';
 import { getCity } from '../../place-data.ts';
 import type { CityDetails } from '../../place-data.ts';
 import {
@@ -79,9 +78,10 @@ export default async function CityPage({
   const id = /^[1-9]\d*$/u.test(rawId) ? Number(rawId) : Number.NaN;
   if (!Number.isSafeInteger(id)) notFound();
 
-  const details = await runGeoQuery(
-    getCity(id).pipe(logFailure('Geo city failed', { action: 'getCity', id })),
-  );
+  const details = await runGeoQuery(getCity(id), 'Geo city', {
+    action: 'getCity',
+    id,
+  });
   if (details === null) notFound();
   if (details instanceof Error) {
     return <LoadError message="Не удалось загрузить город" />;

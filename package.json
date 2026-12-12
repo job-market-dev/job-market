@@ -11,7 +11,8 @@
     "knip": "knip",
     "format": "turbo run format",
     "format:check": "turbo run format:check",
-    "check": "turbo run format:check lint check-types && turbo boundaries && knip",
+    "check": "turbo run format:check lint check-types && turbo boundaries && knip && pnpm effect-patterns",
+    "effect-patterns": "ast-grep scan && ast-grep test --skip-snapshot-tests",
     "test": "turbo run test",
     "dev": "turbo run dev",
     "db:up": "docker compose up -d --wait postgres",
@@ -23,6 +24,7 @@
     "docs:build": "node scripts/docs-build.mjs"
   },
   "devDependencies": {
+    "@ast-grep/cli": "0.51.3",
     "@types/node": "24.19.2",
     "knip": "6.54.0",
     "turbo": "2.11.13",

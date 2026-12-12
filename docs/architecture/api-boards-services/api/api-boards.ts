@@ -24,7 +24,7 @@ export class EnqueueError extends Schema.TaggedError<EnqueueError>()('EnqueueErr
 }) {}
 
 export class BoardScheduler extends Context.Service<BoardScheduler, {
-  readonly tick: Effect.Effect<{ readonly queued: number }, DbError | EnqueueError>;
+  readonly tick: Effect.Effect<{ readonly queued: number }, EffectDrizzleQueryError | EnqueueError>;
 }>()('@job-market/api-boards/BoardScheduler') {
   static readonly layer: Layer<BoardScheduler, never, Db | BoardFetchQueue>;
 }
@@ -36,7 +36,7 @@ export type BoardRun = {
   readonly closed: number;
 };
 export class BoardPipeline extends Context.Service<BoardPipeline, {
-  readonly run: (boardId: string) => Effect.Effect<BoardRun, DbError | EnqueueError>;
+  readonly run: (boardId: string) => Effect.Effect<BoardRun, EffectDrizzleQueryError | EnqueueError>;
 }>()('@job-market/api-boards/BoardPipeline') {
   static readonly layer: Layer<BoardPipeline, never, Db | JobParseQueue>;
 }
@@ -48,8 +48,8 @@ export class JobPipeline extends Context.Service<JobPipeline, {
   readonly run: (
     job: JobParseJob,
     deliveryCount: number,
-  ) => Effect.Effect<JobRun, ExtractionError | GeoError | DbError>;
-  readonly fail: (job: JobParseJob, error: unknown, deliveryCount: number) => Effect.Effect<void, DbError>;
+  ) => Effect.Effect<JobRun, AiError | TimeoutError | GeoError | EffectDrizzleQueryError>;
+  readonly fail: (job: JobParseJob, error: unknown, deliveryCount: number) => Effect.Effect<void, EffectDrizzleQueryError>;
 }>()('@job-market/api-boards/JobPipeline') {
   static readonly layer: Layer<JobPipeline, never, Db>;
 }
@@ -85,19 +85,15 @@ declare const fetchAshbyJobs: (
   boardUrl: string,
 ) => Effect.Effect<readonly BoardJob[], BoardFetchError, HttpClient>;
 
-export class ExtractionError extends Schema.TaggedError<ExtractionError>()('ExtractionError', {
-  rawJobId: Schema.String,
-  cause: Schema.Defect(),
-}) {}
 class RawJobExtractor extends Context.Service<RawJobExtractor, {
-  readonly extract: (job: ClaimedRawJob) => Effect.Effect<VacancyFields, ExtractionError | DbError>;
+  readonly extract: (job: ClaimedRawJob) => Effect.Effect<VacancyFields, AiError | TimeoutError | EffectDrizzleQueryError>;
 }>()('@job-market/api-boards/RawJobExtractor') {
   static readonly layer: Layer<RawJobExtractor, never, Db>;
 }
 
-declare const claimDueBoards: (limit: number) => Effect.Effect<readonly string[], DbError, Db>;
-declare const getBoard: (boardId: string) => Effect.Effect<Board | undefined, DbError, Db>;
-declare const recordBoardRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, DbError, Db>;
+declare const claimDueBoards: (limit: number) => Effect.Effect<readonly string[], EffectDrizzleQueryError, Db>;
+declare const getBoard: (boardId: string) => Effect.Effect<Board | undefined, EffectDrizzleQueryError, Db>;
+declare const recordBoardRun: (boardId: string, run: BoardRunToSave) => Effect.Effect<void, EffectDrizzleQueryError, Db>;
 
 export type StoredRawJob = {
   readonly id: string;
@@ -116,7 +112,7 @@ export type BoardJobsDiff = {
 };
 declare const diffBoardJobs: (stored: readonly StoredRawJob[], fetched: readonly BoardJob[]) => BoardJobsDiff;
 
-declare const listBoardRawJobs: (boardId: string) => Effect.Effect<readonly StoredRawJob[], DbError, Db>;
+declare const listBoardRawJobs: (boardId: string) => Effect.Effect<readonly StoredRawJob[], EffectDrizzleQueryError, Db>;
 declare const applyBoardJobsDiff: (
   boardId: string,
   diff: BoardJobsDiff,
@@ -128,13 +124,13 @@ declare const applyBoardJobsDiff: (
       readonly contentHash: string;
     }[];
   },
-  DbError,
+  EffectDrizzleQueryError,
   Db
 >;
-declare const loadRawJob: (rawJobId: string) => Effect.Effect<ClaimedRawJob | undefined, DbError, Db>;
-declare const linkRawJob: (rawJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, DbError, Db>;
+declare const loadRawJob: (rawJobId: string) => Effect.Effect<ClaimedRawJob | undefined, EffectDrizzleQueryError, Db>;
+declare const linkRawJob: (rawJobId: string, vacancyId: string, attempts: number) => Effect.Effect<void, EffectDrizzleQueryError, Db>;
 declare const markRawJobFailed: (
   rawJobId: string,
   error: string,
   attempts: number,
-) => Effect.Effect<void, DbError, Db>;
+) => Effect.Effect<void, EffectDrizzleQueryError, Db>;

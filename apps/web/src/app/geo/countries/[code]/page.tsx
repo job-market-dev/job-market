@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 
 import { AliasesTable } from '../../aliases-table.tsx';
 import { runGeoQuery } from '../../geo-runtime.ts';
-import { logFailure } from '../../log-failure.ts';
 import { getCountry } from '../../place-data.ts';
 import type { CountryDetails } from '../../place-data.ts';
 import {
@@ -90,9 +89,9 @@ export default async function CountryPage({
   ).trim();
 
   const details = await runGeoQuery(
-    getCountry(code, { page, name }).pipe(
-      logFailure('Geo country failed', { action: 'getCountry', code }),
-    ),
+    getCountry(code, { page, name }),
+    'Geo country',
+    { action: 'getCountry', code },
   );
   if (details === null) notFound();
   if (details instanceof Error) {

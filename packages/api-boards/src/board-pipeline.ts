@@ -85,7 +85,9 @@ const pollBoard = Effect.fn('pollBoard')(function* (
 
 export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
   const enabledBoards = yield* listEnabledBoards();
-  const polls = yield* Effect.forEach(enabledBoards, pollBoard);
+  const polls = yield* Effect.forEach(enabledBoards, pollBoard, {
+    concurrency: 1,
+  });
   const summary: BoardPipelineRun = {
     boards: polls.length,
     fetched: polls.reduce((sum, poll) => sum + poll.fetched, 0),
