@@ -2,8 +2,10 @@ name: Claude agent
 
 on:
   schedule:
-    - cron: "*/15 12-23,0-2 * * *"
+    - cron: "7-59/15 12-23,0-2 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ["Claude review", "CI"]
     types: [completed]
@@ -17,7 +19,7 @@ env:
 
 jobs:
   pick:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     concurrency:
       group: claude-agent-pick
