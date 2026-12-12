@@ -26,7 +26,7 @@
 | `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                               |
 | `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                          |
 | `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                    |
-| `/vacancies`               | открытые вакансии из `raw_jobs`, новые сверху, по 50 на страницу (`?page=`); общее число открытых                                      |
+| `/vacancies`               | открытые вакансии из `raw_jobs` карточками, новые сверху, по 50 на страницу (`?page=`); общее число открытых                           |
 | `GET /api/cron/api-boards` | запускает `runBoardPipeline`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог опроса в JSON, сбой — 500 |
 
 ## Устройство
@@ -68,8 +68,10 @@
 
 - **Открытая вакансия — строка `raw_jobs` с `closed_at IS NULL`;** то же условие у счётчика. `expires_at` страница не учитывает: она показывает сырые данные, как их собрал крон.
 - **Порядок — `published_at DESC`, затем `id`,** по 50 строк (`VACANCIES_PAGE_SIZE`). Неверный `?page` (не целое положительное число) — первая страница. Страница за последней — сообщение и переключатель, без падения; нет ни одной вакансии — «Вакансий пока нет» без переключателя.
-- **Ссылка на вакансию — только для `http:` и `https:`.** `url` приходит из API доски без проверки схемы; другая схема (например, `javascript:`) оставляет название текстом. Ссылка открывается в новой вкладке с `rel="noopener noreferrer"`.
-- **Дата публикации — день в UTC,** её форматирует запрос (`to_char` в `UTC`): пояс сервера на показ не влияет.
+- **Карточка вакансии — стандартные компоненты Mantine без своих стилей:** название, зарплата, компания, места, «3 дня назад · источник» и кнопка «Откликнуться». Пустое поле (нет мест, нет валюты или периода зарплаты) не выводится вовсе, вместе со своим разделителем. Источник — провайдер доски (`boards.provider`), имя для показа — `providerName` в `src/app/vacancies/vacancy-format.ts`.
+- **Ссылка на вакансию — только для `http:` и `https:`.** `url` приходит из API доски без проверки схемы; другая схема (например, `javascript:`) оставляет название текстом и убирает кнопку «Откликнуться». Название и кнопка открывают ссылку в новой вкладке с `rel="noopener noreferrer"`.
+- **Зарплата — в валюте и периоде источника:** вилка «A – B», «от A» или «до B», затем период («в час», «в день», «в неделю», «в месяц», «в год»). Совпадающие границы — одно число. Нет ни `salary_min`, ни `salary_max` — «Зарплата не указана». Валюту форматирует `Intl.NumberFormat` с `style: 'currency'`, только если код из трёх латинских букв: на другой строке он бросает `RangeError`, а `salary_currency` — свободный текст. Такой код показывается как есть после чисел.
+- **Дата публикации — относительная, по дням в UTC:** «сегодня», «вчера», «N дней назад»; точная дата (день в UTC) — во всплывающей подсказке. «Сейчас» берёт эффект страницы (`DateTime.nowAsDate`), обе даты считаются на сервере при рендере: пояс сервера и браузера на показ не влияет, расхождения при гидрации нет. Дата в будущем (часы источника спешат) — «сегодня».
 - **Рендер на каждый запрос, без кэша** (`dynamic = 'force-dynamic'`).
 - **Сбой запроса пишет в лог сама страница:** `Effect.logError` с `Cause` и аннотациями `module: 'vacancies'`, `page`. `logFailure` гео-админки не подходит — он ставит `module: 'geo-admin'`. Пользователю страница показывает сообщение об ошибке.
 
@@ -102,3 +104,13 @@
 | `pnpm --filter @job-market/web db:migrate` (`db:migrate:test`) | применяет миграции к базе из `.env.local` (`.env.test`)                     |
 
 Тестов нет.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
