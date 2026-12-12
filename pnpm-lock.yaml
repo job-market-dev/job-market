@@ -96,9 +96,15 @@ importers:
 
   packages/api-boards:
     dependencies:
+      '@effect/ai-anthropic':
+        specifier: 4.1.4
+        version: 4.1.4(effect@4.1.4)
       '@job-market/database':
         specifier: workspace:*
         version: link:../database
+      '@job-market/vacancies':
+        specifier: workspace:*
+        version: link:../vacancies
       drizzle-orm:
         specifier: 1.0.0-rc.5
         version: 1.0.0-rc.5(@effect/sql-pg@4.1.4(effect@4.1.4))(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(effect@4.1.4)(pg@8.23.1)(zod@4.6.7)
@@ -280,7 +286,49 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/vacancies:
+    dependencies:
+      '@job-market/database':
+        specifier: workspace:*
+        version: link:../database
+      drizzle-orm:
+        specifier: 1.0.0-rc.5
+        version: 1.0.0-rc.5(@effect/sql-pg@4.1.4(effect@4.1.4))(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(effect@4.1.4)(pg@8.23.1)(zod@4.6.7)
+      effect:
+        specifier: 4.1.4
+        version: 4.1.4
+    devDependencies:
+      '@job-market/oxfmt-config':
+        specifier: workspace:*
+        version: link:../oxfmt-config
+      '@job-market/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@job-market/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      oxfmt:
+        specifier: 0.79.0
+        version: 0.79.0
+      oxlint:
+        specifier: 1.94.0
+        version: 1.94.0(oxlint-tsgolint@7.0.2007)
+      oxlint-tsgolint:
+        specifier: 7.0.2007
+        version: 7.0.2007
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
 packages:
+
+  '@effect/ai-anthropic@4.1.4':
+    resolution: {integrity: sha512-VDcsyL3k76HhF7YqH8z0gQ0bUybX4ti5RHv3JadDXZvEgNpvUT3p4YBssvKR2HAGa7NXr9yfmFedRilhQM7tdQ==}
+    peerDependencies:
+      effect: ^4.1.4
 
   '@effect/sql-pg@4.1.4':
     resolution: {integrity: sha512-DHsmpIfJeCYiJVk3JwMQFAWaQAmKV/elUbBCjHFP7qeZtJ8dViUV/y/AHdUaZ+OmMwtr8J7ZXA7AlsKZ9hPiQA==}
@@ -1840,6 +1888,10 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@effect/ai-anthropic@4.1.4(effect@4.1.4)':
+    dependencies:
+      effect: 4.1.4
 
   '@effect/sql-pg@4.1.4(effect@4.1.4)':
     dependencies:

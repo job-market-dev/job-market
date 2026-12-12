@@ -1,18 +1,18 @@
 # `@job-market/web`
 
-Показывает гео-справочник и собранные вакансии, запускает опрос досок API по крону и применяет миграции базы.
+Показывает гео-справочник и собранные вакансии, запускает опрос досок API и разбор их вакансий по крону и применяет миграции базы.
 
 ## Граница
 
-| Отвечает                                                         | Не отвечает (кто отвечает)                                    |
-| ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| рантаймы Effect точек входа и запуск эффектов из серверного кода | слой `Db` — `@job-market/database`                            |
-| запросы, которые нужны только страницам (`src/app/**`)           | таблицы и миграции — `@job-market/database`                   |
-| крон опроса досок API: расписание и доступ по `CRON_SECRET`      | опрос досок и запись `raw_jobs` — `@job-market/api-boards`    |
-| гео-админка (`src/app/geo`): чтение справочника для экрана       | данные справочника и правила разбора мест — `@job-market/geo` |
-| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`       | сбор вакансий и `closed_at` — `@job-market/api-boards`        |
-| логгер Effect приложения (`src/runtime.ts`)                      | логи пакетов — сами пакеты через `Effect.log*`                |
-| скрипт `db:migrate` (`scripts/`)                                 | применение миграций — `@job-market/database/migrate`          |
+| Отвечает                                                           | Не отвечает (кто отвечает)                                            |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| рантаймы Effect точек входа и запуск эффектов из серверного кода   | слой `Db` — `@job-market/database`                                    |
+| запросы, которые нужны только страницам (`src/app/**`)             | таблицы и миграции — `@job-market/database`                           |
+| крон досок API: расписание, доступ по `CRON_SECRET`, `maxDuration` | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
+| гео-админка (`src/app/geo`): чтение справочника для экрана         | данные справочника и правила разбора мест — `@job-market/geo`         |
+| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`         | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
+| логгер Effect приложения (`src/runtime.ts`)                        | логи пакетов — сами пакеты через `Effect.log*`                        |
+| скрипт `db:migrate` (`scripts/`)                                   | применение миграций — `@job-market/database/migrate`                  |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
 
@@ -20,36 +20,37 @@
 
 У приложения нет экспортов для других пакетов. Его контракт — страницы и скрипты.
 
-| Что                        | Зачем / контракт                                                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/geo`                     | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                 |
-| `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                               |
-| `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                          |
-| `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                    |
-| `/vacancies`               | открытые вакансии из `raw_jobs` карточками, новые сверху, по 50 на страницу (`?page=`); общее число открытых                           |
-| `GET /api/cron/api-boards` | запускает `runBoardPipeline`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и итог опроса в JSON, сбой — 500 |
+| Что                        | Зачем / контракт                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/geo`                     | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                                                                                     |
+| `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                                                                                                   |
+| `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                                                                                              |
+| `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                                                                                        |
+| `/vacancies`               | открытые вакансии из `raw_jobs` карточками, новые сверху, по 50 на страницу (`?page=`); общее число открытых                                                                                               |
+| `GET /api/cron/api-boards` | запускает `runBoardPipeline`, затем `runRawJobParsing`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех обоих — 200 и итог опроса в JSON с итогом разбора в `parsing`, сбой любого — 500 |
 
 ## Устройство
 
 - **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`).
-- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer` и `Db.layer` для `runBoardPipeline`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer`, `RawJobExtractor.layer` и `Db.layer` для `runBoardPipeline` и `runRawJobParsing`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
 - **Логгер — стандартный логгер Effect.** При `NODE_ENV=production` — `Logger.consoleJson`: одна JSON-строка на запись, её разбирают логи Vercel. В остальных окружениях — `Logger.consolePretty()` для чтения глазами. Минимальный уровень `References.MinimumLogLevel` — из `LOG_LEVEL`, по умолчанию `Info`. Обе переменные читаются через `Config`.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`, `src/app/vacancies/vacancies-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
 - **Переключатель страниц** `src/app/page-links.tsx` общий для разделов: им пользуются города страны и вакансии.
-- **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Итог и сбой опроса роут пишет одной записью лога на запуск в эффекте, который отдаёт в `runEffect` (`module: 'cron-api-boards'`): успех — `API boards run finished` с `status: 'ok'`, `boards`, `fetched`, `inserted`, `durationMs`; сбой — `Effect.logError('API boards run failed', cause)` с `status: 'failed'` и `durationMs`, и ответ 500. По этим записям в Axiom (лог-дрейн Vercel) видно, когда крон запускался и чем закончился.
+- **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Итог и сбой опроса роут пишет одной записью лога на запуск в эффекте, который отдаёт в `runEffect` (`module: 'cron-api-boards'`): успех — `API boards run finished` с `status: 'ok'`, `boards`, `fetched`, `inserted`, `durationMs`; сбой — `Effect.logError('API boards run failed', cause)` с `status: 'failed'` и `durationMs`, и ответ 500. Разбор пишет свою запись так же: `API raw jobs parse finished` с `status: 'ok'`, `done`, `failed`, `skipped`, `durationMs` или `API raw jobs parse failed` с `Cause`. По этим записям в Axiom (лог-дрейн Vercel) видно, когда крон запускался и чем закончился. `maxDuration` роута — 300 с: под него подобран лимит строк разбора (`packages/api-boards/AGENTS.md`, раздел «Правила», «Разбор»).
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
 ### Переменные окружения
 
 Образец — `.env.example`; локально — `.env.local`, тестовая база для `db:migrate:test` — `.env.test`.
 
-| Переменная              | Кто читает                                                   |
-| ----------------------- | ------------------------------------------------------------ |
-| `DATABASE_URL`          | `Db.layer` в рантаймах гео-админки, вакансий и крона         |
-| `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней    |
-| `NODE_ENV`              | логгер в рантаймах: `production` — JSON, иначе pretty        |
-| `LOG_LEVEL`             | логгер в рантаймах: минимальный уровень, по умолчанию `Info` |
-| `CRON_SECRET`           | `GET /api/cron/api-boards`; задаётся в проекте Vercel        |
+| Переменная              | Кто читает                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | `Db.layer` в рантаймах гео-админки, вакансий и крона                                        |
+| `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней                                   |
+| `NODE_ENV`              | логгер в рантаймах: `production` — JSON, иначе pretty                                       |
+| `LOG_LEVEL`             | логгер в рантаймах: минимальный уровень, по умолчанию `Info`                                |
+| `CRON_SECRET`           | `GET /api/cron/api-boards`; задаётся в проекте Vercel                                       |
+| `AI_GATEWAY_API_KEY`    | `RawJobExtractor.layer` в рантайме крона: ключ Vercel AI Gateway; задаётся в проекте Vercel |
 
 ## Правила
 
@@ -77,6 +78,8 @@
 
 Крон (`src/app/api/cron`):
 
+- **Разбор идёт и после сбоя опроса.** Строки `pending` прошлых запусков от этого опроса не зависят; роут всё равно отвечает 500, а сбой опроса пишется своей записью лога.
+- **Без `AI_GATEWAY_API_KEY` крон не работает целиком.** Слой модели входит в рантайм крона, и без ключа рантайм не собирается: опрос тоже не запустится, `runEffect` пишет сбой сборки в лог.
 - **Без `CRON_SECRET` крон отказывает всем.** Незаданная или пустая переменная — 401 на любой запрос: иначе проверка пропустила бы `Bearer undefined`. Заголовок сравнивается за постоянное время (`timingSafeEqual`), чтобы секрет нельзя было подобрать по времени ответа.
 
 Скрипты (`scripts/`):
@@ -94,7 +97,7 @@
 
 ## Зависимости
 
-- Использует: `@job-market/api-boards` (`runBoardPipeline` и `BoardFetcher.layer` в кроне), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов).
+- Использует: `@job-market/api-boards` (`runBoardPipeline`, `runRawJobParsing`, `BoardFetcher.layer` и `RawJobExtractor.layer` в кроне), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов).
 - Используют: никто — приложение конечное.
 
 ## Команды
