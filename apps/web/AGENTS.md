@@ -81,10 +81,12 @@
 
 - **Окружение скрипта выбирает `NODE_ENV`.** Не задан или `development` — `apps/web/.env.local`, `test` — `.env.test`, `production` — только переменные окружения; другое значение, нечитаемый файл или пустой `DATABASE_URL` — сообщение и код выхода 1. `db:migrate` тоже требует `DATABASE_URL`, а подключается к `DATABASE_URL_UNPOOLED`, если она задана: миграции идут мимо пулера Neon. `DATABASE_URL` есть везде, где идут миграции: в `.env.local` и `.env.test`, а на Vercel без него не поднимется `Db.layer` приложения.
 - **Первая строка вывода — хост и база**: видно, та ли это база, до того как скрипт что-то поменяет.
-- **Миграции на проде применяет сборка Vercel.** `buildCommand` в `vercel.json` при `VERCEL_ENV=production` зовёт `NODE_ENV=production pnpm db:migrate` перед `pnpm build`: упавшая миграция оставляет прод на прошлом деплое.
+- **Миграции применяет сборка Vercel, на проде и на превью.** `buildCommand` в `vercel.json` при `VERCEL_ENV=production` или `preview` зовёт `NODE_ENV=production pnpm db:migrate` перед `pnpm build`: упавшая миграция оставляет прод на прошлом деплое, а превью не собирается.
+- **У превью своя ветка базы Neon.** Интеграция Neon в Vercel на каждую git-ветку превью создаёт ветку базы `preview/<git-ветка>` — копию прода на момент создания — и подставляет её `DATABASE_URL` и `DATABASE_URL_UNPOOLED` в деплой. Миграции PR идут в эту ветку, запись с превью в прод не попадает. Кроны Vercel на превью не запускаются. Ветку базы удаляет `.github/workflows/neon-preview-cleanup.yml` при закрытии PR.
 
 ## Эджкейсы
 
+- **Превью без ветки базы мигрировало бы прод.** Если в подключении Neon к проекту для Preview отмечены переменные, но не «Create database branch for deployment», превью получит адрес прода, и миграции из неслитого PR уйдут в прод. Ветвление для Preview должно быть включено, пока превью получают переменные базы.
 - **Клиентские компоненты** (`src/app/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server`, `src/runtime.ts` и `src/app/geo/geo-runtime.ts` затянут драйвер базы в браузерный бандл.
 - **`LOG_LEVEL` — имя уровня Effect** с заглавной буквы: `All`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `None`. Другое значение — ошибка конфигурации: рантайм не соберётся, и каждый `runEffect` вернёт `Error`.
 - **Сбой сборки рантайма пишет в лог `runEffect`, а не точка входа:** её эффект тогда не запускается, и её лог сбоя не срабатывает. `runEffect` сначала собирает слои (`runtime.contextEffect`) и при сбое пишет `Effect.logError` с `Cause` и `module: 'runtime'` логгером Effect по умолчанию: слой логгера мог не собраться сам. Сбой сборки кешируется, поэтому запись повторяется на каждом `runEffect`.
