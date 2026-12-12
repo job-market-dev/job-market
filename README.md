@@ -18,7 +18,7 @@
 | `packages/oxlint-config`     | общие правила oxlint — [AGENTS.md](packages/oxlint-config/AGENTS.md) |
 | `packages/oxfmt-config`      | общий стиль форматирования oxfmt — [AGENTS.md](packages/oxfmt-config/AGENTS.md) |
 
-Правила для всех пакетов (комментарии, Effect, логирование, тесты, новый пакет, описание PR) — корневой [AGENTS.md](AGENTS.md). Как задачи проходят через доску, агентов и ревью — [docs/agents-workflow.md](docs/agents-workflow.md).
+Правила кода для всех пакетов (проверки, комментарии, Effect, логирование, тесты) — корневой [AGENTS.md](AGENTS.md); шаги процесса для агентов (открыть PR, ответить на ревью, завести issue, создать пакет) — [.claude/skills](.claude/skills). Как задачи проходят через доску, агентов и ревью — [docs/agents-workflow.md](docs/agents-workflow.md).
 
 ## Разработка
 
