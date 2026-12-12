@@ -1,7 +1,7 @@
 import { Db, boards, companies, rawJobs } from '@job-market/database';
 import type { SalaryPeriod, Workplace } from '@job-market/database/values';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { Effect, Schema } from 'effect';
+import { Cause, Effect, Schema } from 'effect';
 
 export type ClaimedRawJob = {
   readonly id: string;
@@ -88,21 +88,27 @@ export const linkRawJob = Effect.fn('linkRawJob')(function* (
   if (linked.length === 0) return yield* new RawJobAlreadyParsed();
 });
 
+export type RawJobOutcome = 'done' | 'failed' | 'skipped';
+
 export const markRawJobFailed = Effect.fn('markRawJobFailed')(function* (
   rawJobId: string,
-  lastError: string,
+  error: Error,
 ) {
+  yield* Effect.logWarning('API raw job parse failed', Cause.fail(error)).pipe(
+    Effect.annotateLogs({ rawJobId }),
+  );
   const db = yield* Db;
   const marked = yield* db
     .update(rawJobs)
     .set({
       status: 'failed',
-      lastError,
+      lastError: error.message,
       attempts: sql`${rawJobs.attempts} + 1`,
       processedAt: sql`now()`,
       updatedAt: sql`now()`,
     })
     .where(and(eq(rawJobs.id, rawJobId), eq(rawJobs.status, 'pending')))
     .returning({ id: rawJobs.id });
-  return marked.length > 0;
+  const outcome: RawJobOutcome = marked.length > 0 ? 'failed' : 'skipped';
+  return outcome;
 });
