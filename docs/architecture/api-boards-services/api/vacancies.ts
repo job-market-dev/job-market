@@ -75,8 +75,8 @@ export type VacancyDraft = {
 export class VacancyStore extends Context.Service<VacancyStore, {
   readonly save: (
     draft: VacancyDraft,
-  ) => Effect.Effect<{ readonly vacancyId: string; readonly duplicateOfId: string | null }, DbError>;
-  readonly close: (vacancyIds: readonly string[]) => Effect.Effect<void, DbError>;
+  ) => Effect.Effect<{ readonly vacancyId: string; readonly duplicateOfId: string | null }, EffectDrizzleQueryError>;
+  readonly close: (vacancyIds: readonly string[]) => Effect.Effect<void, EffectDrizzleQueryError>;
 }>()('@job-market/vacancies/VacancyStore') {
   static readonly layer: Layer<VacancyStore, never, Db>;
 }
@@ -96,8 +96,8 @@ export type OccupationLeaf = {
   readonly description: string;
 };
 export class OccupationCatalog extends Context.Service<OccupationCatalog, {
-  readonly tree: Effect.Effect<readonly OccupationLeaf[], DbError>;
-  readonly resolve: (occupationId: string | null) => Effect.Effect<string, DbError>;
+  readonly tree: Effect.Effect<readonly OccupationLeaf[], EffectDrizzleQueryError>;
+  readonly resolve: (occupationId: string | null) => Effect.Effect<string, EffectDrizzleQueryError>;
 }>()('@job-market/vacancies/OccupationCatalog') {
   static readonly layer: Layer<OccupationCatalog, never, Db>;
 }

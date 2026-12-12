@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { geoCities } from '@job-market/database';
 import { eq } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 
 import {
   inRolledBackTransaction,
@@ -101,7 +101,7 @@ describe('resolvePlaces', () => {
       Effect.gen(function* () {
         yield* tx
           .update(geoCities)
-          .set({ archivedAt: new Date() })
+          .set({ archivedAt: yield* DateTime.nowAsDate })
           .where(eq(geoCities.id, SAINT_PETERSBURG));
         const results = yield* resolvePlaces([
           { city: 'Питер', country: 'Россия' },

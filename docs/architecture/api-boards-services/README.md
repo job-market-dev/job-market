@@ -63,7 +63,7 @@
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `tick` | — | `{ queued }` — сколько досок поставлено | `DbError`, `EnqueueError` |
+| `tick` | — | `{ queued }` — сколько досок поставлено | `EffectDrizzleQueryError`, `EnqueueError` |
 
 Одна транзакция: `claimDueBoards` берёт до 2000 досок и сдвигает им `next_run_at` на интервал,
 задания `BoardFetchJob` уходят в очередь, затем коммит. Время — из `Clock`.
@@ -86,7 +86,7 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `run` | `boardId` | `BoardRun`: `status` `done`, `failed` или `skipped`; `inserted`, `updated`, `closed` | `DbError`, `EnqueueError` |
+| `run` | `boardId` | `BoardRun`: `status` `done`, `failed` или `skipped`; `inserted`, `updated`, `closed` | `EffectDrizzleQueryError`, `EnqueueError` |
 
 Шаги 2–4 и постановка заданий разбора: `JobParseJob` уходит по каждой строке доски в `pending` —
 новой, изменённой и той, чьё сообщение пропало. `next_run_at` доски уже сдвинут планировщиком, поэтому
@@ -101,8 +101,8 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `run` | `JobParseJob`: `rawJobId`, `contentHash`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `ExtractionError`, `GeoError`, `DbError` |
-| `fail` | `JobParseJob`, ошибка, `deliveryCount` | — | `DbError` |
+| `run` | `JobParseJob`: `rawJobId`, `contentHash`; `deliveryCount` | `JobRun`: `done` с `vacancyId` или `skipped` | `AiError`, `TimeoutError`, `GeoError`, `EffectDrizzleQueryError` |
+| `fail` | `JobParseJob`, ошибка, `deliveryCount` | — | `EffectDrizzleQueryError` |
 
 `run` — шаги 5–7. Строки нет, она `done` с тем же хешем или хеш в сообщении устарел — `skipped`. Ошибка не ловится: её получает колбэк
 `retry` маршрута, и повтор назначает очередь. `fail` зовёт колбэк, когда попытки кончились: строка
@@ -158,7 +158,7 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `extract` | `ClaimedRawJob`: строка `raw_jobs` с доской | `VacancyFields` — поля одной вакансии | `ExtractionError`, `DbError` |
+| `extract` | `ClaimedRawJob`: строка `raw_jobs` с доской | `VacancyFields` — поля одной вакансии | `AiError`, `TimeoutError`, `EffectDrizzleQueryError` |
 
 Промпт свой у домена досок: вход — одна вакансия в структуре провайдера, а не сырой пост.
 `title`, ссылку, дату, компанию доски и готовые `workplace` и `salary` модель не ищет, их переносит код. Модель заполняет
@@ -203,8 +203,8 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `save` | `VacancyDraft`: `vacancyId` или `null`, `source`, ссылка, дата, название источника, `companyId`, поля вакансии, места | `vacancyId`, `duplicateOfId` | `DbError` |
-| `close` | `vacancyId[]` | — | `DbError` |
+| `save` | `VacancyDraft`: `vacancyId` или `null`, `source`, ссылка, дата, название источника, `companyId`, поля вакансии, места | `vacancyId`, `duplicateOfId` | `EffectDrizzleQueryError` |
+| `close` | `vacancyId[]` | — | `EffectDrizzleQueryError` |
 
 `save` вставляет новую вакансию или обновляет переданную и одной транзакцией заменяет её места и
 `vacancy_skills`, считает `fingerprint`, `salary_month_*_usd` по `currency_rates` и
@@ -224,20 +224,21 @@ WHERE id IN (
 
 | Метод | Принимает | Возвращает | Ошибки |
 | --- | --- | --- | --- |
-| `tree` | — | листья `occupations` с путём и описанием, для промпта | `DbError` |
-| `resolve` | `occupationId` модели или `null` | `occupationId` листа или `root` | `DbError` |
+| `tree` | — | листья `occupations` с путём и описанием, для промпта | `EffectDrizzleQueryError` |
+| `resolve` | `occupationId` модели или `null` | `occupationId` листа или `root` | `EffectDrizzleQueryError` |
 
 ## Ошибки
 
 | Ошибка | Пакет | Когда |
 | --- | --- | --- |
-| `DbError` | `@job-market/database` | Сбой запроса к базе: `SqlError` или ошибка запроса drizzle. |
+| `EffectDrizzleQueryError` | `drizzle-orm/effect-core` | Сбой запроса к базе; ошибка Postgres — в `cause`. |
 | `EnqueueError` | `@job-market/api-boards` | Очередь не приняла задания. |
 | `BoardFetchError` | `@job-market/api-boards` | Сеть, таймаут, статус не 2xx или ответ провайдера не по схеме. |
-| `ExtractionError` | `@job-market/api-boards` | Сбой модели, таймаут или ответ не по схеме. |
+| `AiError` | `effect/ai` | Сбой модели или ответ не по схеме; причина — в `reason`. |
+| `TimeoutError` | `effect` | Модель не ответила за отведённое время. |
 | `GeoError` | `@job-market/vacancies` | Сбой запроса к гео-справочнику. |
 
-Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause`. Сигнатуры на TypeScript — в `api/`, по файлу на пакет,
+Свои ошибки — `Schema.TaggedError` с исходной ошибкой в `cause`; чужие (`AiError`, `TimeoutError`, `EffectDrizzleQueryError`) идут как есть, контекст вызова в ошибку не кладётся: его знает тот, кто ошибку ловит. Сигнатуры на TypeScript — в `api/`, по файлу на пакет,
 рядом с этим файлом.
 
 ## Опрос доски
@@ -277,7 +278,7 @@ WHERE id IN (
    `linkRawJob`: у строки с `vacancy_id` `save` обновляет ту же вакансию, без него создаёт новую.
 4. **Итог:**
    - **успех** — очередь удаляет сообщение;
-   - **ошибка** (`ExtractionError`, `GeoError`, `DbError`) — колбэк `retry` отвечает «повторить
+   - **ошибка** (`AiError`, `TimeoutError`, `GeoError`, `EffectDrizzleQueryError`) — колбэк `retry` отвечает «повторить
      через `min(2^(n−1) · 60 с, 30 мин)`»: 60 с, 2 мин, 4 мин…;
    - **пятая неудача** — колбэк зовёт `JobPipeline.fail` и подтверждает сообщение; строка
      `failed`, её разбирают вручную;

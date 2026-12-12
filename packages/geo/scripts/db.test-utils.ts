@@ -18,6 +18,6 @@ export function runMigration(tx: Transaction, migration: string) {
   return Effect.forEach(
     migration.split(STATEMENT_BREAKPOINT),
     (statement) => tx.execute(statement),
-    { discard: true },
+    { concurrency: 1, discard: true },
   );
 }

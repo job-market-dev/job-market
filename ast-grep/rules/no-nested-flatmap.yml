@@ -1,0 +1,14 @@
+id: no-nested-flatmap
+language: tsx
+severity: error
+message: Вложенный flatMap или andThen — пиши линейно через yield* (AGENTS.md, «Effect», «Линейный код»).
+rule:
+  any:
+    - pattern: Effect.flatMap($$$)
+    - pattern: Effect.andThen($$$)
+  inside:
+    stopBy: end
+    any:
+      - pattern: Effect.flatMap($$$)
+      - pattern: Effect.andThen($$$)
+      - pattern: Effect.tap($$$)

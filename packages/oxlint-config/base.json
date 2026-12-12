@@ -51,6 +51,78 @@
     "typescript/no-unnecessary-condition": "error",
     "typescript/prefer-optional-chain": "error",
     "typescript/prefer-readonly-parameter-types": "off",
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "Effect",
+        "property": "runCallback",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runCallbackWith",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runFork",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runForkWith",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runPromise",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runPromiseExit",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runPromiseExitWith",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runPromiseWith",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runSync",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runSyncExit",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runSyncExitWith",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "runSyncWith",
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+      },
+      {
+        "object": "Effect",
+        "property": "exit",
+        "message": "Exit разбирает только runtime.ts; ожидаемую ошибку лови catchTag (AGENTS.md, «Effect», «Ошибки»)."
+      },
+      {
+        "object": "Exit",
+        "message": "Exit разбирает только runtime.ts; ожидаемую ошибку лови catchTag (AGENTS.md, «Effect», «Ошибки»)."
+      }
+    ],
     "no-restricted-imports": [
       "error",
       {
@@ -91,6 +163,17 @@
       "rules": {
         "max-lines-per-function": "off",
         "typescript/no-floating-promises": "off"
+      }
+    },
+    {
+      "files": [
+        "**/src/runtime.ts",
+        "*.test.ts",
+        "*.test-utils.ts",
+        "**/scripts/**"
+      ],
+      "rules": {
+        "no-restricted-properties": "off"
       }
     }
   ],
