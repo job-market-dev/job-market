@@ -124,13 +124,14 @@ jobs:
         run: |
           status=$(jq -r '.status // ""' <<<"${OUTPUT:-{\}}")
           if [ "$status" = "opened" ]; then
+            GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$ISSUE" Review
             exit 0
           fi
           reason=$(jq -r '.reason // ""' <<<"${OUTPUT:-{\}}")
           [ -n "$reason" ] || reason="Агент завершился без результата, подробности в логе: $RUN_URL"
           jq -n --arg body "$(printf '🛑 **Нужно решение человека.** %s' "$reason")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
-          GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$ISSUE" Blocked
+          GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$ISSUE" Backlog
 
   fix:
     if: >-
@@ -165,19 +166,10 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          sparse-checkout: .github/scripts
-          path: board-scripts
-          persist-credentials: false
-      - run: cp board-scripts/.github/scripts/board.sh "$RUNNER_TEMP/board.sh"
-
       - name: Check round
         id: round
         env:
           GH_TOKEN: ${{ github.token }}
-          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
@@ -200,14 +192,9 @@ jobs:
           else
             issue=$(jq -r '.body // ""' <<<"$pull" | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+' | grep -oE '[0-9]+' | head -n1 || true)
           fi
-          block_issue() {
-            [ -n "$issue" ] || return 0
-            GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$issue" Blocked
-          }
           labels=$(gh api "repos/$REPO/issues/$pr/labels" --jq '[.[].name] | join(",")')
           if [[ ",$labels," == *",blocked,"* ]]; then
             echo "PR ждёт решения человека (метка blocked) — пропускаю"
-            block_issue
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -216,7 +203,6 @@ jobs:
             body="🛑 **Нужно решение человека.** Агент сделал $rounds раундов исправлений, а ревью или CI всё ещё не проходят. Посмотри открытые треды и последний итог ревью."
             jq -n --arg body "$body" '{body: $body}' | gh api "repos/$REPO/issues/$pr/comments" --input - >/dev/null
             gh api "repos/$REPO/issues/$pr/labels" -f 'labels[]=blocked' >/dev/null
-            block_issue
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -283,10 +269,8 @@ jobs:
         if: always() && steps.round.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ steps.round.outputs.pr }}
-          ISSUE: ${{ steps.round.outputs.issue }}
           OUTPUT: ${{ steps.agent.outputs.structured_output }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -301,6 +285,3 @@ jobs:
           jq -n --arg body "$(printf '🛑 **Нужно решение человека.** %s' "$msg")" '{body: $body}' \
             | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
           gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=blocked' >/dev/null
-          if [ -n "$ISSUE" ]; then
-            GH_TOKEN="$PROJECT_TOKEN" "$RUNNER_TEMP/board.sh" move "$ISSUE" Blocked
-          fi

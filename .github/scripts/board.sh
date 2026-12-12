@@ -25,6 +25,7 @@ query($owner: String!, $number: Int!, $endCursor: String) {
             ... on Issue {
               number
               state
+              issueType { name }
               repository { nameWithOwner }
               labels(first: 50) { nodes { name } }
             }
@@ -63,7 +64,8 @@ load_board() {
               number: .content.number,
               open: (.content.state == "OPEN"),
               status: ((.status.name // "") | ascii_downcase),
-              epic: ([.content.labels.nodes[].name] | index("epic") != null)
+              epic: ((.content.issueType.name // "" | ascii_downcase) == "epic"
+                or ([.content.labels.nodes[].name] | index("epic") != null))
             }
         ]
       }' <<<"$pages"
@@ -96,9 +98,9 @@ pick() {
     echo '[]'
     return
   fi
-  active=$(jq '[.issues[] | select(.open and (.epic | not) and .status == "in progress")] | length' <<<"$board")
+  active=$(jq '[.issues[] | select(.open and (.epic | not) and (.status == "in progress" or .status == "review"))] | length' <<<"$board")
   free=$((max_active - active))
-  echo "Задач в In progress: $active из $max_active" >&2
+  echo "Задач в In progress и Review: $active из $max_active" >&2
   picked='[]'
   for n in $(jq -r '[.issues[] | select(.open and (.epic | not) and .status == "ready")] | sort_by(.number) | .[].number' <<<"$board"); do
     [ "$free" -gt 0 ] || break
