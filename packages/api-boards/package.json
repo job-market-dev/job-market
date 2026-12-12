@@ -13,10 +13,12 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "test": "NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts'"
+    "test": "NODE_ENV=test node --env-file=.env.test --test --test-concurrency=1 'src/**/*.test.ts'"
   },
   "dependencies": {
+    "@effect/ai-anthropic": "4.1.4",
     "@job-market/database": "workspace:*",
+    "@job-market/vacancies": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "4.1.4",
     "entities": "7.0.1",

@@ -1,4 +1,29 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/@job-market/oxlint-config/base.json"]
+  "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "pino",
+            "message": "Логгер один: Effect.log* (AGENTS.md)."
+          },
+          {
+            "name": "pino-pretty",
+            "message": "Логгер один: Effect.log* (AGENTS.md)."
+          },
+          {
+            "name": "pg",
+            "message": "Доступ к базе только через Db из @job-market/database."
+          },
+          {
+            "name": "@effect/sql-pg",
+            "message": "Пул базы один: Db из @job-market/database (AGENTS.md, раздел Effect)."
+          }
+        ]
+      }
+    ]
+  }
 }
