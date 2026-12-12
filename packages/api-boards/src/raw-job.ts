@@ -21,7 +21,7 @@ export type ClaimedRawJob = {
   readonly companyName: string;
 };
 
-export class RawJobAlreadyParsed extends Schema.TaggedError<RawJobAlreadyParsed>()(
+class RawJobAlreadyParsed extends Schema.TaggedError<RawJobAlreadyParsed>()(
   'RawJobAlreadyParsed',
   {},
 ) {}

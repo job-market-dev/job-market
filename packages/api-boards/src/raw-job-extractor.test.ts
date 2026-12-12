@@ -49,9 +49,11 @@ function extract(
       return yield* Fiber.join(fiber);
     }).pipe(
       Effect.provide(
-        RawJobExtractor.layerWithoutDependencies.pipe(Layer.provide(model)),
+        Layer.mergeAll(
+          RawJobExtractor.layerWithoutDependencies.pipe(Layer.provide(model)),
+          TestClock.layer(),
+        ),
       ),
-      Effect.provide(TestClock.layer()),
     ),
   );
 }
