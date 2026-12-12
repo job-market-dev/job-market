@@ -22,5 +22,8 @@
   "ignore": [
     "scripts/spike-search.mjs",
     "docs/**"
+  ],
+  "ignoreDependencies": [
+    "@effect/language-service"
   ]
 }

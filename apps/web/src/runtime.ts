@@ -46,35 +46,23 @@ export type RunLog<A> = {
 
 const withRunLog = Effect.fn('withRunLog')(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>,
-  { module, name, annotations, summary }: RunLog<A>,
+  { name, summary }: RunLog<A>,
 ) {
   const startedAt = yield* Clock.currentTimeMillis;
-  const elapsed = Effect.map(Clock.currentTimeMillis, (now) => ({
-    durationMs: now - startedAt,
-  }));
-  return yield* effect.pipe(
-    Effect.tap((value) =>
-      summary === undefined
-        ? Effect.void
-        : Effect.flatMap(elapsed, (timing) =>
-            Effect.logInfo(`${name} finished`).pipe(
-              Effect.annotateLogs({
-                status: 'ok',
-                ...timing,
-                ...summary(value),
-              }),
-            ),
-          ),
-    ),
-    Effect.tapCause((cause) =>
-      Effect.flatMap(elapsed, (timing) =>
-        Effect.logError(`${name} failed`, cause).pipe(
-          Effect.annotateLogs({ status: 'failed', ...timing }),
-        ),
-      ),
-    ),
-    Effect.annotateLogs({ module, ...annotations }),
-  );
+  const exit = yield* Effect.exit(effect);
+  const durationMs = (yield* Clock.currentTimeMillis) - startedAt;
+  if (Exit.isFailure(exit)) {
+    yield* Effect.logError(`${name} failed`, exit.cause).pipe(
+      Effect.annotateLogs({ status: 'failed', durationMs }),
+    );
+    return yield* exit;
+  }
+  if (summary !== undefined) {
+    yield* Effect.logInfo(`${name} finished`).pipe(
+      Effect.annotateLogs({ status: 'ok', durationMs, ...summary(exit.value) }),
+    );
+  }
+  return exit.value;
 });
 
 function asError(cause: Cause.Cause<unknown>): Error {
@@ -98,6 +86,10 @@ export async function runEffect<A, E, R>(
     runtime.contextEffect.pipe(Effect.tapCause(logRuntimeBuildFailure)),
   );
   if (Exit.isFailure(contextExit)) return asError(contextExit.cause);
-  const exit = await runtime.runPromiseExit(withRunLog(effect, log));
+  const exit = await runtime.runPromiseExit(
+    withRunLog(effect, log).pipe(
+      Effect.annotateLogs({ module: log.module, ...log.annotations }),
+    ),
+  );
   return Exit.isSuccess(exit) ? exit.value : asError(exit.cause);
 }

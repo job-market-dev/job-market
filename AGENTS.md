@@ -2,7 +2,7 @@
 
 ## Комментарии в коде
 
-- **В коде не пишем комментариев** — ни `//`, ни `/** */`. То, что объясняет код, выражаем именами функций, типов и переменных. Правила предметной области, причины решений и эджкейсы пишем в `AGENTS.md` пакета, замысел будущей работы — в плане (`docs/plans`).
+- **В коде не пишем комментариев** — ни `//`, ни `/** */`. То, что объясняет код, выражаем именами функций, типов и переменных; какой шаг выносить в функцию, решает правило «Когда выносить функцию» из раздела «Effect». Правила предметной области, причины решений и эджкейсы пишем в `AGENTS.md` пакета, замысел будущей работы — в плане (`docs/plans`).
 - **Старые комментарии удаляем постепенно:** файл, который рефакторишь, очисти от комментариев целиком. Если комментарий хранит знание, которого больше нигде нет, сначала перенеси его в `AGENTS.md` пакета (раздел «Правила», «Эджкейсы» или «Ограничения») или в имя.
 - Исключение — директивы инструментов, например `// oxlint-disable-next-line <правило> -- <причина>`.
 
@@ -29,22 +29,155 @@ Effect-код пишем на `effect@4.1.4`. Сверяйся с установ
 
   ```ts
   const cronRuntime = runtimeFor(Layer.mergeAll(BoardFetcher.layer, Db.layer));
-  const run = await runEffect(cronRuntime, runBoardPipeline());
+  const run = await runEffect(cronRuntime, runBoardPipeline(), {
+    module: 'cron-api-boards',
+    name: 'API boards run',
+    summary: ({ boards, fetched, inserted }) => ({ boards, fetched, inserted }),
+  });
   ```
 
   `runtimeFor` из `apps/web/src/runtime.ts` добавляет слой логгера. Рантайм — константа модуля точки входа: роута, крона, группы страниц, скрипта. Забытый слой ловит компилятор. Все рантаймы процесса строят слои через один `MemoMap`: Vercel может собрать несколько роутов в одну функцию, и без общего `MemoMap` два рантайма с `Db.layer` подняли бы два пула.
 - **Подделка — `Layer.succeed(X, X.of({ ... }))` или `Effect.provideService` прямо в тесте.** Пакет фабрик подделок не экспортирует: ни входов вроде `./test-utils`, ни статических методов-подделок в `src`. Общие утилиты тестов одного пакета лежат в его файлах `*.test-utils.ts`.
-- **Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause: Schema.Defect()`,** без общего базового класса; бросай `return yield* new XError({ ... })`. Чужие ошибки (`SqlError`, `AiError`, `HttpClientError`) без нового смысла не переупаковывай: своя ошибка нужна там, где пакет даёт границу со своим смыслом.
+- **Ошибки — `Schema.TaggedError` с исходной ошибкой в `cause: Schema.Defect()`,** без общего базового класса; бросай `return yield* new XError({ ... })`. Когда своя ошибка нужна, а когда нет — подраздел «Ошибки».
 - **Ожидаемое — в канал ошибок, сломанный инвариант — дефект.** В канал идёт то, что вызывающий может обработать; `Effect.orDie` — только для сломанного инварианта. Не глотай ошибку молча: `Effect.catch(() => Effect.succeed(...))` или `Effect.ignore` без лога и без правила в `AGENTS.md` пакета не пишем.
-- **Функция — `Effect.fn('имя')(function* (...) { ... })`,** а не функция, которая возвращает `Effect.gen`. Комбинаторы передаются дополнительными аргументами `Effect.fn`, а не через `.pipe`.
+- **Функция — `Effect.fn('имя')(function* (...) { ... })`,** а не функция, которая возвращает `Effect.gen`. Тело пишется по подразделу «Линейный код».
 - **Функция не возвращает `Error | T`.** Ожидаемый сбой чистой синхронной функции — `Result` из `effect` с `Schema.TaggedError` в ошибке или `undefined`, когда причина вызывающему не нужна. В Effect-коде `Result` разворачивает `Effect.fromResult`: `yield*` его не принимает. Исключение — край приложения: `runEffect` в `apps/web` отдаёт страницам и роутам `Promise<Error | A>`.
-- **`run*` — только на краю:** в `apps/web`, скриптах и тестах. В `packages/*/src` вне тестов их нет.
 - **Зависимости берутся из контекста, а не аргументами функций:** функция и `make` сервиса делают `yield* Db`, методы сервиса подставляют экземпляр из замыкания. Клиенты и сервисы аргументами не передаются, чистые функции получают данные, а не клиентов.
 - **Конфигурация — через `Config`, секреты — `Config.Redacted`.** `process.env` в Effect-коде пакетов не читаем.
 - **Время — из `Clock` или `DateTime`, повторы и таймауты — `Schedule` и `Effect.timeout`,** в тестах — `TestClock` из `effect/testing`. `Date.now()`, `new Date()` и `setTimeout` в Effect-коде ломают `TestClock`.
 - **Параллелизм — `Effect.forEach`/`Effect.all` с явным `concurrency`:** по умолчанию они последовательны. `Promise.all` внутри Effect не используем.
 - **Внешние данные разбирает `Schema`,** zod не используем.
 - **На Effect не переводим чистые синхронные функции и скрипты сборки:** они от этого не становятся проще.
+
+### Граница запуска
+
+- **Эффект запускает только `runEffect` из `apps/web/src/runtime.ts`.** Точка входа отдаёт ему одну `Effect.fn`, а сценарий из нескольких шагов зовёт их подряд через `yield*` внутри этой функции. `Effect.run*` и ручной разбор `Exit` (`Effect.exit`, `Exit.*`) есть только в `runtime.ts`, скриптах и тестах: это проверяет oxlint (`no-restricted-properties`).
+- **Итог и сбой запуска пишет в лог `runEffect`.** Точка входа передаёт `{ module, name, annotations?, summary? }`. Сбой — `'<name> failed'` с `Cause`, `status: 'failed'` и `durationMs`. Успех, если задан `summary`, — `'<name> finished'` с `status: 'ok'`, `durationMs` и полями из `summary`. Своей обёртки с `tapCause` или разбором `Exit` ради лога точка входа не пишет.
+
+До:
+
+```ts
+const runAndLogBoardPipeline = Effect.fn('runAndLogBoardPipeline')(function* () {
+  const [duration, exit] = yield* Effect.timed(Effect.exit(runBoardPipeline()));
+  if (Exit.isFailure(exit)) {
+    yield* Effect.logError('API boards run failed', exit.cause);
+    return yield* exit;
+  }
+  yield* Effect.logInfo('API boards run finished');
+  return exit.value;
+});
+```
+
+После:
+
+```ts
+const run = await runEffect(cronRuntime, runBoardPipeline(), {
+  module: 'cron-api-boards',
+  name: 'API boards run',
+  summary: ({ boards, fetched, inserted }) => ({ boards, fetched, inserted }),
+});
+```
+
+### Линейный код
+
+- **Цепочка шагов — плоская.** Плоский `pipe`, где каждый `flatMap`/`map` берёт результат предыдущего шага, — нормально. Вложенность запрещена: `flatMap` или `andThen` внутри колбэка другого `flatMap`, `andThen` или `tap`. Это ловит ast-grep (`ast-grep/rules/no-nested-flatmap.yml`).
+- **Когда шагу нужен не только результат предыдущего, пишем через `yield*` в `Effect.fn` или `Effect.gen`:** результат шага — переменная, любой следующий шаг её берёт. Колбэк внутри колбэка ради доступа к раннему результату не пишем.
+- **Дополнительные аргументы `Effect.fn` — только сквозные комбинаторы, которым не нужны аргументы функции:** `Effect.timeout(...)`, `Effect.annotateLogs(...)`. Обработку ошибок вторым аргументом вида `(effect, ...args) => …` не пишем: ошибку ловят в теле через `catchTag` или `Effect.result`.
+
+Можно — плоский `pipe`:
+
+```ts
+return yield* client.get(url).pipe(
+  Effect.flatMap((response) => response.json),
+  Effect.flatMap(Schema.decodeUnknownEffect(GreenhouseJobsResponse)),
+  Effect.map((response) => response.jobs),
+  Effect.timeout(REQUEST_TIMEOUT),
+  Effect.mapError((cause) => new BoardFetchError({ provider: 'greenhouse', url: boardUrl, cause })),
+);
+```
+
+Нельзя — вложенный `flatMap`, чтобы последний шаг увидел и строку, и ответ модели:
+
+```ts
+return yield* loadRawJob(rawJobId).pipe(
+  Effect.flatMap((rawJob) =>
+    extractor.extract(rawJob).pipe(
+      Effect.flatMap((answer) => saveRawJobVacancy(rawJob, answer)),
+    ),
+  ),
+);
+```
+
+После:
+
+```ts
+const rawJob = yield* loadRawJob(rawJobId);
+const answer = yield* extractor.extract(rawJob);
+return yield* saveRawJobVacancy(rawJob, answer);
+```
+
+### Ошибки
+
+- **Не создавай новую ошибку, если её единственная задача — нести контекст, который уже есть у того, кто её обрабатывает.** Пробрасывай исходную ошибку как есть, а контекст добавляй там, где ошибку ловят. Поле ошибки нужно, когда без него ошибка теряет смысл: `RawJobAlreadyParsed` с `rawJobId` — это и есть «строка уже разобрана».
+- **Чужие ошибки (`SqlError`, `AiError`, `HttpClientError`) без нового смысла не переупаковываем.** Своя ошибка нужна там, где пакет даёт границу со своим смыслом, который вызывающий отличает от чужих: `BoardFetchError` — доска не прочитана целиком, какой бы ни была причина.
+- **Конкретную ошибку ловим через `catchTag` там, где есть контекст для решения.** `Effect.result` + `if` пишем, только когда решение зависит от свойств самой ошибки (какие причины касаются одной записи, а какие идут дальше): один раз у шага, предикат — чистая функция, остальное уходит дальше `return yield* error`. `Effect.result` не ставим на каждый шаг и не пишем вместо `catchTag` для одного тега.
+
+До: своя ошибка только переносит `rawJobId`, который у `parseRawJob` и так есть.
+
+```ts
+class ExtractionError extends Schema.TaggedError<ExtractionError>()('ExtractionError', {
+  rawJobId: Schema.String,
+  cause: Schema.Defect(),
+}) {}
+
+extractor.extract(rawJob).pipe(
+  Effect.mapError((cause) => new ExtractionError({ rawJobId: rawJob.id, cause })),
+);
+```
+
+После: `AiError` идёт как есть, решение по его причине — один `Effect.result`, единственный тег ловит `catchTag`.
+
+```ts
+const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
+  const extractor = yield* RawJobExtractor;
+  const db = yield* Db;
+
+  const answer = yield* Effect.result(extractor.extract(rawJob));
+  if (Result.isFailure(answer)) {
+    if (failsOnlyThisRawJob(answer.failure))
+      return yield* markRawJobFailed(rawJob.id, answer.failure);
+    return yield* answer.failure;
+  }
+
+  return yield* db
+    .transaction(() => saveRawJobVacancy(rawJob, answer.success))
+    .pipe(
+      Effect.as<RawJobOutcome>('done'),
+      Effect.catchTag('RawJobAlreadyParsed', () => Effect.succeed<RawJobOutcome>('skipped')),
+    );
+});
+```
+
+### Когда выносить функцию
+
+- **Сценарий читается сверху вниз в одном месте:** функция-сценарий показывает все свои шаги и их порядок.
+- **Выносим** шаг со смыслом в задаче, у которого есть имя из её словаря (`saveVacancy`, `linkRawJob`, `vacancyDraftOf`), и шаг другого уровня, когда в одной функции смешаны чистая логика и работа с базой или сетью: запрос, вызов сети и чистое вычисление живут отдельно от сценария.
+- **Не выносим прокладки:** функцию, которая только передаёт результат или ошибку дальше, функцию, чьё имя пересказывает её две строки, и шаг, которому имя нужно только вместо комментария.
+
+До: четыре функции, каждую зовут один раз, сценарий размазан по ним.
+
+```ts
+function lastErrorOf(error) { … }
+const recordExtractionFailure = Effect.fn(…)(function* (error) { … });
+const saveAndLinkVacancy = Effect.fn(…)(function* (rawJob, answer) { … });
+const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob) {
+  const answer = yield* Effect.result(extractor.extract(rawJob));
+  if (Result.isFailure(answer)) return yield* recordExtractionFailure(answer.failure);
+  return yield* saveAndLinkVacancy(rawJob, answer.success);
+});
+```
+
+После: `parseRawJob` из подраздела «Ошибки» и рядом два выноса: `saveRawJobVacancy` (записать вакансию и связать строку) — шаг со смыслом, который идёт в транзакцию; `failsOnlyThisRawJob` — чистое правило, какие сбои касаются только этой строки. `markRawJobFailed` лежит с остальными запросами к `raw_jobs`.
 
 ## UI: Mantine (`apps/web`)
 
@@ -64,7 +197,7 @@ Effect-код пишем на `effect@4.1.4`. Сверяйся с установ
 - **Логгер ставит приложение один раз** — слой логгера в рантайме `apps/web/src/runtime.ts`. Пакеты слой логгера не ставят.
 - **Логгер не передаётся аргументом функции,** не кладётся в options, deps или контекст вызова. Сигнатура вида `fn(db, input, { log })` — ошибка.
 - **Ошибка — `Cause` в `Effect.logError(сообщение, cause)`:** логгер выводит её целиком, с цепочкой и стеком.
-- **Ошибку пишет в лог тот, кто решает, что с ней делать,** обычно вызывающий. Функция, которая вернула ошибку, её не логирует, иначе одна ошибка попадёт в лог дважды.
+- **Ошибку пишет в лог тот, кто решает, что с ней делать,** обычно вызывающий. Функция, которая вернула ошибку, её не логирует, иначе одна ошибка попадёт в лог дважды. За точку входа решает `runEffect`: он пишет итог и сбой запуска (раздел «Effect», «Граница запуска»).
 - Минимальный уровень задаёт переменная окружения `LOG_LEVEL`, а не код, который пишет в лог.
 - Сигнатуры в планах (`docs/plans`) подчиняются тем же правилам.
 
@@ -85,7 +218,9 @@ Effect-код пишем на `effect@4.1.4`. Сверяйся с установ
 ## Проверки
 
 - **`pnpm check` запускает `format:check`, `lint` и `check-types` в каждом пакете через turbo,** у каждого пакета свои конфиги, наследующие `@job-market/oxfmt-config`, `@job-market/oxlint-config` и `@job-market/typescript-config`. Правила линтера — `packages/oxlint-config/AGENTS.md`.
+- **`check-types` в пакетах с Effect запускает `effect-tsgo tsc`:** это `tsc` с диагностиками Effect из `@effect/tsgo` (`concurrency` у `forEach`/`all`, `Date` и таймеры в Effect-коде, `catchTag` вместо разбора `_tag` и другие). Набор и строгость диагностик — плагин `@effect/language-service` в `@job-market/typescript-config`.
 - **Затем `turbo boundaries` и `knip`.** Boundaries: у каждого пакета тег в его `turbo.json`, разрешённые направления зависимостей — в корневом `turbo.json` (`tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration`; `app` — `apps/web`, от него не зависит никто). Knip (`knip.json`) ищет неиспользуемые файлы, экспорты и зависимости: экспорт, нужный только внутри файла, пишется без `export`, тесты — точки входа.
+- **Последний шаг — `pnpm effect-patterns`:** ast-grep по правилам из `ast-grep/rules` (`sgconfig.yml` в корне) ищет вложенный `flatMap`/`andThen`, а `ast-grep test` сверяет сами правила с примерами из `ast-grep/tests`.
 - **Файлы вне пакетов** (`README.md`, `docs/`, корневые json и yaml) не форматируются и не линтятся: у корня нет своих конфигов.
 
 ## Новый пакет
@@ -106,6 +241,8 @@ Issue заводится только по прямой просьбе чело�
 - **Зависимости — связи «blocked by» между issue** (Relationships в карточке issue). Агент берёт задачу из Ready, только когда все issue, которые её блокируют, закрыты.
 - **Правки issue до Ready** вносит тот, кто его создал, по словам человека; после переноса в Ready текст задачи не меняют без человека.
 - **PR по issue** начинается с раздела «Задача», в котором критерии готовности из issue и `Closes #N`.
+- **Если issue или документ (`docs/architecture`, `docs/plans`) расходится с `AGENTS.md`, прав `AGENTS.md`.** Сигнатуры, ошибки и примеры кода в issue и документах — набросок, а не образец: код пишется по правилам `AGENTS.md`, а отступление от наброска называется в описании PR.
+- **Вопрос, на который issue не отвечает, агент сам не решает.** Он делает самый простой вариант, который укладывается в issue, без поведения сверх него, и пишет вопрос в раздел описания PR «Открытые вопросы»: человек ответит при ревью.
 - **Работу запускает `.github/workflows/claude-agent.yml`.** Он смотрит доску каждые 15 минут с 9 до 23 по Буэнос-Айресу (в 7, 22, 37 и 52 минуты: запуски ровно в начале часа GitHub чаще всего теряет) и после каждого пуша в `main`, когда смерженный PR освобождает место. Смену колонки GitHub Actions не ловят, а расписание GitHub не гарантирует, поэтому после переноса в Ready задачу можно запустить сразу кнопкой Run workflow у «Claude agent». Берёт issue из Ready по возрастанию номера, пока открытых задач в In progress и Review вместе меньше двух, и переносит взятую в In progress, а после открытия PR — в Review. Задачу с открытым блокером пропускает, она остаётся в Ready. Доску читает и меняет `.github/scripts/board.sh` с токеном из секрета `PROJECT_TOKEN`: у токена Actions нет доступа к доскам организации. Агент работает в ветке `claude/issue-N`.
 - **Агент пушит от имени `claude[bot]`:** checkout в `claude-agent.yml` идёт с `persist-credentials: false`, чтобы git взял токен приложения Claude. С токеном checkout пуш уходит от `github-actions[bot]`: GitHub ждёт ручного одобрения запуска, а ревью отказывается работать на коммите бота.
 - **Упало ревью или CI PR из ветки `claude/*` — тот же workflow запускает раунд исправлений** по правилам раздела «Ревью pull request», в том числе для PR, которые открыли треды проекта (`claude/project-thread-*`). После пяти раундов, или если агенту нужно решение человека, workflow ставит метку `blocked` на PR и пишет причину в комментарии; issue остаётся в Review. Пока на PR стоит `blocked`, раунды не запускаются: человек решает спорные треды, снимает метку и перезапускает ревью.
@@ -116,6 +253,7 @@ Issue заводится только по прямой просьбе чело�
 
 - **Описание PR начинается с раздела «Задача»:** зачем изменение, что должно получиться и критерии готовности списком; задача из issue — ссылка `Closes #N`. Ревьюер сверяет дифф с этим разделом и с текстом issue, которые PR закрывает: workflow сам подкладывает их ревьюеру. Если описание расходится с issue, прав issue. Без раздела «Задача» ревью не пройдёт. Изменения сверх задачи перечисли там же с причиной.
 - **Замечания — инлайн от `claude[bot]`,** итог — ревью от `github-actions[bot]` с меткой `<!-- claude-review-verdict -->` для последнего коммита: approve, если блокирующих замечаний нет, иначе request changes. Замечание, которое начинается с «Не блокирует:», можно не исправлять.
+- **Ревью блокирует по чек-листу простоты** из `claude-review.yml`: дубли, прокладки, ручной `Exit`, переупаковка ошибок, вложенный `flatMap`, поведение сверх issue без вопроса в «Открытых вопросах». Зависимости в ревью установлены, и API Effect ревьюер сверяет с `node_modules`.
 - **Каждое замечание сначала проверь, а не исправляй вслепую.** Ревьюер ошибается: неверно читает код, не видит контекст, ссылается не на то правило. Воспроизведи проблему по коду, тесту или правилу и только потом правь.
 - **Неверное замечание оспорь ответом в его треде, с доказательством:** ссылка на файл и строку, которые закрывают случай, тест, который его покрывает, правило или документация, из которых следует обратное. «Не согласен» без доказательства ревьюер не примет. На следующем проходе он перепроверит доказательство и либо закроет тред, либо ответит, что не сходится.
 - **Спор по одному треду — не больше трёх возражений.** Если ревьюер отклонил третье возражение, а ты по-прежнему уверен, ответь в треде «Нужно решение человека» с кратким итогом спора и переходи к остальному. Каждое следующее возражение должно приносить новый довод или доказательство, а не повторять прошлое.

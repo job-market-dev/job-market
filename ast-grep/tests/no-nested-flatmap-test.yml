@@ -1,0 +1,9 @@
+id: no-nested-flatmap
+valid:
+  - 'const a = Effect.flatMap(x, (v) => Effect.succeed(v));'
+  - 'const b = Effect.tap(x, (v) => Effect.logInfo(v));'
+  - 'const c = get(url).pipe(Effect.flatMap((r) => r.json), Effect.flatMap(decode), Effect.map((r) => r.jobs));'
+invalid:
+  - 'const a = Effect.flatMap(x, (v) => Effect.flatMap(y, (w) => z));'
+  - 'const b = Effect.tap(x, () => Effect.andThen(y, z));'
+  - 'const c = load(id).pipe(Effect.flatMap((job) => extract(job).pipe(Effect.flatMap((answer) => save(job, answer)))));'
