@@ -73,13 +73,14 @@ function amountFormat(currency: string | null): {
       format: new Intl.NumberFormat('ru', {
         style: 'currency',
         currency,
-        maximumFractionDigits: 0,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
       }),
       unknownCurrency: undefined,
     };
   }
   return {
-    format: new Intl.NumberFormat('ru', { maximumFractionDigits: 0 }),
+    format: new Intl.NumberFormat('ru', { maximumFractionDigits: 2 }),
     unknownCurrency:
       currency === null || currency === '' ? undefined : currency,
   };
