@@ -1,5 +1,6 @@
 import { Db, boards, companies, rawJobs } from '@job-market/database';
-import { asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import type { BoardProvider, SalaryPeriod } from '@job-market/database/values';
+import { asc, count, desc, eq, isNull } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 export const VACANCIES_PAGE_SIZE = 50;
@@ -10,7 +11,12 @@ export type VacancyItem = {
   readonly url: string;
   readonly company: string;
   readonly locations: readonly string[];
-  readonly publishedOn: string;
+  readonly salaryMin: number | null;
+  readonly salaryMax: number | null;
+  readonly salaryCurrency: string | null;
+  readonly salaryPeriod: SalaryPeriod | null;
+  readonly publishedAt: Date;
+  readonly provider: BoardProvider;
 };
 
 type VacancyPage = {
@@ -31,7 +37,12 @@ const loadOpenVacancies = Effect.fn('loadOpenVacancies')(function* (
       url: rawJobs.url,
       company: companies.name,
       locations: rawJobs.locations,
-      publishedOn: sql<string>`to_char(${rawJobs.publishedAt} at time zone 'UTC', 'DD.MM.YYYY')`,
+      salaryMin: rawJobs.salaryMin,
+      salaryMax: rawJobs.salaryMax,
+      salaryCurrency: rawJobs.salaryCurrency,
+      salaryPeriod: rawJobs.salaryPeriod,
+      publishedAt: rawJobs.publishedAt,
+      provider: boards.provider,
     })
     .from(rawJobs)
     .innerJoin(boards, eq(rawJobs.boardId, boards.id))
