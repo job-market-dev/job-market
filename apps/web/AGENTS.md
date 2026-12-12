@@ -31,8 +31,8 @@
 
 ## Устройство
 
-- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect, log)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`). Это единственное место, где эффект запускается и разбирается `Exit` (корневой `AGENTS.md`, раздел «Effect», «Граница запуска»).
-- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», правило «Рантайм точки входа подставляет слои всего, что есть в `R` её функции»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer`, `RawJobExtractor.layer` и `Db.layer` для `runBoardPipeline` и `runRawJobParsing`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect, log)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`). Это единственное место, где эффект запускается и разбирается `Exit` (корневой `AGENTS.md`, раздел «Effect», «Запуск»).
+- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», «Запуск»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer`, `RawJobExtractor.layer` и `Db.layer` для `runBoardPipeline` и `runRawJobParsing`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
 - **Итог и сбой запуска пишет `runEffect`** по `log` точки входа (`RunLog`: `module`, `name`, `annotations`, `summary`). Все записи эффекта идут с `module` и `annotations`. Сбой — `Effect.logError('<name> failed', cause)` с `status: 'failed'` и `durationMs`. Успех пишется, только если задан `summary`: `'<name> finished'` с `status: 'ok'`, `durationMs` и полями `summary(значение)`. Страницам лог успеха не нужен, поэтому `summary` задаёт только крон.
 - **Логгер — стандартный логгер Effect.** При `NODE_ENV=production` — `Logger.consoleJson`: одна JSON-строка на запись, её разбирают логи Vercel. В остальных окружениях — `Logger.consolePretty()` для чтения глазами. Минимальный уровень `References.MinimumLogLevel` — из `LOG_LEVEL`, по умолчанию `Info`. Обе переменные читаются через `Config`.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`, `src/app/vacancies/vacancies-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
@@ -54,6 +54,14 @@
 | `AI_GATEWAY_API_KEY`    | `RawJobExtractor.layer` в рантайме крона: ключ Vercel AI Gateway; задаётся в проекте Vercel |
 
 ## Правила
+
+Интерфейс — [Mantine](https://mantine.dev), тема `src/theme.ts`, провайдер в `src/app/layout.tsx`:
+
+- **Минимально меняй дефолтное поведение и вид компонентов Mantine.** Сначала ищи готовый компонент и его штатные пропсы; кастомизация — только когда без неё задачу не решить.
+- **Кастомизируй через пропсы, завязанные на дизайн-систему:** `gap`, `size`, `p`/`px`/`py`, `m`/`mx`/`my`, `radius`, `c`, `bg`, `fw`, `fz`, `variant`, `color` и т. п. — со значениями-токенами темы (`xs`, `sm`, `md`, `lg`, `xl`, цвета палитры), а не с произвольными числами и пикселями.
+- **Раскладку собирай из layout-компонентов** (`Stack`, `Group`, `Flex`, `SimpleGrid`, `Grid`, `Container`, `Box`) вместо самописных обёрток с CSS.
+- **Если пропсов не хватает**, по порядку предпочтения: `classNames`/`styles` у компонента → CSS Modules с переменными Mantine (`var(--mantine-spacing-md)`, `var(--mantine-color-blue-6)`) → изменения в `theme.ts`, если правка нужна во всём приложении. Инлайн-`style` с захардкоженными значениями и переопределение внутренних классов `.mantine-*` — не используем.
+- **Новые общие токены (цвета, отступы, шрифты) — в `src/theme.ts`,** а не по месту: тема одна на всё приложение.
 
 Гео-админка (`src/app/geo`):
 
