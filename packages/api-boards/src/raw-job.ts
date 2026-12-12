@@ -51,13 +51,7 @@ export const listPendingRawJobs = Effect.fn('listPendingRawJobs')(function* (
     .from(rawJobs)
     .innerJoin(boards, eq(boards.id, rawJobs.boardId))
     .innerJoin(companies, eq(companies.id, boards.companyId))
-    .where(
-      and(
-        eq(rawJobs.status, 'pending'),
-        isNull(rawJobs.vacancyId),
-        isNull(rawJobs.closedAt),
-      ),
-    )
+    .where(and(eq(rawJobs.status, 'pending'), isNull(rawJobs.vacancyId)))
     .orderBy(asc(rawJobs.createdAt), asc(rawJobs.id))
     .limit(limit);
   return rows;
