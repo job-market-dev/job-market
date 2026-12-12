@@ -87,6 +87,7 @@
 
 ## Эджкейсы
 
+- **`agentRules: false` в `next.config.ts`.** Иначе `next dev`, запущенный AI-агентом, дописывает в этот `AGENTS.md` английский блок `nextjs-agent-rules` вне шаблона документации пакета и возвращает его после удаления. С этой настройкой `next dev` такой блок из файла удаляет.
 - **Клиентские компоненты** (`src/app/page-links.tsx`) не тянут базу: корень `@job-market/database`, `@job-market/geo/server`, `src/runtime.ts` и `src/app/geo/geo-runtime.ts` затянут драйвер базы в браузерный бандл.
 - **`LOG_LEVEL` — имя уровня Effect** с заглавной буквы: `All`, `Trace`, `Debug`, `Info`, `Warn`, `Error`, `Fatal`, `None`. Другое значение — ошибка конфигурации: рантайм не соберётся, и каждый `runEffect` вернёт `Error`.
 - **Сбой сборки рантайма пишет в лог `runEffect`, а не точка входа:** её эффект тогда не запускается, и её лог сбоя не срабатывает. `runEffect` сначала собирает слои (`runtime.contextEffect`) и при сбое пишет `Effect.logError` с `Cause` и `module: 'runtime'` логгером Effect по умолчанию: слой логгера мог не собраться сам. Сбой сборки кешируется, поэтому запись повторяется на каждом `runEffect`.
