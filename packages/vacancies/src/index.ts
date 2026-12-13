@@ -15,3 +15,5 @@ export { saveVacancy } from './save-vacancy.ts';
 export type { VacancyDraft } from './save-vacancy.ts';
 export { GeoError, locatePlaces } from './vacancy-places.ts';
 export type { LocatedPlaces } from './vacancy-places.ts';
+export { CurrencyRateFetcher } from './currency-rate-fetcher.ts';
+export { refreshCurrencyRates } from './currency-rates.ts';
