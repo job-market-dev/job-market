@@ -17,3 +17,5 @@
 - **`typescript/no-floating-promises` в `*.test.ts`.** `describe` и `test` из `node:test` возвращают промис, который раннер дожидается сам.
 - **Лимит длины функции в `*.test.ts`.** `describe` — одна большая функция.
 - **`import/no-default-export` в `*.config.*` и страницах Next.** Default export там требуют инструменты и Next.
+- **`no-restricted-properties` в `runtime.ts`, `*.test.ts`, `*.test-utils.ts` и скриптах.** Эффект запускает только `runEffect` из `runtime.ts`, а тесты и скрипты сами себе точка входа (корневой `AGENTS.md`, «Effect» → «Запуск»).
+- **`react/react-in-jsx-scope` в `next.json`.** С новым JSX-трансформом `React` в области видимости не нужен.
