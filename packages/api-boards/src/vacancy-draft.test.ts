@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { claimedRawJob, modelAnswer } from './raw-job.test-utils.ts';
+import { claimedRawJob, modelAnswer, noPlaces } from './raw-job.test-utils.ts';
 import { vacancyDraftOf } from './vacancy-draft.ts';
 
 describe('vacancyDraftOf', () => {
   test('takes the source, the title and the company from the raw job, not from the model', () => {
     const rawJob = claimedRawJob();
 
-    const draft = vacancyDraftOf(rawJob, modelAnswer());
+    const draft = vacancyDraftOf(rawJob, modelAnswer(), noPlaces);
 
     assert.equal(draft.source, 'api');
     assert.equal(draft.sourceUrl, rawJob.url);
@@ -16,7 +16,7 @@ describe('vacancyDraftOf', () => {
     assert.equal(draft.postedAt, rawJob.publishedAt);
     assert.equal(draft.expiresAt, rawJob.expiresAt);
     assert.equal(draft.companyId, rawJob.companyId);
-    assert.deepEqual(draft.locations, rawJob.locations);
+    assert.equal(draft.places, noPlaces);
     assert.equal(draft.sourceDescription, rawJob.content);
     assert.equal(draft.fields.title, rawJob.title);
     assert.equal(draft.fields.company, 'Airbnb');
@@ -25,12 +25,15 @@ describe('vacancyDraftOf', () => {
 
   test('a workplace from the provider wins over the model', () => {
     assert.equal(
-      vacancyDraftOf(claimedRawJob({ workplace: 'onsite' }), modelAnswer())
-        .fields.workplace,
+      vacancyDraftOf(
+        claimedRawJob({ workplace: 'onsite' }),
+        modelAnswer(),
+        noPlaces,
+      ).fields.workplace,
       'onsite',
     );
     assert.equal(
-      vacancyDraftOf(claimedRawJob(), modelAnswer()).fields.workplace,
+      vacancyDraftOf(claimedRawJob(), modelAnswer(), noPlaces).fields.workplace,
       'remote',
     );
   });
@@ -44,6 +47,7 @@ describe('vacancyDraftOf', () => {
         salaryPeriod: 'year',
       }),
       modelAnswer(),
+      noPlaces,
     );
 
     assert.equal(draft.salarySource, 'provider');
@@ -58,7 +62,7 @@ describe('vacancyDraftOf', () => {
   });
 
   test('a salary of the model is normalized and has the source text', () => {
-    const draft = vacancyDraftOf(claimedRawJob(), modelAnswer());
+    const draft = vacancyDraftOf(claimedRawJob(), modelAnswer(), noPlaces);
 
     assert.equal(draft.salarySource, 'text');
     assert.equal(draft.fields.salary?.currency, 'USD');
@@ -76,7 +80,11 @@ describe('vacancyDraftOf', () => {
         gross: null,
       },
     ]) {
-      const draft = vacancyDraftOf(claimedRawJob(), modelAnswer({ salary }));
+      const draft = vacancyDraftOf(
+        claimedRawJob(),
+        modelAnswer({ salary }),
+        noPlaces,
+      );
       assert.equal(draft.fields.salary, null);
       assert.equal(draft.salarySource, null);
     }

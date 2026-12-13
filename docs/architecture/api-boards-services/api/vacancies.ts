@@ -13,6 +13,7 @@ export const PlaceWords = Schema.Struct({
   raw: Schema.String,
   country: Schema.NullOr(Schema.String),
   city: Schema.NullOr(Schema.String),
+  region: Schema.NullOr(Schema.String),
   remote: Schema.Boolean,
 });
 export type PlaceWords = typeof PlaceWords.Type;

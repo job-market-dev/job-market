@@ -5,58 +5,14 @@ import { Db, vacancies } from '@job-market/database';
 import { inArray, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import { saveVacancy } from './save-vacancy.ts';
-import type { VacancyDraft } from './save-vacancy.ts';
+import {
+  deleteSavedVacancies,
+  runOnTestDb,
+  saveTestVacancy,
+  vacancyDraft,
+} from './vacancy.test-utils.ts';
 
-function runOnTestDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
-  return Effect.runPromise(effect.pipe(Effect.provide(Db.layer)));
-}
-
-const savedVacancyIds: string[] = [];
-
-after(() =>
-  runOnTestDb(
-    Effect.gen(function* () {
-      if (savedVacancyIds.length === 0) return;
-      const db = yield* Db;
-      yield* db.delete(vacancies).where(inArray(vacancies.id, savedVacancyIds));
-    }),
-  ),
-);
-
-const draft: VacancyDraft = {
-  source: 'api',
-  sourceUrl: 'https://careers.example.com/1',
-  sourceName: 'Example board',
-  postedAt: new Date('2026-12-01T10:00:00Z'),
-  expiresAt: null,
-  companyId: null,
-  locations: ['Berlin, Germany'],
-  salarySource: null,
-  sourceDescription: 'We use Kubernetes every day.',
-  fields: {
-    title: 'Platform Engineer',
-    company: 'Quokkasoft',
-    companyUrl: null,
-    hiringParty: 'employer',
-    language: 'en',
-    seniorities: ['senior'],
-    experienceYearsMin: 5,
-    workplace: 'hybrid',
-    workHours: ['full_time'],
-    contractTypes: ['employee'],
-    salary: null,
-    equity: null,
-    languages: [],
-    relocation: null,
-    visaSponsorship: null,
-    apply: { urls: [], emails: [], directMessage: false },
-    summary: 'Команда платформы.',
-    responsibilities: ['Run the observability stack'],
-    requirements: [],
-    benefits: ['Paid sabbatical'],
-  },
-};
+after(deleteSavedVacancies);
 
 function matchesWeighted(vacancyId: string, query: string) {
   return runOnTestDb(
@@ -75,8 +31,7 @@ function matchesWeighted(vacancyId: string, query: string) {
 
 describe('saveVacancy', () => {
   test('weights the title A, the company B, the extracted sections C and the source description D', async () => {
-    const vacancyId = await runOnTestDb(saveVacancy(draft));
-    savedVacancyIds.push(vacancyId);
+    const vacancyId = await runOnTestDb(saveTestVacancy(vacancyDraft));
 
     const matches = await Promise.all(
       [

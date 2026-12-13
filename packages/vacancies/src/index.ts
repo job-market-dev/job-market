@@ -2,6 +2,7 @@ export {
   ContractType,
   HiringParty,
   LanguageLevel,
+  PlaceWords,
   Salary,
   SalaryPeriod,
   Seniority,
@@ -12,3 +13,5 @@ export {
 export { normalizeSalary } from './normalize-salary.ts';
 export { saveVacancy } from './save-vacancy.ts';
 export type { VacancyDraft } from './save-vacancy.ts';
+export { GeoError, locatePlaces } from './vacancy-places.ts';
+export type { LocatedPlaces } from './vacancy-places.ts';
