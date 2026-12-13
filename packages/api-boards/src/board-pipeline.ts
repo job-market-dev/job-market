@@ -100,24 +100,26 @@ const pollBoard = Effect.fn('pollBoard')(function* (
   return poll;
 });
 
+const pollBoardOrLogFailure = Effect.fn('pollBoardOrLogFailure')(function* (
+  board: Board & { readonly id: string },
+) {
+  return yield* pollBoard(board).pipe(
+    Effect.catch((error) =>
+      Effect.logError('API board poll failed', Cause.fail(error)),
+    ),
+    Effect.annotateLogs({
+      boardId: board.id,
+      provider: board.provider,
+      url: board.url,
+    }),
+  );
+});
+
 export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
   const dueBoards = yield* claimDueBoards(BOARDS_PER_RUN);
-  const outcomes = yield* Effect.forEach(
-    dueBoards,
-    (board) =>
-      pollBoard(board).pipe(
-        Effect.catch((error) =>
-          Effect.logError('API board poll failed', Cause.fail(error)).pipe(
-            Effect.annotateLogs({
-              boardId: board.id,
-              provider: board.provider,
-              url: board.url,
-            }),
-          ),
-        ),
-      ),
-    { concurrency: POLL_CONCURRENCY },
-  );
+  const outcomes = yield* Effect.forEach(dueBoards, pollBoardOrLogFailure, {
+    concurrency: POLL_CONCURRENCY,
+  });
   const polls = outcomes.filter(
     (poll): poll is BoardPoll => poll !== undefined,
   );
