@@ -1,18 +1,18 @@
 # `@job-market/web`
 
-Показывает гео-справочник и собранные вакансии, запускает опрос досок API и разбор их вакансий по крону и применяет миграции базы.
+Показывает гео-справочник и собранные вакансии, запускает опрос досок API и разбор их вакансий по крону, будит агента доски задач и применяет миграции базы.
 
 ## Граница
 
-| Отвечает                                                           | Не отвечает (кто отвечает)                                            |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| рантаймы Effect точек входа и запуск эффектов из серверного кода   | слой `Db` — `@job-market/database`                                    |
-| запросы, которые нужны только страницам (`src/app/**`)             | таблицы и миграции — `@job-market/database`                           |
-| крон досок API: расписание, доступ по `CRON_SECRET`, `maxDuration` | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
-| гео-админка (`src/app/geo`): чтение справочника для экрана         | данные справочника и правила разбора мест — `@job-market/geo`         |
-| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`         | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
-| логгер Effect приложения (`src/runtime.ts`)                        | логи пакетов — сами пакеты через `Effect.log*`                        |
-| скрипт `db:migrate` (`scripts/`)                                   | применение миграций — `@job-market/database/migrate`                  |
+| Отвечает                                                                           | Не отвечает (кто отвечает)                                            |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| рантаймы Effect точек входа и запуск эффектов из серверного кода                   | слой `Db` — `@job-market/database`                                    |
+| запросы, которые нужны только страницам (`src/app/**`)                             | таблицы и миграции — `@job-market/database`                           |
+| кроны досок API и агента доски: расписание, доступ по `CRON_SECRET`, `maxDuration` | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
+| гео-админка (`src/app/geo`): чтение справочника для экрана                         | данные справочника и правила разбора мест — `@job-market/geo`         |
+| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`                         | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
+| логгер Effect приложения (`src/runtime.ts`)                                        | логи пакетов — сами пакеты через `Effect.log*`                        |
+| скрипт `db:migrate` (`scripts/`)                                                   | применение миграций — `@job-market/database/migrate`                  |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
 
@@ -20,14 +20,15 @@
 
 У приложения нет экспортов для других пакетов. Его контракт — страницы и скрипты.
 
-| Что                        | Зачем / контракт                                                                                                                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/geo`                     | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                                                                                     |
-| `/geo/countries/[code]`    | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                                                                                                   |
-| `/geo/cities/[id]`         | город, предки, названия; id не целое положительное число или города нет — 404                                                                                                                              |
-| `/geo/regions/[code]`      | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                                                                                        |
-| `/vacancies`               | открытые вакансии из `raw_jobs` карточками, новые сверху, по 50 на страницу (`?page=`); общее число открытых                                                                                               |
-| `GET /api/cron/api-boards` | запускает `runBoardPipeline`, затем `runRawJobParsing`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех обоих — 200 и итог опроса в JSON с итогом разбора в `parsing`, сбой любого — 500 |
+| Что                          | Зачем / контракт                                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/geo`                       | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                                                                                     |
+| `/geo/countries/[code]`      | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                                                                                                   |
+| `/geo/cities/[id]`           | город, предки, названия; id не целое положительное число или города нет — 404                                                                                                                              |
+| `/geo/regions/[code]`        | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                                                                                        |
+| `/vacancies`                 | открытые вакансии из `raw_jobs` карточками, новые сверху, по 50 на страницу (`?page=`); общее число открытых                                                                                               |
+| `GET /api/cron/api-boards`   | запускает `runBoardPipeline`, затем `runRawJobParsing`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех обоих — 200 и итог опроса в JSON с итогом разбора в `parsing`, сбой любого — 500 |
+| `GET /api/cron/claude-agent` | запускает workflow «Claude agent» в GitHub (`workflow_dispatch` на `main`); без `Authorization: Bearer ${CRON_SECRET}` — 401, ответ GitHub не 2xx — 500                                                    |
 
 ## Устройство
 
@@ -38,6 +39,7 @@
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`, `src/app/vacancies/vacancies-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.
 - **Переключатель страниц** `src/app/page-links.tsx` общий для разделов: им пользуются города страны и вакансии.
 - **Крон** (`src/app/api/cron/api-boards/route.ts`) — `crons` в `vercel.json`, `*/15 * * * *`. Vercel Cron присылает `GET` с `Authorization: Bearer ${CRON_SECRET}`. Роут отдаёт в `runEffect` одну функцию `runCron`: опрос досок `runBoardPipeline`, затем разбор `runRawJobParsing`; `module: 'cron-api-boards'`, `name: 'API boards run'` и `summary`, поэтому на запуск — одна запись лога: успех — `API boards run finished` с `status: 'ok'`, `boards`, `fetched`, `inserted`, `done`, `failed`, `skipped`, `durationMs`; сбой опроса или разбора — `API boards run failed` с `Cause`, `status: 'failed'` и `durationMs`, и ответ 500. По этим записям в Axiom (лог-дрейн Vercel) видно, когда крон запускался и чем закончился. `maxDuration` роута — 300 с: под него подобран лимит строк разбора (`packages/api-boards/AGENTS.md`, раздел «Правила», «Разбор»).
+- **Крон агента** (`src/app/api/cron/claude-agent/route.ts`) — `crons` в `vercel.json`, `7,22,37,52 12-23,0-2 * * *` (UTC, то есть каждые 15 минут с 9 до 23 по Буэнос-Айресу). Шлёт `POST` в GitHub `actions/workflows/claude-agent.yml/dispatches` с токеном `GITHUB_DISPATCH_TOKEN`: расписание GitHub Actions срабатывает редко и непредсказуемо, а крон Vercel — надёжно. Задачи с доски выбирает сам workflow (`docs/agents-workflow.md`). Проверка `CRON_SECRET` у обоих кронов — `src/app/api/cron/cron-secret.ts`.
 - **Скрипты** запускаются `node` без сборки. `migrate.ts` зовёт `migrateDatabase` из `@job-market/database/migrate`.
 
 ### Переменные окружения
@@ -50,7 +52,8 @@
 | `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней                                   |
 | `NODE_ENV`              | логгер в рантаймах: `production` — JSON, иначе pretty                                       |
 | `LOG_LEVEL`             | логгер в рантаймах: минимальный уровень, по умолчанию `Info`                                |
-| `CRON_SECRET`           | `GET /api/cron/api-boards`; задаётся в проекте Vercel                                       |
+| `CRON_SECRET`           | `GET /api/cron/api-boards` и `GET /api/cron/claude-agent`; задаётся в проекте Vercel        |
+| `GITHUB_DISPATCH_TOKEN` | `GET /api/cron/claude-agent`: fine-grained токен с Actions: write на репозиторий; в Vercel  |
 | `AI_GATEWAY_API_KEY`    | `RawJobExtractor.layer` в рантайме крона: ключ Vercel AI Gateway; задаётся в проекте Vercel |
 
 ## Правила
