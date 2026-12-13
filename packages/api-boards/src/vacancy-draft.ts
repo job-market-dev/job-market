@@ -1,5 +1,9 @@
 import { normalizeSalary } from '@job-market/vacancies';
-import type { Salary, VacancyDraft } from '@job-market/vacancies';
+import type {
+  LocatedPlaces,
+  Salary,
+  VacancyDraft,
+} from '@job-market/vacancies';
 
 import type { ModelVacancyFields } from './raw-job-extractor.ts';
 import type { ClaimedRawJob } from './raw-job.ts';
@@ -38,6 +42,7 @@ function salaryOf(
 export function vacancyDraftOf(
   rawJob: ClaimedRawJob,
   answer: ModelAnswer,
+  places: LocatedPlaces,
 ): VacancyDraft {
   const { salary, salarySource } = salaryOf(rawJob, answer);
   return {
@@ -47,7 +52,7 @@ export function vacancyDraftOf(
     postedAt: rawJob.publishedAt,
     expiresAt: rawJob.expiresAt,
     companyId: rawJob.companyId,
-    locations: rawJob.locations,
+    places,
     salarySource,
     sourceDescription: rawJob.content,
     fields: {

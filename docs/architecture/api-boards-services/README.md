@@ -194,7 +194,7 @@ WHERE id IN (
 | --- | --- |
 | `VacancyFields` | `Schema` полей вакансии; у каждого поля аннотация `description` — текст для промпта. |
 | `Seniority`, `Workplace`, `WorkHours`, `ContractType`, `HiringParty`, `SalaryPeriod` | Справочники значений, `Schema.Literals`. |
-| `PlaceWords` | Место словами текста: `raw`, страна, город, `remote`. |
+| `PlaceWords` | Место словами текста: `raw`, страна, город, регион найма, `remote`. |
 | `normalizeSalary` | Чистая функция: вилка, валюта ISO 4217 и период из ответа модели, `undefined` у бессмыслицы. |
 
 #### `VacancyStore` — запись вакансий

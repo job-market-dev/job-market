@@ -8,6 +8,7 @@ import {
   rawJobs,
   vacancies,
 } from '@job-market/database';
+import type { LocatedPlaces } from '@job-market/vacancies';
 import { eq, inArray } from 'drizzle-orm';
 import { Effect } from 'effect';
 
@@ -49,6 +50,15 @@ export function modelAnswer(
     seniorities: ['senior'],
     experienceYearsMin: 5,
     workplace: 'remote',
+    places: [
+      {
+        raw: 'Berlin, Germany',
+        country: 'Germany',
+        city: 'Berlin',
+        region: null,
+        remote: false,
+      },
+    ],
     workHours: ['full_time'],
     contractTypes: ['employee'],
     salary: {
@@ -71,6 +81,12 @@ export function modelAnswer(
     ...overrides,
   };
 }
+
+export const noPlaces: LocatedPlaces = {
+  locations: [],
+  isRemoteFromAnywhere: false,
+  raws: [],
+};
 
 export function runOnTestDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
   return Effect.runPromise(effect.pipe(Effect.provide(Db.layer)));

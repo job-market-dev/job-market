@@ -11,6 +11,7 @@ import {
   createBoardWithJobs,
   deleteCreatedBoards,
   modelAnswer,
+  noPlaces,
   rawJobsOf,
   runOnTestDb,
   vacanciesOfCompany,
@@ -107,7 +108,7 @@ describe('runRawJobParsing', () => {
         runOnTestDb(
           Effect.gen(function* () {
             const vacancyId = yield* saveVacancy(
-              vacancyDraftOf(rawJob, modelAnswer()),
+              vacancyDraftOf(rawJob, modelAnswer(), noPlaces),
             );
             yield* linkRawJob(rawJob.id, vacancyId);
           }),
