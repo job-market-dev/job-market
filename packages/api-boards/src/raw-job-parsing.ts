@@ -30,14 +30,18 @@ function failsOnlyThisRawJob(
   );
 }
 
-const saveRawJobVacancy = Effect.fn('saveRawJobVacancy')(function* (
-  rawJob: ClaimedRawJob,
-  answer: typeof ModelVacancyFields.Type,
-  places: LocatedPlaces,
-) {
-  const vacancyId = yield* saveVacancy(vacancyDraftOf(rawJob, answer, places));
-  yield* linkRawJob(rawJob.id, vacancyId);
-});
+const saveVacancyAndLinkRawJob = Effect.fn('saveVacancyAndLinkRawJob')(
+  function* (
+    rawJob: ClaimedRawJob,
+    answer: typeof ModelVacancyFields.Type,
+    places: LocatedPlaces,
+  ) {
+    const vacancyId = yield* saveVacancy(
+      vacancyDraftOf(rawJob, answer, places),
+    );
+    yield* linkRawJob(rawJob.id, vacancyId);
+  },
+);
 
 const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
   const extractor = yield* RawJobExtractor;
@@ -53,7 +57,9 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
   const places = yield* locatePlaces(answer.success.places);
 
   return yield* db
-    .transaction(() => saveRawJobVacancy(rawJob, answer.success, places))
+    .transaction(() =>
+      saveVacancyAndLinkRawJob(rawJob, answer.success, places),
+    )
     .pipe(
       Effect.as<RawJobOutcome>('done'),
       Effect.catchTag('RawJobAlreadyParsed', () =>
