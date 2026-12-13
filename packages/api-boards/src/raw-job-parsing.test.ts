@@ -31,9 +31,13 @@ describe('runRawJobParsing', () => {
       Effect.gen(function* () {
         const { boardId, companyId } = yield* createBoardWithJobs(['Engineer']);
 
-        const run = yield* runParsing(() =>
-          Effect.succeed(modelAnswer({ experienceYearsMin: 3 })),
-        );
+        let offeredOccupationIds: readonly string[] = [];
+        const run = yield* runParsing((_rawJob, occupationLeaves) => {
+          offeredOccupationIds = occupationLeaves.map((leaf) => leaf.id);
+          return Effect.succeed(
+            modelAnswer({ experienceYearsMin: 3, occupationId: 'backend' }),
+          );
+        });
 
         const [row] = yield* rawJobsOf(boardId);
         const [vacancy, ...others] = yield* vacanciesOfCompany(companyId);
@@ -54,7 +58,8 @@ describe('runRawJobParsing', () => {
         );
         assert.equal(vacancy.title, 'Engineer');
         assert.equal(vacancy.company, 'Parse test company');
-        assert.equal(vacancy.occupationId, 'root');
+        assert.ok(offeredOccupationIds.includes('backend'));
+        assert.equal(vacancy.occupationId, 'backend');
         assert.equal(vacancy.experienceYearsMin, 3);
         assert.equal(vacancy.salarySource, 'text');
         assert.deepEqual(vacancy.locations, ['Berlin, Germany']);
