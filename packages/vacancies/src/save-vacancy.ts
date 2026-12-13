@@ -2,10 +2,12 @@ import { Db, vacancies } from '@job-market/database';
 import type { SalarySource, VacancySource } from '@job-market/database/values';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 
+import { latestUsdRate } from './currency-rates.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
 import { resolveOccupation } from './occupation-catalog.ts';
+import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { VacancyFields } from './vacancy-fields.ts';
 
 export type VacancyDraft = {
@@ -52,6 +54,13 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
   const db = yield* Db;
   const { fields } = draft;
   const occupationId = yield* resolveOccupation(fields.occupationId);
+  const currency = fields.salary?.currency ?? null;
+  const today = DateTime.formatIsoDateUtc(yield* DateTime.now);
+  const storedUsdRate =
+    currency === null || currency === 'USD'
+      ? undefined
+      : yield* latestUsdRate(currency, today);
+  const monthUsd = salaryMonthUsd(fields.salary, storedUsdRate);
   const [row] = yield* db
     .insert(vacancies)
     .values({
@@ -82,6 +91,8 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
       salaryPeriod: fields.salary?.period ?? null,
       salaryGross: fields.salary?.gross ?? null,
       salaryRaw: fields.salary?.raw ?? null,
+      salaryMonthMinUsd: monthUsd.min,
+      salaryMonthMaxUsd: monthUsd.max,
       salarySource: draft.salarySource,
       equity: fields.equity,
       languages: fields.languages,
