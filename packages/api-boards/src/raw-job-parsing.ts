@@ -57,9 +57,7 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
   const places = yield* locatePlaces(answer.success.places);
 
   return yield* db
-    .transaction(() =>
-      saveVacancyAndLinkRawJob(rawJob, answer.success, places),
-    )
+    .transaction(() => saveVacancyAndLinkRawJob(rawJob, answer.success, places))
     .pipe(
       Effect.as<RawJobOutcome>('done'),
       Effect.catchTag('RawJobAlreadyParsed', () =>
