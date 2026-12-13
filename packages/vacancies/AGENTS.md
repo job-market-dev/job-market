@@ -57,4 +57,4 @@
 | ------------------------------------------ | ------------------------------------------------------------------------ |
 | `pnpm --filter @job-market/vacancies test` | `normalizeSalary`, `fingerprint` и веса `search_vector` на тестовой базе |
 
-Тесты на базе — да: тест `saveVacancy` пишет вакансию без компании и удаляет её после прогона.
+Тесты на базе — да: тест `saveVacancy` пишет вакансию без компании внутри `runInRolledBackTransaction` из `src/db.test-utils.ts`: транзакция `PgClient.withTransaction` откатывается в конце теста, даже если он упал.

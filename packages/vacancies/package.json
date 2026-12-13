@@ -21,6 +21,7 @@
     "effect": "4.1.4"
   },
   "devDependencies": {
+    "@effect/sql-pg": "4.1.4",
     "@job-market/oxfmt-config": "workspace:*",
     "@job-market/oxlint-config": "workspace:*",
     "@job-market/typescript-config": "workspace:*",
