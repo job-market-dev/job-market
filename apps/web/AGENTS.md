@@ -4,15 +4,15 @@
 
 ## Граница
 
-| Отвечает                                                                           | Не отвечает (кто отвечает)                                            |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| рантаймы Effect точек входа и запуск эффектов из серверного кода                   | слой `Db` — `@job-market/database`                                    |
-| запросы, которые нужны только страницам (`src/app/**`)                             | таблицы и миграции — `@job-market/database`                           |
-| кроны досок API и агента доски: расписание, доступ по `CRON_SECRET`, `maxDuration` | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
-| гео-админка (`src/app/geo`): чтение справочника для экрана                         | данные справочника и правила разбора мест — `@job-market/geo`         |
-| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`                         | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
-| логгер Effect приложения (`src/runtime.ts`)                                        | логи пакетов — сами пакеты через `Effect.log*`                        |
-| скрипт `db:migrate` (`scripts/`)                                                   | применение миграций — `@job-market/database/migrate`                  |
+| Отвечает                                                                                       | Не отвечает (кто отвечает)                                            |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| рантаймы Effect точек входа и запуск эффектов из серверного кода                               | слой `Db` — `@job-market/database`                                    |
+| запросы, которые нужны только страницам (`src/app/**`)                                         | таблицы и миграции — `@job-market/database`                           |
+| кроны досок API и агента доски: расписание, доступ по `CRON_SECRET`; `maxDuration` крона досок | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
+| гео-админка (`src/app/geo`): чтение справочника для экрана                                     | данные справочника и правила разбора мест — `@job-market/geo`         |
+| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`                                     | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
+| логгер Effect приложения (`src/runtime.ts`)                                                    | логи пакетов — сами пакеты через `Effect.log*`                        |
+| скрипт `db:migrate` (`scripts/`)                                                               | применение миграций — `@job-market/database/migrate`                  |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
 
@@ -33,7 +33,7 @@
 ## Устройство
 
 - **`src/runtime.ts`** — `runtimeFor(layer)` собирает `ManagedRuntime` из слоя точки входа и слоя логгера через общий на процесс `MemoMap`: рантаймы, собранные в одну функцию Vercel, делят один пул `Db.layer`. `runEffect(runtime, effect, log)` → `Promise<Error | A>`: успех — значение, сбой — `Error` (причина из `Cause`). Это единственное место, где эффект запускается и разбирается `Exit` (корневой `AGENTS.md`, раздел «Effect», «Запуск»).
-- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», «Запуск»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон — константа в своём роуте (`BoardFetcher.layer`, `RawJobExtractor.layer` и `Db.layer` для `runBoardPipeline` и `runRawJobParsing`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
+- **Рантайм у каждой точки входа свой** (корневой `AGENTS.md`, раздел «Effect», «Запуск»): гео-админка — `src/app/geo/geo-runtime.ts` (`Db.layer`, запуск через `runGeoQuery`), страница вакансий — константа в `src/app/vacancies/page.tsx` (`Db.layer`), крон досок — константа в своём роуте (`BoardFetcher.layer`, `RawJobExtractor.layer` и `Db.layer` для `runBoardPipeline` и `runRawJobParsing`), крон агента — константа в своём роуте (`FetchHttpClient.layer`). Рантайм — константа модуля; слои собираются при первом запуске эффекта.
 - **Итог и сбой запуска пишет `runEffect`** по `log` точки входа (`RunLog`: `module`, `name`, `annotations`, `summary`). Все записи эффекта идут с `module` и `annotations`. Сбой — `Effect.logError('<name> failed', cause)` с `status: 'failed'` и `durationMs`. Успех пишется, только если задан `summary`: `'<name> finished'` с `status: 'ok'`, `durationMs` и полями `summary(значение)`. Страницам лог успеха не нужен, поэтому `summary` задаёт только крон.
 - **Логгер — стандартный логгер Effect.** При `NODE_ENV=production` — `Logger.consoleJson`: одна JSON-строка на запись, её разбирают логи Vercel. В остальных окружениях — `Logger.consolePretty()` для чтения глазами. Минимальный уровень `References.MinimumLogLevel` — из `LOG_LEVEL`, по умолчанию `Info`. Обе переменные читаются через `Config`.
 - Запросы страниц — `Effect.fn` с `yield* Db` рядом со страницей (`src/app/geo/geo-data.ts`, `src/app/geo/place-data.ts`, `src/app/vacancies/vacancies-data.ts`); независимые запросы идут через `Effect.all(..., { concurrency: 'unbounded' })`. Поиск места в админке — `searchPlaces` из `@job-market/geo/server` через `runGeoQuery`.

@@ -2,8 +2,6 @@ name: Claude agent
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["Claude review", "CI"]
     types: [completed]
@@ -17,7 +15,7 @@ env:
 
 jobs:
   pick:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     concurrency:
       group: claude-agent-pick
