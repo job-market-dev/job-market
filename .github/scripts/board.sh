@@ -89,7 +89,7 @@ open_blockers() {
 }
 
 pick() {
-  local max_active=$1 board ready in_progress active free picked n blockers item
+  local board ready in_progress picked n blockers item
   board=$(load_board)
   ready=$(option_id "$board" Ready)
   in_progress=$(option_id "$board" "In progress")
@@ -98,12 +98,8 @@ pick() {
     echo '[]'
     return
   fi
-  active=$(jq '[.issues[] | select(.open and (.epic | not) and (.status == "in progress" or .status == "review"))] | length' <<<"$board")
-  free=$((max_active - active))
-  echo "Задач в In progress и Review: $active из $max_active" >&2
   picked='[]'
   for n in $(jq -r '[.issues[] | select(.open and (.epic | not) and .status == "ready")] | sort_by(.number) | .[].number' <<<"$board"); do
-    [ "$free" -gt 0 ] || break
     blockers=$(open_blockers "$n")
     if [ -n "$blockers" ]; then
       echo "#$n ждёт открытые задачи $blockers — пропускаю" >&2
@@ -112,7 +108,6 @@ pick() {
     item=$(jq -r --argjson n "$n" '.issues[] | select(.number == $n) | .item' <<<"$board")
     set_status "$board" "$item" "$in_progress"
     picked=$(jq -c --argjson n "$n" '. + [$n]' <<<"$picked")
-    free=$((free - 1))
   done
   echo "Берём в работу: $picked" >&2
   echo "$picked"
@@ -136,7 +131,7 @@ move() {
 }
 
 case "${1:-}" in
-  pick) pick "$2" ;;
+  pick) pick ;;
   move) move "$2" "$3" ;;
-  *) echo "Использование: board.sh pick <лимит> | board.sh move <issue> <колонка>" >&2; exit 2 ;;
+  *) echo "Использование: board.sh pick | board.sh move <issue> <колонка>" >&2; exit 2 ;;
 esac

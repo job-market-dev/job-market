@@ -5,7 +5,7 @@
     { "path": "/api/cron/api-boards", "schedule": "*/15 * * * *" },
     {
       "path": "/api/cron/claude-agent",
-      "schedule": "7,22,37,52 12-23,0-2 * * *"
+      "schedule": "7,22,37,52 * * * *"
     }
   ]
 }
