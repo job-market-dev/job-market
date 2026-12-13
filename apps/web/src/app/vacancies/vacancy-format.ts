@@ -29,7 +29,16 @@ const DAY_FORMS: Readonly<Record<string, string>> = {
   other: 'дня',
 };
 
-const DAY_PLURALS = new Intl.PluralRules('ru');
+const VACANCY_FORMS: Readonly<Record<string, string>> = {
+  one: 'вакансия',
+  few: 'вакансии',
+  many: 'вакансий',
+  other: 'вакансии',
+};
+
+const PLURALS = new Intl.PluralRules('ru');
+
+const COUNT = new Intl.NumberFormat('ru');
 
 const EXACT_DATE = new Intl.DateTimeFormat('ru', {
   dateStyle: 'long',
@@ -57,7 +66,11 @@ export function relativeDate(publishedAt: Date, now: Date): string {
   const days = utcDay(now) - utcDay(publishedAt);
   if (days <= 0) return 'сегодня';
   if (days === 1) return 'вчера';
-  return `${days} ${DAY_FORMS[DAY_PLURALS.select(days)]} назад`;
+  return `${days} ${DAY_FORMS[PLURALS.select(days)]} назад`;
+}
+
+export function foundVacancies(total: number): string {
+  return `Найдено ${COUNT.format(total)} ${VACANCY_FORMS[PLURALS.select(total)]}`;
 }
 
 export function exactDate(publishedAt: Date): string {
