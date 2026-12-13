@@ -7,43 +7,7 @@ import { Effect } from 'effect';
 
 import { runInRolledBackTransaction } from './db.test-utils.ts';
 import { saveVacancy } from './save-vacancy.ts';
-import type { VacancyDraft } from './save-vacancy.ts';
-
-const draft: VacancyDraft = {
-  source: 'api',
-  sourceUrl: 'https://careers.example.com/1',
-  sourceName: 'Example board',
-  postedAt: new Date('2026-12-01T10:00:00Z'),
-  expiresAt: null,
-  companyId: null,
-  locations: ['Berlin, Germany'],
-  salarySource: null,
-  sourceDescription: 'We use Kubernetes every day.',
-  fields: {
-    title: 'Platform Engineer',
-    company: 'Quokkasoft',
-    companyUrl: null,
-    occupationId: null,
-    suggestedOccupation: null,
-    hiringParty: 'employer',
-    language: 'en',
-    seniorities: ['senior'],
-    experienceYearsMin: 5,
-    workplace: 'hybrid',
-    workHours: ['full_time'],
-    contractTypes: ['employee'],
-    salary: null,
-    equity: null,
-    languages: [],
-    relocation: null,
-    visaSponsorship: null,
-    apply: { urls: [], emails: [], directMessage: false },
-    summary: 'Команда платформы.',
-    responsibilities: ['Run the observability stack'],
-    requirements: [],
-    benefits: ['Paid sabbatical'],
-  },
-};
+import { vacancyDraft } from './vacancy.test-utils.ts';
 
 const matchesWeighted = Effect.fn('matchesWeighted')(function* (
   vacancyId: string,
@@ -63,7 +27,7 @@ describe('saveVacancy', () => {
   test('weights the title A, the company B, the extracted sections C and the source description D', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
-        const vacancyId = yield* saveVacancy(draft);
+        const vacancyId = yield* saveVacancy(vacancyDraft);
 
         const matches = yield* Effect.forEach(
           [

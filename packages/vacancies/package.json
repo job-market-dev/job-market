@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@job-market/database": "workspace:*",
+    "@job-market/geo": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "4.1.4"
   },

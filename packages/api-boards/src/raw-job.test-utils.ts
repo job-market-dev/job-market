@@ -9,6 +9,7 @@ import {
   vacancies,
 } from '@job-market/database';
 import { saveVacancy } from '@job-market/vacancies';
+import type { LocatedPlaces } from '@job-market/vacancies';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
@@ -52,6 +53,15 @@ export function modelAnswer(
     seniorities: ['senior'],
     experienceYearsMin: 5,
     workplace: 'remote',
+    places: [
+      {
+        raw: 'Berlin, Germany',
+        country: 'Germany',
+        city: 'Berlin',
+        region: null,
+        remote: false,
+      },
+    ],
     workHours: ['full_time'],
     contractTypes: ['employee'],
     salary: {
@@ -74,6 +84,12 @@ export function modelAnswer(
     ...overrides,
   };
 }
+
+export const noPlaces: LocatedPlaces = {
+  locations: [],
+  isRemoteFromAnywhere: false,
+  raws: [],
+};
 
 type TestBoardSchedule = {
   readonly enabled?: boolean;
@@ -129,7 +145,7 @@ export const extractLinkedByParallelRun = Effect.fn(
   return (rawJob: ClaimedRawJob) =>
     Effect.gen(function* () {
       const vacancyId = yield* saveVacancy(
-        vacancyDraftOf(rawJob, modelAnswer()),
+        vacancyDraftOf(rawJob, modelAnswer(), noPlaces),
       );
       yield* linkRawJob(rawJob.id, vacancyId);
       return modelAnswer();
