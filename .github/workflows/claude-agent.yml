@@ -16,8 +16,19 @@ env:
   BRANCH_PREFIX: claude/issue-
 
 jobs:
+  redispatch:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh api -X POST "repos/$REPO/actions/workflows/claude-agent.yml/dispatches" -f ref=main
+
   pick:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     concurrency:
       group: claude-agent-pick
