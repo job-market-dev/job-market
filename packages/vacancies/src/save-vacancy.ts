@@ -9,6 +9,8 @@ import { vacancyFingerprint } from './fingerprint.ts';
 import { resolveOccupation } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { VacancyFields } from './vacancy-fields.ts';
+import { replaceVacancyLocations } from './vacancy-places.ts';
+import type { LocatedPlaces } from './vacancy-places.ts';
 
 export type VacancyDraft = {
   readonly source: VacancySource;
@@ -17,7 +19,7 @@ export type VacancyDraft = {
   readonly postedAt: Date;
   readonly expiresAt: Date | null;
   readonly companyId: string | null;
-  readonly locations: readonly string[];
+  readonly places: LocatedPlaces;
   readonly salarySource: SalarySource | null;
   readonly sourceDescription: string;
   readonly fields: typeof VacancyFields.Type;
@@ -81,8 +83,8 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
       companyUrl: fields.companyUrl,
       hiringParty: fields.hiringParty,
       workplace: fields.workplace,
-      isRemoteFromAnywhere: false,
-      locations: [...draft.locations],
+      isRemoteFromAnywhere: draft.places.isRemoteFromAnywhere,
+      locations: [...draft.places.raws],
       workHours: [...fields.workHours],
       contractTypes: [...fields.contractTypes],
       salaryMin: fields.salary?.min ?? null,
@@ -108,5 +110,6 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
     .returning({ id: vacancies.id });
   if (row === undefined)
     return yield* Effect.die('INSERT вакансии не вернул строку');
+  yield* replaceVacancyLocations(row.id, draft.places.locations);
   return row.id;
 });
