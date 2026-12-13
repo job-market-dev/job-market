@@ -34,9 +34,13 @@ describe('runRawJobParsing', () => {
   test('writes a vacancy for a pending raw job and links the row to it', async () => {
     const { boardId, companyId } = await createBoardWithJobs(['Engineer']);
 
-    const run = await runParsing(() =>
-      Effect.succeed(modelAnswer({ experienceYearsMin: 3 })),
-    );
+    let offeredOccupationIds: readonly string[] = [];
+    const run = await runParsing((_rawJob, occupationLeaves) => {
+      offeredOccupationIds = occupationLeaves.map((leaf) => leaf.id);
+      return Effect.succeed(
+        modelAnswer({ experienceYearsMin: 3, occupationId: 'backend' }),
+      );
+    });
 
     const [row] = await rawJobsOf(boardId);
     const [vacancy, ...others] = await vacanciesOfCompany(companyId);
@@ -54,7 +58,8 @@ describe('runRawJobParsing', () => {
     assert.equal(vacancy.postedAt.toISOString(), row.publishedAt.toISOString());
     assert.equal(vacancy.title, 'Engineer');
     assert.equal(vacancy.company, 'Parse test company');
-    assert.equal(vacancy.occupationId, 'root');
+    assert.ok(offeredOccupationIds.includes('backend'));
+    assert.equal(vacancy.occupationId, 'backend');
     assert.equal(vacancy.experienceYearsMin, 3);
     assert.equal(vacancy.salarySource, 'text');
     assert.deepEqual(vacancy.locations, ['Berlin, Germany']);
