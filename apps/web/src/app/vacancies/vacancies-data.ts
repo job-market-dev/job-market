@@ -3,7 +3,7 @@ import type { BoardProvider, SalaryPeriod } from '@job-market/database/values';
 import { asc, count, desc, eq, isNull } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-export const VACANCIES_PAGE_SIZE = 50;
+export const VACANCIES_PAGE_SIZE = 20;
 
 export type VacancyItem = {
   readonly id: string;
