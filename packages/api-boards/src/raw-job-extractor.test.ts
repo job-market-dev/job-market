@@ -43,7 +43,7 @@ function extract(
   return Effect.runPromiseExit(
     Effect.gen(function* () {
       const fiber = yield* RawJobExtractor.use((extractor) =>
-        extractor.extract(claimedRawJob()),
+        extractor.extract(claimedRawJob(), []),
       ).pipe(Effect.forkChild);
       yield* TestClock.adjust(elapsed);
       return yield* Fiber.join(fiber);

@@ -38,6 +38,8 @@ const draft: VacancyDraft = {
     title: 'Platform Engineer',
     company: 'Quokkasoft',
     companyUrl: null,
+    occupationId: null,
+    suggestedOccupation: null,
     hiringParty: 'employer',
     language: 'en',
     seniorities: ['senior'],
