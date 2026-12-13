@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     '@job-market/api-boards',
     '@job-market/database',
     '@job-market/geo',
+    '@job-market/vacancies',
   ],
 };
 

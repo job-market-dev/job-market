@@ -1,12 +1,27 @@
 import { timingSafeEqual } from 'node:crypto';
 
-import { BoardFetcher, runBoardPipeline } from '@job-market/api-boards';
+import {
+  BoardFetcher,
+  RawJobExtractor,
+  runBoardPipeline,
+  runRawJobParsing,
+} from '@job-market/api-boards';
 import { Db } from '@job-market/database';
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
 
-const cronRuntime = runtimeFor(Layer.mergeAll(BoardFetcher.layer, Db.layer));
+export const maxDuration = 300;
+
+const cronRuntime = runtimeFor(
+  Layer.mergeAll(BoardFetcher.layer, RawJobExtractor.layer, Db.layer),
+);
+
+const runCron = Effect.fn('runCron')(function* () {
+  const { boards, fetched, inserted } = yield* runBoardPipeline();
+  const parsing = yield* runRawJobParsing();
+  return { boards, fetched, inserted, parsing };
+});
 
 function hasCronSecret(request: Request): boolean {
   const secret = process.env['CRON_SECRET'];
@@ -22,10 +37,10 @@ export async function GET(request: Request): Promise<Response> {
   if (!hasCronSecret(request))
     return new Response('Unauthorized', { status: 401 });
 
-  const run = await runEffect(cronRuntime, runBoardPipeline(), {
+  const run = await runEffect(cronRuntime, runCron(), {
     module: 'cron-api-boards',
     name: 'API boards run',
-    summary: ({ boards, fetched, inserted }) => ({ boards, fetched, inserted }),
+    summary: ({ parsing, ...polling }) => ({ ...polling, ...parsing }),
   });
   if (run instanceof Error)
     return new Response('API boards run failed', { status: 500 });
