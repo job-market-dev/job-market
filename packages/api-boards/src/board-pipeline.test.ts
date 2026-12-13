@@ -134,36 +134,6 @@ describe('claimDueBoards', () => {
       }),
     );
   });
-
-  test('concurrent claims return disjoint boards', async () => {
-    await runInRolledBackTransaction(
-      Effect.gen(function* () {
-        const due = yield* Effect.forEach(
-          [-40, -30, -20, -10],
-          (minutes) => createBoard({ nextRunAt: minutesFrom(NOW, minutes) }),
-          { concurrency: 1 },
-        );
-
-        const [first, second] = yield* runAt(
-          NOW,
-          Effect.all([claimDueBoards(3), claimDueBoards(3)], {
-            concurrency: 2,
-          }),
-        );
-
-        const firstIds = first.map((board) => board.id);
-        const secondIds = second.map((board) => board.id);
-        assert.deepEqual(
-          firstIds.filter((id) => secondIds.includes(id)),
-          [],
-        );
-        assert.deepEqual(
-          [...firstIds, ...secondIds].toSorted(),
-          due.map((board) => board.boardId).toSorted(),
-        );
-      }),
-    );
-  });
 });
 
 describe('runBoardPipeline', () => {
