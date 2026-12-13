@@ -1,10 +1,11 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
 import { VacancyFields } from '@job-market/vacancies';
+import type { OccupationLeaf } from '@job-market/vacancies';
 import { Config, Context, Duration, Effect, Layer, Struct } from 'effect';
 import { LanguageModel, Prompt } from 'effect/ai';
 import { FetchHttpClient } from 'effect/http';
 
-import { RAW_JOB_INSTRUCTIONS, rawJobForModel } from './raw-job-prompt.ts';
+import { rawJobForModel, rawJobInstructions } from './raw-job-prompt.ts';
 import type { ClaimedRawJob } from './raw-job.ts';
 
 const MODEL_CALL_TIMEOUT = Duration.seconds(60);
@@ -33,12 +34,13 @@ export class RawJobExtractor extends Context.Service<RawJobExtractor>()(
 
       const extract = Effect.fn('RawJobExtractor.extract')(function* (
         rawJob: ClaimedRawJob,
+        occupationLeaves: readonly OccupationLeaf[],
       ) {
         const { value } = yield* model.generateObject({
           objectName: 'vacancy',
           schema: ModelVacancyFields,
           prompt: Prompt.make([
-            { role: 'system', content: RAW_JOB_INSTRUCTIONS },
+            { role: 'system', content: rawJobInstructions(occupationLeaves) },
             {
               role: 'user',
               content: [{ type: 'text', text: rawJobForModel(rawJob) }],

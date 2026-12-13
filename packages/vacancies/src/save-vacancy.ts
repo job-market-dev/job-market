@@ -6,12 +6,11 @@ import { DateTime, Effect } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
+import { resolveOccupation } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { VacancyFields } from './vacancy-fields.ts';
 import { replaceVacancyLocations } from './vacancy-places.ts';
 import type { LocatedPlaces } from './vacancy-places.ts';
-
-const UNSORTED_OCCUPATION_ID = 'root';
 
 export type VacancyDraft = {
   readonly source: VacancySource;
@@ -56,6 +55,7 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
 ) {
   const db = yield* Db;
   const { fields } = draft;
+  const occupationId = yield* resolveOccupation(fields.occupationId);
   const currency = fields.salary?.currency ?? null;
   const today = DateTime.formatIsoDateUtc(yield* DateTime.now);
   const storedUsdRate =
@@ -75,7 +75,8 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
       language: fields.language,
       fingerprint: vacancyFingerprint(fields),
       title: fields.title,
-      occupationId: UNSORTED_OCCUPATION_ID,
+      occupationId,
+      suggestedOccupation: fields.suggestedOccupation,
       seniorities: [...fields.seniorities],
       experienceYearsMin: fields.experienceYearsMin,
       company: fields.company,

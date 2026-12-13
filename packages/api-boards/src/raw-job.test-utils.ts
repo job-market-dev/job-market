@@ -43,6 +43,8 @@ export function modelAnswer(
 ): typeof ModelVacancyFields.Type {
   return {
     companyUrl: null,
+    occupationId: null,
+    suggestedOccupation: null,
     hiringParty: 'employer',
     language: 'en',
     seniorities: ['senior'],
