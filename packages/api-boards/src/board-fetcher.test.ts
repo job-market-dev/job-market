@@ -225,3 +225,246 @@ describe('BoardFetcher for Greenhouse', () => {
     assertBoardFetchError(exit);
   });
 });
+
+const RAMP: Board = {
+  provider: 'ashby',
+  url: 'https://jobs.ashbyhq.com/ramp',
+};
+
+const ashbyFixture = await readFile(
+  new URL('../fixtures/ashby-ramp-jobs.json', import.meta.url),
+  'utf8',
+);
+const ashbyFixtureJobs =
+  Schema.decodeUnknownSync(FixtureJobs)(ashbyFixture).jobs;
+
+function ashbyRawJob(id: string): Readonly<Record<string, unknown>> {
+  const job = ashbyFixtureJobs.find((candidate) => candidate['id'] === id);
+  assert.ok(job !== undefined);
+  return job;
+}
+
+const SOLUTIONS_CONSULTANT = 'be7b0a9e-44b0-4c0f-b947-563c83f5ca10';
+
+function respondingWithAshbyJobs(
+  jobs: readonly unknown[],
+): Layer.Layer<HttpClient.HttpClient> {
+  return respondingWith(
+    () =>
+      new Response(JSON.stringify({ apiVersion: '1', jobs }), { status: 200 }),
+  );
+}
+
+function solutionsConsultantWithSalaries(
+  shouldDisplayCompensationOnJobPostings: boolean,
+  summaryComponents: readonly unknown[],
+): Readonly<Record<string, unknown>> {
+  return {
+    ...ashbyRawJob(SOLUTIONS_CONSULTANT),
+    shouldDisplayCompensationOnJobPostings,
+    compensation: { summaryComponents },
+  };
+}
+
+function salaryComponent(
+  interval: string,
+  currencyCode: string,
+): Readonly<Record<string, unknown>> {
+  return {
+    compensationType: 'Salary',
+    interval,
+    currencyCode,
+    minValue: 100000,
+    maxValue: 150000,
+  };
+}
+
+describe('BoardFetcher for Ashby', () => {
+  test('maps the captured Ramp response to board jobs', async () => {
+    let requested: URL | undefined;
+    const exit = await fetchJobs(
+      RAMP,
+      respondingWith((url) => {
+        requested = url;
+        return new Response(ashbyFixture, { status: 200 });
+      }),
+    );
+
+    assert.equal(
+      requested?.toString(),
+      'https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true',
+    );
+    assert.ok(Exit.isSuccess(exit));
+    const jobs = exit.value;
+
+    assert.deepEqual(
+      jobs.map((job) => ({
+        externalId: job.externalId,
+        url: job.url,
+        title: job.title,
+        locations: job.locations,
+        publishedAt: job.publishedAt.toISOString(),
+        expiresAt: job.expiresAt,
+        workplace: job.workplace,
+        salary: [
+          job.salaryMin,
+          job.salaryMax,
+          job.salaryCurrency,
+          job.salaryPeriod,
+        ],
+        raw: job.raw,
+      })),
+      [
+        {
+          externalId: '1515fe6d-1d8e-475b-a5ee-cefe43e78cb7',
+          url: 'https://jobs.ashbyhq.com/ramp/1515fe6d-1d8e-475b-a5ee-cefe43e78cb7',
+          title: 'Account Executive',
+          locations: ['London, UK'],
+          publishedAt: '2026-06-08T19:17:53.481Z',
+          expiresAt: null,
+          workplace: 'onsite',
+          salary: [null, null, null, null],
+          raw: ashbyRawJob('1515fe6d-1d8e-475b-a5ee-cefe43e78cb7'),
+        },
+        {
+          externalId: '70958953-f10f-4dba-a606-80a10f80a8f6',
+          url: 'https://jobs.ashbyhq.com/ramp/70958953-f10f-4dba-a606-80a10f80a8f6',
+          title: 'Senior Scaled Customer Activation Manager | Canada',
+          locations: ['Toronto, ON'],
+          publishedAt: '2026-12-10T16:07:35.202Z',
+          expiresAt: null,
+          workplace: 'onsite',
+          salary: [145000, 199000, 'CAD', 'year'],
+          raw: ashbyRawJob('70958953-f10f-4dba-a606-80a10f80a8f6'),
+        },
+        {
+          externalId: SOLUTIONS_CONSULTANT,
+          url: `https://jobs.ashbyhq.com/ramp/${SOLUTIONS_CONSULTANT}`,
+          title: 'Solutions Consultant, Post Sales | Strategic',
+          locations: [
+            'Remote (US)',
+            'Remote (Canada)',
+            'San Francisco, CA',
+            'New York, NY (HQ)',
+            'Toronto, ON',
+            'Miami, FL',
+          ],
+          publishedAt: '2026-11-19T19:09:55.904Z',
+          expiresAt: null,
+          workplace: 'remote',
+          salary: [0, 298000, 'USD', 'year'],
+          raw: ashbyRawJob(SOLUTIONS_CONSULTANT),
+        },
+      ],
+    );
+
+    const [, activationManager] = jobs;
+    assert.ok(activationManager !== undefined);
+    assert.ok(activationManager.content.startsWith('# **About Ramp**'));
+    assert.match(activationManager.content, / and <2 calls\n/u);
+    for (const job of jobs) {
+      assert.doesNotMatch(job.content, /<\/?[a-z][^>]*>/iu);
+      assert.match(job.contentHash, /^[0-9a-f]{64}$/u);
+    }
+    assert.equal(new Set(jobs.map((job) => job.contentHash)).size, 3);
+  });
+
+  test('skips jobs that are not listed', async () => {
+    const exit = await fetchJobs(
+      RAMP,
+      respondingWithAshbyJobs([
+        { ...ashbyRawJob(SOLUTIONS_CONSULTANT), isListed: false },
+      ]),
+    );
+    assert.ok(Exit.isSuccess(exit));
+    assert.deepEqual(exit.value, []);
+  });
+
+  test('a workplace type of null leaves the workplace empty', async () => {
+    const exit = await fetchJobs(
+      RAMP,
+      respondingWithAshbyJobs([
+        { ...ashbyRawJob(SOLUTIONS_CONSULTANT), workplaceType: null },
+      ]),
+    );
+    assert.ok(Exit.isSuccess(exit));
+    assert.equal(exit.value[0]?.workplace, null);
+  });
+
+  const salaries: readonly [
+    string,
+    Readonly<Record<string, unknown>>,
+    readonly unknown[],
+  ][] = [
+    [
+      'takes the monthly salary the board displays',
+      solutionsConsultantWithSalaries(true, [
+        salaryComponent('1 MONTH', 'EUR'),
+        { ...salaryComponent('1 YEAR', 'EUR'), compensationType: 'Bonus' },
+      ]),
+      [100000, 150000, 'EUR', 'month'],
+    ],
+    [
+      'drops a salary the board hides',
+      solutionsConsultantWithSalaries(false, [
+        salaryComponent('1 YEAR', 'USD'),
+      ]),
+      [null, null, null, null],
+    ],
+    [
+      'drops several salaries',
+      solutionsConsultantWithSalaries(true, [
+        salaryComponent('1 YEAR', 'USD'),
+        salaryComponent('1 YEAR', 'CAD'),
+      ]),
+      [null, null, null, null],
+    ],
+    [
+      'drops a salary with an unknown interval',
+      solutionsConsultantWithSalaries(true, [salaryComponent('2 WEEK', 'USD')]),
+      [null, null, null, null],
+    ],
+  ];
+
+  for (const [name, job, salary] of salaries) {
+    test(name, async () => {
+      const exit = await fetchJobs(RAMP, respondingWithAshbyJobs([job]));
+      assert.ok(Exit.isSuccess(exit));
+      const [mapped] = exit.value;
+      assert.deepEqual(
+        [
+          mapped?.salaryMin,
+          mapped?.salaryMax,
+          mapped?.salaryCurrency,
+          mapped?.salaryPeriod,
+        ],
+        salary,
+      );
+    });
+  }
+
+  const failures: readonly [string, Board, () => Response][] = [
+    ['a non-2xx status', RAMP, () => new Response('', { status: 404 })],
+    [
+      'a response off the schema',
+      RAMP,
+      () => new Response('{"jobs":[{"id":1}]}', { status: 200 }),
+    ],
+    [
+      'a board url with a longer path',
+      { provider: 'ashby', url: 'https://jobs.ashbyhq.com/ramp/jobs' },
+      () => new Response(ashbyFixture, { status: 200 }),
+    ],
+    [
+      'a board url on another host',
+      { provider: 'ashby', url: 'https://ashbyhq.com/ramp' },
+      () => new Response(ashbyFixture, { status: 200 }),
+    ],
+  ];
+
+  for (const [name, board, respond] of failures) {
+    test(`${name} fails with BoardFetchError`, async () => {
+      assertBoardFetchError(await fetchJobs(board, respondingWith(respond)));
+    });
+  }
+});
