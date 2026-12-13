@@ -21,6 +21,7 @@
     "@job-market/api-boards": "workspace:*",
     "@job-market/database": "workspace:*",
     "@job-market/geo": "workspace:*",
+    "@job-market/vacancies": "workspace:*",
     "@mantine/core": "9.8.2",
     "@mantine/hooks": "9.8.2",
     "drizzle-orm": "1.0.0-rc.5",
