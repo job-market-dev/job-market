@@ -5,9 +5,8 @@ import type { SQL } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import { vacancyFingerprint } from './fingerprint.ts';
+import { resolveOccupation } from './occupation-catalog.ts';
 import type { VacancyFields } from './vacancy-fields.ts';
-
-const UNSORTED_OCCUPATION_ID = 'root';
 
 export type VacancyDraft = {
   readonly source: VacancySource;
@@ -52,6 +51,7 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
 ) {
   const db = yield* Db;
   const { fields } = draft;
+  const occupationId = yield* resolveOccupation(fields.occupationId);
   const [row] = yield* db
     .insert(vacancies)
     .values({
@@ -64,7 +64,8 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
       language: fields.language,
       fingerprint: vacancyFingerprint(fields),
       title: fields.title,
-      occupationId: UNSORTED_OCCUPATION_ID,
+      occupationId,
+      suggestedOccupation: fields.suggestedOccupation,
       seniorities: [...fields.seniorities],
       experienceYearsMin: fields.experienceYearsMin,
       company: fields.company,

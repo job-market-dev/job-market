@@ -94,6 +94,18 @@ export const VacancyFields = Schema.Struct({
     Schema.NullOr,
     describe('Сайт компании, если ссылка есть в тексте; не ссылка на отклик'),
   ),
+  occupationId: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
+      'id профессии из списка профессий в инструкции; null, если ни одна не подходит',
+    ),
+  ),
+  suggestedOccupation: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
+      'Профессия словами, если ни одна из списка не подходит; иначе null',
+    ),
+  ),
   hiringParty: HiringParty.pipe(
     describe(
       'employer — нанимает сама компания, agency — агентство или рекрутёр, unknown — не понять',

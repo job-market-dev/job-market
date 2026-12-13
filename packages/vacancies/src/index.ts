@@ -12,3 +12,5 @@ export {
 export { normalizeSalary } from './normalize-salary.ts';
 export { saveVacancy } from './save-vacancy.ts';
 export type { VacancyDraft } from './save-vacancy.ts';
+export { loadOccupationLeaves } from './occupation-catalog.ts';
+export type { OccupationLeaf } from './occupation-catalog.ts';

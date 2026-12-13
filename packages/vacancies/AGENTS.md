@@ -1,6 +1,6 @@
 # `@job-market/vacancies`
 
-Задаёт контракт полей вакансии, который заполняют экстракторы, и записывает вакансию в `vacancies`.
+Задаёт контракт полей вакансии, который заполняют экстракторы, отдаёт листья дерева профессий для промпта и записывает вакансию в `vacancies`.
 
 ## Граница
 
@@ -10,6 +10,7 @@
 | справочники значений как `Schema`                                    | сами значения, таблица `vacancies` и её `CHECK` — `@job-market/database`           |
 | нормализация зарплаты модели (`normalizeSalary`)                     | какие поля источник даёт готовыми и откуда берётся зарплата — экстрактор домена    |
 | запись строки `vacancies`: `fingerprint`, `search_vector`, профессия | связь строки источника с вакансией и транзакция вокруг записи — пайплайн источника |
+| листья дерева профессий и сверка выбора модели с деревом             | таблица `occupations` и её наполнение — `@job-market/database`                     |
 
 `saveVacancy` не открывает транзакцию: связь строки источника с вакансией — запрос вызывающего, и он оборачивает запись и связь в свою `db.transaction`. Транзакция `@effect/sql` привязана к файберу, поэтому `yield* Db` внутри `saveVacancy` пишет в неё.
 
@@ -21,6 +22,8 @@
 | `Seniority`, `Workplace`, `WorkHours`, `ContractType`, `HiringParty`, `SalaryPeriod`, `LanguageLevel`, `Salary` | справочники значений (`Schema.Literals` из констант `@job-market/database/values`) и схема вилки                                                              |
 | `normalizeSalary(salary)` → `Salary` или `undefined`                                                            | чистая функция: вилка модели с проверенными границами и валютой; `undefined` — бессмыслица, вакансия остаётся без зарплаты                                    |
 | `saveVacancy(draft)` → `Effect<string, EffectDrizzleQueryError, Db>`                                            | вставляет вакансию и возвращает её id. Ошибка запроса drizzle приходит как есть                                                                               |
+| `loadOccupationLeaves()` → `Effect<readonly OccupationLeaf[], EffectDrizzleQueryError, Db>`                     | листья дерева профессий для промпта: `id`, `path` — названия узлов от ребёнка `root` до листа, `description`; порядок — по пути                               |
+| `OccupationLeaf`                                                                                                | тип листа                                                                                                                                                     |
 | `VacancyDraft`                                                                                                  | вход `saveVacancy`: `VacancyFields` и то, что даёт источник: ссылка, название, даты, `companyId`, места текстом, `salarySource`, исходное описание для поиска |
 
 ## Правила
@@ -31,7 +34,10 @@
 - **`normalizeSalary` оставляет вилку, только если в ней есть смысл.** Граница не больше нуля или не число становится `null`; без обеих границ, с `min` больше `max` или с валютой не из трёх латинских букв — `undefined`. Валюта приводится к верхнему регистру, пустой `raw` — к `null`. Сумма без валюты не сравнима с другими, поэтому такую вилку не пишем.
 - **`fingerprint` — SHA-256 от JSON-массива `[компания, название]`,** оба нормализованы: NFKC, нижний регистр, всё, что не буква и не цифра, — один пробел, пробелы по краям убраны. Стран в хеше нет: мест, сведённых к справочнику, у вакансии нет.
 - **`search_vector` строится при вставке словарями `russian` и `english` сразу.** Вес A — название, B — компания, C — `summary`, обязанности, требования и условия, D — исходное описание источника (`sourceDescription`). Навыков у вакансии нет, поэтому вес B держит компанию.
-- **Профессия — всегда `root`, `is_remote_from_anywhere` — `false`, `locations` — места источника как есть.** Дерева профессий в промпте и сведения мест к гео-справочнику нет: `root` значит «отнести некуда», и узел `root` заводит миграция.
+- **Лист дерева профессий — неархивный узел без неархивных детей; `root` листом не бывает.** Правило — чистая функция `occupationLeavesOf` над строками `occupations` (`src/occupation-catalog.ts`).
+- **Профессия вакансии — выбор модели, сверенный с деревом.** `saveVacancy` загружает дерево и зовёт чистую `resolvedOccupationId`: лист остаётся, а `null`, не лист, архивный узел, `root` и неизвестный id становятся `root` («отнести некуда»). `suggested_occupation` — слова модели из `VacancyFields.suggestedOccupation` как есть: их пишут, когда подходящего листа нет.
+- **`VacancyFields.occupationId` — строка, а не перечисление листьев:** дерево лежит в базе, а схема — константа модуля. Выбор вне дерева не ошибка извлечения, а `root` при записи.
+- **`is_remote_from_anywhere` — `false`, `locations` — места источника как есть.** Сведения мест к гео-справочнику нет.
 
 ## Эджкейсы
 
@@ -42,19 +48,19 @@
 Запись — минимальная версия `VacancyStore.save` из `docs/architecture/api-boards-services/README.md`:
 
 - **Только вставка.** Обновления вакансии по изменённой строке источника и закрытия (`close`) нет.
-- **Нет мест, навыков, профессий, зарплаты в USD и дублей.** `vacancy_locations` и `vacancy_skills` не пишутся, `salary_month_*_usd` и `duplicate_of_id` — `NULL`.
+- **Нет мест, навыков, зарплаты в USD и дублей.** `vacancy_locations` и `vacancy_skills` не пишутся, `salary_month_*_usd` и `duplicate_of_id` — `NULL`.
 - **Нет нормализации текста для поиска** (`c++` → `cpp`, `react.js` → `react`, `docs/architecture/ingestion-schema/README.md`, раздел «Поиск»): вектор строится из текста как есть.
-- **`saveVacancy` — функция, а не сервис `VacancyStore`:** она ходит только в базу (корневой `AGENTS.md`, раздел «Effect»).
+- **`saveVacancy` — функция, а не сервис `VacancyStore`, а `loadOccupationLeaves` и сверка профессии — функции, а не сервис `OccupationCatalog`:** они ходят только в базу (корневой `AGENTS.md`, раздел «Effect»).
 
 ## Зависимости
 
-- Использует: `@job-market/database` (`vacancies`, `Db`, значения перечислений); внешние: `effect` (`Schema`), `drizzle-orm` (запрос вставки и `search_vector`).
-- Используют: `@job-market/api-boards` (`VacancyFields` в схеме ответа модели, `normalizeSalary`, `saveVacancy`).
+- Использует: `@job-market/database` (`vacancies`, `occupations`, `Db`, значения перечислений); внешние: `effect` (`Schema`), `drizzle-orm` (запрос вставки и `search_vector`).
+- Используют: `@job-market/api-boards` (`VacancyFields` в схеме ответа модели, `normalizeSalary`, `saveVacancy`, `loadOccupationLeaves` для промпта).
 
 ## Команды
 
-| Команда                                    | Что делает                                                               |
-| ------------------------------------------ | ------------------------------------------------------------------------ |
-| `pnpm --filter @job-market/vacancies test` | `normalizeSalary`, `fingerprint` и веса `search_vector` на тестовой базе |
+| Команда                                    | Что делает                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @job-market/vacancies test` | `normalizeSalary`, `fingerprint`, листья и сверка профессии на чистых данных, веса `search_vector` на тестовой базе |
 
 Тесты на базе — да: тест `saveVacancy` пишет вакансию без компании и удаляет её после прогона.
