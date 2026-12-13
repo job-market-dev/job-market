@@ -3,6 +3,7 @@
   "buildCommand": "if [ \"$VERCEL_ENV\" = production ] || [ \"$VERCEL_ENV\" = preview ]; then NODE_ENV=production pnpm db:migrate; fi && pnpm build",
   "crons": [
     { "path": "/api/cron/api-boards", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/currency-rates", "schedule": "30 3 * * *" },
     {
       "path": "/api/cron/claude-agent",
       "schedule": "7,22,37,52 * * * *"

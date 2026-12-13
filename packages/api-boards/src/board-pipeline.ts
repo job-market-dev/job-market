@@ -1,17 +1,33 @@
 import { Db, boards, rawJobs } from '@job-market/database';
-import { eq, sql } from 'drizzle-orm';
-import { Clock, Effect } from 'effect';
+import { and, asc, eq, lte, sql } from 'drizzle-orm';
+import { Cause, Clock, DateTime, Effect } from 'effect';
 
 import { BoardFetcher } from './board-fetcher.ts';
 import type { Board, BoardRawJob } from './board-job.ts';
 
-const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
+const BOARDS_PER_RUN = 5;
+const POLL_CONCURRENCY = 5;
+
+export const claimDueBoards = Effect.fn('claimDueBoards')(function* (
+  limit: number,
+) {
   const db = yield* Db;
-  return yield* db
-    .select({ id: boards.id, provider: boards.provider, url: boards.url })
+  const now = DateTime.toDate(yield* DateTime.now);
+  const dueBoardIds = db
+    .select({ id: boards.id })
     .from(boards)
-    .where(eq(boards.enabled, true))
-    .orderBy(boards.createdAt, boards.id);
+    .where(and(eq(boards.enabled, true), lte(boards.nextRunAt, now)))
+    .orderBy(asc(boards.nextRunAt), asc(boards.id))
+    .limit(limit)
+    .for('update', { skipLocked: true });
+  return yield* db
+    .update(boards)
+    .set({
+      nextRunAt: sql`${now.toISOString()}::timestamptz + make_interval(mins => ${boards.intervalMinutes})`,
+      updatedAt: sql`now()`,
+    })
+    .where(sql`${boards.id} = any(array(${dueBoardIds}))`)
+    .returning({ id: boards.id, provider: boards.provider, url: boards.url });
 });
 
 const upsertBoardRawJobs = Effect.fn('upsertBoardRawJobs')(function* (
@@ -61,6 +77,7 @@ export type BoardPipelineRun = {
   readonly boards: number;
   readonly fetched: number;
   readonly inserted: number;
+  readonly failedBoards: number;
   readonly polls: readonly BoardPoll[];
 };
 
@@ -83,15 +100,34 @@ const pollBoard = Effect.fn('pollBoard')(function* (
   return poll;
 });
 
+const pollBoardOrLogFailure = Effect.fn('pollBoardOrLogFailure')(function* (
+  board: Board & { readonly id: string },
+) {
+  return yield* pollBoard(board).pipe(
+    Effect.catch((error) =>
+      Effect.logError('API board poll failed', Cause.fail(error)),
+    ),
+    Effect.annotateLogs({
+      boardId: board.id,
+      provider: board.provider,
+      url: board.url,
+    }),
+  );
+});
+
 export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
-  const enabledBoards = yield* listEnabledBoards();
-  const polls = yield* Effect.forEach(enabledBoards, pollBoard, {
-    concurrency: 1,
+  const dueBoards = yield* claimDueBoards(BOARDS_PER_RUN);
+  const outcomes = yield* Effect.forEach(dueBoards, pollBoardOrLogFailure, {
+    concurrency: POLL_CONCURRENCY,
   });
+  const polls = outcomes.filter(
+    (poll): poll is BoardPoll => poll !== undefined,
+  );
   const summary: BoardPipelineRun = {
     boards: polls.length,
     fetched: polls.reduce((sum, poll) => sum + poll.fetched, 0),
     inserted: polls.reduce((sum, poll) => sum + poll.inserted, 0),
+    failedBoards: outcomes.length - polls.length,
     polls,
   };
   return summary;

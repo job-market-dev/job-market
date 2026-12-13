@@ -73,9 +73,15 @@ export function modelAnswer(
   };
 }
 
+type TestBoardSchedule = {
+  readonly enabled?: boolean;
+  readonly nextRunAt?: Date;
+  readonly intervalMinutes?: number;
+};
+
 export const createBoardWithJobs = Effect.fn('createBoardWithJobs')(function* (
   titles: readonly string[],
-  enabled: boolean = true,
+  { enabled = true, nextRunAt, intervalMinutes }: TestBoardSchedule = {},
 ) {
   const db = yield* Db;
   const url = `https://boards.greenhouse.io/test-${randomUUID()}`;
@@ -92,6 +98,8 @@ export const createBoardWithJobs = Effect.fn('createBoardWithJobs')(function* (
       name: 'Parse test board',
       companyId: company.id,
       enabled,
+      nextRunAt,
+      intervalMinutes,
     })
     .returning({ id: boards.id });
   assert.ok(board !== undefined);
@@ -133,6 +141,26 @@ export const rawJobsOf = Effect.fn('rawJobsOf')(function* (boardId: string) {
     .from(rawJobs)
     .where(eq(rawJobs.boardId, boardId))
     .orderBy(rawJobs.externalId);
+});
+
+export const updateRawJob = Effect.fn('updateRawJob')(function* (
+  rawJobId: string,
+  fields: Partial<typeof rawJobs.$inferInsert>,
+) {
+  const db = yield* Db;
+  yield* db.update(rawJobs).set(fields).where(eq(rawJobs.id, rawJobId));
+});
+
+export const nextRunAtOf = Effect.fn('nextRunAtOf')(function* (
+  boardId: string,
+) {
+  const db = yield* Db;
+  const [board] = yield* db
+    .select({ nextRunAt: boards.nextRunAt })
+    .from(boards)
+    .where(eq(boards.id, boardId));
+  assert.ok(board !== undefined);
+  return board.nextRunAt;
 });
 
 export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
