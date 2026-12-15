@@ -17,6 +17,14 @@
       "entry": [
         "src/**/*.test.ts"
       ]
+    },
+    "evals": {
+      "entry": [
+        "src/**/*.ts"
+      ],
+      "ignore": [
+        "tasks/**"
+      ]
     }
   },
   "ignore": [
