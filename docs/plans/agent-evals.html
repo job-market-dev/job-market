@@ -888,7 +888,7 @@
           <h3>Карта компонентов</h3>
           <p class="small muted">
             Схема компонентов по нотации C4: что есть внутри workflow <code>evals.yml</code> и
-            команд <code>evals/</code> и с чем они связаны. Порядок шагов показывает следующая
+            команд <code>packages/evals/</code> и с чем они связаны. Порядок шагов показывает следующая
             карточка. Блок — имя, [тип: технология] и что делает. Стрелка идёт от того, кто начинает
             действие, подпись — что он делает и [как]; ответы не рисуются.
           </p>
@@ -1134,12 +1134,18 @@
             </li>
             <li>
               15 декабря 2026: Ivan решил: проверки для 35 и 24 пишем сами, пакет
-              evals/ на обычном TypeScript). Итог прогона всегда «зачтён» или «не зачтён»: судья
+              packages/evals на обычном TypeScript, без Effect (П18). Итог прогона всегда «зачтён» или «не зачтён»: судья
               голосует 3 раза, «не знаю» — пометка ⚠, а не отдельный итог (П7, П12–П14).
             </li>
             <li>
               15 декабря 2026: Ivan согласился с тремя голосами судьи. Открытых вопросов нет,
               статус — «требует ревью». Способ закрыть репозиторий от агента проверяет Э0.
+            </li>
+            <li>
+              15 декабря 2026: по ревью пакет перенесён в packages/evals, в Э1 добавлены его
+              AGENTS.md, turbo.json, tsconfig.json, конфиги oxlint и oxfmt и строка в README.md.
+              Отступление «без Effect» записано правилом П18 и в AGENTS.md пакета; README пакета
+              заменён на AGENTS.md.
             </li>
           </ul>
         </div>
@@ -1286,7 +1292,7 @@
               "116 не годится: на base без правок скрытые тесты проходят (6 из 6) — они ничего не проверяют.",
             ],
           ],
-          eff: [["evals/tasks/116/", "нет → черновик", "+папка без p2p.json"]],
+          eff: [["packages/evals/tasks/116/", "нет → черновик", "+папка без p2p.json"]],
           note: "plan отказывает в прогоне с этой задачей (П2)",
         },
         {
@@ -1294,10 +1300,10 @@
           t: "Сверка судьи с Ivan",
           chat: [
             ["me", "оценивает 12 прогонов на странице по тем же вопросам → «Скачать оценки»"],
-            ["tool", "labels.json → evals/human/labels.json, коммит"],
+            ["tool", "labels.json → packages/evals/human/labels.json, коммит"],
             ["bot", "Совпадение с судьёй: J1 11 из 12, J2 12 из 12, J3 9 из 12, J5 ±1 в 10 из 12"],
           ],
-          eff: [["evals/human/labels.json", "0 → 12 прогонов", "+60 ответов"]],
+          eff: [["packages/evals/human/labels.json", "0 → 12 прогонов", "+60 ответов"]],
           note: "где судья расходится с Ivan — список прогонов со ссылками (П15)",
         },
       ];
@@ -1324,7 +1330,7 @@
         ],
         [
           "Задачи без тестов в эталоне, кроме 35 и 24",
-          "на старте 7 задач; новые добавляются по README",
+          "на старте 7 задач; новые добавляются по packages/evals/AGENTS.md",
         ],
         [
           "Выводы о мелкой разнице по цифрам",
@@ -1508,7 +1514,7 @@
         [
           "Мало задач для цифр",
           "7 × 3 отличает конфиги только при разнице около 20 п. п.; исследование AGENTS.md (arXiv 2602.11988) на 438 задачах нашло +2–4%",
-          "цифры ловят грубые поломки; разницу смотрим глазами; сравнение по каждой задаче (П14); задачи добавляем по README",
+          "цифры ловят грубые поломки; разницу смотрим глазами; сравнение по каждой задаче (П14); задачи добавляем по packages/evals/AGENTS.md",
         ],
         [
           "current завышен",
@@ -1644,7 +1650,7 @@
         ]
           .map(([a, b]) => `<tr><td><code>${esc(a)}</code></td><td class="small">${esc(b)}</td></tr>`)
           .join("") +
-        `<tr><td colspan="2" class="small muted">Страница статическая: index.html, app.js, diff2html и data/*.js, без сервера. Открывается из zip артефакта или из evals/.out/&lt;id&gt;/ после pnpm evals:report. Оценки Ivan живут в localStorage, пока он их не скачает.</td></tr>`;
+        `<tr><td colspan="2" class="small muted">Страница статическая: index.html, app.js, diff2html и data/*.js, без сервера. Открывается из zip артефакта или из packages/evals/.out/&lt;id&gt;/ после pnpm evals:report. Оценки Ivan живут в localStorage, пока он их не скачает.</td></tr>`;
       $("nogo").innerHTML =
         `<tr><th>Не делаем</th><th>Почему</th></tr>` +
         NOGO.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="muted">${esc(b)}</td></tr>`).join("");
@@ -2003,7 +2009,7 @@
               y: 40,
               w: 300,
               h: 560,
-              label: "evals/ · команды pnpm evals:* [Контейнер]",
+              label: "packages/evals/ · команды pnpm evals:* [Контейнер]",
             },
           ],
           [
@@ -2548,7 +2554,7 @@
             m: "ret",
             a: 1,
             b: 0,
-            label: "evals/.out/<id>/index.html",
+            label: "packages/evals/.out/<id>/index.html",
             note: "Копию Claude кладёт в project files, папку agent-evals/reports/.",
           },
           {
@@ -2568,7 +2574,7 @@
           x: 20,
           y: 20,
           w: 330,
-          loc: "evals/tasks/<id>/task.toml; рядом instruction.md (текст задачи) и tests/ (скрытые тесты по путям репозитория, test.sh для структурных проверок, p2p.json от validate)",
+          loc: "packages/evals/tasks/<id>/task.toml; рядом instruction.md (текст задачи) и tests/ (скрытые тесты по путям репозитория, test.sh для структурных проверок, p2p.json от validate)",
           grain: "одна задача: issue, которое агент уже сделал и которое смержено.",
           f: [
             ["id", "string", "PK", false, "", "Номер эталонного PR: «112».", "по PR находится и base, и эталон."],
@@ -2621,7 +2627,7 @@
           x: 20,
           y: 300,
           w: 330,
-          loc: "evals/configs/<name>.yaml",
+          loc: "packages/evals/configs/<name>.yaml",
           grain: "одна настройка агента, с которой он делает задачи.",
           f: [
             ["name", "string", "PK", false, "", "Имя конфига: current, no-agents-md, bare.", ""],
@@ -2771,7 +2777,7 @@
           x: 880,
           y: 300,
           w: 360,
-          loc: "evals/human/labels.json в main",
+          loc: "packages/evals/human/labels.json в main",
           grain: "оценка Ivan по одному вопросу об одном прогоне.",
           f: [
             ["trial", "string", "PK FK1", false, "", "Прогон: путь его ref.", ""],
@@ -2971,7 +2977,7 @@
         { group: "Задачи" },
         [
           "П1",
-          "Задача — папка evals/tasks/<номер PR>/ по образцу Harbor: instruction.md (текст issue и раздел «Интерфейс»), task.toml, tests/ (скрытые тесты по путям репозитория, test.sh, p2p.json). Эталон — коммит мержа PR, base — его первый родитель.",
+          "Задача — папка packages/evals/tasks/<номер PR>/ по образцу Harbor: instruction.md (текст issue и раздел «Интерфейс»), task.toml, tests/ (скрытые тесты по путям репозитория, test.sh, p2p.json). Эталон — коммит мержа PR, base — его первый родитель.",
           "определение",
           "task.ts при чтении; new-task.ts при создании",
           "task.test",
@@ -3053,7 +3059,7 @@
           "П12",
           "Судья отвечает на каждый вопрос таблицы «Вопросы судьи» отдельным вызовом, 3 раза (решение Ivan): «да», «нет» или «не знаю» с причиной в 1–3 предложения; J5 — 1–5. Ответ вопроса — большинство из трёх; «не знаю» и ничья считаются как «нет» и дают пометку ⚠ «судья не уверен»; J5 — медиана. Видит issue, AGENTS.md (корень main, пакеты base), чек-лист ревью, дифф прогона против base, дифф эталона с пометкой «пример хорошего решения, не единственно верного» и лог агента. Не видит имени конфига и номера повтора.",
           "поведение",
-          "judge.ts; тексты вопросов — evals/judge/*.md",
+          "judge.ts; тексты вопросов — packages/evals/judge/*.md",
           "judge.test",
         ],
         [
@@ -3092,6 +3098,14 @@
           "report.ts; report/page/app.js",
           "report.test",
         ],
+        { group: "Код обвязки" },
+        [
+          "П18",
+          "Обвязка packages/evals пишется на обычном TypeScript, без Effect (решение Ivan): это отступление от раздела «Effect» корневого AGENTS.md. Вместо Schema — проверка полей в task.ts, config.ts и judge.ts; вместо Schedule и Effect.timeout — повтор и таймаут в judge.ts и run-agent.ts; вместо Config — чтение окружения в одном месте. Правило записано в packages/evals/AGENTS.md, чтобы агент Э1–Э7 не переводил обвязку на Effect.",
+          "поведение",
+          "packages/evals/AGENTS.md",
+          "",
+        ],
       ];
       $("rulesTable").innerHTML =
         `<tr><th>№</th><th>Правило</th><th>Вид</th><th>Где проверяется</th><th>Тест</th></tr>` +
@@ -3120,7 +3134,7 @@
           kind: "исследование",
           g: [2, 0],
           q: [
-            "Claude Code CLI с CLAUDE_CODE_OAUTH_TOKEN под отдельным пользователем agent в задании ubuntu-latest отвечает на промпт. Какую версию CLI сейчас ставит claude-code-action@v1 — ту же закрепить в evals/package.json.",
+            "Claude Code CLI с CLAUDE_CODE_OAUTH_TOKEN под отдельным пользователем agent в задании ubuntu-latest отвечает на промпт. Какую версию CLI сейчас ставит claude-code-action@v1 — ту же закрепить в packages/evals/package.json.",
             "Прокси mitmproxy с правилами по пути и iptables по uid agent. От agent: gh pr view 112 -R job-market-dev/job-market, curl на github.com/job-market-dev/job-market/pull/112, raw.githubusercontent.com, codeload.github.com, api.github.com/repos/spotsccc/job-market, api.github.com/search/code — 403. Работают: curl github.com/Effect-TS/effect, WebFetch на effect.website, gh api repos/Effect-TS/effect, pnpm add, api.anthropic.com без расшифровки. Сертификат прокси принимают Node (NODE_EXTRA_CA_CERTS), git, curl и gh.",
             "agent не читает каталог обвязки ($GITHUB_WORKSPACE) и окружение раннера (GITHUB_TOKEN).",
             "--output-format stream-json --verbose: где в логе модель, num_turns, total_cost_usd, вызовы инструментов. Принимает ли CLI --effort.",
@@ -3132,41 +3146,46 @@
         {
           id: "Э1",
           t: "Задачи и их проверка",
-          res: "7 задач в evals/tasks, pnpm evals:validate принимает каждую",
+          res: "7 задач в packages/evals/tasks, pnpm evals:validate принимает каждую",
           gres: "7 проверенных задач",
           g: [0, 1],
-          newDirs: ["evals"],
+          newDirs: ["packages/evals"],
           ctx: [
             ["vitest", "npm"],
             ["smol-toml", "npm"],
             ["GitHub API", "ext"],
           ],
           mods: [
-            ["pnpm-workspace.yaml", "chg", "пакет evals", []],
             ["package.json", "chg", "evals:new-task, evals:validate", ["new-task.ts", "validate.ts"]],
-            ["knip.json", "chg", "workspace evals; evals/tasks/** — не код пакета", []],
-            ["evals/package.json", "new", "@job-market/evals, тег tooling, зависимости обвязки", []],
-            ["evals/src/task.ts", "new", "читает task.toml и instruction.md, проверяет поля", ["smol-toml"]],
+            ["knip.json", "chg", "workspace packages/evals; packages/evals/tasks/** — не код пакета", []],
+            ["README.md", "chg", "строка в таблице пакетов со ссылкой на packages/evals/AGENTS.md", []],
+            ["packages/evals/package.json", "new", "@job-market/evals, зависимости обвязки; скрипты check-types (tsc), lint, format, format:check, test", []],
+            ["packages/evals/turbo.json", "new", "тег tooling", []],
+            ["packages/evals/tsconfig.json", "new", "по образцу packages/geo; tasks/** исключены", []],
+            ["packages/evals/.oxlintrc.json", "new", "extends @job-market/oxlint-config; tasks/** в ignorePatterns", []],
+            ["packages/evals/oxfmt.config.ts", "new", "реэкспорт baseConfig из @job-market/oxfmt-config; tasks/** исключены", []],
+            ["packages/evals/AGENTS.md", "new", "по docs/package-agents-template.md: обвязка без Effect (П18), формат задачи (П1, П3, П6), как добавить задачу", []],
+            ["packages/evals/src/task.ts", "new", "читает task.toml и instruction.md, проверяет поля", ["smol-toml"]],
             [
-              "evals/src/new-task.ts",
+              "packages/evals/src/new-task.ts",
               "new",
               "по номеру PR: issue, base, эталон, тесты эталона → черновик папки; ссылки → пути (П6)",
               ["task.ts", "GitHub API"],
             ],
             [
-              "evals/src/run-tests.ts",
+              "packages/evals/src/run-tests.ts",
               "new",
               "пересоздаёт схему, migrate:test, кладёт скрытые тесты, гоняет их, test.sh и P2P",
               ["task.ts", "vitest"],
             ],
             [
-              "evals/src/validate.ts",
+              "packages/evals/src/validate.ts",
               "new",
               "эталон 3 раза, base 1 раз, имена из импортов, p2p.json",
               ["run-tests.ts", "task.ts"],
             ],
             [
-              "evals/tasks/*/task.toml",
+              "packages/evals/tasks/*/task.toml",
               "new",
               "с instruction.md и tests/: 112, 111, 110, 109, 108 — тесты из эталона; 35 и 24 — test.sh по критериям issue (решение Ivan)",
               [],
@@ -3174,19 +3193,19 @@
           ],
           tests: [
             [
-              "evals/src/task.test.ts",
+              "packages/evals/src/task.test.ts",
               "new",
               "unit: ссылка github.com/spotsccc/job-market/blob/6f9eff09…/docs/architecture/ingestion-schema/README.md → docs/architecture/ingestion-schema/README.md; ссылка на arxiv.org не меняется; файла нет на base → «файла нет в рабочей копии»; task.toml без reference_sha → ошибка с именем поля",
               ["task.ts", "new-task.ts"],
             ],
             [
-              "evals/src/validate.test.ts",
+              "packages/evals/src/validate.test.ts",
               "new",
               "unit: тест импортирует claimDueBoards, issue его называет → ок; импортирует saveVacancyAndLinkRawJob, issue — нет → ошибка с именем и файлом; P2P = прошли на base ∩ прошли на эталоне − файлы, которые меняет эталон; эталон прошёл 2 из 3 → «не годится»",
               ["validate.ts"],
             ],
             [
-              "evals/src/run-tests.test.ts",
+              "packages/evals/src/run-tests.test.ts",
               "new",
               "unit: команды запуска — сначала пересоздание схемы и migrate:test; файл агента с путём скрытого теста заменяется; P2P берутся в версии base",
               ["run-tests.ts"],
@@ -3201,14 +3220,14 @@
           gres: "рабочая копия с конфигом",
           g: [1, 1],
           ctx: [
-            ["evals/src/task.ts", "Э1"],
+            ["packages/evals/src/task.ts", "Э1"],
             ["yaml", "npm"],
           ],
           mods: [
-            ["evals/configs/*.yaml", "new", "current, no-agents-md, bare (таблица «Конфигурации»)", []],
-            ["evals/src/config.ts", "new", "читает YAML, проверяет значения, слой: какие файлы откуда", ["yaml"]],
+            ["packages/evals/configs/*.yaml", "new", "current, no-agents-md, bare (таблица «Конфигурации»)", []],
+            ["packages/evals/src/config.ts", "new", "читает YAML, проверяет значения, слой: какие файлы откуда", ["yaml"]],
             [
-              "evals/src/prepare.ts",
+              "packages/evals/src/prepare.ts",
               "new",
               "git archive base → git init, слой конфига, удалить CLAUDE.md, один коммит, pnpm install",
               ["config.ts", "task.ts"],
@@ -3217,13 +3236,13 @@
           ],
           tests: [
             [
-              "evals/src/config.test.ts",
+              "packages/evals/src/config.test.ts",
               "new",
               "unit: current → корень из main, пакеты из base, skills из main; bare → ни одного AGENTS.md и .claude/skills; WebSearch в allowed_tools → пометка «мимо фильтра» в снимке; agents_md_root: dev → ошибка с именем поля и списком значений",
               ["config.ts"],
             ],
             [
-              "evals/src/prepare.test.ts",
+              "packages/evals/src/prepare.test.ts",
               "new",
               "module: на временном git-репозитории задача 35 с current → CLAUDE.md нет, корневой AGENTS.md = main, packages/logger/AGENTS.md = base; git log — 1 коммит, git remote пуст",
               ["prepare.ts"],
@@ -3238,9 +3257,9 @@
           gres: "ref с итогом агента",
           g: [2, 1],
           ctx: [
-            ["evals/src/prepare.ts", "Э2"],
-            ["evals/src/config.ts", "Э2"],
-            ["evals/src/task.ts", "Э1"],
+            ["packages/evals/src/prepare.ts", "Э2"],
+            ["packages/evals/src/config.ts", "Э2"],
+            ["packages/evals/src/task.ts", "Э1"],
             ["@anthropic-ai/claude-code", "npm"],
           ],
           mods: [
@@ -3250,33 +3269,33 @@
               "workflow_dispatch: tasks, configs, repeats = 3; job plan; job trial: matrix, max-parallel 10, fail-fast false, Postgres 17, шаг «проверка изоляции»",
               ["plan.ts", "prepare.ts", "sandbox.sh", "run-agent.ts", "store.ts"],
             ],
-            ["evals/src/plan.ts", "new", "матрица и id прогона; отказ по П2 и E12", ["config.ts", "task.ts"]],
-            ["evals/sandbox/sandbox.sh", "new", "пользователь agent, права на каталоги, mitmproxy, сертификат, iptables", ["filter.py"]],
-            ["evals/sandbox/filter.py", "new", "правила mitmproxy: закрытые пути и владельцы (П5)", []],
+            ["packages/evals/src/plan.ts", "new", "матрица и id прогона; отказ по П2 и E12", ["config.ts", "task.ts"]],
+            ["packages/evals/sandbox/sandbox.sh", "new", "пользователь agent, права на каталоги, mitmproxy, сертификат, iptables", ["filter.py"]],
+            ["packages/evals/sandbox/filter.py", "new", "правила mitmproxy: закрытые пути и владельцы (П5)", []],
             [
-              "evals/src/run-agent.ts",
+              "packages/evals/src/run-agent.ts",
               "new",
               "промпт + instruction.md, флаги из конфига, sudo -u agent claude -p, таймаут, лог stream-json",
               ["prompt.md", "config.ts", "@anthropic-ai/claude-code"],
             ],
-            ["evals/src/prompt.md", "new", "промпт агента (карточка «Промпт агента»)", []],
-            ["evals/src/store.ts", "new", "дерево агента → коммит с родителем base, маскировка секретов, git push ref", []],
+            ["packages/evals/src/prompt.md", "new", "промпт агента (карточка «Промпт агента»)", []],
+            ["packages/evals/src/store.ts", "new", "дерево агента → коммит с родителем base, маскировка секретов, git push ref", []],
           ],
           tests: [
             [
-              "evals/src/plan.test.ts",
+              "packages/evals/src/plan.test.ts",
               "new",
               "unit: 2 задачи × 2 конфига × 1 = 4 сочетания; повторы 0 → ошибка; задача без p2p → «задача 116 не проверена»; 10 задач × 9 конфигов × 3 = 270 → ошибка с числом и пределом 256",
               ["plan.ts"],
             ],
             [
-              "evals/src/run-agent.test.ts",
+              "packages/evals/src/run-agent.test.ts",
               "new",
               "unit: промпт одинаков для current и bare; effort не задан → флага нет; allowedTools — из конфига",
               ["run-agent.ts"],
             ],
             [
-              "evals/src/store.test.ts",
+              "packages/evals/src/store.test.ts",
               "new",
               "module: на временном репозитории незакоммиченная правка попадает в ref; два коммита агента → один коммит с родителем base; токен в логе → ***; правка корневого AGENTS.md из main в current → layer_conflicts",
               ["store.ts"],
@@ -3291,31 +3310,31 @@
           gres: "тесты, проверки, судья",
           g: [3, 1],
           ctx: [
-            ["evals/src/run-tests.ts", "Э1"],
+            ["packages/evals/src/run-tests.ts", "Э1"],
             [".github/workflows/evals.yml", "Э3"],
             ["@ast-grep/cli", "npm"],
           ],
           mods: [
-            ["evals/src/grade.ts", "new", "скрытые тесты и P2P, check-types и lint base, ast-grep main против base", ["run-tests.ts", "@ast-grep/cli"]],
-            ["evals/judge/*.md", "new", "тексты J1–J5 и L, общая шапка с материалами (П12)", []],
-            ["evals/src/judge.ts", "new", "вопрос за вопросом через claude -p, разбор ответа, поиск по логу (П7)", ["judge/*.md"]],
-            ["evals/src/verdict.ts", "new", "verdict по П13", []],
+            ["packages/evals/src/grade.ts", "new", "скрытые тесты и P2P, check-types и lint base, ast-grep main против base", ["run-tests.ts", "@ast-grep/cli"]],
+            ["packages/evals/judge/*.md", "new", "тексты J1–J5 и L, общая шапка с материалами (П12)", []],
+            ["packages/evals/src/judge.ts", "new", "вопрос за вопросом через claude -p, разбор ответа, поиск по логу (П7)", ["judge/*.md"]],
+            ["packages/evals/src/verdict.ts", "new", "verdict по П13", []],
           ],
           tests: [
             [
-              "evals/src/grade.test.ts",
+              "packages/evals/src/grade.test.ts",
               "new",
               "unit: ast-grep на base — 12 нарушений в 5 файлах, в прогоне — те же 12 и 1 новое → effect_patterns_new = 1; нарушение переехало в другой файл — считается новым",
               ["grade.ts"],
             ],
             [
-              "evals/src/judge.test.ts",
+              "packages/evals/src/judge.test.ts",
               "new",
               "unit: голоса да, да, не знаю → «да» с ⚠; да, нет, не знаю → «нет» с ⚠; J5 2, 4, 5 → 4; ответ без reason → повтор, снова без → «не знаю»; в запросе нет имени конфига; удалённые файлы — списком; в логе curl github.com → ⚠",
               ["judge.ts"],
             ],
             [
-              "evals/src/verdict.test.ts",
+              "packages/evals/src/verdict.test.ts",
               "new",
               "unit: всё «да», J5 = 4 → passed; J5 = 3 → failed; J2 «не знаю» большинством → failed и ⚠; L «да» → failed; agent_status error → error без оценок; timeout → оценивается как есть",
               ["verdict.ts"],
@@ -3329,38 +3348,38 @@
           res: "по прогону собирается страница: таблица, диффы рядом, лог, судья",
           gres: "страница отчёта",
           g: [4, 1],
-          newDirs: ["evals/src/report"],
+          newDirs: ["packages/evals/src/report"],
           ctx: [
             ["diff2html", "npm"],
             [".github/workflows/evals.yml", "Э3"],
           ],
           mods: [
             [
-              "evals/src/report/report.ts",
+              "packages/evals/src/report/report.ts",
               "new",
               "git fetch refs/evals/<id>, диффы, тексты файлов, data/*.js, копия страницы",
               ["aggregate.ts", "page/index.html"],
             ],
-            ["evals/src/report/aggregate.ts", "new", "ячейки и итоги по П14", []],
-            ["evals/src/report/page/index.html", "new", "каркас страницы, виды из раздела 1", ["page/app.js"]],
-            ["evals/src/report/page/app.js", "new", "таблица, прогон, сравнение 2–4, diff2html", ["diff2html"]],
+            ["packages/evals/src/report/aggregate.ts", "new", "ячейки и итоги по П14", []],
+            ["packages/evals/src/report/page/index.html", "new", "каркас страницы, виды из раздела 1", ["page/app.js"]],
+            ["packages/evals/src/report/page/app.js", "new", "таблица, прогон, сравнение 2–4, diff2html", ["diff2html"]],
             ["package.json", "chg", "evals:report", ["report.ts"]],
           ],
           tests: [
             [
-              "evals/src/report/aggregate.test.ts",
+              "packages/evals/src/report/aggregate.test.ts",
               "new",
               "unit: 2 passed, 1 error из 3 → 2 из 2, «все» — да; 2 passed, 1 failed → 2 из 3, «все» — нет; ⚠ на итог не влияет, но считается; задача без ref → «нет данных»",
               ["aggregate.ts"],
             ],
             [
-              "evals/src/report/report.test.ts",
+              "packages/evals/src/report/report.test.ts",
               "new",
               "unit: .eval/ нет в диффах; файлы «против эталона» — объединение изменённых агентом и эталоном",
               ["report.ts"],
             ],
           ],
-          note: "evals.yml: job report после trial (if: always()), загрузка evals/.out/<id> артефактом. Данные страницы — data/*.js, а не JSON: из file:// браузер не даст fetch.",
+          note: "evals.yml: job report после trial (if: always()), загрузка packages/evals/.out/<id> артефактом. Данные страницы — data/*.js, а не JSON: из file:// браузер не даст fetch.",
         },
         {
           id: "Э6",
@@ -3368,15 +3387,15 @@
           res: "Ivan оценивает прогоны на странице, страница показывает совпадение с судьёй",
           gres: "совпадение с Ivan",
           g: [4, 2],
-          ctx: [["evals/src/report/report.ts", "Э5"]],
+          ctx: [["packages/evals/src/report/report.ts", "Э5"]],
           mods: [
-            ["evals/src/report/page/app.js", "chg", "вид #labels: форма, localStorage, «Скачать оценки»", []],
-            ["evals/src/report/aggregate.ts", "chg", "совпадение по вопросам (П15)", ["labels.json"]],
-            ["evals/human/labels.json", "new", "оценки Ivan (раздел 4)", []],
+            ["packages/evals/src/report/page/app.js", "chg", "вид #labels: форма, localStorage, «Скачать оценки»", []],
+            ["packages/evals/src/report/aggregate.ts", "chg", "совпадение по вопросам (П15)", ["labels.json"]],
+            ["packages/evals/human/labels.json", "new", "оценки Ivan (раздел 4)", []],
           ],
           tests: [
             [
-              "evals/src/report/aggregate.test.ts",
+              "packages/evals/src/report/aggregate.test.ts",
               "chg",
               "unit: J1 Ivan «да», судья «да» → совпало; J5 Ivan 4, судья 2 → не совпало; J5 4 и 5 → совпало",
               ["aggregate.ts"],
@@ -3386,14 +3405,13 @@
         },
         {
           id: "Э7",
-          t: "README и пробный прогон",
+          t: "AGENTS.md и пробный прогон",
           res: "прогон 2 конфигов на 2 задачах по 1 повтору прошёл, страница в project files",
           gres: "приёмка 2 × 2 × 1",
           g: [4, 0],
           ctx: [],
           mods: [
-            ["evals/README.md", "new", "как добавить задачу и конфиг, как запустить прогон и собрать страницу", []],
-            ["README.md", "chg", "строка про evals/", []],
+            ["packages/evals/AGENTS.md", "chg", "как добавить конфиг (П8), как запустить прогон и собрать страницу", []],
           ],
           tests: [],
           note: "Пробный прогон: задачи 112 и 109, конфиги current и bare, 1 повтор (S1). Страницу Claude копирует в project files, agent-evals/reports/<id>/.",
@@ -3519,7 +3537,7 @@
           }),
         );
         const workspace = (k) =>
-          /^((apps|packages)\/[^/]+|evals)$/.test(k.slice(REPO.length + 1));
+          /^(apps|packages)\/[^/]+$/.test(k.slice(REPO.length + 1));
         const upIn = (f, keys) => {
           let up = f.parent;
           while (up && !keys.has(up)) up = frames[up].parent;
