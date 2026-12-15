@@ -79,7 +79,6 @@ jobs:
           --health-retries 15
     env:
       WORK: /srv/eval/work
-      OUT: ${{ github.workspace }}/../eval-out
       RUN_ID: ${{ needs.plan.outputs.run_id }}
       TASK: ${{ matrix.task }}
       CONFIG: ${{ matrix.config }}
@@ -94,6 +93,8 @@ jobs:
           node-version-file: .node-version
       - name: Install tools
         run: |
+          echo "OUT=$RUNNER_TEMP/eval-out" >> "$GITHUB_ENV"
+          OUT="$RUNNER_TEMP/eval-out"
           npm i -g pnpm@10.33.0
           pnpm install --frozen-lockfile
           curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION" >/dev/null
@@ -159,7 +160,7 @@ jobs:
         if: always()
         with:
           name: eval-${{ matrix.task }}-${{ matrix.config }}-${{ matrix.repeat }}
-          path: ${{ github.workspace }}/../eval-out
+          path: ${{ runner.temp }}/eval-out
           include-hidden-files: true
 
   report:
