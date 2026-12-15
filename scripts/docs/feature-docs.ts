@@ -63,6 +63,9 @@ function checkHeadings(
   }
 }
 
+const MESSAGE =
+  /^(\w+)\s*(-->>|->>|--\)|-\)|-->|->|--x|-x)[+-]?\s*(\w+)\s*:(.*)$/;
+
 function checkScenario(
   path: string,
   lines: readonly string[],
@@ -77,7 +80,37 @@ function checkScenario(
     errors.push(
       `${path}: в «Сценарии» нужен блок \`\`\`mermaid, который начинается с sequenceDiagram`,
     );
+    return;
   }
+  const end = lines.findIndex(
+    (line, index) => index > start && line.trim() === '```',
+  );
+  const messages = lines
+    .slice(start + 1, end)
+    .map((line) => MESSAGE.exec(line.trim()))
+    .filter((match) => match !== null)
+    .map(([, from = '', arrow = '', to = '', text = '']) => ({
+      from,
+      arrow,
+      to,
+      text,
+    }));
+  messages.forEach((call, index) => {
+    if (call.arrow !== '->>' || call.from === call.to) return;
+    const answered = messages
+      .slice(index + 1)
+      .some(
+        (reply) =>
+          reply.arrow === '-->>' &&
+          reply.from === call.to &&
+          reply.to === call.from,
+      );
+    if (!answered) {
+      errors.push(
+        `${path}: в «Сценарии» на вызов ${call.from}->>${call.to} «${call.text.trim()}» нет ответа ${call.to}-->>${call.from}`,
+      );
+    }
+  });
 }
 
 const DATA_ACCESS: ReadonlySet<string> = new Set([
