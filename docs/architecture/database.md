@@ -209,7 +209,7 @@ erDiagram
 
 ### vacancies
 
-Вакансия, извлечённая из строки источника. Ссылку держит строка источника (`api_boards.raw_jobs.vacancy_id`), а вакансия знает только вид источника; ссылка, дата и название источника скопированы сюда, поэтому лента и поиск читают одну таблицу. Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.
+Вакансия, извлечённая из строки источника. Ссылку держит строка источника (`api_boards.raw_jobs.vacancy_id`), а вакансия знает только вид источника; ссылка, дата и название источника скопированы сюда, чтобы лента и поиск читали одну таблицу. Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -219,12 +219,12 @@ erDiagram
 | `source_name` | `text` | NOT NULL |  | Название источника: для доски — `api_boards.boards.name`. |
 | `posted_at` | `timestamptz` | NOT NULL |  | Первая публикация в источнике. |
 | `expires_at` | `timestamptz` | NULL |  | Срок приёма откликов из источника. |
-| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — не закрыта. |
+| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — не закрыта. Сейчас не пишется: вакансии не закрываются. |
 | `closed_reason` | `text` | NULL |  | Почему закрылась: `gone` — пропала из источника, `source_closed` — источник отдал её закрытой, `expired` — прошёл `expires_at`, `manual` — закрыли руками. |
 | `language` | `char(2)` | NOT NULL |  | Язык текста вакансии, ISO 639-1; определяет модель. |
-| `requisition_id` | `text` | NULL |  | Id заявки на найм у работодателя, если источник его отдаёт. |
+| `requisition_id` | `text` | NULL |  | Id заявки на найм у работодателя, если источник его отдаёт. Сейчас не пишется. |
 | `fingerprint` | `text` | NOT NULL |  | SHA-256 нормализованных компании и названия: поиск кандидатов в дубли. |
-| `duplicate_of_id` **FK** | `uuid` | NULL |  | Оригинал, если вакансия — дубль той же вакансии из другого источника. Дубль ссылается прямо на оригинал, цепочек нет; лента показывает только строки с NULL. → `vacancies.id`, `ON DELETE SET NULL`. |
+| `duplicate_of_id` **FK** | `uuid` | NULL |  | Оригинал, если вакансия — дубль той же вакансии из другого источника. Дубль ссылается прямо на оригинал, цепочек нет. Сейчас не пишется: дубли не ищутся. → `vacancies.id`, `ON DELETE SET NULL`. |
 | `title` | `text` | NOT NULL |  | Название роли. |
 | `occupation_id` **FK** | `text` | NOT NULL |  | Профессия: лист дерева `occupations`; `root`, если модель не выбрала подходящий лист. → `occupations.id`, `ON DELETE RESTRICT`. |
 | `suggested_occupation` | `text` | NULL |  | Профессия словами модели, если подходящего листа в дереве нет. |
@@ -241,7 +241,7 @@ erDiagram
 | `contract_types` | `text[]` | NOT NULL | `'{}'::text[]` | Форма найма: `employee` — штат, `contractor` — контракт или B2B, `freelance` — проект, `temporary` — срочный найм. |
 | `salary_min` | `numeric` | NULL |  | Нижняя граница базовой вилки, как в источнике. |
 | `salary_max` | `numeric` | NULL |  | Верхняя граница базовой вилки, как в источнике. |
-| `salary_currency` | `text` | NULL |  | Валюта вилки, код ISO 4217. |
+| `salary_currency` | `text` | NULL |  | Валюта вилки: из текста — код ISO 4217 заглавными, от провайдера — как в `api_boards.raw_jobs.salary_currency`, без проверки. |
 | `salary_period` | `text` | NULL |  | Период вилки: `hour`, `day`, `week`, `month`, `year`. |
 | `salary_gross` | `boolean` | NULL |  | `true` — до налогов, `false` — на руки; NULL — не сказано. |
 | `salary_source` | `text` | NULL |  | Откуда вилка: `provider` — из полей API, `text` — из описания. |
@@ -288,7 +288,7 @@ erDiagram
 
 ### vacancy_skills
 
-Навык вакансии: как в тексте и, если узнан, ссылка на справочник `skills`.
+Навык вакансии: как в тексте и, если узнан, ссылка на справочник `skills`. Сейчас таблицу ничто не пишет: разбор навыки не извлекает.
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -385,12 +385,12 @@ erDiagram
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `date` **PK** | `date` | NOT NULL |  | День курса. |
-| `currency` **PK** | `text` | NOT NULL |  | Код валюты ISO 4217. |
+| `currency` **PK** | `text` | NOT NULL |  | Трёхбуквенный код валюты заглавными: ISO 4217, но проходят и трёхбуквенные тикеры криптовалют из API курсов. |
 | `usd_rate` | `numeric` | NOT NULL |  | Сколько USD стоит единица валюты. |
 
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
-| CHECK `currency_rates_currency_check` | `"currency" ~ '^[A-Z]{3}$'` | Код валюты — три заглавные буквы ISO 4217. |
+| CHECK `currency_rates_currency_check` | `"currency" ~ '^[A-Z]{3}$'` | Код валюты — три заглавные латинские буквы. |
 | CHECK `currency_rates_usd_rate_check` | `"usd_rate" > 0` | Курс положительный. |
 
 ### geo_countries
@@ -506,10 +506,10 @@ erDiagram
 | `enabled` | `boolean` | NOT NULL | `true` | Опрашивать ли доску. Доску с вакансиями не удаляют, а выключают. |
 | `interval_minutes` | `integer` | NOT NULL | `1440` | Через сколько минут после взятия в опрос доску опросить снова. |
 | `next_run_at` | `timestamptz` | NOT NULL | `now()` | Не раньше какого момента опрос. Крон сдвигает его на `interval_minutes` вперёд в момент, когда берёт доску, поэтому параллельный запуск ту же доску не возьмёт. |
-| `last_fetched_at` | `timestamptz` | NULL |  | Конец последнего опроса, удачного или нет. |
-| `last_success_at` | `timestamptz` | NULL |  | Конец последнего удачного опроса. |
-| `consecutive_failures` | `integer` | NOT NULL | `0` | Сколько опросов подряд упали. |
-| `last_error` | `text` | NULL |  | Ошибка последнего неудачного опроса. |
+| `last_fetched_at` | `timestamptz` | NULL |  | Конец последнего опроса, удачного или нет. Сейчас не пишется: опрос пишет итог только в лог. |
+| `last_success_at` | `timestamptz` | NULL |  | Конец последнего удачного опроса. Сейчас не пишется. |
+| `consecutive_failures` | `integer` | NOT NULL | `0` | Сколько опросов подряд упали. Сейчас не пишется и всегда 0. |
+| `last_error` | `text` | NULL |  | Ошибка последнего неудачного опроса. Сейчас не пишется: сбой опроса виден только в логе. |
 | `created_at` | `timestamptz` | NOT NULL | `now()` | Когда доску добавили. |
 | `updated_at` | `timestamptz` | NOT NULL | `now()` | Когда строку меняли последний раз. |
 
@@ -537,15 +537,15 @@ erDiagram
 | `workplace` | `text` | NULL |  | Формат работы `remote`, `hybrid` или `onsite`, если API отдаёт его готовым (`workplaceType` Ashby). |
 | `salary_min` | `numeric` | NULL |  | Нижняя граница вилки, если API отдаёт её готовой. |
 | `salary_max` | `numeric` | NULL |  | Верхняя граница вилки, если API отдаёт её готовой. |
-| `salary_currency` | `text` | NULL |  | Валюта вилки из API, код ISO 4217. |
+| `salary_currency` | `text` | NULL |  | Валюта вилки как её отдал API (`currencyCode` Ashby), формат не проверяется. |
 | `salary_period` | `text` | NULL |  | Период вилки из API: `hour`, `day`, `week`, `month`, `year`; переходит в `vacancies.salary_period` без перевода. |
 | `content` | `text` | NOT NULL |  | Описание вакансии в Markdown. |
 | `published_at` | `timestamptz` | NOT NULL |  | Первая публикация у провайдера; идёт в `vacancies.posted_at`. |
 | `expires_at` | `timestamptz` | NULL |  | Срок приёма откликов, если провайдер его даёт; идёт в `vacancies.expires_at`. |
 | `raw` | `jsonb` | NOT NULL |  | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. Обновляется на каждом опросе. |
 | `content_hash` | `text` | NOT NULL |  | SHA-256 полей вакансии, кроме `external_id` и `raw`: другой хеш — вакансия у провайдера изменилась. |
-| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась: пропала с доски или API отдал её закрытой. NULL — открыта. |
-| `vacancy_id` **FK** | `uuid` | NULL |  | Вакансия, созданная разбором этой строки. NULL — строка ещё не разобрана или вакансию удалили, и строку можно разобрать заново. → `vacancies.id`, `ON DELETE SET NULL`. |
+| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — открыта. Сейчас не пишется: опрос не закрывает пропавшие с доски вакансии, поэтому всегда NULL. |
+| `vacancy_id` **FK** | `uuid` | NULL |  | Вакансия, созданная разбором этой строки. NULL — строка не разобрана или вакансию удалили; удалённая вакансия оставляет строку в `done`, и разбор её заново не берёт. → `vacancies.id`, `ON DELETE SET NULL`. |
 | `status` | `text` | NOT NULL | `'pending'` | Где строка в разборе: `pending`, `done` или `failed`. |
 | `attempts` | `integer` | NOT NULL | `0` | Сколько раз разбор строки заканчивался, удачно или нет. |
 | `processed_at` | `timestamptz` | NULL |  | Когда последний разбор закончился, с любым итогом. |

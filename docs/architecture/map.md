@@ -35,7 +35,7 @@ flowchart LR
 ## Пакеты
 
 Генерируется из `package.json` и тегов в `turbo.json` пакетов: `pnpm docs:generate`. Стрелка — «зависит от».
-Пакет может зависеть только от пакетов ниже по слою: `tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration` ← `app`.
+Пакет может зависеть только от пакетов ниже по слою: `tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration` ← `app`; в `tooling`, `infra` и `domain` — ещё и от пакетов своего слоя (`turbo.json`, `boundaries`).
 
 <!-- generated:packages:start -->
 ```mermaid

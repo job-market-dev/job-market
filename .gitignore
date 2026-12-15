@@ -20,5 +20,3 @@ next-env.d.ts
 
 .pnpm-store/
 .vercel
-
-# собранные страницы docs/architecture

@@ -80,6 +80,12 @@ function checkScenario(
   }
 }
 
+const DATA_ACCESS: ReadonlySet<string> = new Set([
+  'читает',
+  'пишет',
+  'читает, пишет',
+]);
+
 const NO_TABLES = 'Таблиц не трогает.';
 
 function checkData(
@@ -108,8 +114,14 @@ function checkData(
     }
     const link = LINK.exec(firstCell)?.[1];
     const expectedLink = `../database.md#${githubAnchor(name)}`;
-    if (link !== undefined && link !== expectedLink) {
+    if (link !== expectedLink) {
       errors.push(`${path}: ссылка на ${name} должна быть ${expectedLink}`);
+    }
+    const access = (row.split('|')[2] ?? '').trim();
+    if (!DATA_ACCESS.has(access)) {
+      errors.push(
+        `${path}: в «Данных» у ${name} «Как» — ${[...DATA_ACCESS].join(' / ')}, а не «${access}»`,
+      );
     }
   }
 }
