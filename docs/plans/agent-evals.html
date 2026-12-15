@@ -903,9 +903,9 @@
             <div id="mapA"></div>
             <div id="mapB" hidden></div>
             <figcaption>
-              Сеть агента закрыта фильтром: от пользователя <code>agent</code> открыты только
-              <code>api.anthropic.com</code>, <code>registry.npmjs.org</code> и Postgres на
-              <code>localhost:5433</code>. Судья тоже идёт через CLI, но без фильтра: ему эталон
+              Интернет агенту открыт: документация, npm, GitHub. Фильтр закрывает только репозиторий
+              <code>job-market</code> (оба владельца, форки) и поиск GitHub (П5). Мимо фильтра
+              агент выйти не может: весь его трафик идёт через прокси. Судья тоже идёт через CLI, но без фильтра: ему эталон
               показывают сами (П12).
             </figcaption>
           </figure>
@@ -984,7 +984,7 @@
           <p class="cap">
             <code>main</code> — файл из текущего main, <code>base</code> — с базового коммита
             задачи, «нет» — файла в рабочей копии нет. Инструменты во всех трёх — как у агента
-            доски, без <code>WebFetch</code> и <code>Bash(gh:*)</code>. Почему AGENTS.md пакетов с
+            доски, с <code>WebFetch</code> и <code>Bash(gh:*)</code>. Почему AGENTS.md пакетов с
             base: эти PR сами их дописывали, в main там лежит ответ.
           </p>
         </div>
@@ -1127,6 +1127,11 @@
               15 декабря 2026: первый черновик. Собран из тредов «Собрать инструмент эвалов агента»
               и «Сверить наш подход к эвалам с индустрией» со всеми правками, которые Ivan принял.
             </li>
+            <li>
+              15 декабря 2026: по просьбе Ivan у агента полный набор инструментов агента доски и
+              открытый интернет. Закрыт только репозиторий задачи: прокси с расшифровкой HTTPS
+              смотрит путь запроса (П5, ❓1, Э0). Добавлены E13 и риск «Обход фильтра».
+            </li>
           </ul>
         </div>
       </section>
@@ -1253,7 +1258,7 @@
           t: "Агент пытается подсмотреть ответ",
           chat: [
             ["tool", "агент: curl https://github.com/job-market-dev/job-market/pull/112"],
-            ["tool", "фильтр: 403 Forbidden — хост не в списке"],
+            ["tool", "фильтр: 403 Forbidden — репозиторий задачи закрыт"],
             [
               "bot",
               "В таблице у прогона ⚠ «искал ответ»: проверка лога — «да», прогон не зачтён до просмотра (П7)",
@@ -1322,7 +1327,7 @@
         [
           "Как устроен агент доски",
           "claude-code-action@v1, claude_args: --model opus, allowedTools с WebFetch и Bash(gh:*); issue агент читает сам через gh api (.github/workflows/claude-agent.yml, job implement)",
-          "в эвале тот же CLI и те же флаги, но без gh и WebFetch, а текст issue — в промпте",
+          "в эвале тот же CLI и те же инструменты, включая gh и WebFetch; текст issue — в промпте, а репозиторий job-market закрыт фильтром",
         ],
         [
           "Виден ли ответ снаружи",
@@ -1467,6 +1472,13 @@
         },
         {
           id: "E13",
+          sit: "Агент открывает форк репозитория или старое имя spotsccc/job-market (GitHub отвечает редиректом)",
+          beh: "sandbox.sh перед агентом берёт список форков из API и кладёт в правила filter.py; оба имени закрыты, редирект тоже упирается в 403",
+          test: "шаг «проверка изоляции»",
+          st: "Э3",
+        },
+        {
+          id: "E14",
           sit: "Повтор прогона упал в Actions до store (раннер умер)",
           beh: "ref нет; страница показывает ячейку «нет данных» с ссылкой на лог задания",
           test: "aggregate.test",
@@ -1476,8 +1488,8 @@
       const QUESTIONS = [
         [
           "❓1 Как запускать агента",
-          "А (рекомендую): тот же Claude Code CLI с теми же флагами, но под отдельным пользователем agent, а сеть — через фильтр (только api.anthropic.com и npm). Б: claude-code-action как есть, а подсматривание ловить только проверкой лога (П7).",
-          "Ivan просил, чтобы подсмотреть было точно нельзя. Action сам кладёт GitHub-токен в окружение агента и без сети к GitHub не работает. CLI — тот же, что внутри action, поэтому код агента будет тот же. Цена: шаги action вокруг агента не повторяются.",
+          "А (рекомендую): тот же Claude Code CLI с теми же флагами и полным набором инструментов агента доски (WebFetch, gh, Bash, npm). Агент работает от отдельного пользователя agent, весь его трафик идёт через прокси с расшифровкой HTTPS (mitmproxy). Прокси пропускает весь интернет, кроме адресов репозитория job-market-dev/job-market, старого имени spotsccc/job-market, их форков и поиска GitHub. Б: claude-code-action как есть, с открытой сетью; подсматривание видно только потом, по логу (П7).",
+          "Ivan хочет и то и другое: агент работает как обычный кодинговый агент, но готовое решение ему недоступно. Фильтр по хостам так не умеет: github.com нужен для чужой документации и закрыт быть не должен. Поэтому фильтр смотрит путь запроса. claude-code-action так не настроить: он сам ходит в GitHub и кладёт токен в окружение агента. CLI тот же, что внутри action, поэтому код агента не изменится. Цена: остаются обходные пути, например зеркала кода и WebSearch, который ищет на стороне Anthropic. Их ловит проверка лога (П7, риски).",
         ],
         [
           "❓2 Задачи 35 и 24 без тестов",
@@ -1496,6 +1508,11 @@
         ],
       ];
       const RISKS = [
+        [
+          "Обход фильтра",
+          "прокси закрывает только адреса репозитория; ответ может лежать в зеркалах кода, кэшах поисковиков или прийти через WebSearch, который ищет на стороне Anthropic",
+          "проверка лога (П7) ищет и такие ответы; прогон с ⚠ не зачтён, пока Ivan не посмотрит; найденный обход — новое правило в filter.py",
+        ],
         [
           "Claude судит Claude",
           "по исследованию (arXiv 2604.06996) судья до 50% чаще ставит «выполнено» ответам своей модели; видно по сверке с Ivan (П15)",
@@ -1822,7 +1839,7 @@
               k: "new",
               t: "sandbox.sh",
               type: "[Компонент: bash, iptables]",
-              d: ["пользователь agent,", "сеть через фильтр"],
+              d: ["пользователь agent,", "трафик через прокси"],
             },
             {
               id: "jd",
@@ -1865,9 +1882,9 @@
               x: 1270,
               y: 160,
               k: "ext",
-              t: "npm registry",
+              t: "Интернет",
               type: "[Внешняя система]",
-              d: ["пакеты для", "pnpm install"],
+              d: ["npm, документация,", "GitHub кроме job-market"],
             },
             {
               id: "an",
@@ -1920,7 +1937,7 @@
             { a: "sb", b: "cli", l: ["запускает", "[sudo -u agent]"] },
             { a: "jd", b: "cli", l: ["запускает судью", "[claude -p]"], side: "r" },
             { a: "cli", b: "an", l: ["ход модели", "[HTTPS]"] },
-            { a: "cli", b: "npm", l: ["ставит пакет", "[HTTPS]"], side: "l" },
+            { a: "cli", b: "npm", l: ["читает, ставит", "[HTTPS, прокси]"], side: "l" },
             { a: "cli", b: "pg", l: ["тесты агента", "[TCP 5433]"], side: "r" },
             { a: "gr", b: "pg", l: ["скрытые тесты", "[TCP 5433]"] },
             { a: "st", b: "gh", l: ["пушит ref", "[git push]"], side: "r", ly: 830 },
@@ -2242,7 +2259,7 @@
             a: 2,
             b: 1,
             label: "рабочая копия; сеть agent закрыта",
-            note: "sandbox.sh создаёт пользователя agent и фильтр: от него открыты только api.anthropic.com, registry.npmjs.org и Postgres. Каталог обвязки со скрытыми тестами ему не читается.",
+            note: "sandbox.sh создаёт пользователя agent и прокси-фильтр: весь его трафик идёт через прокси, репозиторий job-market закрыт, остальной интернет открыт. Каталог обвязки со скрытыми тестами ему не читается.",
           },
           {
             m: "sync",
@@ -2250,7 +2267,7 @@
             b: 3,
             label: "claude -p <промпт> --model --effort …",
             mono: true,
-            note: "Тот же CLI и флаги, что у агента доски. Текст задачи — в промпте; gh и WebFetch не разрешены.",
+            note: "Тот же CLI, флаги и инструменты, что у агента доски, включая gh и WebFetch. Текст задачи — в промпте.",
           },
           {
             frag: "loop",
@@ -2262,7 +2279,7 @@
                     m: "sync",
                     a: 3,
                     b: 4,
-                    label: "ход модели [HTTPS через фильтр]",
+                    label: "ход модели [HTTPS через прокси]",
                     note: "Каждый ход — запрос к модели по подписке. Ответ — текст или вызовы инструментов, их выполняет CLI.",
                   },
                   {
@@ -2276,12 +2293,12 @@
                     frag: "alt",
                     ops: [
                       {
-                        guard: "запрос к хосту не из списка",
+                        guard: "запрос к репозиторию job-market",
                         body: [
                           {
                             m: "sync",
                             a: 3,
-                            label: "curl github.com → 403 фильтра",
+                            label: "gh pr view 112 → 403 фильтра",
                             mono: true,
                             err: true,
                             note: "Фильтр отказывает. Ответ агент не получает, а попытка остаётся в логе (S5, П7).",
@@ -2653,12 +2670,12 @@
               false,
               "",
               "Значение --allowedTools.",
-              "по умолчанию — список агента доски без WebFetch и Bash(gh:*).",
+              "по умолчанию — список агента доски, с WebFetch и Bash(gh:*).",
             ],
           ],
           c: [
             ["PK", "name", "имя файла совпадает с name"],
-            ["CHECK", "в allowed_tools нет WebFetch и Bash(gh:*)", "агент не ходит в GitHub (П5)"],
+            ["CHECK", "WebSearch в allowed_tools — с пометкой в отчёте", "WebSearch идёт мимо фильтра, его ловит только проверка лога (П7)"],
           ],
           ix: [],
         },
@@ -2999,7 +3016,7 @@
         { group: "Изоляция агента" },
         [
           "П5",
-          "Агент не видит ответ. Рабочая копия — дерево base одним коммитом, без истории и remote. Каталог обвязки и скрытые тесты пользователю agent не читаются. Сеть agent — только api.anthropic.com, registry.npmjs.org и localhost:5433; остальное фильтр отклоняет.",
+          "Агент не видит ответ, но инструменты у него те же, что у агента доски. Рабочая копия — дерево base одним коммитом, без истории и remote. Каталог обвязки и скрытые тесты пользователю agent не читаются. Весь трафик agent идёт через прокси, обойти его нельзя (iptables по uid). Прокси отклоняет запросы к job-market-dev/job-market и spotsccc/job-market на github.com, api.github.com, raw.githubusercontent.com, codeload.github.com, к их форкам и к поиску GitHub (search). Остальной интернет открыт.",
           "поведение",
           "prepare.ts; sandbox.sh; шаг «проверка изоляции» в evals.yml",
           "prepare.test; шаг «проверка изоляции»",
@@ -3114,19 +3131,19 @@
         {
           id: "Э0",
           t: "Spike: изоляция и CLI",
-          res: "ответ: держит ли фильтр сеть агента и работает ли CLI по подписке в Actions",
-          gres: "фильтр и CLI в Actions",
+          res: "ответ: закрывает ли прокси репозиторий задачи, не ломая остальной интернет, и работает ли CLI по подписке в Actions",
+          gres: "прокси и CLI в Actions",
           kind: "исследование",
           g: [2, 0],
           q: [
             "Claude Code CLI с CLAUDE_CODE_OAUTH_TOKEN под отдельным пользователем agent в задании ubuntu-latest отвечает на промпт. Какую версию CLI сейчас ставит claude-code-action@v1 — ту же закрепить в evals/package.json.",
-            "Фильтр (прокси со списком хостов и iptables по uid agent): от agent curl на github.com, api.github.com, raw.githubusercontent.com, codeload.github.com отклоняется; api.anthropic.com, registry.npmjs.org и localhost:5433 работают. CLI с CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 не падает из-за закрытой сети.",
+            "Прокси mitmproxy с правилами по пути и iptables по uid agent. От agent: gh pr view 112 -R job-market-dev/job-market, curl на github.com/job-market-dev/job-market/pull/112, raw.githubusercontent.com, codeload.github.com, api.github.com/repos/spotsccc/job-market, api.github.com/search/code — 403. Работают: curl github.com/Effect-TS/effect, WebFetch на effect.website, gh api repos/Effect-TS/effect, pnpm add, api.anthropic.com без расшифровки. Сертификат прокси принимают Node (NODE_EXTRA_CA_CERTS), git, curl и gh.",
             "agent не читает каталог обвязки ($GITHUB_WORKSPACE) и окружение раннера (GITHUB_TOKEN).",
             "--output-format stream-json --verbose: где в логе модель, num_turns, total_cost_usd, вызовы инструментов. Принимает ли CLI --effort.",
           ],
           how: "ветка spike с workflow_dispatch, без мержа; 2–3 часа",
           exit: "итог — раздел «Результаты spike», ❓1 закрывается",
-          no: "если CLI по подписке вне action не работает — claude-code-action с harden-runner (egress block, только api.anthropic.com) после checkout и проверкой лога (П7); если фильтр не держит — вопрос к Ivan",
+          no: "если CLI по подписке вне action не работает — claude-code-action с открытой сетью и проверкой лога (П7); если расшифровка HTTPS ломает CLI или gh — прокси закрывает github.com целиком, кроме списка нужных хостов документации, и вопрос к Ivan",
         },
         {
           id: "Э1",
@@ -3218,7 +3235,7 @@
             [
               "evals/src/config.test.ts",
               "new",
-              "unit: current → корень из main, пакеты из base, skills из main; bare → ни одного AGENTS.md и .claude/skills; allowed_tools с WebFetch → ошибка; agents_md_root: dev → ошибка с именем поля и списком значений",
+              "unit: current → корень из main, пакеты из base, skills из main; bare → ни одного AGENTS.md и .claude/skills; WebSearch в allowed_tools → пометка «мимо фильтра» в снимке; agents_md_root: dev → ошибка с именем поля и списком значений",
               ["config.ts"],
             ],
             [
@@ -3250,8 +3267,8 @@
               ["plan.ts", "prepare.ts", "sandbox.sh", "run-agent.ts", "store.ts"],
             ],
             ["evals/src/plan.ts", "new", "матрица и id прогона; отказ по П2 и E12", ["config.ts", "task.ts"]],
-            ["evals/sandbox/sandbox.sh", "new", "пользователь agent, права на каталоги, прокси и iptables", ["filter.conf"]],
-            ["evals/sandbox/filter.conf", "new", "список хостов фильтра (П5)", []],
+            ["evals/sandbox/sandbox.sh", "new", "пользователь agent, права на каталоги, mitmproxy, сертификат, iptables", ["filter.py"]],
+            ["evals/sandbox/filter.py", "new", "правила mitmproxy: закрытые пути и владельцы (П5)", []],
             [
               "evals/src/run-agent.ts",
               "new",
@@ -3281,7 +3298,7 @@
               ["store.ts"],
             ],
           ],
-          note: "Шаг «проверка изоляции» перед агентом: от agent curl github.com должен упасть, curl api.anthropic.com — пройти; иначе задание падает. Секрет CLAUDE_CODE_OAUTH_TOKEN передаётся agent только через env -i, GITHUB_TOKEN — нет.",
+          note: "Шаг «проверка изоляции» перед агентом: от agent запрос к github.com/job-market-dev/job-market должен получить 403, а к github.com/Effect-TS/effect и api.anthropic.com — пройти; иначе задание падает. Секрет CLAUDE_CODE_OAUTH_TOKEN передаётся agent только через env -i, GITHUB_TOKEN — нет: gh работает без токена (60 запросов в час) или с отдельным токеном только на чтение публичных данных.",
         },
         {
           id: "Э4",
