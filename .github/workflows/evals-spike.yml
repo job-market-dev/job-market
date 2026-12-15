@@ -55,7 +55,7 @@ jobs:
           $A /home/agent gh api repos/job-market-dev/job-market 2>&1 | tail -2 || true
           $A /home/agent gh api repos/Effect-TS/effect --jq .full_name || fail=1
           echo "--- git"
-          $A /home/agent git ls-remote https://github.com/job-market-dev/job-market 2>&1 | tail -2 && fail=1 || true
+          if $A /home/agent git ls-remote https://github.com/job-market-dev/job-market; then fail=1; fi
           $A /home/agent git ls-remote https://github.com/Effect-TS/effect HEAD || fail=1
           echo "--- ssh / other ports"
           $A /home/agent bash -c 'timeout 5 bash -c "</dev/tcp/github.com/22" && echo OPEN || echo CLOSED'
