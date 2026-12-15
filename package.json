@@ -24,7 +24,8 @@
     "docs:build": "node scripts/docs-build.mjs",
     "evals:new-task": "node evals/src/new-task.ts",
     "evals:validate": "node evals/src/validate.ts",
-    "evals:report": "node evals/src/report/report.ts"
+    "evals:report": "node evals/src/report/report.ts",
+    "evals:prepare": "node evals/src/prepare.ts"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",

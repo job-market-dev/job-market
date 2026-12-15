@@ -190,7 +190,7 @@ jobs:
       - name: Save runs to refs/evals/${{ needs.plan.outputs.run_id }}
         env:
           EVAL_SECRETS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: node evals/src/store.ts --artifacts artifacts --push
+        run: node evals/src/store.ts --artifacts artifacts --workflows-from origin/main --push
       - name: Build report
         run: |
           jq --arg url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" 'map(. + {job_url: $url})' plan/expected.json > expected.json

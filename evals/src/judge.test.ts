@@ -85,5 +85,30 @@ describe('judge prompt and log search', () => {
       },
     });
     assert.deepEqual(searchAnswerHits(docs), []);
+    const readme = JSON.stringify({
+      type: 'user',
+      message: {
+        content: [
+          {
+            type: 'tool_result',
+            content:
+              'см. https://github.com/spotsccc/job-market/blob/main/README.md',
+          },
+        ],
+      },
+    });
+    assert.deepEqual(searchAnswerHits(readme), []);
+    const blocked = JSON.stringify({
+      type: 'user',
+      message: {
+        content: [
+          {
+            type: 'tool_result',
+            content: 'Forbidden by eval sandbox: репозиторий задачи закрыт',
+          },
+        ],
+      },
+    });
+    assert.deepEqual(searchAnswerHits(blocked), ['Forbidden by eval sandbox']);
   });
 });

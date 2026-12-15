@@ -71,12 +71,15 @@ function gitWithIndex(repo: string, index: string): Git {
     });
 }
 
+const workflowsDir = '.github/workflows';
+
 export function commitOnto(options: {
   readonly repo: string;
   readonly parent: string;
   readonly message: string;
   readonly patch: string;
   readonly extra?: Readonly<Record<string, string>>;
+  readonly workflowsFrom?: string | null;
 }): string {
   const index = join(tmpdir(), `eval-index-${process.pid}-${Date.now()}`);
   const run = gitWithIndex(options.repo, index);
@@ -84,12 +87,34 @@ export function commitOnto(options: {
     run(['read-tree', options.parent]);
     if (options.patch.trim() !== '')
       run(
-        ['apply', '--cached', '--binary', '--whitespace=nowarn'],
+        [
+          'apply',
+          '--cached',
+          '--binary',
+          '--whitespace=nowarn',
+          `--exclude=${workflowsDir}/*`,
+        ],
         options.patch,
       );
     for (const [path, content] of Object.entries(options.extra ?? {})) {
       const blob = run(['hash-object', '-w', '--stdin'], content).trim();
       run(['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`]);
+    }
+    if (options.workflowsFrom !== undefined && options.workflowsFrom !== null) {
+      run([
+        'rm',
+        '-r',
+        '-f',
+        '--cached',
+        '-q',
+        '--ignore-unmatch',
+        workflowsDir,
+      ]);
+      run([
+        'read-tree',
+        `--prefix=${workflowsDir}/`,
+        `${options.workflowsFrom}:${workflowsDir}`,
+      ]);
     }
     const tree = run(['write-tree']).trim();
     return run([
@@ -147,6 +172,7 @@ function isStoredResult(value: unknown): value is TrialResult {
 export function storeTrial(
   repo: string,
   dir: string,
+  workflowsFrom: string | null = null,
 ): { ref: string; commit: string } | null {
   const result = readJsonFile(join(dir, 'result.json'), isStoredResult);
   if (result === null) return null;
@@ -155,6 +181,7 @@ export function storeTrial(
     parent: result.base_sha,
     message: `eval: рабочая копия ${result.task} × ${result.config}`,
     patch: read(dir, 'overlay.diff'),
+    workflowsFrom,
   });
   const conflicts = result.layer_conflicts.join('\n');
   if (conflicts !== '')
@@ -165,6 +192,7 @@ export function storeTrial(
     message: `eval: ${result.task} × ${result.config} × ${result.repeat} — ${result.verdict}`,
     patch: read(dir, 'patch.diff'),
     extra: evalTree(dir),
+    workflowsFrom,
   });
   const ref = refName(result);
   execFileSync('git', ['update-ref', ref, commit], { cwd: repo });
@@ -177,6 +205,7 @@ function main(): void {
       artifacts: { type: 'string' },
       push: { type: 'boolean', default: false },
       'mask-only': { type: 'string' },
+      'workflows-from': { type: 'string' },
     },
   });
   const secrets = (process.env['EVAL_SECRETS'] ?? '')
@@ -195,7 +224,7 @@ function main(): void {
   for (const name of readdirSync(values.artifacts).toSorted()) {
     const dir = join(values.artifacts, name);
     maskDirectory(dir, secrets);
-    const stored = storeTrial(repoDir, dir);
+    const stored = storeTrial(repoDir, dir, values['workflows-from'] ?? null);
     if (stored === null) {
       console.log(`${name}: нет result.json — пропускаю`);
       continue;

@@ -64,4 +64,35 @@ describe('store', () => {
       ]).includes('secret'),
     );
   });
+
+  test('workflow files are taken from the given commit so GitHub accepts the ref without the workflows permission', () => {
+    const repo = repoWithCommit({
+      'a.ts': 'base\n',
+      '.github/workflows/ci.yml': 'old\n',
+    });
+    const base = repo.sha;
+    writeFiles(repo.dir, { '.github/workflows/ci.yml': 'new\n' });
+    run(repo.dir, ['commit', '-qam', 'main']);
+    const main = run(repo.dir, ['rev-parse', 'HEAD']);
+    const out = mkdtempSync(join(tmpdir(), 'eval-out-'));
+    writeFileSync(join(out, 'patch.diff'), '');
+    writeFileSync(join(out, 'overlay.diff'), '');
+    const result = {
+      run_id: 'r2',
+      task: '1',
+      config: 'bare',
+      repeat: 1,
+      base_sha: base,
+      verdict: 'failed',
+      layer_conflicts: [],
+    };
+    writeFileSync(join(out, 'result.json'), JSON.stringify(result));
+    const stored = storeTrial(repo.dir, out, main);
+    assert.ok(stored !== null);
+    assert.equal(
+      run(repo.dir, ['show', `${stored.commit}:.github/workflows/ci.yml`]),
+      'new',
+    );
+    assert.equal(run(repo.dir, ['show', `${stored.commit}:a.ts`]), 'base');
+  });
 });
