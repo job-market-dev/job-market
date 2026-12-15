@@ -44,7 +44,7 @@ jobs:
           CONFIGS: ${{ inputs.configs || 'all' }}
           REPEATS: ${{ inputs.repeats || '3' }}
         run: |
-          if [ "${{ github.event_name }}" = push ]; then read -r TASKS CONFIGS REPEATS < evals/.dev-run; fi
+          if [ "${{ github.event_name }}" = push ]; then read -r TASKS CONFIGS REPEATS _ < evals/.dev-run; fi
           node evals/src/plan.ts --tasks "$TASKS" --configs "$CONFIGS" --repeats "$REPEATS" --run-number "${{ github.run_number }}" --expected "$RUNNER_TEMP/expected.json"
       - uses: actions/upload-artifact@v7
         with:
