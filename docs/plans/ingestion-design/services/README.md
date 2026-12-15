@@ -3,7 +3,7 @@
 Домен забирает вакансии с досок компаний у провайдеров с открытым API и превращает каждую в
 строку `vacancies`. Работа разбита на шаги, каждый шаг — метод сервиса Effect. Наружу из пакета
 видны только сервисы и их слои. Внутри пакета сервис заводится только там, где есть внешняя
-зависимость: сеть или модель. Запросы к базе — обычные функции `Effect.fn`, которые сами делают `yield* Db`. Схема таблиц — [ingestion-schema](../ingestion-schema/README.md): таблицы
+зависимость: сеть или модель. Запросы к базе — обычные функции `Effect.fn`, которые сами делают `yield* Db`. Схема таблиц — [ingestion-schema](../schema/README.md): таблицы
 домена `boards`, `raw_jobs` и `fetch_runs` лежат в схеме Postgres `api_boards`.
 
 ## Очереди и база
@@ -34,7 +34,68 @@
 
 ## Пакеты и сервисы
 
-@diagram components.mmd
+```mermaid
+flowchart TB
+  cron(["Vercel Cron"])
+  qf(["Vercel Queues<br/><small>api-board-fetch</small>"])
+  qp(["Vercel Queues<br/><small>api-job-parse</small>"])
+  gh(["Greenhouse API<br/>Ashby API"])
+  llm(["Модель"])
+
+  subgraph web["apps/web · app"]
+    direction LR
+    rCron["<b>route cron/api-boards</b>"]
+    rFetch["<b>route queues/api-board-fetch</b>"]
+    rParse["<b>route queues/api-job-parse</b>"]
+    qLayer["<b>QueuesLive</b><br/><small>слой BoardFetchQueue, JobParseQueue</small>"]
+  end
+
+  subgraph boards["@job-market/api-boards · pipeline"]
+    direction TB
+    subgraph pub["публичные сервисы"]
+      direction LR
+      scheduler["<b>BoardScheduler</b><br/><small>tick</small>"]
+      boardPipe["<b>BoardPipeline</b><br/><small>run</small>"]
+      jobPipe["<b>JobPipeline</b><br/><small>run</small>"]
+    end
+    subgraph int["внутренние сервисы"]
+      direction LR
+      fetcher["<b>BoardFetcher</b><br/><small>fetchJobs</small>"]
+      extractor["<b>RawJobExtractor</b><br/><small>extract · свой промпт</small>"]
+    end
+    queries["<b>запросы</b><br/><small>функции с yield* Db · diffBoardJobs</small>"]
+  end
+
+  subgraph vac["@job-market/vacancies · domain"]
+    direction LR
+    locator["<b>VacancyLocator</b><br/><small>locate</small>"]
+    vstore["<b>VacancyStore</b><br/><small>save · close</small>"]
+    occ["<b>OccupationCatalog</b><br/><small>tree · resolve</small>"]
+    contract["<b>контракт VacancyFields</b><br/><small>схема · справочники · normalizeSalary</small>"]
+  end
+
+  subgraph dbp["@job-market/database · domain"]
+    db["<b>Db</b>"]
+  end
+
+  cron --> rCron --> scheduler
+  qf --> rFetch --> boardPipe
+  qp --> rParse --> jobPipe
+  scheduler --> queries
+  scheduler -. "BoardFetchQueue" .-> qLayer
+  boardPipe --> fetcher --> gh
+  boardPipe --> queries
+  boardPipe --> vstore
+  boardPipe -. "JobParseQueue" .-> qLayer
+  jobPipe --> queries
+  jobPipe --> extractor --> llm
+  extractor --> occ
+  extractor -. "схема полей" .-> contract
+  jobPipe --> locator
+  jobPipe --> vstore
+  qLayer --> qf & qp
+  queries & vstore & locator & occ --> db
+```
 
 | Пакет | Тег | Публичные сервисы | Внутренние сервисы |
 | --- | --- | --- | --- |
@@ -243,7 +304,36 @@ WHERE id IN (
 
 ## Опрос доски
 
-@diagram fetch.mmd
+```mermaid
+sequenceDiagram
+  autonumber
+  participant R as route cron/api-boards
+  participant S as BoardScheduler
+  participant QF as BoardFetchQueue
+  participant P as BoardPipeline
+  participant F as BoardFetcher
+  participant DB as Db
+  participant VS as VacancyStore
+  participant QP as JobParseQueue
+
+  R->>S: tick
+  rect rgba(128,128,128,0.12)
+  Note over S,QF: одна транзакция
+  S->>DB: claimDueBoards(limit): next_run_at += интервал
+  S->>QF: enqueue(BoardFetchJob[])
+  S->>DB: COMMIT
+  end
+  QF-->>P: run(boardId) из маршрута очереди
+  P->>DB: getBoard(boardId)
+  P->>F: fetchJobs(board)
+  F-->>P: BoardJob[]
+  P->>DB: listBoardRawJobs(boardId)
+  Note over P: diffBoardJobs(stored, fetched)
+  P->>DB: applyBoardJobsDiff(boardId, diff)
+  P->>VS: close(closedVacancyIds)
+  P->>DB: recordBoardRun(boardId, итог)
+  P->>QP: enqueue(JobParseJob[] всех pending, ключ externalId:content_hash)
+```
 
 `diffBoardJobs` сверяет ответ со строками доски:
 
@@ -263,7 +353,42 @@ WHERE id IN (
 
 ## Разбор вакансии
 
-@diagram parse.mmd
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Q as Vercel Queues
+  participant R as route queues/api-job-parse
+  participant P as JobPipeline
+  participant X as RawJobExtractor
+  participant L as VacancyLocator
+  participant VS as VacancyStore
+  participant DB as Db
+
+  Q->>R: JobParseJob, deliveryCount
+  R->>P: run(job, deliveryCount)
+  P->>DB: loadRawJob(rawJobId)
+  alt строки нет или done
+    P-->>R: skipped
+  else pending
+    P->>X: extract(ClaimedRawJob)
+    X-->>P: VacancyFields
+    P->>L: locate(places)
+    L-->>P: LocatedPlaces
+    P->>VS: save(VacancyDraft) + link — одна транзакция
+    P-->>R: done
+  end
+  R-->>Q: успех: сообщение удаляется
+  alt ошибка
+    R->>R: retry(error, deliveryCount)
+    alt deliveryCount < 5
+      R-->>Q: afterSeconds = min(2^(n-1)·60, 1800)
+    else попытки кончились
+      R->>P: fail(job, error, deliveryCount)
+      P->>DB: markRawJobFailed
+      R-->>Q: acknowledge
+    end
+  end
+```
 
 На примере новой вакансии `42`:
 

@@ -78,7 +78,7 @@
 
 ## Ограничения
 
-`runBoardPipeline` — минимальная версия опроса из `docs/architecture/api-boards-services/README.md`:
+`runBoardPipeline` — минимальная версия опроса из `docs/plans/ingestion-design/services/README.md`:
 
 - **Нет сверки.** Вакансии, пропавшие с доски, остаются в `raw_jobs` открытыми: `closed_at` никто не ставит.
 - **Расписание без очереди и учёта сбоев.** `runBoardPipeline` сам берёт доски по `next_run_at` и опрашивает их в кроне, а не ставит в очередь `BoardFetchQueue`; `fetch_runs`, `consecutive_failures`, `last_error` не пишутся, паузы после сбоев нет: сломанная доска падает раз в `interval_minutes`. `next_run_at` сдвигается до опроса, поэтому доски, которые не успели опроситься до `maxDuration`, ждут полный интервал.
