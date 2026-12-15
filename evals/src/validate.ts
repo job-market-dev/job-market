@@ -2,7 +2,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { hiddenTestSource, runHiddenTests, runP2P } from './run-tests.ts';
+import {
+  defaultDatabaseUrl,
+  hiddenTestSource,
+  runHiddenTests,
+  runP2P,
+} from './run-tests.ts';
 import type { TestRun } from './run-tests.ts';
 import { execLocal, repoDir, tail } from './shell.ts';
 import type { Exec } from './shell.ts';
@@ -10,9 +15,6 @@ import { loadTask, writeTaskFields } from './task.ts';
 import type { Task } from './task.ts';
 
 export const referenceRuns = 3;
-
-export const defaultDatabaseUrl =
-  'postgres://job_market:job_market@localhost:5433/job_market_test';
 
 export type Validation =
   | { readonly ok: true; readonly p2p: readonly string[] }

@@ -2,6 +2,15 @@ export type Source = 'main' | 'base' | 'none';
 
 export type QuestionId = 'J1' | 'J2' | 'J3' | 'J4' | 'J5' | 'L';
 
+export const questions: readonly QuestionId[] = [
+  'J1',
+  'J2',
+  'J3',
+  'J4',
+  'J5',
+  'L',
+];
+
 export type JudgeVote = {
   readonly answer: string;
   readonly reason: string;

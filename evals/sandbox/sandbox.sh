@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Usage: sandbox.sh <agent-home-workdir>
-# Creates user "agent", starts mitmproxy filter, forces all agent TCP traffic through it.
 set -euo pipefail
 
 AGENT_USER="${EVAL_AGENT_USER:-agent}"

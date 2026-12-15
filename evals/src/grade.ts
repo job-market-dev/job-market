@@ -10,8 +10,8 @@ import { dirname, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { isRecord, isStringArray, parseJson, readJsonFile } from './json.ts';
-import { runHiddenTests, runP2P } from './run-tests.ts';
-import { execLocal, git, repoDir, tail } from './shell.ts';
+import { defaultDatabaseUrl, runHiddenTests, runP2P } from './run-tests.ts';
+import { execLocal, git, repoDir, shellQuote, tail } from './shell.ts';
 import type { Exec } from './shell.ts';
 import { loadTask } from './task.ts';
 import type { Task } from './task.ts';
@@ -29,9 +29,6 @@ export type Grade = {
   readonly checks: Checks;
   readonly layer_conflicts: readonly string[];
 };
-
-export const defaultDatabaseUrl =
-  'postgres://job_market:job_market@localhost:5433/job_market_test';
 
 const astGrep = join(repoDir, 'node_modules', '.bin', 'ast-grep');
 
@@ -112,9 +109,7 @@ function scan(
   files: readonly string[],
 ): { findings: EffectFinding[]; output: string } {
   if (files.length === 0) return { findings: [], output: '' };
-  const quoted = files
-    .map((file) => `'${file.replaceAll("'", String.raw`'\''`)}'`)
-    .join(' ');
+  const quoted = files.map((file) => shellQuote(file)).join(' ');
   const result = exec(
     `${astGrep} scan -c ${join(repoDir, 'sgconfig.yml')} --json=stream ${quoted}`,
     { cwd: root },

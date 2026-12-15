@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Usage: as-agent.sh <workdir> <command...>  — runs a command as the agent user with a clean environment.
 set -euo pipefail
 AGENT_USER="${EVAL_AGENT_USER:-agent}"
 workdir="$1"

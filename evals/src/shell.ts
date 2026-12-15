@@ -52,3 +52,7 @@ export function git(
 export function tail(text: string, lines = 80): string {
   return text.split('\n').slice(-lines).join('\n');
 }
+
+export function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", String.raw`'\''`)}'`;
+}

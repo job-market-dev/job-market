@@ -4,6 +4,7 @@ import type {
   QuestionId,
   TrialResult,
 } from '../types.ts';
+import { questions } from '../types.ts';
 
 export type CellTrial = Pick<
   TrialResult,
@@ -49,15 +50,6 @@ export type ConfigTotal = {
   readonly mean: number | null;
   readonly stderr: number | null;
 };
-
-export const questions: readonly QuestionId[] = [
-  'J1',
-  'J2',
-  'J3',
-  'J4',
-  'J5',
-  'L',
-];
 
 const binaryQuestions: readonly BinaryQuestion[] = ['J1', 'J2', 'J3', 'J4'];
 

@@ -115,10 +115,11 @@ jobs:
           A=evals/sandbox/as-agent.sh
           code() { $A /tmp curl -sS -o /dev/null -m 20 -w '%{http_code}' "$1" || true; }
           deny=$(code https://github.com/job-market-dev/job-market/pull/112)
+          events=$(code https://api.github.com/users/spotsccc/events)
           allow=$(code https://github.com/Effect-TS/effect)
           workspace=$($A /tmp ls "$GITHUB_WORKSPACE" >/dev/null 2>&1 && echo readable || echo closed)
-          echo "job-market: $deny, Effect-TS: $allow, каталог обвязки: $workspace"
-          [ "$deny" = 403 ] && [ "$allow" = 200 ] && [ "$workspace" = closed ] || { echo "::error::изоляция агента не работает"; exit 1; }
+          echo "job-market: $deny, события владельца: $events, Effect-TS: $allow, каталог обвязки: $workspace"
+          [ "$deny" = 403 ] && [ "$events" = 403 ] && [ "$allow" = 200 ] && [ "$workspace" = closed ] || { echo "::error::изоляция агента не работает"; exit 1; }
 
       - name: Agent
         env:

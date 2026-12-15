@@ -9,7 +9,7 @@ import type {
   TrialResult,
   Verdict,
 } from '../types.ts';
-import { questions } from './aggregate.ts';
+import { questions } from '../types.ts';
 
 export const fixtureRunId = '2026-12-20-7';
 

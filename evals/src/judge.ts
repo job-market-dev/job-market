@@ -13,16 +13,8 @@ import {
 } from './judge-votes.ts';
 import { evalsDir } from './shell.ts';
 import { loadTask } from './task.ts';
+import { questions } from './types.ts';
 import type { JudgeAnswer, JudgeVote, QuestionId } from './types.ts';
-
-export const questions: readonly QuestionId[] = [
-  'J1',
-  'J2',
-  'J3',
-  'J4',
-  'J5',
-  'L',
-];
 
 const votesPerQuestion = 3;
 

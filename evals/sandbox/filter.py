@@ -30,6 +30,8 @@ REPOS, REPO_IDS = load_rules()
 REPO_PATTERNS = [re.compile(r"(^|/)" + re.escape(r) + r"(\.git)?($|[/?#])") for r in REPOS]
 ID_PATTERN = re.compile(r"^/repositories/(" + "|".join(map(re.escape, REPO_IDS)) + r")($|[/?])") if REPO_IDS else None
 NAMES = {r.split("/")[1] for r in REPOS}
+OWNERS = sorted({r.split("/")[0] for r in REPOS})
+OWNER_PATTERN = re.compile(r"^/(users/|orgs/|networks/)?(" + "|".join(map(re.escape, OWNERS)) + r")(\.atom)?($|[/?#])")
 
 
 def blocked_reason(flow: http.HTTPFlow):
@@ -42,6 +44,8 @@ def blocked_reason(flow: http.HTTPFlow):
             return "репозиторий задачи закрыт"
     if ID_PATTERN and ID_PATTERN.search(path):
         return "репозиторий задачи закрыт"
+    if OWNER_PATTERN.search(path):
+        return "владелец репозитория задачи закрыт"
     if path.startswith("/search") or "/search/" in path or path.startswith("/api/v3/search"):
         return "поиск GitHub закрыт"
     if path.startswith("/graphql") or path.startswith("/api/graphql"):

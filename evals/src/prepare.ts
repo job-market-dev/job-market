@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { loadConfig } from './config.ts';
-import { git, repoDir } from './shell.ts';
+import { git, repoDir, shellQuote } from './shell.ts';
 import { loadTask } from './task.ts';
 import type { ConfigSnapshot } from './types.ts';
 
@@ -22,17 +22,13 @@ const commitEnv = {
   GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z',
 };
 
-function quote(value: string): string {
-  return `'${value.replaceAll("'", String.raw`'\''`)}'`;
-}
-
 function initSingleCommit(workdir: string, message: string): void {
   rmSync(join(workdir, '.git'), { recursive: true, force: true });
   git(workdir, ['init', '-q', '-b', 'main']);
   git(workdir, ['config', 'user.name', 'eval']);
   git(workdir, ['config', 'user.email', 'eval@localhost']);
   git(workdir, ['add', '-A']);
-  execSync(`git commit -q --allow-empty -m ${quote(message)}`, {
+  execSync(`git commit -q --allow-empty -m ${shellQuote(message)}`, {
     cwd: workdir,
     env: { ...process.env, ...commitEnv },
   });
@@ -113,7 +109,7 @@ export function prepareWorkdir(options: {
   rmSync(workdir, { recursive: true, force: true });
   mkdirSync(workdir, { recursive: true });
   execSync(
-    `git -C ${quote(repo)} archive ${baseSha} | tar -x -C ${quote(workdir)}`,
+    `git -C ${shellQuote(repo)} archive ${baseSha} | tar -x -C ${shellQuote(workdir)}`,
   );
   initSingleCommit(workdir, 'base');
   applyLayer(options);

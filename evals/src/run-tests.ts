@@ -7,9 +7,13 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { shellQuote } from './shell.ts';
 import type { Exec } from './shell.ts';
 import type { Task } from './task.ts';
 import type { TestSummary } from './types.ts';
+
+export const defaultDatabaseUrl =
+  'postgres://job_market:job_market@localhost:5433/job_market_test';
 
 export type TestRunOptions = {
   readonly task: Task;
@@ -34,10 +38,6 @@ const client = new Client({ connectionString: process.env.DATABASE_URL });
 const sql = "DO $$ DECLARE name text; BEGIN FOR name IN SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', name); END LOOP; END $$; CREATE SCHEMA public;";
 client.connect().then(() => client.query(sql)).then(() => client.end()).catch((error) => { console.error(error); process.exit(1); });
 `;
-
-function shellQuote(value: string): string {
-  return `'${value.replaceAll("'", String.raw`'\''`)}'`;
-}
 
 function databaseEnv(databaseUrl: string): Record<string, string> {
   return { DATABASE_URL: databaseUrl, EVAL_DATABASE_URL: databaseUrl };
