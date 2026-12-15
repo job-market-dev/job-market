@@ -21,7 +21,8 @@
     "db:migrate": "pnpm --filter @job-market/web db:migrate",
     "db:migrate:test": "pnpm --filter @job-market/web db:migrate:test",
     "geo:build": "pnpm --filter @job-market/geo geo:build",
-    "docs:build": "node scripts/docs-build.mjs"
+    "docs:build": "node scripts/docs-build.mjs",
+    "evals:report": "node evals/src/report/report.ts"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
