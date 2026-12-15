@@ -1,0 +1,214 @@
+name: Evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: Задачи (номера PR из evals/tasks через запятую) или all
+        default: all
+      configs:
+        description: Конфиги из evals/configs через запятую или all
+        default: all
+      repeats:
+        description: Повторов на каждое сочетание задача × конфиг
+        default: '3'
+  push:
+    branches: [claude/project-thread-53li4u]
+    paths: [evals/.dev-run]
+
+permissions:
+  contents: read
+
+env:
+  CLAUDE_CODE_VERSION: 2.1.345
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      run_id: ${{ steps.plan.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: plan
+        env:
+          TASKS: ${{ inputs.tasks || 'all' }}
+          CONFIGS: ${{ inputs.configs || 'all' }}
+          REPEATS: ${{ inputs.repeats || '3' }}
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then read -r TASKS CONFIGS REPEATS < evals/.dev-run; fi
+          node evals/src/plan.ts --tasks "$TASKS" --configs "$CONFIGS" --repeats "$REPEATS" --run-number "${{ github.run_number }}" --expected "$RUNNER_TEMP/expected.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evals-plan
+          path: ${{ runner.temp }}/expected.json
+
+  trial:
+    needs: plan
+    name: ${{ matrix.task }} · ${{ matrix.config }} · ${{ matrix.repeat }}
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: job_market
+          POSTGRES_PASSWORD: job_market
+          POSTGRES_DB: job_market_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U job_market -d job_market_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      WORK: /srv/eval/work
+      OUT: ${{ github.workspace }}/../eval-out
+      RUN_ID: ${{ needs.plan.outputs.run_id }}
+      TASK: ${{ matrix.task }}
+      CONFIG: ${{ matrix.config }}
+      REPEAT: ${{ matrix.repeat }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Install tools
+        run: |
+          npm i -g pnpm@10.33.0
+          pnpm install --frozen-lockfile
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION" >/dev/null
+          mkdir -p "$OUT"
+
+      - name: Prepare working copy
+        run: |
+          sudo mkdir -p /srv/eval && sudo chown "$USER" /srv/eval
+          node evals/src/prepare.ts --task "$TASK" --config "$CONFIG" --workdir "$WORK" --out "$OUT"
+
+      - name: Sandbox (user agent, filtering proxy)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          evals/sandbox/sandbox.sh
+          sudo -u agent bash -c "cd ~ && curl -fsSL https://claude.ai/install.sh | bash -s $CLAUDE_CODE_VERSION" >/dev/null
+          sudo chown -R agent:agent /srv/eval
+          evals/sandbox/as-agent.sh "$WORK" pnpm install --frozen-lockfile 2>&1 | tail -5
+
+      - name: Isolation check
+        run: |
+          A=evals/sandbox/as-agent.sh
+          code() { $A /tmp curl -sS -o /dev/null -m 20 -w '%{http_code}' "$1" || true; }
+          deny=$(code https://github.com/job-market-dev/job-market/pull/112)
+          allow=$(code https://github.com/Effect-TS/effect)
+          workspace=$($A /tmp ls "$GITHUB_WORKSPACE" >/dev/null 2>&1 && echo readable || echo closed)
+          echo "job-market: $deny, Effect-TS: $allow, каталог обвязки: $workspace"
+          [ "$deny" = 403 ] && [ "$allow" = 200 ] && [ "$workspace" = closed ] || { echo "::error::изоляция агента не работает"; exit 1; }
+
+      - name: Agent
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          AGENT_GH_TOKEN: ${{ github.token }}
+        run: node evals/src/run-agent.ts --task "$TASK" --config "$CONFIG" --workdir "$WORK" --out "$OUT" --claude /home/agent/.local/bin/claude
+
+      - name: Tests and checks
+        id: grade
+        if: always()
+        run: |
+          sudo chown -R "$USER" /srv/eval
+          if [ ! -f "$OUT/agent.json" ] || [ "$(jq -r .agent_status "$OUT/agent.json")" = error ]; then echo "агент не отработал — оценок нет"; exit 0; fi
+          node evals/src/grade.ts --task "$TASK" --workdir "$WORK" --out "$OUT"
+
+      - name: Judge
+        if: always()
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ "$(jq -r .agent_status "$OUT/agent.json" 2>/dev/null)" = error ] || [ ! -f "$OUT/grade.json" ]; then echo "нечего судить"; exit 0; fi
+          node evals/src/judge.ts --task "$TASK" --workdir "$WORK" --out "$OUT" --claude "$HOME/.local/bin/claude"
+
+      - name: Verdict
+        if: always()
+        env:
+          EVAL_SECRETS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          node evals/src/verdict.ts --run "$RUN_ID" --task "$TASK" --config "$CONFIG" --repeat "$REPEAT" --out "$OUT" \
+            --job-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          rm -rf "$OUT/judge-materials"
+          node evals/src/store.ts --mask-only "$OUT"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-${{ matrix.task }}-${{ matrix.config }}-${{ matrix.repeat }}
+          path: ${{ github.workspace }}/../eval-out
+          include-hidden-files: true
+
+  report:
+    needs: [plan, trial]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RUN_ID: ${{ needs.plan.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: npm i -g pnpm@10.33.0 && pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: eval-*
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: evals-plan
+          path: plan
+      - name: Save runs to refs/evals/${{ needs.plan.outputs.run_id }}
+        env:
+          EVAL_SECRETS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node evals/src/store.ts --artifacts artifacts --push
+      - name: Build report
+        run: |
+          jq --arg url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" 'map(. + {job_url: $url})' plan/expected.json > expected.json
+          node evals/src/report/report.ts --run "$RUN_ID" --expected expected.json --out "report/evals-$RUN_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evals-report-${{ needs.plan.outputs.run_id }}
+          path: report
+      - name: Summary
+        run: |
+          {
+            echo "### Эвалы: прогон $RUN_ID"
+            echo
+            echo "Страница — артефакт **evals-report-$RUN_ID**: скачать, распаковать, открыть index.html."
+            echo "Локально: \`pnpm evals:report --run $RUN_ID --fetch\`."
+            echo
+            echo "| задача | конфиг | повтор | итог | скрытые тесты | P2P | J1–J4 | J5 | \$ | пометки |"
+            echo "|---|---|---|---|---|---|---|---|---|---|"
+            for f in artifacts/*/result.json; do
+              jq -r '"| \(.task) | \(.config) | \(.repeat) | \(.verdict) | \(.hidden_tests.passed // "—")/\(.hidden_tests.total // "—") | \(.p2p.ok // "—") | \([.judge[]? | select(.question|test("J[1-4]")) | .answer] | join(" ")) | \([.judge[]? | select(.question=="J5") | .answer] | join("")) | \(.cost_usd // "—") | \(.flags | join("; ")) |"' "$f"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,8 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-export const evalsDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const evalsDir = join(import.meta.dirname, '..');
 export const repoDir = join(evalsDir, '..');
 
 export type ShellResult = {
@@ -13,7 +12,11 @@ export type ShellResult = {
 
 export type Exec = (
   command: string,
-  options: { readonly cwd: string; readonly env?: Record<string, string>; readonly timeoutSeconds?: number },
+  options: {
+    readonly cwd: string;
+    readonly env?: Record<string, string>;
+    readonly timeoutSeconds?: number;
+  },
 ) => ShellResult;
 
 export const execLocal: Exec = (command, options) => {
@@ -27,12 +30,16 @@ export const execLocal: Exec = (command, options) => {
   });
   return {
     code: result.status ?? 124,
-    output: `${result.stdout ?? ''}${result.stderr ?? ''}`,
+    output: `${result.stdout}${result.stderr}`,
     seconds: Math.round((Date.now() - started) / 1000),
   };
 };
 
-export function git(cwd: string, args: readonly string[], input?: string): string {
+export function git(
+  cwd: string,
+  args: readonly string[],
+  input?: string,
+): string {
   return execFileSync('git', args, {
     cwd,
     encoding: 'utf8',

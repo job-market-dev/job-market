@@ -72,12 +72,19 @@ export function resetDatabase(options: Omit<TestRunOptions, 'task'>): string {
   return `${drop.output}${migrate.output}`;
 }
 
+export const hiddenSuffix = '.eval';
+
+export function hiddenTestSource(task: Task, path: string): string {
+  const stored = join(task.dir, 'tests', 'files', `${path}${hiddenSuffix}`);
+  return existsSync(stored) ? stored : join(task.dir, 'tests', 'files', path);
+}
+
 function placeHiddenTests(task: Task, workdir: string): () => void {
   const replaced = task.hiddenTests.map((path) => {
     const target = join(workdir, path);
     const original = existsSync(target) ? readFileSync(target) : undefined;
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, readFileSync(join(task.dir, 'tests', 'files', path)));
+    writeFileSync(target, readFileSync(hiddenTestSource(task, path)));
     return { target, original };
   });
   return () => {

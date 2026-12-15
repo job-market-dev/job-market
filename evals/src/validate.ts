@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { runHiddenTests, runP2P } from './run-tests.ts';
+import { hiddenTestSource, runHiddenTests, runP2P } from './run-tests.ts';
 import type { TestRun } from './run-tests.ts';
 import { execLocal, repoDir, tail } from './shell.ts';
 import type { Exec } from './shell.ts';
@@ -191,7 +191,7 @@ export function validateTask(
   context: ValidationContext,
 ): Validation {
   const unnamed = unnamedImports(task, (path) =>
-    readFileSync(join(task.dir, 'tests', 'files', path), 'utf8'),
+    readFileSync(hiddenTestSource(task, path), 'utf8'),
   );
   if (unnamed.length > 0) {
     return {

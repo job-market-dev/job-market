@@ -23,9 +23,6 @@
         "src/**/*.ts",
         "src/report/page/app.js"
       ],
-      "ignore": [
-        "tasks/**"
-      ],
       "ignoreDependencies": [
         "diff2html"
       ]

@@ -105,9 +105,6 @@ importers:
 
   evals:
     dependencies:
-      '@ast-grep/cli':
-        specifier: 0.51.3
-        version: 0.51.3
       diff2html:
         specifier: 3.8.16
         version: 3.8.16
