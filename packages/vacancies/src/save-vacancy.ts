@@ -2,12 +2,15 @@ import { Db, vacancies } from '@job-market/database';
 import type { SalarySource, VacancySource } from '@job-market/database/values';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 
+import { latestUsdRate } from './currency-rates.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
+import { resolveOccupation } from './occupation-catalog.ts';
+import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { VacancyFields } from './vacancy-fields.ts';
-
-const UNSORTED_OCCUPATION_ID = 'root';
+import { replaceVacancyLocations } from './vacancy-places.ts';
+import type { LocatedPlaces } from './vacancy-places.ts';
 
 export type VacancyDraft = {
   readonly source: VacancySource;
@@ -16,7 +19,7 @@ export type VacancyDraft = {
   readonly postedAt: Date;
   readonly expiresAt: Date | null;
   readonly companyId: string | null;
-  readonly locations: readonly string[];
+  readonly places: LocatedPlaces;
   readonly salarySource: SalarySource | null;
   readonly sourceDescription: string;
   readonly fields: typeof VacancyFields.Type;
@@ -52,6 +55,14 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
 ) {
   const db = yield* Db;
   const { fields } = draft;
+  const occupationId = yield* resolveOccupation(fields.occupationId);
+  const currency = fields.salary?.currency ?? null;
+  const today = DateTime.formatIsoDateUtc(yield* DateTime.now);
+  const storedUsdRate =
+    currency === null || currency === 'USD'
+      ? undefined
+      : yield* latestUsdRate(currency, today);
+  const monthUsd = salaryMonthUsd(fields.salary, storedUsdRate);
   const [row] = yield* db
     .insert(vacancies)
     .values({
@@ -64,15 +75,16 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
       language: fields.language,
       fingerprint: vacancyFingerprint(fields),
       title: fields.title,
-      occupationId: UNSORTED_OCCUPATION_ID,
+      occupationId,
+      suggestedOccupation: fields.suggestedOccupation,
       seniorities: [...fields.seniorities],
       experienceYearsMin: fields.experienceYearsMin,
       company: fields.company,
       companyUrl: fields.companyUrl,
       hiringParty: fields.hiringParty,
       workplace: fields.workplace,
-      isRemoteFromAnywhere: false,
-      locations: [...draft.locations],
+      isRemoteFromAnywhere: draft.places.isRemoteFromAnywhere,
+      locations: [...draft.places.raws],
       workHours: [...fields.workHours],
       contractTypes: [...fields.contractTypes],
       salaryMin: fields.salary?.min ?? null,
@@ -81,6 +93,8 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
       salaryPeriod: fields.salary?.period ?? null,
       salaryGross: fields.salary?.gross ?? null,
       salaryRaw: fields.salary?.raw ?? null,
+      salaryMonthMinUsd: monthUsd.min,
+      salaryMonthMaxUsd: monthUsd.max,
       salarySource: draft.salarySource,
       equity: fields.equity,
       languages: fields.languages,
@@ -96,5 +110,6 @@ export const saveVacancy = Effect.fn('saveVacancy')(function* (
     .returning({ id: vacancies.id });
   if (row === undefined)
     return yield* Effect.die('INSERT вакансии не вернул строку');
+  yield* replaceVacancyLocations(row.id, draft.places.locations);
   return row.id;
 });

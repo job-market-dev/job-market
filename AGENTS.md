@@ -127,7 +127,7 @@ const run = await runEffect(cronRuntime, runBoardPipeline(), {
 ```ts
 return yield* loadRawJob(rawJobId).pipe(
   Effect.flatMap((rawJob) =>
-    extractor.extract(rawJob).pipe(Effect.flatMap((answer) => saveRawJobVacancy(rawJob, answer))),
+    extractor.extract(rawJob).pipe(Effect.flatMap((answer) => saveVacancyAndLinkRawJob(rawJob, answer))),
   ),
 );
 ```
@@ -137,7 +137,7 @@ return yield* loadRawJob(rawJobId).pipe(
 ```ts
 const rawJob = yield* loadRawJob(rawJobId);
 const answer = yield* extractor.extract(rawJob);
-return yield* saveRawJobVacancy(rawJob, answer);
+return yield* saveVacancyAndLinkRawJob(rawJob, answer);
 ```
 
 **Плоский `pipe` — можно,** если каждый шаг берёт только результат предыдущего: `client.get(url).pipe(Effect.flatMap(...), Effect.map(...), Effect.timeout(...))`. Вложенный `flatMap`/`andThen` ловит `pnpm check`.
@@ -178,7 +178,7 @@ const answer = yield* extractor.extract(rawJob);
 **Ловишь одну ошибку — `catchTag`:**
 
 ```ts
-return yield* saveRawJobVacancy(rawJob, answer).pipe(
+return yield* saveVacancyAndLinkRawJob(rawJob, answer).pipe(
   Effect.as<RawJobOutcome>('done'),
   Effect.catchTag('RawJobAlreadyParsed', () => Effect.succeed<RawJobOutcome>('skipped')),
 );
@@ -219,7 +219,7 @@ const recordExtractionFailure = Effect.fn('recordExtractionFailure')(function* (
 });
 
 const saveAndLinkVacancy = Effect.fn('saveAndLinkVacancy')(function* (rawJob, answer) {
-  return yield* saveRawJobVacancy(rawJob, answer);
+  return yield* saveVacancyAndLinkRawJob(rawJob, answer);
 });
 
 const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob) {
@@ -242,7 +242,7 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
     return yield* answer.failure;
   }
 
-  return yield* saveRawJobVacancy(rawJob, answer.success);
+  return yield* saveVacancyAndLinkRawJob(rawJob, answer.success);
 });
 ```
 
@@ -260,3 +260,4 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
 - **Перед тестом спроси: упадёт ли он, если ошибёмся мы, а библиотека работает как задокументировано?** Если упасть он может только при поломке библиотеки — тест не нужен.
 - **Не пишем тесты на то, что гарантирует не наш код:** что Postgres соблюдает `CHECK`, `UNIQUE`, `FOREIGN KEY`, `NOT NULL`, выбирает индекс, стеммит слова; что drizzle генерирует SQL по схеме (это сверяет CI); что `Schema` валидирует, `Effect.retry` повторяет, логгер выводит уровни.
 - **Общие утилиты тестов пакета — в его файлах `*.test-utils.ts`.**
+- **Тест, который пишет в базу, работает в откатываемой транзакции и сам базу не чистит.** Весь тест — один эффект внутри `runInRolledBackTransaction` из `src/db.test-utils.ts` пакета: всё, что он записал, откатится, даже если тест упал, а соседние файлы тестов его строк не увидят. Ручные `delete` после теста забывают про упавший тест, новую таблицу или id и оставляют мусор, который ломает следующие прогоны.

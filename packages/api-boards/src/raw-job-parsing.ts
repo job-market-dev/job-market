@@ -1,5 +1,10 @@
 import { Db } from '@job-market/database';
-import { saveVacancy } from '@job-market/vacancies';
+import {
+  loadOccupationLeaves,
+  locatePlaces,
+  saveVacancy,
+} from '@job-market/vacancies';
+import type { LocatedPlaces, OccupationLeaf } from '@job-market/vacancies';
 import { Cause, Effect, Result } from 'effect';
 import { AiError } from 'effect/ai';
 
@@ -29,27 +34,39 @@ function failsOnlyThisRawJob(
   );
 }
 
-const saveRawJobVacancy = Effect.fn('saveRawJobVacancy')(function* (
-  rawJob: ClaimedRawJob,
-  answer: typeof ModelVacancyFields.Type,
-) {
-  const vacancyId = yield* saveVacancy(vacancyDraftOf(rawJob, answer));
-  yield* linkRawJob(rawJob.id, vacancyId);
-});
+const saveVacancyAndLinkRawJob = Effect.fn('saveVacancyAndLinkRawJob')(
+  function* (
+    rawJob: ClaimedRawJob,
+    answer: typeof ModelVacancyFields.Type,
+    places: LocatedPlaces,
+  ) {
+    const vacancyId = yield* saveVacancy(
+      vacancyDraftOf(rawJob, answer, places),
+    );
+    yield* linkRawJob(rawJob.id, vacancyId);
+  },
+);
 
-const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
+const parseRawJob = Effect.fn('parseRawJob')(function* (
+  rawJob: ClaimedRawJob,
+  occupationLeaves: readonly OccupationLeaf[],
+) {
   const extractor = yield* RawJobExtractor;
   const db = yield* Db;
 
-  const answer = yield* Effect.result(extractor.extract(rawJob));
+  const answer = yield* Effect.result(
+    extractor.extract(rawJob, occupationLeaves),
+  );
   if (Result.isFailure(answer)) {
     if (failsOnlyThisRawJob(answer.failure))
       return yield* markRawJobFailed(rawJob.id, answer.failure);
     return yield* answer.failure;
   }
 
+  const places = yield* locatePlaces(answer.success.places);
+
   return yield* db
-    .transaction(() => saveRawJobVacancy(rawJob, answer.success))
+    .transaction(() => saveVacancyAndLinkRawJob(rawJob, answer.success, places))
     .pipe(
       Effect.as<RawJobOutcome>('done'),
       Effect.catchTag('RawJobAlreadyParsed', () =>
@@ -60,9 +77,12 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
 
 export const runRawJobParsing = Effect.fn('runRawJobParsing')(function* () {
   const pending = yield* listPendingRawJobs(RAW_JOBS_PER_RUN);
-  const outcomes = yield* Effect.forEach(pending, parseRawJob, {
-    concurrency: PARSE_CONCURRENCY,
-  });
+  const occupationLeaves = yield* loadOccupationLeaves();
+  const outcomes = yield* Effect.forEach(
+    pending,
+    (rawJob) => parseRawJob(rawJob, occupationLeaves),
+    { concurrency: PARSE_CONCURRENCY },
+  );
   const run: RawJobParsingRun = {
     done: outcomes.filter((outcome) => outcome === 'done').length,
     failed: outcomes.filter((outcome) => outcome === 'failed').length,

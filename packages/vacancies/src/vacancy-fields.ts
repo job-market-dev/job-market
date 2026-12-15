@@ -72,6 +72,29 @@ export const Salary = Schema.Struct({
   ),
 });
 
+export const PlaceWords = Schema.Struct({
+  raw: Schema.String.pipe(
+    describe('Место дословно как в тексте: «Berlin, Germany», «Remote — EU»'),
+  ),
+  country: Schema.String.pipe(
+    Schema.NullOr,
+    describe('Страна словами текста: «Germany», «UK»; null — страны нет'),
+  ),
+  city: Schema.String.pipe(
+    Schema.NullOr,
+    describe('Город словами текста: «Berlin», «Питер»; null — города нет'),
+  ),
+  region: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
+      'Регион найма словами текста, когда место — регион, а не страна или город: «EU», «Европа», «DACH», «LATAM»; работа из любой страны — «Worldwide». Страну сюда не клади; null — региона нет',
+    ),
+  ),
+  remote: Schema.Boolean.pipe(
+    describe('true — из этого места работают удалённо, false — это офис'),
+  ),
+});
+
 const experienceYearsMin = Schema.Int.check(
   Schema.makeFilter(
     (years: number) => years >= 0 && years <= MAX_EXPERIENCE_YEARS,
@@ -93,6 +116,18 @@ export const VacancyFields = Schema.Struct({
   companyUrl: httpUrl.pipe(
     Schema.NullOr,
     describe('Сайт компании, если ссылка есть в тексте; не ссылка на отклик'),
+  ),
+  occupationId: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
+      'id профессии из списка профессий в инструкции; null, если ни одна не подходит',
+    ),
+  ),
+  suggestedOccupation: Schema.String.pipe(
+    Schema.NullOr,
+    describe(
+      'Профессия словами, если ни одна из списка не подходит; иначе null',
+    ),
   ),
   hiringParty: HiringParty.pipe(
     describe(
@@ -116,6 +151,9 @@ export const VacancyFields = Schema.Struct({
   workplace: Workplace.pipe(
     Schema.NullOr,
     describe('Формат работы; null, если не сказано'),
+  ),
+  places: Schema.Array(PlaceWords).pipe(
+    describe('Места вакансии по порядку: офисы и откуда можно работать'),
   ),
   workHours: Schema.Array(WorkHours).pipe(
     describe('Полная или частичная занятость'),

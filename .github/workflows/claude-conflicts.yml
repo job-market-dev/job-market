@@ -1,0 +1,151 @@
+name: Claude conflicts
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  find:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main'
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.find.outputs.prs }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          numbers=$(gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" \
+            --jq ".[] | select(.draft == false and .head.repo.full_name == \"$REPO\" and (.head.ref | startswith(\"claude/\")) and ([.labels[].name] | index(\"blocked\") | not)) | .number")
+          conflicted=()
+          for n in $numbers; do
+            state=""
+            for _ in $(seq 1 12); do
+              state=$(gh api "repos/$REPO/pulls/$n" --jq 'if .mergeable == null then "" else (.mergeable | tostring) end')
+              [ -n "$state" ] && break
+              sleep 5
+            done
+            echo "PR #$n: mergeable=${state:-unknown}"
+            if [ "$state" = "false" ]; then conflicted+=("$n"); fi
+          done
+          prs=$(printf '%s\n' "${conflicted[@]}" | jq -Rsc 'split("\n") | map(select(. != "") | tonumber)')
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+
+  resolve:
+    needs: find
+    if: needs.find.outputs.prs != '' && needs.find.outputs.prs != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.prs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: claude-pr-${{ matrix.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: job_market
+          POSTGRES_PASSWORD: job_market
+          POSTGRES_DB: job_market_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U job_market -d job_market_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Check PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ matrix.pr }}
+        run: |
+          pull=$(gh api "repos/$REPO/pulls/$PR")
+          if [ "$(jq -r '.state' <<<"$pull")" != "open" ] || [ "$(jq -r '.mergeable' <<<"$pull")" = "true" ]; then
+            echo "PR закрыт или конфликта уже нет — пропускаю"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "go=true"
+            echo "branch=$(jq -r '.head.ref' <<<"$pull")"
+          } >> "$GITHUB_OUTPUT"
+
+      - if: steps.pr.outputs.go == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - if: steps.pr.outputs.go == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.pr.outputs.go == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - if: steps.pr.outputs.go == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve
+        id: agent
+        if: steps.pr.outputs.go == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ matrix.pr }}
+            BRANCH: ${{ steps.pr.outputs.branch }}
+
+            Ты автор этого pull request. После мержа в main у PR появился конфликт, и пока он есть, GitHub не запускает в PR ни CI, ни ревью. Твоя работа — влить main в ветку и решить конфликт. Пиши по-русски.
+
+            1. Прочитай корневой AGENTS.md, AGENTS.md затронутых пакетов и `.claude/skills/open-pr/SKILL.md`. Описание PR: `gh pr view ${{ matrix.pr }}`.
+            2. `git fetch origin main && git merge origin/main`. Историю не переписывай: никаких rebase на main и force-push.
+            3. Реши каждый конфликт так, чтобы сохранились и изменения из main, и изменения PR. Если main переименовал или переделал то, на что опирается PR, — подстрой код PR под новый main. Задачу PR не расширяй.
+            4. Прогони `pnpm check` и `pnpm test` (тестовая база поднята, перед тестами `pnpm db:migrate:test`), при правке схемы БД — `pnpm db:generate`. Исправь то, что сломало слияние.
+            5. Закоммить слияние и запушь в ветку ${{ steps.pr.outputs.branch }}. Перед пушем — `git pull --no-rebase origin ${{ steps.pr.outputs.branch }}`.
+            6. Не ставь и не снимай метки, не мержи, не отвечай в треды ревью.
+
+            В ответе status "pushed", либо "blocked" и причина в reason (2–5 предложений для человека), если конфликт нельзя решить без решения человека — тогда ничего не пушь.
+          claude_args: |
+            --model opus
+            --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,Bash(git:*),Bash(gh:*),Bash(pnpm:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(find:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(jq:*),Bash(mkdir:*),Bash(mv:*),Bash(cp:*),Bash(rm:*)"
+            --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["pushed","blocked"]},"reason":{"type":"string"}},"required":["status"]}'
+
+      - name: Report
+        if: always() && steps.pr.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ matrix.pr }}
+          OUTPUT: ${{ steps.agent.outputs.structured_output }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          status=$(jq -r '.status // ""' <<<"${OUTPUT:-{\}}")
+          [ "$status" = "pushed" ] && exit 0
+          reason=$(jq -r '.reason // ""' <<<"${OUTPUT:-{\}}")
+          [ -n "$reason" ] || reason="Агент не смог решить конфликт с main, подробности в логе: $RUN_URL"
+          jq -n --arg body "$(printf '🛑 **Нужно решение человека: конфликт с main.** %s' "$reason")" '{body: $body}' \
+            | gh api "repos/$REPO/issues/$PR/comments" --input - >/dev/null
+          gh api "repos/$REPO/issues/$PR/labels" -f 'labels[]=blocked' >/dev/null

@@ -17,10 +17,12 @@
   },
   "dependencies": {
     "@job-market/database": "workspace:*",
+    "@job-market/geo": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "4.1.4"
   },
   "devDependencies": {
+    "@effect/sql-pg": "4.1.4",
     "@job-market/oxfmt-config": "workspace:*",
     "@job-market/oxlint-config": "workspace:*",
     "@job-market/typescript-config": "workspace:*",

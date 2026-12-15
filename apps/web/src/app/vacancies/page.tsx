@@ -20,6 +20,7 @@ import type { VacancyItem } from './vacancies-data.ts';
 import {
   exactDate,
   formatSalary,
+  foundVacancies,
   providerName,
   relativeDate,
   webUrl,
@@ -28,8 +29,6 @@ import {
 export const dynamic = 'force-dynamic';
 
 const vacanciesRuntime = runtimeFor(Db.layer);
-
-const NUMBER = new Intl.NumberFormat('ru');
 
 type SearchValue = string | readonly string[] | undefined;
 
@@ -136,7 +135,7 @@ function VacanciesContent({
   const pages = Math.ceil(total / VACANCIES_PAGE_SIZE);
   return (
     <>
-      <Text>Всего: {NUMBER.format(total)}</Text>
+      <Text>{foundVacancies(total)}</Text>
       {vacancies.length === 0 ? (
         <Text c="dimmed">На этой странице вакансий нет</Text>
       ) : (
