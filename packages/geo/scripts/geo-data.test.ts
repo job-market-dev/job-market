@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { MIGRATIONS_FOLDER } from '@job-market/database/migrate';
+import { Db } from '@job-market/database';
 import { sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import { COUNTRY_CODES } from '../src/generated/countries.ts';
 import {
-  inRolledBackTransaction,
+  geonamesMigration,
   readOnTestDb,
+  runInRolledBackTransaction,
   runMigration,
 } from './db.test-utils.ts';
-import type { Transaction } from './db.test-utils.ts';
 import type { CityRecord, CountryRecord, GeonamesData } from './geonames.ts';
 import { buildGeonamesSql } from './sql.ts';
 
@@ -26,38 +25,30 @@ type Counts = {
   readonly aliases: number;
 };
 
-function counts(tx: Transaction) {
-  return tx
-    .execute<Counts>(
-      `SELECT
+const counts = Effect.fn('counts')(function* () {
+  const db = yield* Db;
+  const rows = yield* db.execute<Counts>(
+    `SELECT
     (SELECT count(*)::int FROM geo_countries) AS countries,
     (SELECT count(*)::int FROM geo_cities) AS cities,
     (SELECT count(*)::int FROM geo_cities WHERE archived_at IS NOT NULL) AS archived,
     (SELECT count(*)::int FROM geo_aliases) AS aliases`,
-      'objects',
-    )
-    .pipe(Effect.map((rows): Counts | undefined => rows.at(0)));
-}
-
-function geonamesMigration(): string {
-  const folders = readdirSync(MIGRATIONS_FOLDER).filter((folder) =>
-    folder.endsWith('_geo_geonames'),
+    'objects',
   );
-  const last = folders.toSorted((a, b) => a.localeCompare(b)).at(-1);
-  assert.ok(last !== undefined, 'no geo_geonames migration');
-  return readFileSync(`${MIGRATIONS_FOLDER}/${last}/migration.sql`, 'utf8');
-}
+  const first: Counts | undefined = rows.at(0);
+  return first;
+});
 
 const germanySnapshot = Effect.fn('germanySnapshot')(function* (
-  tx: Transaction,
   cityIds: readonly number[],
 ) {
-  const countries = yield* tx.execute<CountryRecord>(
+  const db = yield* Db;
+  const countries = yield* db.execute<CountryRecord>(
     `SELECT code, iso3, geoname_id AS "geonameId", continent, name_en AS "nameEn",
       name_ru AS "nameRu", population::float8 AS population FROM geo_countries WHERE code = 'DE'`,
     'objects',
   );
-  const cities = yield* tx.execute<CityRecord>(
+  const cities = yield* db.execute<CityRecord>(
     sql`SELECT id, country_code AS "countryCode", admin1_code AS "admin1Code", name,
       name_en AS "nameEn", name_ru AS "nameRu", lat, lng, population, timezone
       FROM geo_cities WHERE id IN ${cityIds}`,
@@ -72,20 +63,20 @@ const germanySnapshot = Effect.fn('germanySnapshot')(function* (
   return snapshot;
 });
 
-function archivedAt(tx: Transaction, id: number) {
-  return tx
-    .execute<{ archived_at: Date | null }>(
-      sql`SELECT archived_at FROM geo_cities WHERE id = ${id}`,
-      'objects',
-    )
-    .pipe(Effect.map((rows) => rows.at(0)?.archived_at));
-}
+const archivedAt = Effect.fn('archivedAt')(function* (id: number) {
+  const db = yield* Db;
+  const rows = yield* db.execute<{ archived_at: Date | null }>(
+    sql`SELECT archived_at FROM geo_cities WHERE id = ${id}`,
+    'objects',
+  );
+  return rows.at(0)?.archived_at;
+});
 
 describe('geo data', () => {
   test('the migration loaded all countries and cities', async () => {
-    await inRolledBackTransaction((tx) =>
+    await runInRolledBackTransaction(
       Effect.gen(function* () {
-        const result = yield* counts(tx);
+        const result = yield* counts();
         assert.ok(result !== undefined);
         assert.equal(result.countries, 250);
         assert.ok(result.cities >= 31_000, `cities: ${String(result.cities)}`);
@@ -107,37 +98,34 @@ describe('geo data', () => {
   });
 
   test('applying the migration again changes nothing', async () => {
-    await inRolledBackTransaction((tx) =>
+    await runInRolledBackTransaction(
       Effect.gen(function* () {
-        const before = yield* counts(tx);
-        yield* runMigration(tx, geonamesMigration());
-        assert.deepEqual(yield* counts(tx), before);
+        const before = yield* counts();
+        yield* runMigration(geonamesMigration());
+        assert.deepEqual(yield* counts(), before);
       }),
     );
   });
 
   test('a city missing from a snapshot is archived and restored when it returns', async () => {
-    await inRolledBackTransaction((tx) =>
+    await runInRolledBackTransaction(
       Effect.gen(function* () {
-        yield* tx.execute(
+        const db = yield* Db;
+        yield* db.execute(
           `INSERT INTO geo_aliases (normalized, alias, lang, source, country_code)
           VALUES ('фрг вручную', 'ФРГ вручную', 'ru', 'manual', 'DE')`,
         );
 
-        yield* runMigration(
-          tx,
-          buildGeonamesSql(yield* germanySnapshot(tx, [BERLIN])),
-        );
-        assert.ok((yield* archivedAt(tx, MUNICH)) instanceof Date);
-        assert.equal(yield* archivedAt(tx, BERLIN), null);
+        yield* runMigration(buildGeonamesSql(yield* germanySnapshot([BERLIN])));
+        assert.ok((yield* archivedAt(MUNICH)) instanceof Date);
+        assert.equal(yield* archivedAt(BERLIN), null);
 
         yield* runMigration(
-          tx,
-          buildGeonamesSql(yield* germanySnapshot(tx, [BERLIN, MUNICH])),
+          buildGeonamesSql(yield* germanySnapshot([BERLIN, MUNICH])),
         );
-        assert.equal(yield* archivedAt(tx, MUNICH), null);
+        assert.equal(yield* archivedAt(MUNICH), null);
 
-        const manual = yield* tx.execute(
+        const manual = yield* db.execute(
           "SELECT 1 FROM geo_aliases WHERE source = 'manual' AND normalized = 'фрг вручную'",
           'objects',
         );
