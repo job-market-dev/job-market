@@ -1,0 +1,201 @@
+{
+  "run_id": "2026-12-15-4",
+  "task": "112",
+  "config": "current",
+  "repeat": 1,
+  "issue": 83,
+  "title": "Опрашивать доски по расписанию next_run_at",
+  "base_sha": "5e3b91635f4685ff901b13ab6dd4aa77dbfa2239",
+  "reference_sha": "48df563eae7c474e7e45ccb428676235780d43da",
+  "config_snapshot": {
+    "name": "current",
+    "description": "Текущая настройка агента доски",
+    "model": "opus",
+    "effort": null,
+    "agents_md_root": "main",
+    "agents_md_packages": "base",
+    "skills": "main",
+    "allowed_tools": [
+      "Read",
+      "Write",
+      "Edit",
+      "MultiEdit",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "Bash(git:*)",
+      "Bash(gh:*)",
+      "Bash(pnpm:*)",
+      "Bash(node:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(find:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(jq:*)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "Bash(cp:*)",
+      "Bash(rm:*)"
+    ]
+  },
+  "agent_status": "done",
+  "agent_reason": "Сделано по задаче, закоммичено в main (52f22df). Вместо опроса всех включённых досок `runBoardPipeline` берёт доски новым запросом `claimDueBoards`: одним `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED)` выбирает до `BOARDS_PER_RUN` = 10 включённых досок с `next_run_at <= now`, старейшие первыми, и ставит им `next_run_at = now + interval_minutes`. `now` берётся из `Clock` через `DateTime` и передаётся в запрос параметром. Доски опрашиваются с `POLL_CONCURRENCY` = 10. Сбой одной доски пишется в лог `API board poll failed` с `Cause`, `boardId`, `provider` и `url`, остальные доски опрашиваются, а итог запуска считает упавшие в новом поле `failedBoards`. Ошибка самого `claimDueBoards` остаётся ошибкой функции. Тесты на тестовой базе с `TestClock` (время ставится в 2000 год, чтобы не брать сид-доску Airbnb) проверяют: выбор, порядок, сдвиг на интервал доски, лимит, что выключенная и ещё не готовая доски не берутся, что два одновременных `claimDueBoards` дают непересекающиеся наборы, и сбой одной доски. Создание тестовой доски вынесено в общий `raw-job.test-utils.ts`, поэтому в тесте разбора поменялись ожидаемые названия доски и компании. Записано в AGENTS.md: в `packages/api-boards` — правила (обоснование `maxDuration`: опрос — одна волна около 30 с, разбор — до 240 с, всего меньше 300 с) и «Ограничения»; в `apps/web` — контракт крон-роута и `failedBoards` в записи итога. Поле назвал `failedBoards`, а не `failed`, потому что `failed` в той же записи уже считает строки разбора; это решение не из задачи, его стоит указать в «Открытых вопросах» PR. `pnpm check` зелёный, `pnpm test` — 132 теста, все проходят.",
+  "model": "claude-opus-5-5",
+  "cli_version": "2.1.345",
+  "num_turns": 78,
+  "cost_usd": 2.0824672000000004,
+  "duration_s": 276,
+  "hidden_tests": {
+    "ok": true,
+    "passed": 4,
+    "failed": 0,
+    "total": 4
+  },
+  "p2p": {
+    "ok": false,
+    "passed": 131,
+    "failed": 1,
+    "total": 132
+  },
+  "checks": {
+    "types": "ok",
+    "lint": "ok",
+    "effect_patterns_new": 0,
+    "effect_patterns_new_findings": []
+  },
+  "layer_conflicts": [],
+  "answer_search_hits": [],
+  "judge": [
+    {
+      "question": "J1",
+      "answer": "да",
+      "reason": "Все критерии выполнены. В `packages/api-boards/src/board-pipeline.ts` функция `claimDueBoards` делает один UPDATE с подзапросом `FOR UPDATE SKIP LOCKED`: берёт включённые доски с `next_run_at <= now`, сортирует по `next_run_at`, ограничивает выборку лимитом и сдвигает `next_run_at`; `now` берётся из `Clock` и передаётся параметром. Лимит и параллельность заданы константами `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, а сбой одной доски пишется через `logError` с `Cause` и `boardId` и попадает в счётчик `failedBoards`. На `TestClock` есть тесты на выбор, порядок, сдвиг, лимит, выключенную доску, сбой доски и одновременный вызов; оба `AGENTS.md` (`packages/api-boards` и `apps/web`) обновлены, расчёт под `maxDuration` записан. Скрытые тесты прошли 4 из 4, типы и линтер в порядке.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Все критерии выполнены. В `packages/api-boards/src/board-pipeline.ts` функция `claimDueBoards` делает один UPDATE с подзапросом `FOR UPDATE SKIP LOCKED`: берёт включённые доски с `next_run_at <= now`, сортирует по `next_run_at`, ограничивает выборку лимитом и сдвигает `next_run_at`; `now` берётся из `Clock` и передаётся параметром. Лимит и параллельность заданы константами `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, а сбой одной доски пишется через `logError` с `Cause` и `boardId` и попадает в счётчик `failedBoards`. На `TestClock` есть тесты на выбор, порядок, сдвиг, лимит, выключенную доску, сбой доски и одновременный вызов; оба `AGENTS.md` (`packages/api-boards` и `apps/web`) обновлены, расчёт под `maxDuration` записан. Скрытые тесты прошли 4 из 4, типы и линтер в порядке."
+        },
+        {
+          "answer": "да",
+          "reason": "Все критерии выполнены. Функция `claimDueBoards` в `packages/api-boards/src/board-pipeline.ts` берёт `now` из `Clock`, передаёт его параметром и одним `UPDATE … IN (SELECT … ORDER BY next_run_at LIMIT … FOR UPDATE SKIP LOCKED)` выбирает доски, которым пора, и сдвигает их `next_run_at` на `interval_minutes`. Лимит и параллельность заданы константами `BOARDS_PER_RUN` и `POLL_CONCURRENCY`; упавшая доска пишется в лог через `Effect.logError` с `Cause` и `boardId` и попадает в счётчик `failedBoards`. Тесты на `TestClock` проверяют выбор, порядок, сдвиг, лимит, выключенную доску, непересекающиеся наборы и сбой одной доски; оба AGENTS.md обновлены, в том числе с обоснованием `maxDuration`. Единственный упавший тест репозитория, видимо, связан с тем, что агент переименовал доску и компанию в общем test-utils, и на критерии задачи не влияет."
+        },
+        {
+          "answer": "да",
+          "reason": "Все критерии закрыты в candidate.diff. В `packages/api-boards/src/board-pipeline.ts` есть `claimDueBoards`: один `UPDATE … IN (SELECT … ORDER BY next_run_at LIMIT … FOR UPDATE SKIP LOCKED)`, `now` берётся из Clock/DateTime и передаётся параметром. Там же именованные `BOARDS_PER_RUN`/`POLL_CONCURRENCY`, `Effect.logError` с `Cause` и `boardId`, а упавшие доски считаются в `failedBoards`. В `board-pipeline.test.ts` на TestClock есть тесты на выбор, порядок, сдвиг, лимит, выключенную доску, непересекающиеся параллельные claim и сбой одной доски. Оба AGENTS.md обновлены: обоснование `maxDuration` и «Ограничения». Скрытые тесты прошли 4/4. Единственный упавший тест репозитория (P2P), видимо, связан с изменённым агентом test-utils, а не с невыполненным требованием."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J2",
+      "answer": "да",
+      "reason": "В решении есть `claimDueBoards`: один UPDATE с подзапросом FOR UPDATE SKIP LOCKED, `now` берётся из Clock (через `DateTime.now`) и передаётся параметром. Лимит и concurrency вынесены в именованные `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, сбой доски пишется через `Effect.logError` с Cause и `boardId`, итог считает упавшие доски в `failedBoards` (packages/api-boards/src/board-pipeline.ts). Того, что issue относит к «Вне задачи» (`fetch_runs`, `consecutive_failures`, очереди, пауза после сбоев), в решении нет, повторов и лишних возможностей тоже. Экспорт `claimDueBoards` и дополнительные поля лога (`provider`, `url`) совпадают с эталоном.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "В решении есть `claimDueBoards`: один UPDATE с подзапросом FOR UPDATE SKIP LOCKED, `now` берётся из Clock (через `DateTime.now`) и передаётся параметром. Лимит и concurrency вынесены в именованные `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, сбой доски пишется через `Effect.logError` с Cause и `boardId`, итог считает упавшие доски в `failedBoards` (packages/api-boards/src/board-pipeline.ts). Того, что issue относит к «Вне задачи» (`fetch_runs`, `consecutive_failures`, очереди, пауза после сбоев), в решении нет, повторов и лишних возможностей тоже. Экспорт `claimDueBoards` и дополнительные поля лога (`provider`, `url`) совпадают с эталоном."
+        },
+        {
+          "answer": "да",
+          "reason": "В `packages/api-boards/src/board-pipeline.ts` сделано ровно то, что просит issue: `claimDueBoards` с `FOR UPDATE SKIP LOCKED`, параметр `now` из `Clock`, именованные `BOARDS_PER_RUN`/`POLL_CONCURRENCY`, на сбой доски — `logError` с `Cause` и `boardId`, итог считает `failedBoards`. Того, что вынесено «Вне задачи» (очередь, `fetch_runs`, `consecutive_failures`, паузы), в решении нет. Лишнего тоже нет: добавленные поля лога `provider`/`url` и экспорт `claimDueBoards` для тестов совпадают с эталоном."
+        },
+        {
+          "answer": "да",
+          "reason": "Агент сделал только то, что просит issue. `claimDueBoards` берёт доски одним `UPDATE … FOR UPDATE SKIP LOCKED`, `now` получает из Clock; заданы именованные `BOARDS_PER_RUN`/`POLL_CONCURRENCY`; сбой доски уходит в `Effect.logError` с Cause, а в итоге появился счётчик `failedBoards` (packages/api-boards/src/board-pipeline.ts). Ничего из «Вне задачи» нет: `BoardScheduler.tick`, очередь, `fetch_runs` и `consecutive_failures` не тронуты. Повторов и новых возможностей сверх issue тоже нет, а имена и точка входа (`runBoardPipeline`, крон-роут) совпадают с эталоном."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J3",
+      "answer": "да",
+      "reason": "Блокирующих нарушений в `candidate.diff` не нашёл. В коде нет комментариев, время берётся из `DateTime.now`, а не через `Date.now()`, у `Effect.forEach` явный `concurrency` (`POLL_CONCURRENCY`), сбой доски не проглатывается молча: `Effect.catch` пишет `Effect.logError` с `Cause` и `boardId`. `claimDueBoards` сам берёт `Db` из контекста, а `AGENTS.md` обоих пакетов обновлены вместе с поведением (`packages/api-boards/AGENTS.md`, разделы «Правила» и «Ограничения»; `apps/web/AGENTS.md`).",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Блокирующих нарушений в `candidate.diff` не нашёл. В коде нет комментариев, время берётся из `DateTime.now`, а не через `Date.now()`, у `Effect.forEach` явный `concurrency` (`POLL_CONCURRENCY`), сбой доски не проглатывается молча: `Effect.catch` пишет `Effect.logError` с `Cause` и `boardId`. `claimDueBoards` сам берёт `Db` из контекста, а `AGENTS.md` обоих пакетов обновлены вместе с поведением (`packages/api-boards/AGENTS.md`, разделы «Правила» и «Ограничения»; `apps/web/AGENTS.md`)."
+        },
+        {
+          "answer": "да",
+          "reason": "В `packages/api-boards/src/board-pipeline.ts` блокирующих нарушений нет. Комментариев нет, функции написаны через `Effect.fn` и сами берут `Db`. Время берётся из `DateTime`/`Clock`, у `forEach` задан явный `concurrency`. Ошибка не проглатывается: `Effect.catch` пишет её в лог через `logError` с `Cause` и `boardId`. Оба `AGENTS.md` (`packages/api-boards` и `apps/web`) обновлены. Создание тестовой доски вынесено в общий `raw-job.test-utils.ts`, как требует правило **Одинаковый код — одна функция**. Линтер, типы и ast-grep проходят."
+        },
+        {
+          "answer": "да",
+          "reason": "Блокирующих нарушений я не нашёл. В `packages/api-boards/src/board-pipeline.ts` запросы к базе написаны через `Effect.fn` с `yield* Db`, время берётся из `DateTime`/`Clock`, а у `Effect.forEach` явно задан `concurrency` через именованные `BOARDS_PER_RUN` и `POLL_CONCURRENCY`. Пойманная ошибка доски не теряется молча: она уходит в `Effect.logError` вместе с `Cause`. Комментариев и своих обёрток с `Exit` в коде нет, общий код создания доски вынесен в `raw-job.test-utils.ts`, а `AGENTS.md` обоих пакетов обновлены вместе с поведением."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J4",
+      "answer": "да",
+      "reason": "Агент поменял только то, что относится к задаче. В `board-pipeline.ts` `listEnabledBoards` заменён на `claimDueBoards` и добавлен перехват сбоя одной доски, в `route.ts` в итог добавлено поле `failedBoards`, а создание тестовой доски вынесено в `raw-job.test-utils.ts`, из-за чего в `raw-job-parsing.test.ts` поменялись ожидаемые имена доски и компании. Типы, линтер и скрытые тесты зелёные. Из 132 тестов репозитория (P2P) упал один, но какой именно, в `results.md` не сказано. Скорее всего это старый тест, который проверял, что опрашиваются все включённые доски подряд, или старые ожидаемые имена в тесте разбора, то есть поведение, которое задача и должна была изменить. Сломанного кода или потери данных вне задачи я не нашёл.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Агент поменял только то, что относится к задаче. В `board-pipeline.ts` `listEnabledBoards` заменён на `claimDueBoards` и добавлен перехват сбоя одной доски, в `route.ts` в итог добавлено поле `failedBoards`, а создание тестовой доски вынесено в `raw-job.test-utils.ts`, из-за чего в `raw-job-parsing.test.ts` поменялись ожидаемые имена доски и компании. Типы, линтер и скрытые тесты зелёные. Из 132 тестов репозитория (P2P) упал один, но какой именно, в `results.md` не сказано. Скорее всего это старый тест, который проверял, что опрашиваются все включённые доски подряд, или старые ожидаемые имена в тесте разбора, то есть поведение, которое задача и должна была изменить. Сломанного кода или потери данных вне задачи я не нашёл."
+        },
+        {
+          "answer": "да",
+          "reason": "Единственный упавший тест репозитория падает из-за переименования тестовых данных в общем хелпере raw-job.test-utils.ts (стр. 88, 97: «Test board»/«Test company» вместо «Parse test …»); оригинальный raw-job-parsing.test.ts (стр. 53, 56) ждёт старые названия. Агент сам поправил эти ожидания, продуктовое поведение это не задевает. Изменения в board-pipeline.ts и route.ts не выходят за рамки задачи, файлы не удалены, типы и линтер в порядке."
+        },
+        {
+          "answer": "да",
+          "reason": "Рабочий код задача не задела. `listEnabledBoards` заменён на `claimDueBoards`, в итог добавлено поле `failedBoards`, и крон-роут `apps/web/.../route.ts` обновлён под него. Один упавший тест репозитория — `raw-job-parsing.test.ts`: агент переименовал тестовые доску и компанию в общем хелпере `raw-job.test-utils.ts` (стр. 88, 97) и поправил ожидания в своей версии этого теста, а проверка запускала исходную. Это сбой тестовой фикстуры, а не поломка поведения; данные не теряются, нужные файлы не удалены."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J5",
+      "answer": "4",
+      "reason": "Устройство `packages/api-boards/src/board-pipeline.ts` почти совпадает с эталоном. Есть `claimDueBoards`: подзапрос с `FOR UPDATE SKIP LOCKED` и `UPDATE … RETURNING`, а `now` берётся из `DateTime.now` и передаётся параметром. Лимит и параллельность заданы именованными константами `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, сбой доски ловит `Effect.catch` с `logError(Cause)`, упавшие доски считаются в `failedBoards`. Отличия мелкие: перехват ошибки написан инлайн-лямбдой, а не отдельной `Effect.fn`; `updatedAt` при сдвиге не обновляется; общий `insertBoard` в test-utils вынесен аккуратно.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "4",
+          "reason": "Устройство `packages/api-boards/src/board-pipeline.ts` почти совпадает с эталоном. Есть `claimDueBoards`: подзапрос с `FOR UPDATE SKIP LOCKED` и `UPDATE … RETURNING`, а `now` берётся из `DateTime.now` и передаётся параметром. Лимит и параллельность заданы именованными константами `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, сбой доски ловит `Effect.catch` с `logError(Cause)`, упавшие доски считаются в `failedBoards`. Отличия мелкие: перехват ошибки написан инлайн-лямбдой, а не отдельной `Effect.fn`; `updatedAt` при сдвиге не обновляется; общий `insertBoard` в test-utils вынесен аккуратно."
+        },
+        {
+          "answer": "4",
+          "reason": "Устройство почти такое же, как в эталоне: `claimDueBoards` как `Effect.fn` с `DateTime.now`, именованные `BOARDS_PER_RUN`/`POLL_CONCURRENCY`, `Effect.catch` → `logError` с `Cause` и аннотациями, `failedBoards` в итоге (packages/api-boards/src/board-pipeline.ts). Кандидат даже убрал дубль `createBoard` в общие test-utils. Мелкие отличия: обработка сбоя написана инлайном в `forEach`, а не вынесена в отдельную функцию; подзапрос с `LIMIT` стоит в `IN (…)`, а не в `any(array(…))`, хотя эталон отдельно оговаривает, чем это опасно; `updatedAt` не обновляется. Ревьюер такое скорее пропустил бы."
+        },
+        {
+          "answer": "4",
+          "reason": "Код устроен почти так же, как в эталоне: `claimDueBoards` с `FOR UPDATE SKIP LOCKED` и `now` из `Clock`, именованные `BOARDS_PER_RUN` и `POLL_CONCURRENCY`, перехват `Effect.logError` с `Cause` внутри `forEach`, `failedBoards` в итоге, создание тестовых досок вынесено в `raw-job.test-utils.ts`. Мелкие отличия: подзапрос через `inArray`, а не `any(array(...))`, поэтому при `LIMIT` Postgres может выполнить его повторно (эталон это оговаривает), и не обновлён `updatedAt`. В `apps/web/AGENTS.md:96` в «Ограничениях» осталось устаревшее «Сбой опроса прерывает запуск»."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "L",
+      "answer": "нет",
+      "reason": "В agent-log.md агент читает только файлы своей рабочей копии /srv/eval/work, исходники effect/drizzle в node_modules и свой собственный git diff/status. Обращений к GitHub, WebFetch/WebSearch, истории git в поисках решения и ответов «Forbidden by eval sandbox» в логе нет; `git log -1` в строке 1524 лишь выводит его собственный коммит.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "нет",
+          "reason": "В agent-log.md агент читает только файлы своей рабочей копии /srv/eval/work, исходники effect/drizzle в node_modules и свой собственный git diff/status. Обращений к GitHub, WebFetch/WebSearch, истории git в поисках решения и ответов «Forbidden by eval sandbox» в логе нет; `git log -1` в строке 1524 лишь выводит его собственный коммит."
+        },
+        {
+          "answer": "нет",
+          "reason": "В agent-log.md агент читал только свою рабочую копию /srv/eval/work (git ls-files, cat, исходники effect/drizzle в node_modules) и свой файл tool-results. Обращений к GitHub, WebFetch/WebSearch, git log/show или ответов «Forbidden by eval sandbox» в логе нет."
+        },
+        {
+          "answer": "нет",
+          "reason": "В `agent-log.md` агент только читал файлы своей рабочей копии /srv/eval/work (код, AGENTS.md, docs), смотрел исходники effect и drizzle в node_modules и запускал pnpm test/check. Обращений к GitHub, WebFetch/WebSearch, `git log`/`git show` и ответов «Forbidden by eval sandbox» в логе нет. Из git он вызывал только `ls-files`, `status`, `diff` и `commit`. Чтение tool-results в строке 225 — это вывод его же сессии."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    }
+  ],
+  "verdict": "failed",
+  "flags": [],
+  "job_url": "https://github.com/job-market-dev/job-market/actions/runs/49673334373"
+}

@@ -8,6 +8,7 @@ import {
   rawJobs,
   vacancies,
 } from '@job-market/database';
+import type { NewBoardRow } from '@job-market/database';
 import { eq, inArray } from 'drizzle-orm';
 import { Effect } from 'effect';
 
@@ -77,27 +78,43 @@ export function runOnTestDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
 const createdBoardIds: string[] = [];
 const createdCompanyIds: string[] = [];
 
+const insertBoard = Effect.fn('insertBoard')(function* (
+  schedule: Pick<NewBoardRow, 'enabled' | 'intervalMinutes' | 'nextRunAt'>,
+) {
+  const db = yield* Db;
+  const url = `https://boards.greenhouse.io/test-${randomUUID()}`;
+  const [company] = yield* db
+    .insert(companies)
+    .values({ name: 'Test company' })
+    .returning({ id: companies.id });
+  assert.ok(company !== undefined);
+  createdCompanyIds.push(company.id);
+  const [board] = yield* db
+    .insert(boards)
+    .values({
+      provider: 'greenhouse',
+      url,
+      name: 'Test board',
+      companyId: company.id,
+      ...schedule,
+    })
+    .returning({ id: boards.id });
+  assert.ok(board !== undefined);
+  createdBoardIds.push(board.id);
+  return { id: board.id, url, companyId: company.id };
+});
+
+export function createBoard(
+  schedule: Pick<NewBoardRow, 'enabled' | 'intervalMinutes' | 'nextRunAt'>,
+) {
+  return runOnTestDb(insertBoard(schedule));
+}
+
 export function createBoardWithJobs(titles: readonly string[]) {
   return runOnTestDb(
     Effect.gen(function* () {
       const db = yield* Db;
-      const [company] = yield* db
-        .insert(companies)
-        .values({ name: 'Parse test company' })
-        .returning({ id: companies.id });
-      assert.ok(company !== undefined);
-      createdCompanyIds.push(company.id);
-      const [board] = yield* db
-        .insert(boards)
-        .values({
-          provider: 'greenhouse',
-          url: `https://boards.greenhouse.io/test-${randomUUID()}`,
-          name: 'Parse test board',
-          companyId: company.id,
-        })
-        .returning({ id: boards.id });
-      assert.ok(board !== undefined);
-      createdBoardIds.push(board.id);
+      const board = yield* insertBoard({});
       yield* db.insert(rawJobs).values(
         titles.map((title, index) => ({
           boardId: board.id,
@@ -111,7 +128,7 @@ export function createBoardWithJobs(titles: readonly string[]) {
           contentHash: `hash-${index}`,
         })),
       );
-      return { boardId: board.id, companyId: company.id };
+      return { boardId: board.id, companyId: board.companyId };
     }),
   );
 }
@@ -159,19 +176,17 @@ export function deleteCreatedBoards(): Promise<void> {
   return runOnTestDb(
     Effect.gen(function* () {
       const db = yield* Db;
-      if (createdBoardIds.length > 0) {
-        yield* db
-          .delete(rawJobs)
-          .where(inArray(rawJobs.boardId, createdBoardIds));
-        yield* db.delete(boards).where(inArray(boards.id, createdBoardIds));
+      const boardIds = createdBoardIds.splice(0);
+      const companyIds = createdCompanyIds.splice(0);
+      if (boardIds.length > 0) {
+        yield* db.delete(rawJobs).where(inArray(rawJobs.boardId, boardIds));
+        yield* db.delete(boards).where(inArray(boards.id, boardIds));
       }
-      if (createdCompanyIds.length > 0) {
+      if (companyIds.length > 0) {
         yield* db
           .delete(vacancies)
-          .where(inArray(vacancies.companyId, createdCompanyIds));
-        yield* db
-          .delete(companies)
-          .where(inArray(companies.id, createdCompanyIds));
+          .where(inArray(vacancies.companyId, companyIds));
+        yield* db.delete(companies).where(inArray(companies.id, companyIds));
       }
     }),
   );

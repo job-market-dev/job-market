@@ -1,16 +1,27 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { after, describe, test } from 'node:test';
+import { afterEach, describe, test } from 'node:test';
 
-import { Db, boards, companies, rawJobs } from '@job-market/database';
-import { eq, inArray } from 'drizzle-orm';
+import { Db, boards, rawJobs } from '@job-market/database';
+import { inArray } from 'drizzle-orm';
 import { Effect, Layer } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { BoardFetcher } from './board-fetcher.ts';
-import { contentHashOf } from './board-job.ts';
-import type { Board, BoardRawJob } from './board-job.ts';
-import { runBoardPipeline } from './board-pipeline.ts';
-import type { BoardPipelineRun } from './board-pipeline.ts';
+import { BoardFetchError, contentHashOf } from './board-job.ts';
+import type { BoardRawJob } from './board-job.ts';
+import { claimDueBoards, runBoardPipeline } from './board-pipeline.ts';
+import {
+  createBoard,
+  deleteCreatedBoards,
+  rawJobsOf,
+  runOnTestDb,
+} from './raw-job.test-utils.ts';
+
+const MIDNIGHT = new Date('2000-01-01T00:00:00Z');
+
+function minutesAfterMidnight(minutes: number): Date {
+  return new Date(MIDNIGHT.getTime() + minutes * 60_000);
+}
 
 function boardJob(externalId: string, title: string): typeof BoardRawJob.Type {
   const fields = {
@@ -34,94 +45,115 @@ function boardJob(externalId: string, title: string): typeof BoardRawJob.Type {
   };
 }
 
-function runOnTestDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
-  return Effect.runPromise(effect.pipe(Effect.provide(Db.layer)));
+function atTime<A, E>(now: Date, effect: Effect.Effect<A, E, Db>): Promise<A> {
+  return runOnTestDb(
+    Effect.gen(function* () {
+      yield* TestClock.setTime(now.getTime());
+      return yield* effect;
+    }).pipe(Effect.provide(TestClock.layer())),
+  );
 }
 
-const createdBoardIds: string[] = [];
-const createdCompanyIds: string[] = [];
-
-function createBoard(enabled: boolean): Promise<{ id: string; url: string }> {
+function nextRunAtOf(boardIds: readonly string[]) {
   return runOnTestDb(
     Effect.gen(function* () {
       const db = yield* Db;
-      const url = `https://boards.greenhouse.io/test-${randomUUID()}`;
-      const [company] = yield* db
-        .insert(companies)
-        .values({ name: 'Test company' })
-        .returning({ id: companies.id });
-      assert.ok(company !== undefined);
-      createdCompanyIds.push(company.id);
-      const [board] = yield* db
-        .insert(boards)
-        .values({
-          provider: 'greenhouse',
-          url,
-          name: 'Test board',
-          companyId: company.id,
-          enabled,
-        })
-        .returning({ id: boards.id });
-      assert.ok(board !== undefined);
-      createdBoardIds.push(board.id);
-      return { id: board.id, url };
+      const rows = yield* db
+        .select({ id: boards.id, nextRunAt: boards.nextRunAt })
+        .from(boards)
+        .where(inArray(boards.id, [...boardIds]));
+      return new Map(rows.map((row) => [row.id, row.nextRunAt.toISOString()]));
     }),
   );
 }
 
 function runPipeline(
+  now: Date,
   jobsByUrl: ReadonlyMap<string, readonly (typeof BoardRawJob.Type)[]>,
-  fetchedUrls: string[] = [],
-): Promise<BoardPipelineRun> {
+  failingUrls: ReadonlySet<string> = new Set(),
+) {
   const fetcher = Layer.succeed(
     BoardFetcher,
     BoardFetcher.of({
-      fetchJobs: (board: Board) =>
-        Effect.sync(() => {
-          fetchedUrls.push(board.url);
-          return [...(jobsByUrl.get(board.url) ?? [])];
-        }),
+      fetchJobs: (board) =>
+        failingUrls.has(board.url)
+          ? Effect.fail(
+              new BoardFetchError({
+                provider: board.provider,
+                url: board.url,
+                cause: new Error('board is down'),
+              }),
+            )
+          : Effect.succeed([...(jobsByUrl.get(board.url) ?? [])]),
     }),
   );
-  return runOnTestDb(runBoardPipeline().pipe(Effect.provide(fetcher)));
+  return atTime(now, runBoardPipeline().pipe(Effect.provide(fetcher)));
 }
 
-function rawJobsOf(boardId: string) {
-  return runOnTestDb(
-    Effect.gen(function* () {
-      const db = yield* Db;
-      return yield* db
-        .select()
-        .from(rawJobs)
-        .where(eq(rawJobs.boardId, boardId))
-        .orderBy(rawJobs.externalId);
-    }),
-  );
-}
+const sortedIds = (rows: readonly { readonly id: string }[]) =>
+  rows.map((row) => row.id).toSorted();
 
-after(() =>
-  runOnTestDb(
-    Effect.gen(function* () {
-      const db = yield* Db;
-      if (createdBoardIds.length > 0) {
-        yield* db
-          .delete(rawJobs)
-          .where(inArray(rawJobs.boardId, createdBoardIds));
-        yield* db.delete(boards).where(inArray(boards.id, createdBoardIds));
-      }
-      if (createdCompanyIds.length > 0)
-        yield* db
-          .delete(companies)
-          .where(inArray(companies.id, createdCompanyIds));
-    }),
-  ),
-);
+afterEach(deleteCreatedBoards);
+
+describe('claimDueBoards', () => {
+  test('claims enabled due boards oldest first up to the limit and moves them by their interval', async () => {
+    const oldest = await createBoard({ nextRunAt: minutesAfterMidnight(0) });
+    const hourly = await createBoard({
+      nextRunAt: minutesAfterMidnight(30),
+      intervalMinutes: 60,
+    });
+    const beyondLimit = await createBoard({
+      nextRunAt: minutesAfterMidnight(60),
+    });
+    const notDue = await createBoard({ nextRunAt: minutesAfterMidnight(180) });
+    const disabled = await createBoard({
+      nextRunAt: minutesAfterMidnight(0),
+      enabled: false,
+    });
+
+    const claimed = await atTime(minutesAfterMidnight(120), claimDueBoards(2));
+
+    assert.deepEqual(sortedIds(claimed), [oldest.id, hourly.id].toSorted());
+    assert.deepEqual(
+      await nextRunAtOf([
+        oldest.id,
+        hourly.id,
+        beyondLimit.id,
+        notDue.id,
+        disabled.id,
+      ]),
+      new Map([
+        [oldest.id, minutesAfterMidnight(120 + 1440).toISOString()],
+        [hourly.id, minutesAfterMidnight(120 + 60).toISOString()],
+        [beyondLimit.id, minutesAfterMidnight(60).toISOString()],
+        [notDue.id, minutesAfterMidnight(180).toISOString()],
+        [disabled.id, minutesAfterMidnight(0).toISOString()],
+      ]),
+    );
+  });
+
+  test('two concurrent claims take disjoint boards', async () => {
+    const dueBoards = await Promise.all(
+      [0, 1, 2, 3].map((minutes) =>
+        createBoard({ nextRunAt: minutesAfterMidnight(minutes) }),
+      ),
+    );
+
+    const [first, second] = await atTime(
+      minutesAfterMidnight(60),
+      Effect.all([claimDueBoards(2), claimDueBoards(2)], { concurrency: 2 }),
+    );
+
+    assert.deepEqual(sortedIds([...first, ...second]), sortedIds(dueBoards));
+  });
+});
 
 describe('runBoardPipeline', () => {
   test('a repeated run updates the rows of the board instead of adding new ones', async () => {
-    const board = await createBoard(true);
+    const board = await createBoard({ nextRunAt: MIDNIGHT });
 
     await runPipeline(
+      MIDNIGHT,
       new Map([
         [board.url, [boardJob('1', 'Engineer'), boardJob('2', 'Designer')]],
       ]),
@@ -141,12 +173,13 @@ describe('runBoardPipeline', () => {
         yield* db
           .update(rawJobs)
           .set({ status: 'failed', attempts: 5, lastError: 'model timeout' })
-          .where(eq(rawJobs.id, firstRun[0]?.id ?? ''));
+          .where(inArray(rawJobs.id, [firstRun[0]?.id ?? '']));
       }),
     );
 
     const renamed = boardJob('1', 'Senior Engineer');
     await runPipeline(
+      minutesAfterMidnight(1440),
       new Map([[board.url, [renamed, boardJob('2', 'Designer')]]]),
     );
     const secondRun = await rawJobsOf(board.id);
@@ -165,36 +198,17 @@ describe('runBoardPipeline', () => {
     assert.equal(updated.vacancyId, null);
   });
 
-  test('a disabled board is not fetched', async () => {
-    const enabled = await createBoard(true);
-    const disabled = await createBoard(false);
-    const fetchedUrls: string[] = [];
-
-    await runPipeline(
-      new Map([
-        [enabled.url, [boardJob('1', 'Engineer')]],
-        [disabled.url, [boardJob('1', 'Engineer')]],
-      ]),
-      fetchedUrls,
-    );
-
-    assert.ok(fetchedUrls.includes(enabled.url));
-    assert.ok(fetchedUrls.includes('https://boards.greenhouse.io/airbnb'));
-    assert.ok(!fetchedUrls.includes(disabled.url));
-    assert.equal((await rawJobsOf(disabled.id)).length, 0);
-  });
-
   test('a poll counts only rows new to the board as inserted', async () => {
-    const board = await createBoard(true);
-    const pollOf = (run: BoardPipelineRun) =>
-      run.polls.find((poll) => poll.boardId === board.id);
+    const board = await createBoard({ nextRunAt: MIDNIGHT });
 
     const firstRun = await runPipeline(
+      MIDNIGHT,
       new Map([
         [board.url, [boardJob('1', 'Engineer'), boardJob('2', 'Designer')]],
       ]),
     );
     const secondRun = await runPipeline(
+      minutesAfterMidnight(1440),
       new Map([
         [
           board.url,
@@ -208,14 +222,35 @@ describe('runBoardPipeline', () => {
     );
 
     assert.deepEqual(
-      [pollOf(firstRun), pollOf(secondRun)].map((poll) => [
-        poll?.fetched,
-        poll?.inserted,
+      [firstRun, secondRun].map((run) => [
+        run.polls[0]?.fetched,
+        run.polls[0]?.inserted,
       ]),
       [
         [2, 2],
         [3, 1],
       ],
+    );
+  });
+
+  test('a failed board is counted, waits for its next run and does not stop the other boards', async () => {
+    const failing = await createBoard({ nextRunAt: MIDNIGHT });
+    const working = await createBoard({ nextRunAt: MIDNIGHT });
+
+    const run = await runPipeline(
+      MIDNIGHT,
+      new Map([[working.url, [boardJob('1', 'Engineer')]]]),
+      new Set([failing.url]),
+    );
+
+    assert.deepEqual(
+      [run.boards, run.failedBoards, run.fetched, run.inserted],
+      [1, 1, 1, 1],
+    );
+    assert.equal((await rawJobsOf(working.id)).length, 1);
+    assert.equal(
+      (await nextRunAtOf([failing.id])).get(failing.id),
+      minutesAfterMidnight(1440).toISOString(),
     );
   });
 });

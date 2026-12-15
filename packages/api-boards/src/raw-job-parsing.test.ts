@@ -50,10 +50,10 @@ describe('runRawJobParsing', () => {
     assert.equal(row.lastError, null);
     assert.equal(vacancy.source, 'api');
     assert.equal(vacancy.sourceUrl, row.url);
-    assert.equal(vacancy.sourceName, 'Parse test board');
+    assert.equal(vacancy.sourceName, 'Test board');
     assert.equal(vacancy.postedAt.toISOString(), row.publishedAt.toISOString());
     assert.equal(vacancy.title, 'Engineer');
-    assert.equal(vacancy.company, 'Parse test company');
+    assert.equal(vacancy.company, 'Test company');
     assert.equal(vacancy.occupationId, 'root');
     assert.equal(vacancy.experienceYearsMin, 3);
     assert.equal(vacancy.salarySource, 'text');
