@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
-import { BoardFetchError } from './board-job.ts';
+import { fetchAshbyJobs } from './ashby.ts';
 import type { Board } from './board-job.ts';
 import { fetchGreenhouseJobs } from './greenhouse.ts';
 
@@ -15,11 +15,7 @@ export class BoardFetcher extends Context.Service<BoardFetcher>()(
         function* (board: Board) {
           if (board.provider === 'greenhouse')
             return yield* fetchGreenhouseJobs(board.url);
-          return yield* new BoardFetchError({
-            provider: board.provider,
-            url: board.url,
-            cause: `provider ${board.provider} is not supported`,
-          });
+          return yield* fetchAshbyJobs(board.url);
         },
         Effect.provideService(HttpClient.HttpClient, client),
       );

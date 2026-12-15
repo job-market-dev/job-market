@@ -225,3 +225,236 @@ describe('BoardFetcher for Greenhouse', () => {
     assertBoardFetchError(exit);
   });
 });
+
+const RAMP: Board = {
+  provider: 'ashby',
+  url: 'https://jobs.ashbyhq.com/ramp',
+};
+
+const ashbyFixture = await readFile(
+  new URL('../fixtures/ashby-ramp-jobs.json', import.meta.url),
+  'utf8',
+);
+const ashbyFixtureJobs =
+  Schema.decodeUnknownSync(FixtureJobs)(ashbyFixture).jobs;
+const [ashbyJob] = ashbyFixtureJobs;
+assert.ok(ashbyJob !== undefined);
+
+function ashbyJobs(
+  jobs: readonly Readonly<Record<string, unknown>>[],
+): Promise<Exit.Exit<readonly (typeof BoardRawJob.Type)[], BoardFetchError>> {
+  return fetchJobs(
+    RAMP,
+    respondingWith(
+      () => new Response(JSON.stringify({ jobs }), { status: 200 }),
+    ),
+  );
+}
+
+async function ashbySalary(
+  job: Readonly<Record<string, unknown>>,
+): Promise<unknown> {
+  const exit = await ashbyJobs([job]);
+  assert.ok(Exit.isSuccess(exit));
+  const [mapped] = exit.value;
+  assert.ok(mapped !== undefined);
+  return [
+    mapped.salaryMin,
+    mapped.salaryMax,
+    mapped.salaryCurrency,
+    mapped.salaryPeriod,
+  ];
+}
+
+const NO_SALARY = [null, null, null, null];
+
+function withSummaryComponents(
+  summaryComponents: readonly unknown[],
+): Readonly<Record<string, unknown>> {
+  return { ...ashbyJob, compensation: { summaryComponents } };
+}
+
+const SALARY_COMPONENT = {
+  compensationType: 'Salary',
+  interval: '1 YEAR',
+  currencyCode: 'USD',
+  minValue: 100000,
+  maxValue: 150000,
+};
+
+describe('BoardFetcher for Ashby', () => {
+  test('maps the captured Ramp response to board jobs', async () => {
+    let requested: URL | undefined;
+    const exit = await fetchJobs(
+      RAMP,
+      respondingWith((url) => {
+        requested = url;
+        return new Response(ashbyFixture, { status: 200 });
+      }),
+    );
+
+    assert.equal(
+      requested?.toString(),
+      'https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true',
+    );
+    assert.ok(Exit.isSuccess(exit));
+    const jobs = exit.value;
+
+    assert.deepEqual(
+      jobs.map((job) => ({
+        externalId: job.externalId,
+        url: job.url,
+        title: job.title,
+        locations: job.locations,
+        publishedAt: job.publishedAt.toISOString(),
+        expiresAt: job.expiresAt,
+        workplace: job.workplace,
+        salary: [
+          job.salaryMin,
+          job.salaryMax,
+          job.salaryCurrency,
+          job.salaryPeriod,
+        ],
+        raw: job.raw,
+      })),
+      [
+        {
+          externalId: '34413f8d-26bf-4bbc-8ade-eb309a0e2245',
+          url: 'https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245',
+          title: ' Software Engineer, Security, Cloud',
+          locations: [
+            'New York, NY (HQ)',
+            'Remote (Canada)',
+            'Remote (US)',
+            'Miami, FL',
+          ],
+          publishedAt: '2026-04-07T17:12:35.753Z',
+          expiresAt: null,
+          workplace: 'hybrid',
+          salary: [211400, 290600, 'USD', 'year'],
+          raw: ashbyFixtureJobs[0],
+        },
+        {
+          externalId: 'f564dcf9-9390-4a3f-896f-8047a5086040',
+          url: 'https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040',
+          title: 'Software Engineer, Android',
+          locations: [
+            'New York, NY (HQ)',
+            'Remote (Canada)',
+            'San Francisco, CA',
+            'Remote (US)',
+          ],
+          publishedAt: '2025-07-31T21:58:34.674Z',
+          expiresAt: null,
+          workplace: 'hybrid',
+          salary: [189000, 330000, 'USD', 'year'],
+          raw: ashbyFixtureJobs[1],
+        },
+      ],
+    );
+
+    const [first] = jobs;
+    assert.ok(first !== undefined);
+    assert.ok(first.content.startsWith('# **About Ramp**'));
+    for (const job of jobs) {
+      assert.doesNotMatch(job.content, /<\/?[a-z][^>]*>/iu);
+      assert.match(job.contentHash, /^[0-9a-f]{64}$/u);
+    }
+  });
+
+  test('skips jobs with isListed false', async () => {
+    const exit = await ashbyJobs([
+      { ...ashbyJob, id: 'hidden', isListed: false },
+      ashbyJob,
+    ]);
+    assert.ok(Exit.isSuccess(exit));
+    assert.deepEqual(
+      exit.value.map((job) => job.externalId),
+      [ashbyJob['id']],
+    );
+  });
+
+  test('keeps entities of descriptionHtml as text', async () => {
+    const exit = await ashbyJobs([
+      { ...ashbyJob, descriptionHtml: '<p>&lt;div&gt; R&amp;D</p>' },
+    ]);
+    assert.ok(Exit.isSuccess(exit));
+    assert.equal(exit.value[0]?.content, '<div> R&D');
+  });
+
+  test('a job without workplaceType has no workplace', async () => {
+    const exit = await ashbyJobs([{ ...ashbyJob, workplaceType: null }]);
+    assert.ok(Exit.isSuccess(exit));
+    assert.equal(exit.value[0]?.workplace, null);
+  });
+
+  const noSalaryCases: readonly [string, Readonly<Record<string, unknown>>][] =
+    [
+      [
+        'a board that hides compensation',
+        { ...ashbyJob, shouldDisplayCompensationOnJobPostings: false },
+      ],
+      ['a job without compensation', { ...ashbyJob, compensation: null }],
+      [
+        'a job without a Salary component',
+        withSummaryComponents([
+          { ...SALARY_COMPONENT, compensationType: 'EquityPercentage' },
+        ]),
+      ],
+      [
+        'a job with two Salary components',
+        withSummaryComponents([SALARY_COMPONENT, SALARY_COMPONENT]),
+      ],
+      [
+        'a Salary component with an interval off salary_period',
+        withSummaryComponents([{ ...SALARY_COMPONENT, interval: '2 WEEK' }]),
+      ],
+    ];
+
+  for (const [name, job] of noSalaryCases) {
+    test(`${name} has no salary`, async () => {
+      assert.deepEqual(await ashbySalary(job), NO_SALARY);
+    });
+  }
+
+  test('a monthly Salary component maps to month', async () => {
+    assert.deepEqual(
+      await ashbySalary(
+        withSummaryComponents([
+          { ...SALARY_COMPONENT, interval: '1 MONTH', currencyCode: 'EUR' },
+        ]),
+      ),
+      [100000, 150000, 'EUR', 'month'],
+    );
+  });
+
+  const failures: readonly [string, Board, () => Response][] = [
+    ['a non-2xx status', RAMP, () => new Response('', { status: 404 })],
+    [
+      'a response off the schema',
+      RAMP,
+      () => new Response('{"jobs":[{"id":1}]}', { status: 200 }),
+    ],
+    [
+      'a board url on another host',
+      { provider: 'ashby', url: 'https://example.com/ramp' },
+      () => new Response(ashbyFixture, { status: 200 }),
+    ],
+    [
+      'a board url with a longer path',
+      { provider: 'ashby', url: 'https://jobs.ashbyhq.com/ramp/jobs' },
+      () => new Response(ashbyFixture, { status: 200 }),
+    ],
+    [
+      'a board url without a slug',
+      { provider: 'ashby', url: 'https://jobs.ashbyhq.com' },
+      () => new Response(ashbyFixture, { status: 200 }),
+    ],
+  ];
+
+  for (const [name, board, respond] of failures) {
+    test(`${name} fails with BoardFetchError`, async () => {
+      assertBoardFetchError(await fetchJobs(board, respondingWith(respond)));
+    });
+  }
+});

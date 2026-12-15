@@ -1,15 +1,14 @@
-import { Effect, Schema, SchemaGetter, SchemaTransformation } from 'effect';
-import { FetchHttpClient, HttpClient } from 'effect/http';
+import { Effect, Schema } from 'effect';
 
-import { BoardFetchError, BoardRawJob, contentHashOf } from './board-job.ts';
+import { BoardFetchError, contentHashOf } from './board-job.ts';
+import type { BoardRawJob } from './board-job.ts';
 import { escapedHtmlToMarkdown } from './html-to-markdown.ts';
+import { fetchProviderJson, providerRawJob } from './provider-request.ts';
 
 const GREENHOUSE_BOARD_HOSTS = new Set([
   'boards.greenhouse.io',
   'job-boards.greenhouse.io',
 ]);
-
-const REQUEST_TIMEOUT = '30 seconds';
 
 function greenhouseBoardToken(boardUrl: string): string | undefined {
   const url = URL.parse(boardUrl);
@@ -54,23 +53,8 @@ function toBoardRawJob(
   };
 }
 
-const GreenhouseRawJob = Schema.Record(Schema.String, Schema.Unknown).pipe(
-  Schema.decodeTo(
-    BoardRawJob,
-    new SchemaTransformation.Transformation(
-      SchemaGetter.transformEffect((raw, options) =>
-        Schema.decodeUnknownEffect(GreenhouseJob)(raw, options).pipe(
-          Effect.map((job) => toBoardRawJob(job, raw)),
-          Effect.mapError((error) => error.issue),
-        ),
-      ),
-      SchemaGetter.forbidden(() => 'a raw_jobs row is not encoded back'),
-    ),
-  ),
-);
-
 const GreenhouseJobsResponse = Schema.Struct({
-  jobs: Schema.Array(GreenhouseRawJob),
+  jobs: Schema.Array(providerRawJob(GreenhouseJob, toBoardRawJob)),
 });
 
 export const fetchGreenhouseJobs = Effect.fn('fetchGreenhouseJobs')(function* (
@@ -84,32 +68,12 @@ export const fetchGreenhouseJobs = Effect.fn('fetchGreenhouseJobs')(function* (
       cause: 'board url has no Greenhouse board token',
     });
 
-  const client = (yield* HttpClient.HttpClient).pipe(
-    HttpClient.transform((sendRequest) =>
-      Effect.provideService(sendRequest, FetchHttpClient.RequestInit, {
-        redirect: 'manual',
-      }),
-    ),
-    HttpClient.filterStatusOk,
-  );
-
-  return yield* client
-    .get(
-      `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`,
-      { urlParams: { content: 'true' } },
-    )
-    .pipe(
-      Effect.flatMap((response) => response.json),
-      Effect.flatMap(Schema.decodeUnknownEffect(GreenhouseJobsResponse)),
-      Effect.map((response) => response.jobs),
-      Effect.timeout(REQUEST_TIMEOUT),
-      Effect.mapError(
-        (cause) =>
-          new BoardFetchError({
-            provider: 'greenhouse',
-            url: boardUrl,
-            cause,
-          }),
-      ),
-    );
+  const response = yield* fetchProviderJson({
+    provider: 'greenhouse',
+    boardUrl,
+    apiUrl: `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`,
+    urlParams: { content: 'true' },
+    response: GreenhouseJobsResponse,
+  });
+  return response.jobs;
 });
