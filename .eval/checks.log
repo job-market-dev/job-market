@@ -1,0 +1,169 @@
+## check-types: ok
+
+
+> job-market@ check-types /srv/eval/work
+> turbo run check-types --continue
+
+
+   • Packages in scope: @job-market/api-boards, @job-market/database, @job-market/geo, @job-market/oxfmt-config, @job-market/oxlint-config, @job-market/typescript-config, @job-market/vacancies, @job-market/web
+   • Running check-types in 8 packages
+   • Remote caching disabled
+
+::group::@job-market/typescript-config:check-types
+cache miss, executing 0482efc6625cf714
+
+> @job-market/typescript-config@0.0.0 check-types /srv/eval/work/packages/typescript-config
+> tsc --noEmit
+
+::endgroup::
+::group::@job-market/oxfmt-config:check-types
+cache miss, executing 2b4023dda47dc825
+
+> @job-market/oxfmt-config@0.0.0 check-types /srv/eval/work/packages/oxfmt-config
+> tsc --noEmit
+
+::endgroup::
+::group::@job-market/oxlint-config:check-types
+cache miss, executing e0b997fc4a577af0
+
+> @job-market/oxlint-config@0.0.0 check-types /srv/eval/work/packages/oxlint-config
+> tsc --noEmit
+
+::endgroup::
+::group::@job-market/vacancies:check-types
+cache miss, executing 78ad3cda2e97e192
+
+> @job-market/vacancies@0.0.0 check-types /srv/eval/work/packages/vacancies
+> tsc --noEmit
+
+::endgroup::
+::group::@job-market/geo:check-types
+cache miss, executing 9735ccf5f2dd8dd2
+
+> @job-market/geo@0.0.0 check-types /srv/eval/work/packages/geo
+> effect-tsgo tsc --noEmit
+
+::endgroup::
+::group::@job-market/database:check-types
+cache miss, executing 27a271154f7dc86c
+
+> @job-market/database@0.0.0 check-types /srv/eval/work/packages/database
+> effect-tsgo tsc --noEmit
+
+::endgroup::
+::group::@job-market/api-boards:check-types
+cache miss, executing 8ea230846d2b5949
+
+> @job-market/api-boards@0.0.0 check-types /srv/eval/work/packages/api-boards
+> effect-tsgo tsc --noEmit
+
+::endgroup::
+::group::@job-market/web:check-types
+cache miss, executing bdd50329df2363ec
+
+> @job-market/web@0.0.0 check-types /srv/eval/work/apps/web
+> next typegen && effect-tsgo tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+::endgroup::
+
+ Tasks:    8 successful, 8 total
+Cached:    0 cached, 8 total
+  Time:    6.64s 
+
+
+
+## lint: ok
+
+
+> job-market@ lint /srv/eval/work
+> turbo run lint --continue
+
+
+   • Packages in scope: @job-market/api-boards, @job-market/database, @job-market/geo, @job-market/oxfmt-config, @job-market/oxlint-config, @job-market/typescript-config, @job-market/vacancies, @job-market/web
+   • Running lint in 8 packages
+   • Remote caching disabled
+
+::group::@job-market/oxfmt-config:lint
+cache miss, executing dfb9a085ea8a14e2
+
+> @job-market/oxfmt-config@0.0.0 lint /srv/eval/work/packages/oxfmt-config
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 537ms on 2 files with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/typescript-config:lint
+cache miss, executing f2432c4b1234ab07
+
+> @job-market/typescript-config@0.0.0 lint /srv/eval/work/packages/typescript-config
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 516ms on 1 file with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/oxlint-config:lint
+cache miss, executing 679149d0ae58da92
+
+> @job-market/oxlint-config@0.0.0 lint /srv/eval/work/packages/oxlint-config
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 930ms on 1 file with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/vacancies:lint
+cache miss, executing c5e525100bdf1658
+
+> @job-market/vacancies@0.0.0 lint /srv/eval/work/packages/vacancies
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 3.0s on 20 files with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/geo:lint
+cache miss, executing 6b78f598fb6a14c3
+
+> @job-market/geo@0.0.0 lint /srv/eval/work/packages/geo
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 3.1s on 34 files with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/database:lint
+cache miss, executing 54958963e27715e7
+
+> @job-market/database@0.0.0 lint /srv/eval/work/packages/database
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 3.9s on 19 files with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/api-boards:lint
+cache miss, executing b6a352851d3bb935
+
+> @job-market/api-boards@0.0.0 lint /srv/eval/work/packages/api-boards
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 4.3s on 18 files with 294 rules using 4 threads.
+::endgroup::
+::group::@job-market/web:lint
+cache miss, executing 1ea357d4e355234b
+
+> @job-market/web@0.0.0 lint /srv/eval/work/apps/web
+> oxlint
+
+Found 0 warnings and 0 errors.
+Finished in 5.0s on 31 files with 406 rules using 4 threads.
+::endgroup::
+
+ Tasks:    8 successful, 8 total
+Cached:    0 cached, 8 total
+  Time:    6.181s 
+
+
+
+## ast-grep (правила main), новые нарушения
+
+[]
