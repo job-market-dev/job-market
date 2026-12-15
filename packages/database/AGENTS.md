@@ -61,7 +61,7 @@
 
 ## Правила
 
-- **Таблицы новых доменов заводятся по документам `docs/architecture`.**
+- **Таблицы новых доменов заводятся по документам `docs/plans`;** после слияния описания таблиц попадают в `docs/architecture/database.md` через `describeTable`.
 - **У каждого столбца, таблицы, `CHECK`, `UNIQUE` и индекса есть описание в `describeTable` рядом с таблицей.** Тип `describeTable` требует описание каждого столбца, а генератор падает на ограничении или индексе без описания (по имени) и на описании того, чего в таблице нет; новая таблица без `describeTable` в `src/schema/descriptions.ts` тоже роняет генератор. Описание — по-русски, что значит значение, одна фраза. Поменял схему или описание — `pnpm docs:generate`: иначе `pnpm check` упадёт на расхождении `database.md` с кодом.
 - **Схема и миграции сверяются шагом CI «Migrations match the schema».** Он запускает `pnpm db:generate` и падает, если в `packages/database/migrations` что-то появилось. Меняешь таблицу — меняй схему здесь, запускай `pnpm db:generate` и коммить миграцию вместе со схемой. Миграцию с данными (справочник гео, сид-доска) заводит `pnpm --filter @job-market/database exec drizzle-kit generate --custom --name <имя>`: пустой `migration.sql` заполняется руками.
 - **Расширения Postgres создаются в миграции руками.** `drizzle-kit` не пишет `CREATE EXTENSION`, поэтому первая строка миграции `init` — `CREATE EXTENSION IF NOT EXISTS pg_trgm`: он нужен gin-индексу `geo_aliases_normalized_trgm_index`. Индекс или функция из нового расширения требует такой же строки в своей миграции.
