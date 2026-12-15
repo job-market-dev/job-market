@@ -838,7 +838,7 @@
         <h1>План: инструмент эвалов агента</h1>
         <div class="meta">
           <span>Статус:</span>
-          <span class="badge chg">требует ревью</span>
+          <span class="badge chg">реализован, ждёт ревью</span>
         </div>
         <div class="tldr">
           Как владелец проекта, я хочу запускать агента с разными настройками (AGENTS.md, skills,
@@ -1111,7 +1111,10 @@
         <div class="card">
           <table id="progressTable"></table>
           <h4>Результаты spike</h4>
-          <p class="small muted">Э0 ещё не начат.</p>
+          <ul class="small">
+            <li>15 декабря 2026, spike в Actions: Claude Code CLI 2.1.345 с CLAUDE_CODE_OAUTH_TOKEN под пользователем <code>agent</code> отвечает, модель claude-opus-5-5, флаг <code>--effort</code> принимается, итог <code>--json-schema</code> приходит в событии <code>result</code>.</li>
+            <li>mitmproxy 12 в прозрачном режиме (iptables REDIRECT по uid agent, api.anthropic.com без расшифровки): 403 на github.com, api.github.com, raw.githubusercontent.com, codeload.github.com для job-market-dev/job-market и spotsccc/job-market (в любом регистре), на <code>gh pr view</code> (GraphQL), <code>git ls-remote</code> и поиск GitHub; проходят github.com/Effect-TS/effect, <code>gh api</code> чужих репозиториев, effect.website через WebFetch и <code>fetch</code> Node, pnpm add. ssh и прочие порты закрыты. Каталог обвязки agent не читает.</li>
+          </ul>
           <h4>Находки</h4>
           <ul class="small">
             <li>
@@ -1140,6 +1143,9 @@
             <li>
               15 декабря 2026: Ivan согласился с тремя голосами судьи. Открытых вопросов нет,
               статус — «требует ревью». Способ закрыть репозиторий от агента проверяет Э0.
+            </li>
+            <li>
+              15 декабря 2026, реализация (один PR). Отступления от плана: скрытые тесты — свои поведенческие для всех 7 задач, а не тесты эталона (не зависят от внутренних имён; validate принял все 7), лежат с суффиксом <code>.eval</code>, чтобы их не проверяли turbo boundaries и линтеры; p2p пишется в task.toml; P2P — весь <code>pnpm test</code> с тестами base; у коммита прогона родитель — «base + слой конфига», а у того base (так «против base» показывает только вклад агента); файлы <code>.github/workflows</code> в коммитах прогонов берутся из main — без этого GitHub не принимает ref от GITHUB_TOKEN; поиск подсмотра (П7) смотрит только вызовы инструментов агента и ответы фильтра, без <code>git log</code> (в рабочей копии один коммит); в промпт добавлена фраза, что каких-то файлов (AGENTS.md, skills) может не быть — без неё агент в bare останавливался со статусом blocked.
             </li>
           </ul>
         </div>

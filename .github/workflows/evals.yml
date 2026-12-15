@@ -12,9 +12,6 @@ on:
       repeats:
         description: Повторов на каждое сочетание задача × конфиг
         default: '3'
-  push:
-    branches: [claude/project-thread-53li4u]
-    paths: [evals/.dev-run]
 
 permissions:
   contents: read
@@ -44,7 +41,6 @@ jobs:
           CONFIGS: ${{ inputs.configs || 'all' }}
           REPEATS: ${{ inputs.repeats || '3' }}
         run: |
-          if [ "${{ github.event_name }}" = push ]; then read -r TASKS CONFIGS REPEATS _ < evals/.dev-run; fi
           node evals/src/plan.ts --tasks "$TASKS" --configs "$CONFIGS" --repeats "$REPEATS" --run-number "${{ github.run_number }}" --expected "$RUNNER_TEMP/expected.json"
       - uses: actions/upload-artifact@v7
         with:
