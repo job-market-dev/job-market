@@ -80,6 +80,8 @@ function checkScenario(
   }
 }
 
+const NO_TABLES = 'Таблиц не трогает.';
+
 function checkData(
   path: string,
   lines: readonly string[],
@@ -87,7 +89,14 @@ function checkData(
   errors: string[],
 ): void {
   const rows = lines.filter((line) => line.trim().startsWith('|')).slice(2);
-  if (rows.length === 0) errors.push(`${path}: в «Данных» нет таблицы`);
+  if (rows.length === 0) {
+    if (!lines.some((line) => line.trim() === NO_TABLES)) {
+      errors.push(
+        `${path}: в «Данных» нет таблицы и нет строки «${NO_TABLES}»`,
+      );
+    }
+    return;
+  }
   for (const row of rows) {
     const firstCell = row.split('|')[1] ?? '';
     const name = BACKTICKED.exec(firstCell)?.[1];
