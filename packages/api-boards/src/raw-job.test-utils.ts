@@ -8,12 +8,15 @@ import {
   rawJobs,
   vacancies,
 } from '@job-market/database';
+import { saveVacancy } from '@job-market/vacancies';
 import type { LocatedPlaces } from '@job-market/vacancies';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import type { ModelVacancyFields } from './raw-job-extractor.ts';
+import { linkRawJob } from './raw-job.ts';
 import type { ClaimedRawJob } from './raw-job.ts';
+import { vacancyDraftOf } from './vacancy-draft.ts';
 
 export function claimedRawJob(
   overrides: Partial<ClaimedRawJob> = {},
@@ -88,109 +91,116 @@ export const noPlaces: LocatedPlaces = {
   raws: [],
 };
 
-export function runOnTestDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
-  return Effect.runPromise(effect.pipe(Effect.provide(Db.layer)));
-}
+type TestBoardSchedule = {
+  readonly enabled?: boolean;
+  readonly nextRunAt?: Date;
+  readonly intervalMinutes?: number;
+};
 
-const createdBoardIds: string[] = [];
-const createdCompanyIds: string[] = [];
+export const createBoardWithJobs = Effect.fn('createBoardWithJobs')(function* (
+  titles: readonly string[],
+  { enabled = true, nextRunAt, intervalMinutes }: TestBoardSchedule = {},
+) {
+  const db = yield* Db;
+  const url = `https://boards.greenhouse.io/test-${randomUUID()}`;
+  const [company] = yield* db
+    .insert(companies)
+    .values({ name: 'Parse test company' })
+    .returning({ id: companies.id });
+  assert.ok(company !== undefined);
+  const [board] = yield* db
+    .insert(boards)
+    .values({
+      provider: 'greenhouse',
+      url,
+      name: 'Parse test board',
+      companyId: company.id,
+      enabled,
+      nextRunAt,
+      intervalMinutes,
+    })
+    .returning({ id: boards.id });
+  assert.ok(board !== undefined);
+  if (titles.length > 0)
+    yield* db.insert(rawJobs).values(
+      titles.map((title, index) => ({
+        boardId: board.id,
+        externalId: String(index),
+        url: `https://careers.example.com/${board.id}/${index}`,
+        title,
+        locations: ['Berlin, Germany'],
+        content: `About ${title}`,
+        publishedAt: new Date('2026-12-01T10:00:00Z'),
+        raw: {},
+        contentHash: `hash-${index}`,
+      })),
+    );
+  return { boardId: board.id, companyId: company.id, url };
+});
 
-export function createBoardWithJobs(titles: readonly string[]) {
-  return runOnTestDb(
+export const extractLinkedByParallelRun = Effect.fn(
+  'extractLinkedByParallelRun',
+)(function* () {
+  const db = yield* Db;
+  return (rawJob: ClaimedRawJob) =>
     Effect.gen(function* () {
-      const db = yield* Db;
-      const [company] = yield* db
-        .insert(companies)
-        .values({ name: 'Parse test company' })
-        .returning({ id: companies.id });
-      assert.ok(company !== undefined);
-      createdCompanyIds.push(company.id);
-      const [board] = yield* db
-        .insert(boards)
-        .values({
-          provider: 'greenhouse',
-          url: `https://boards.greenhouse.io/test-${randomUUID()}`,
-          name: 'Parse test board',
-          companyId: company.id,
-        })
-        .returning({ id: boards.id });
-      assert.ok(board !== undefined);
-      createdBoardIds.push(board.id);
-      yield* db.insert(rawJobs).values(
-        titles.map((title, index) => ({
-          boardId: board.id,
-          externalId: String(index),
-          url: `https://careers.example.com/${board.id}/${index}`,
-          title,
-          locations: ['Berlin, Germany'],
-          content: `About ${title}`,
-          publishedAt: new Date('2026-12-01T10:00:00Z'),
-          raw: {},
-          contentHash: `hash-${index}`,
-        })),
+      const vacancyId = yield* saveVacancy(
+        vacancyDraftOf(rawJob, modelAnswer(), noPlaces),
       );
-      return { boardId: board.id, companyId: company.id };
-    }),
-  );
-}
+      yield* linkRawJob(rawJob.id, vacancyId);
+      return modelAnswer();
+    }).pipe(Effect.provideService(Db, db), Effect.orDie);
+});
 
-export function rawJobsOf(boardId: string) {
-  return runOnTestDb(
-    Effect.gen(function* () {
-      const db = yield* Db;
-      return yield* db
-        .select()
-        .from(rawJobs)
-        .where(eq(rawJobs.boardId, boardId))
-        .orderBy(rawJobs.externalId);
-    }),
-  );
-}
+export const rawJobsOf = Effect.fn('rawJobsOf')(function* (boardId: string) {
+  const db = yield* Db;
+  return yield* db
+    .select()
+    .from(rawJobs)
+    .where(eq(rawJobs.boardId, boardId))
+    .orderBy(rawJobs.externalId);
+});
 
-export function vacanciesOfCompany(companyId: string) {
-  return runOnTestDb(
-    Effect.gen(function* () {
-      const db = yield* Db;
-      return yield* db
-        .select({
-          id: vacancies.id,
-          source: vacancies.source,
-          sourceUrl: vacancies.sourceUrl,
-          sourceName: vacancies.sourceName,
-          postedAt: vacancies.postedAt,
-          title: vacancies.title,
-          company: vacancies.company,
-          occupationId: vacancies.occupationId,
-          experienceYearsMin: vacancies.experienceYearsMin,
-          salarySource: vacancies.salarySource,
-          locations: vacancies.locations,
-          isRemoteFromAnywhere: vacancies.isRemoteFromAnywhere,
-          duplicateOfId: vacancies.duplicateOfId,
-        })
-        .from(vacancies)
-        .where(eq(vacancies.companyId, companyId));
-    }),
-  );
-}
+export const updateRawJob = Effect.fn('updateRawJob')(function* (
+  rawJobId: string,
+  fields: Partial<typeof rawJobs.$inferInsert>,
+) {
+  const db = yield* Db;
+  yield* db.update(rawJobs).set(fields).where(eq(rawJobs.id, rawJobId));
+});
 
-export function deleteCreatedBoards(): Promise<void> {
-  return runOnTestDb(
-    Effect.gen(function* () {
-      const db = yield* Db;
-      if (createdBoardIds.length > 0) {
-        yield* db
-          .delete(rawJobs)
-          .where(inArray(rawJobs.boardId, createdBoardIds));
-        yield* db.delete(boards).where(inArray(boards.id, createdBoardIds));
-      }
-      if (createdCompanyIds.length > 0) {
-        yield* db
-          .delete(vacancies)
-          .where(inArray(vacancies.companyId, createdCompanyIds));
-        yield* db
-          .delete(companies)
-          .where(inArray(companies.id, createdCompanyIds));
-      }
-    }),
-  );
-}
+export const nextRunAtOf = Effect.fn('nextRunAtOf')(function* (
+  boardId: string,
+) {
+  const db = yield* Db;
+  const [board] = yield* db
+    .select({ nextRunAt: boards.nextRunAt })
+    .from(boards)
+    .where(eq(boards.id, boardId));
+  assert.ok(board !== undefined);
+  return board.nextRunAt;
+});
+
+export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
+  companyId: string,
+) {
+  const db = yield* Db;
+  return yield* db
+    .select({
+      id: vacancies.id,
+      source: vacancies.source,
+      sourceUrl: vacancies.sourceUrl,
+      sourceName: vacancies.sourceName,
+      postedAt: vacancies.postedAt,
+      title: vacancies.title,
+      company: vacancies.company,
+      occupationId: vacancies.occupationId,
+      experienceYearsMin: vacancies.experienceYearsMin,
+      salarySource: vacancies.salarySource,
+      locations: vacancies.locations,
+      isRemoteFromAnywhere: vacancies.isRemoteFromAnywhere,
+      duplicateOfId: vacancies.duplicateOfId,
+    })
+    .from(vacancies)
+    .where(eq(vacancies.companyId, companyId));
+});

@@ -1,33 +1,4 @@
-import { Db, vacancies } from '@job-market/database';
-import { inArray } from 'drizzle-orm';
-import { Effect } from 'effect';
-
-import { saveVacancy } from './save-vacancy.ts';
 import type { VacancyDraft } from './save-vacancy.ts';
-
-export function runOnTestDb<A, E>(effect: Effect.Effect<A, E, Db>): Promise<A> {
-  return Effect.runPromise(effect.pipe(Effect.provide(Db.layer)));
-}
-
-const savedVacancyIds: string[] = [];
-
-export const saveTestVacancy = Effect.fn('saveTestVacancy')(function* (
-  draft: VacancyDraft,
-) {
-  const vacancyId = yield* saveVacancy(draft);
-  savedVacancyIds.push(vacancyId);
-  return vacancyId;
-});
-
-export function deleteSavedVacancies(): Promise<void> {
-  return runOnTestDb(
-    Effect.gen(function* () {
-      if (savedVacancyIds.length === 0) return;
-      const db = yield* Db;
-      yield* db.delete(vacancies).where(inArray(vacancies.id, savedVacancyIds));
-    }),
-  );
-}
 
 export const vacancyDraft: VacancyDraft = {
   source: 'api',
