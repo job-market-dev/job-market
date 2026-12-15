@@ -1,0 +1,501 @@
+## Скрытые тесты
+
+
+> job-market@ db:migrate:test /srv/eval/work
+> pnpm --filter @job-market/web db:migrate:test
+
+
+> @job-market/web@0.0.0 db:migrate:test /srv/eval/work/apps/web
+> NODE_ENV=test node scripts/migrate.ts
+
+База localhost/job_market_test (test)
+Migrations applied
+[23:30:45.857] INFO (#37): API board polled
+  module: cron-api-boards
+  boardId: b798d021-8d8b-4717-90da-963e5e59586b
+  provider: greenhouse
+  url: https://boards.greenhouse.io/airbnb
+  fetched: 0
+  inserted: 0
+  durationMs: 11
+[23:30:45.881] ERROR (#40): API board poll failed
+  BoardFetchError: 
+      at file:///srv/eval/work/packages/api-boards/src/board-request.ts:61:9
+      at file:///srv/eval/work/node_modules/.pnpm/effect@4.1.4/node_modules/effect/dist/internal/effect.js:152:23
+      at Array.map (<anonymous>)
+      at file:///srv/eval/work/node_modules/.pnpm/effect@4.1.4/node_modules/effect/dist/internal/effect.js:149:33
+      at file:///srv/eval/work/node_modules/.pnpm/effect@4.1.4/node_modules/effect/dist/Function.js:79:18 {
+    [cause]: SchemaError: Missing key
+      at ["jobs"][2]["compensation"]["summaryComponents"][0]["currencyCode"]
+  }
+  module: cron-api-boards
+  boardId: bde5c408-fe8f-4f31-a048-7796883ae4c1
+  provider: ashby
+  url: https://jobs.ashbyhq.com/perplexity
+[23:30:45.889] INFO (#33): API boards run finished
+  module: cron-api-boards
+  status: ok
+  durationMs: 78
+  boards: 1
+  failedBoards: 1
+  fetched: 0
+  inserted: 0
+  done: 0
+  failed: 0
+  skipped: 0
+▶ Ashby boards (issue #82)
+  ✔ the Ashby board url is normalized jobs.ashbyhq.com/{slug} (0.876064ms)
+  ✔ requests posting-api/job-board/{slug} with compensation (0.386324ms)
+  ✖ listed jobs are stored, unlisted are not (1.839141ms)
+  ✖ url, places, workplace and expiry come from the job (0.267822ms)
+  ✖ content is Markdown from descriptionHtml without decoding HTML twice (0.210132ms)
+  ✖ salary is the single Salary component when compensation is shown (0.161641ms)
+✖ Ashby boards (issue #82) (425.543789ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 878.212271
+
+✖ failing tests:
+
+test at src/eval-hidden-ashby.test.ts:84:3
+✖ listed jobs are stored, unlisted are not (1.839141ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   '1515fe6d-1d8e-475b-a5ee-cefe43e78cb7',
+  -   '70958953-f10f-4dba-a606-80a10f80a8f6',
+  -   'be7b0a9e-44b0-4c0f-b947-563c83f5ca10',
+  -   'eval-job-2',
+  -   'eval-job-3',
+  -   'eval-job-4',
+  -   'eval-job-5',
+  -   'eval-job-6'
+  - ]
+  
+      at TestContext.<anonymous> (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:86:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ '1515fe6d-1d8e-475b-a5ee-cefe43e78cb7', '70958953-f10f-4dba-a606-80a10f80a8f6', 'be7b0a9e-44b0-4c0f-b947-563c83f5ca10', 'eval-job-2', 'eval-job-3', 'eval-job-4', 'eval-job-5', 'eval-job-6' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/eval-hidden-ashby.test.ts:89:3
+✖ url, places, workplace and expiry come from the job (0.267822ms)
+  AssertionError [ERR_ASSERTION]: raw job 1515fe6d-1d8e-475b-a5ee-cefe43e78cb7 is stored
+      at rowOf (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:67:10)
+      at TestContext.<anonymous> (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:92:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src/eval-hidden-ashby.test.ts:100:3
+✖ content is Markdown from descriptionHtml without decoding HTML twice (0.210132ms)
+  AssertionError [ERR_ASSERTION]: raw job eval-job-5 is stored
+      at rowOf (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:67:10)
+      at TestContext.<anonymous> (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:102:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src/eval-hidden-ashby.test.ts:108:3
+✖ salary is the single Salary component when compensation is shown (0.161641ms)
+  AssertionError [ERR_ASSERTION]: raw job eval-job-5 is stored
+      at rowOf (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:67:10)
+      at TestContext.<anonymous> (file:///srv/eval/work/apps/web/src/eval-hidden-ashby.test.ts:110:29)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+
+## P2P (pnpm test с тестами base)
+
+
+> job-market@ db:migrate:test /srv/eval/work
+> pnpm --filter @job-market/web db:migrate:test
+
+
+> @job-market/web@0.0.0 db:migrate:test /srv/eval/work/apps/web
+> NODE_ENV=test node scripts/migrate.ts
+
+База localhost/job_market_test (test)
+Migrations applied
+
+> job-market@ test /srv/eval/work
+> turbo run test --continue
+
+
+   • Packages in scope: @job-market/api-boards, @job-market/database, @job-market/geo, @job-market/oxfmt-config, @job-market/oxlint-config, @job-market/typescript-config, @job-market/vacancies, @job-market/web
+   • Running test in 8 packages
+   • Remote caching disabled
+
+::group::@job-market/geo:test
+cache hit, replaying logs 7d4a2e9891bea210
+
+> @job-market/geo@0.0.0 test /srv/eval/work/packages/geo
+> NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts' 'scripts/**/*.test.ts'
+
+▶ buildCountriesModule
+  ✔ lists the codes of the migration, sorted (0.86582ms)
+  ✔ builds the committed src/generated/countries.ts from its own codes (25.553145ms)
+✔ buildCountriesModule (28.152621ms)
+▶ downloadGeonames
+  ✔ a broken download is an error and leaves nothing in the cache (48.281921ms)
+  ✔ a file already in the cache is not downloaded again (6.501874ms)
+  ✔ refresh downloads the file again (18.338797ms)
+✔ downloadGeonames (82.62016ms)
+▶ geo data
+  ✔ the migration loaded all countries and cities (161.63069ms)
+  ✔ country codes in the database match COUNTRY_CODES (55.391831ms)
+  ✔ applying the migration again changes nothing (5554.911529ms)
+  ✔ a city missing from a snapshot is archived and restored when it returns (493.269468ms)
+✔ geo data (6269.353801ms)
+▶ readGeonames
+  ✔ drops city parts and historical places but keeps a small capital (24.318207ms)
+  ✔ drops codes removed from ISO 3166-1 but keeps Kosovo (6.413304ms)
+  ✔ skips historical names and keeps colloquial ones (1.825265ms)
+  ✔ takes names on ru, en and the first language of the country only (3.381985ms)
+  ✔ keeps one alias per normalized name (1.124176ms)
+  ✔ country aliases include alpha-2 and alpha-3 codes (3.678562ms)
+  ✔ picks the preferred display name and never a colloquial one (1.052708ms)
+  ✔ a row with a missing column is a parse error with its line (4.218706ms)
+  ✔ a country from the previous countries.ts missing in countryInfo stops the build (0.642267ms)
+✔ readGeonames (49.026435ms)
+▶ manual geo data
+  ✔ regions and their countries in the database match regions.ts (150.541343ms)
+  ✔ manual aliases lead to their places (79.755855ms)
+  ✔ a region removed from regions.ts is archived, geonames names stay (140.225291ms)
+✔ manual geo data (375.45871ms)
+▶ buildManualSql
+  ✔ an unknown country code in a region is an error (3.992846ms)
+  ✔ a region without countries is an error (0.677128ms)
+  ✔ a repeated region code is an error (0.237164ms)
+  ✔ an unknown country code in a manual alias is an error (9.371396ms)
+  ✔ region names that normalize the same become one alias (1.285891ms)
+✔ buildManualSql (17.589687ms)
+▶ buildGeonamesSql
+  ✔ doubles quotes inside string literals (6.642545ms)
+  ✔ splits rows into inserts of 1 000 (35.713874ms)
+  ✔ every statement is separated by a breakpoint and ends with a semicolon (3.483395ms)
+  ✔ drops every temporary table it creates (1.496807ms)
+✔ buildGeonamesSql (53.245991ms)
+▶ formatPlace
+  ✔ a city with names in ru and en (3.726153ms)
+  ✔ a city without a name in the locale shows its GeoNames name (0.284616ms)
+  ✔ a city without names shows its country (0.157328ms)
+  ✔ a region from regions.ts and an unknown region code (0.171289ms)
+  ✔ anywhere (0.13788ms)
+✔ formatPlace (7.02412ms)
+▶ ancestors
+  ✔ a city in DE goes up through its country and regions, narrowest first (42.173683ms)
+  ✔ a country outside every region has only anywhere (2.11269ms)
+  ✔ a region is covered by regions with all its countries (0.293097ms)
+  ✔ an unknown region is covered only by anywhere (0.173999ms)
+  ✔ anywhere has no ancestors (0.158851ms)
+✔ ancestors (47.88684ms)
+▶ covers
+  ✔ europe covers dach, eu does not: CH is not in the EU (2.099963ms)
+  ✔ a place covers itself (2.200209ms)
+  ✔ a country covers its city, not a city elsewhere (0.283208ms)
+✔ covers (4.959546ms)
+▶ regionsOf
+  ✔ regions of a country, narrowest first (0.216031ms)
+✔ regionsOf (0.419009ms)
+✔ дефис — пробел, регистр нижний (2.653545ms)
+✔ диакритика снимается (0.500894ms)
+✔ ß и ẞ — ss (0.2582ms)
+✔ ё — е (0.193063ms)
+✔ «й» и «и» совпадают: NFKD снимает краткую (0.180949ms)
+✔ точки и лишние пробелы убираются (0.157312ms)
+✔ строка без букв и цифр — пустая (0.21585ms)
+✔ цифры остаются (0.158684ms)
+▶ placeKey and parsePlaceKey
+  ✔ city survives a round trip (9.374549ms)
+  ✔ country survives a round trip (0.250637ms)
+  ✔ region survives a round trip (2.970914ms)
+  ✔ anywhere survives a round trip (0.210083ms)
+  ✔ a city place keeps only its id in the key (0.241212ms)
+  ✔ «city:abc» is an invalid key (0.207888ms)
+  ✔ «city:» is an invalid key (0.219967ms)
+  ✔ «country:XX» is an invalid key (0.241092ms)
+  ✔ «country:de» is an invalid key (0.171542ms)
+  ✔ «region:EU» is an invalid key (0.289276ms)
+  ✔ «planet:1» is an invalid key (0.392245ms)
+  ✔ «» is an invalid key (1.765274ms)
+✔ placeKey and parsePlaceKey (22.585147ms)
+▶ resolvePlaces
+  ✔ answers every input in order (118.090062ms)
+  ✔ a city is picked by population only when it is five times bigger (48.200554ms)
+  ✔ a recognised country narrows the cities (36.444036ms)
+  ✔ a field is searched only among its kind of places (25.801073ms)
+  ✔ worldwide phrases in any field are anywhere (3.887282ms)
+  ✔ a city carries its country and names (27.537771ms)
+  ✔ an archived city is not found (3393.068541ms)
+  ✔ an empty batch and anywhere-only inputs do not query the database (12.034809ms)
+  ✔ a batch of inputs is resolved with one query (31.798083ms)
+✔ resolvePlaces (3717.133344ms)
+▶ searchPlaces
+  ✔ countries and regions first, then cities by population (115.711855ms)
+  ✔ regions come before countries (40.690798ms)
+  ✔ a place matched by several names appears once (49.594599ms)
+  ✔ a query shorter than two characters does not query the database (2.943025ms)
+✔ searchPlaces (211.234891ms)
+ℹ tests 77
+ℹ suites 14
+ℹ pass 77
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8019.282069
+::endgroup::
+::group::@job-market/api-boards:test
+cache hit, replaying logs 904d0c4ac116726a
+
+> @job-market/api-boards@0.0.0 test /srv/eval/work/packages/api-boards
+> NODE_ENV=test node --env-file=.env.test --test --test-concurrency=1 'src/**/*.test.ts'
+
+▶ BoardFetcher for Greenhouse
+  ✔ maps the captured Airbnb response to board jobs (244.004438ms)
+  ✔ a non-2xx status fails with BoardFetchError (8.709424ms)
+  ✔ a redirect fails with BoardFetchError (2.468566ms)
+  ✔ a response off the schema fails with BoardFetchError (3.590836ms)
+  ✔ a response that is not JSON fails with BoardFetchError (2.753873ms)
+  ✔ a board url without a token fails with BoardFetchError (17.977576ms)
+  ✔ a board url on another host fails with BoardFetchError (0.662568ms)
+  ✔ a network failure fails with BoardFetchError (5.998291ms)
+  ✔ a response slower than 30 seconds fails with BoardFetchError (33.24746ms)
+✔ BoardFetcher for Greenhouse (323.249016ms)
+▶ BoardFetcher for Ashby
+  ✔ maps the captured Perplexity response to board jobs (33.488296ms)
+  ✔ skips jobs that are not listed (3.588023ms)
+  ✔ salary fields are null when the board hides compensation (8.136286ms)
+  ✔ salary fields are null when there is no Salary component (7.204561ms)
+  ✔ salary fields are null when there are several Salary components (6.185201ms)
+  ✔ salary fields are null when the interval has no salary period (12.619973ms)
+  ✔ a non-2xx status fails with BoardFetchError (7.065343ms)
+  ✔ a redirect fails with BoardFetchError (4.353016ms)
+  ✔ a response off the schema fails with BoardFetchError (6.750367ms)
+  ✔ a board url with a job path fails with BoardFetchError (0.42389ms)
+  ✔ a board url on another host fails with BoardFetchError (0.282977ms)
+✔ BoardFetcher for Ashby (91.021378ms)
+▶ claimDueBoards
+  ✔ claims the most overdue enabled boards up to the limit and moves them by their interval (199.582519ms)
+  ✔ concurrent claims return disjoint boards (62.030926ms)
+✔ claimDueBoards (263.482068ms)
+[00:00:00.000] INFO (#201): API board polled {
+  boardId: '03fbc117-f653-42c6-ab94-e20c32a13157',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/test-1288dbea-4e85-4c9f-8d63-5b4e173a847c',
+  fetched: 2,
+  inserted: 2,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#230): API board polled {
+  boardId: '03fbc117-f653-42c6-ab94-e20c32a13157',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/test-1288dbea-4e85-4c9f-8d63-5b4e173a847c',
+  fetched: 2,
+  inserted: 0,
+  durationMs: 0
+}
+▶ runBoardPipeline
+  ✔ a repeated run updates the rows of the board instead of adding new ones (100.920803ms)
+[00:00:00.000] INFO (#268): API board polled {
+  boardId: '96fef576-cfb5-4769-b15e-a964822c1c78',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/test-640c1753-286d-44ac-838d-3d4416a2af31',
+  fetched: 2,
+  inserted: 2,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#279): API board polled {
+  boardId: '96fef576-cfb5-4769-b15e-a964822c1c78',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/test-640c1753-286d-44ac-838d-3d4416a2af31',
+  fetched: 3,
+  inserted: 1,
+  durationMs: 0
+}
+  ✔ a poll counts only rows new to the board as inserted (62.920615ms)
+[00:00:00.000] ERROR (#317): API board poll failed BoardFetchError: 
+    at Object.fetchJobs (file:///srv/eval/work/packages/api-boards/src/board-pipeline.test.ts:112:15)
+    at file:///srv/eval/work/packages/api-boards/src/board-pipeline.ts:89:36 {
+  [cause]: Error: offline
+      at Object.fetchJobs (file:///srv/eval/work/packages/api-boards/src/board-pipeline.test.ts:115:24)
+      at file:///srv/eval/work/packages/api-boards/src/board-pipeline.ts:89:36
+} {
+  boardId: 'b3c550a3-96de-4c17-b21d-2494af7722e4',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/test-da1d575c-6f76-4ca3-abf9-fd008aee16a6'
+}
+[00:00:00.000] INFO (#318): API board polled {
+  boardId: '0b9161df-5bea-491c-9c6b-0621c8cb6c69',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/test-9290e7b3-2636-4228-9129-7cf17b2b068c',
+  fetched: 1,
+  inserted: 1,
+  durationMs: 0
+}
+  ✔ a failed board is counted and does not stop the other boards (82.482765ms)
+✔ runBoardPipeline (247.13195ms)
+▶ RawJobExtractor.extract
+  ✔ returns the answer of the model (20.842253ms)
+  ✔ an answer with a language that is not ISO 639-1 fails the vacancy, not the database (6.878418ms)
+  ✔ an answer with experience above 30 years fails the vacancy, not the database (4.23766ms)
+  ✔ an answer with a seniority outside the list fails the vacancy, not the database (3.792055ms)
+  ✔ a model that does not answer in 60 s is TimeoutError (4.013921ms)
+✔ RawJobExtractor.extract (41.911785ms)
+▶ runRawJobParsing
+  ✔ writes a vacancy for a pending raw job and links the row to it (241.144772ms)
+[23:30:24.042] WARN (#56): API raw job parse failed effect/ai/AiError/AiError: test.generateObject: Structured output validation failed: answer does not match the schema
+    at Module.make (file:///srv/eval/work/node_modules/.pnpm/effect@4.1.4/node_modules/effect/dist/ai/AiError.js:1440:31)
+    at Object.extract (file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.test.ts:80:21)
+    at file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.ts:58:15 {
+  [cause]: effect/ai/AiError/StructuredOutputError: Structured output validation failed: answer does not match the schema
+      at Object.extract (file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.test.ts:83:23)
+      at file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.ts:58:15
+} { rawJobId: '4062d86d-f51b-4a36-a80c-7fc5a93a6562' }
+  ✔ a failed extraction marks only its row failed, the others are parsed (85.266079ms)
+  ✔ a raw job linked by a parallel run keeps its vacancy and gets no second one (101.649528ms)
+  ✔ a model outage stops the run and leaves the rows pending (42.465045ms)
+✔ runRawJobParsing (472.440031ms)
+▶ vacancyDraftOf
+  ✔ takes the source, the title and the company from the raw job, not from the model (0.934224ms)
+  ✔ a workplace from the provider wins over the model (0.225327ms)
+  ✔ a salary from the provider goes as is with the source provider (0.761942ms)
+  ✔ a salary of the model is normalized and has the source text (0.15088ms)
+  ✔ no salary or a nonsense salary of the model leaves the salary and its source empty (0.20234ms)
+✔ vacancyDraftOf (3.476768ms)
+ℹ tests 39
+ℹ suites 7
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7613.106892
+::endgroup::
+::group::@job-market/vacancies:test
+cache hit, replaying logs d01795f0e04d8575
+
+> @job-market/vacancies@0.0.0 test /srv/eval/work/packages/vacancies
+> NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts'
+
+▶ CurrencyRateFetcher
+  ✔ turns the captured response into USD per unit of three-letter codes (128.728422ms)
+  ✔ a non-2xx status fails (5.604652ms)
+  ✔ a response off the schema fails (10.362679ms)
+✔ CurrencyRateFetcher (146.556831ms)
+▶ latestUsdRate
+  ✔ takes the rate of that day (103.346033ms)
+  ✔ takes the latest earlier rate (34.059047ms)
+  ✔ takes the latest rate after the last load (48.401286ms)
+  ✔ takes nothing before the first load (46.035424ms)
+  ✔ takes nothing for a currency without rates (28.64869ms)
+✔ latestUsdRate (359.069147ms)
+▶ vacancyFingerprint
+  ✔ ignores case, punctuation and spacing of the company and the title (8.157105ms)
+  ✔ differs for another company or another title (0.422105ms)
+✔ vacancyFingerprint (20.076237ms)
+▶ normalizeSalary
+  ✔ keeps a sensible range and tidies the currency and the raw text (4.227511ms)
+  ✔ keeps a range with one bound and drops a bound that is not positive (0.313218ms)
+  ✔ a salary with no bounds is dropped (3.30936ms)
+  ✔ a salary with negative bounds is dropped (0.201124ms)
+  ✔ a salary with min above max is dropped (0.147182ms)
+  ✔ a salary with no currency is dropped (0.127135ms)
+  ✔ a salary with a currency that is not ISO 4217 is dropped (3.244219ms)
+✔ normalizeSalary (13.585538ms)
+▶ occupationLeavesOf
+  ✔ lists active nodes without active children, with the path from the child of root (36.490499ms)
+✔ occupationLeavesOf (40.475347ms)
+▶ resolvedOccupationId
+  ✔ a leaf resolves to backend (2.215293ms)
+  ✔ a node with children resolves to root (0.190548ms)
+  ✔ root resolves to root (0.174194ms)
+  ✔ an archived leaf resolves to root (0.150226ms)
+  ✔ an unknown id resolves to root (0.126452ms)
+  ✔ null resolves to root (0.435116ms)
+✔ resolvedOccupationId (7.649646ms)
+▶ salaryMonthUsd
+  ✔ multiplies a hour salary by 173 and the rate (10.108346ms)
+  ✔ multiplies a day salary by 21 and the rate (0.395672ms)
+  ✔ multiplies a week salary by 4.33 and the rate (0.165694ms)
+  ✔ multiplies a month salary by 1 and the rate (0.147338ms)
+  ✔ a year salary is divided by 12 (0.279351ms)
+  ✔ a missing bound stays null on its own (0.187965ms)
+  ✔ without a rate both bounds are null (0.191034ms)
+  ✔ USD takes rate 1 without a stored rate (0.380557ms)
+  ✔ without a period or a salary both bounds are null (5.928734ms)
+✔ salaryMonthUsd (22.631056ms)
+▶ saveVacancy
+  ✔ weights the title A, the company B, the extracted sections C and the source description D (305.300362ms)
+✔ saveVacancy (308.420965ms)
+▶ locatePlaces and saveVacancy
+  ✔ every place becomes a row by the outcome of the directory (270.864976ms)
+  ✔ anywhere gives no row but the flag, an empty place is skipped (181.366261ms)
+  ✔ writing the places again replaces them (81.092515ms)
+✔ locatePlaces and saveVacancy (535.402875ms)
+ℹ tests 37
+ℹ suites 9
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4482.735742
+::endgroup::
+
+ Tasks:    3 successful, 3 total
+Cached:    3 cached, 3 total
+  Time:    13ms >>> FULL TURBO
+

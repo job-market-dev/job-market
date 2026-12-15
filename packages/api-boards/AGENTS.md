@@ -28,15 +28,15 @@
 
 ## Устройство
 
-- `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, сама берёт `HttpClient`; `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`.
+- `src/board-fetcher.ts` — `BoardFetcher.fetchJobs(board)` выбирает функцию провайдера по `boards.provider`. `src/greenhouse.ts` — функция Greenhouse `fetchGreenhouseJobs`, `src/ashby.ts` — функция Ashby `fetchAshbyJobs`; они сами берут `HttpClient`, `BoardFetcher` берёт его в `make` и подставляет в `fetchJobs`. Общее у провайдеров — `src/board-request.ts`: слаг из адреса доски (`boardUrlSlug`), запрос с таймаутом, без редиректов и со сводкой сбоев в `BoardFetchError` (`fetchBoardResponse`), схема «объект ответа → строка» (`providerRawJob`).
 - `src/board-pipeline.ts` — `runBoardPipeline`: функция, а не сервис; берёт `BoardFetcher` и зовёт запросы `claimDueBoards` и `upsertBoardRawJobs` из того же файла, которые сами делают `yield* Db`. Сервис здесь только `BoardFetcher`: он ходит в сеть, и тест подменяет его подделкой.
 - `src/board-job.ts` — `BoardRawJob`, `contentHashOf` и `BoardFetchError`. `BoardRawJob` — схема ещё не сохранённой строки `raw_jobs` без `board_id`: поля берутся из схемы таблицы (`createSelectSchema` из `drizzle-orm/effect-schema`), поэтому отдельного типа вакансии доски нет, а `upsertBoardRawJobs` пишет её как есть, добавив `boardId`.
 - `src/raw-job-parsing.ts` — `runRawJobParsing`: берёт строки `listPendingRawJobs` (`src/raw-job.ts`), зовёт `RawJobExtractor.extract`, сводит места ответа к справочнику `locatePlaces` из `@job-market/vacancies`, собирает `VacancyDraft` чистой функцией `vacancyDraftOf` (`src/vacancy-draft.ts`) и пишет одной транзакцией `saveVacancy` из `@job-market/vacancies` и `linkRawJob`. Сервис здесь только `RawJobExtractor` (`src/raw-job-extractor.ts`): он зовёт модель, и тест подменяет его подделкой. Промпт и текст вакансии для модели — `src/raw-job-prompt.ts`.
-- **Схема провайдера переводит ответ сразу в `BoardRawJob`:** у Greenhouse это `GreenhouseRawJob` в `src/greenhouse.ts` — объект вакансии из ответа → `BoardRawJob`. Перевод только в одну сторону: строку обратно в ответ провайдера не собрать, кодирование запрещено. Схема берёт на вход объект как есть, а не разобранный, чтобы в `raw` попал весь ответ, включая поля, которые мы не читаем.
+- **Схема провайдера переводит ответ сразу в `BoardRawJob`:** у Greenhouse это `GreenhouseRawJob` в `src/greenhouse.ts` — объект вакансии из ответа → `BoardRawJob`, у Ashby `AshbyRawJob` в `src/ashby.ts` — → `BoardRawJob` или `null` у скрытой вакансии. Перевод только в одну сторону: строку обратно в ответ провайдера не собрать, кодирование запрещено. Схема берёт на вход объект как есть, а не разобранный, чтобы в `raw` попал весь ответ, включая поля, которые мы не читаем.
 
 ## Правила
 
-- **Список всегда полный.** Любой сбой опроса — `BoardFetchError`, а не пустой список: сеть, таймаут 30 с на запрос вместе с чтением тела, статус не 2xx, редирект, ответ не по схеме, адрес доски без токена, провайдер без функции опроса. Редирект не следуется (`redirect: 'manual'`): неверный токен у провайдера может увести на сайт продукта, и пустая страница сошла бы за пустую доску.
+- **Список всегда полный.** Любой сбой опроса — `BoardFetchError`, а не пустой список: сеть, таймаут 30 с на запрос вместе с чтением тела, статус не 2xx, редирект, ответ не по схеме, адрес доски без токена или слага. Редирект не следуется (`redirect: 'manual'`): неверный токен у провайдера может увести на сайт продукта, и пустая страница сошла бы за пустую доску.
 - **`contentHash` — SHA-256 от JSON-массива полей в этом порядке:** `url`, `title`, `locations`, `content`, `publishedAt` (ISO), `expiresAt` (ISO или `null`), `workplace`, зарплата (`[salaryMin, salaryMax, salaryCurrency, salaryPeriod]` или `null`, если все четыре `null`). Это поля, которые получит экстрактор. `externalId` — ключ строки, `raw` меняется без смены вакансии, поэтому в хеш они не входят. Сверка доски должна считать хеш той же формулой (`contentHashOf`), иначе все строки сочтутся изменёнными.
 - **Upsert по `(board_id, external_id)` обновляет только поля `BoardRawJob`: поля вакансии, `raw` и `content_hash`.** `status`, `attempts`, `vacancy_id`, `closed_at`, `last_error`, `processed_at` не трогает: их ведут разбор вакансии и сверка.
 - **Опрашиваются только доски, которым пора.** `claimDueBoards` одним `UPDATE … WHERE id = any(array(SELECT … LIMIT … FOR UPDATE SKIP LOCKED))` берёт включённые доски с `next_run_at <= now`, по возрастанию `next_run_at` (давно ждущие не остаются позади при упоре в лимит), и ставит им `next_run_at = now + interval_minutes`. `now` берётся из `Clock` и идёт в запрос параметром, а не `now()` Postgres: так расписание проверяется `TestClock`. Строки взятых досок заблокированы до конца запроса, поэтому параллельный запуск их пропускает и берёт другие. Подзапрос обёрнут в `array(…)`, а не `IN (…)`: так Postgres выполняет его один раз, а `IN` с `LIMIT` он может выполнить повторно и взять больше лимита.
@@ -65,6 +65,16 @@
 - **`content` раскодируется из HTML-сущностей, затем переводится в Markdown** (`entities`, `turndown`): Greenhouse отдаёт HTML экранированным (`&lt;p&gt;`).
 - **`workplace` и поля зарплаты — `null`:** формат места работы и зарплаты у Greenhouse не общий, а в своих полях каждой компании. Список Greenhouse отдаёт только открытые вакансии, поэтому признака закрытой вакансии у него нет.
 
+### Ashby
+
+- **Адрес доски — `jobs.ashbyhq.com/{слаг}`,** запрос — `GET api.ashbyhq.com/posting-api/job-board/{слаг}?includeCompensation=true`. Путь из нескольких частей или другой хост — `BoardFetchError`. Слаг берётся из нормализованного `url` (нижний регистр): API отвечает на него, хотя в `jobUrl` слаг бывает с заглавной.
+- **Вакансии с `isListed: false` не берутся:** компания скрыла их с доски.
+- **`externalId` — `id`, ссылка — `jobUrl`, места — `location` и `location` у `secondaryLocations[]`, `publishedAt` — `publishedAt`, `expiresAt` — `null`:** срока у вакансии Ashby нет.
+- **`content` — Markdown из `descriptionHtml` без раскодирования сущностей:** в отличие от Greenhouse, Ashby отдаёт HTML не экранированным, а `&gt;` в нём — текст.
+- **`workplace` — `workplaceType`** (`Remote`, `Hybrid`, `OnSite` → `remote`, `hybrid`, `onsite`) или `null`. Другое значение — ответ не по схеме.
+- **Зарплата — единственный компонент `Salary` в `compensation.summaryComponents`, и только при `shouldDisplayCompensationOnJobPostings`:** доска её не показывает — в вакансию она не идёт. Компонента нет, их несколько или `interval` не из `1 HOUR`, `1 DAY`, `1 WEEK`, `1 MONTH`, `1 YEAR` — все поля зарплаты `null`, это не ошибка. Остальные компоненты (`EquityPercentage`, `Commission` и т. п.) не берутся.
+- **Названия компании в ответе нет:** компания вакансии — `boards.company_id`. Признака закрытой вакансии тоже нет: список отдаёт только открытые.
+
 ## Ограничения
 
 `runBoardPipeline` — минимальная версия опроса из `docs/architecture/api-boards-services/README.md`:
@@ -77,13 +87,13 @@
 
 ## Зависимости
 
-- Использует: `@job-market/database` (таблицы `boards`, `raw_jobs`, `companies`, `Db`), `@job-market/vacancies` (`VacancyFields`, `normalizeSalary`, `locatePlaces`, `saveVacancy`, `loadOccupationLeaves`); внешние: `effect` (`HttpClient`, `Schema`, `effect/ai`), `@effect/ai-anthropic` (клиент и модель Anthropic через AI Gateway), `drizzle-orm` (запросы), `entities` (HTML-сущности), `turndown` (HTML в Markdown).
+- Использует: `@job-market/database` (таблицы `boards`, `raw_jobs`, `companies`, `Db`), `@job-market/vacancies` (`VacancyFields`, `normalizeSalary`, `locatePlaces`, `saveVacancy`, `loadOccupationLeaves`); внешние: `effect` (`HttpClient`, `Schema`, `effect/ai`), `@effect/ai-anthropic` (клиент и модель Anthropic через AI Gateway), `drizzle-orm` (запросы), `entities` (HTML-сущности Greenhouse), `turndown` (HTML в Markdown); сеть: `boards-api.greenhouse.io` (Greenhouse), `api.ashbyhq.com` (Ashby Job Postings API, без ключа).
 - Используют: `apps/web` (роут `GET /api/cron/api-boards`: опрос и разбор).
 
 ## Команды
 
-| Команда                                     | Что делает                                                                                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm --filter @job-market/api-boards test` | разбор снятого ответа Greenhouse, выбор досок по `next_run_at`, запись в `raw_jobs`, перенос полей в вакансию, экстрактор с подменённой моделью и разбор строк на тестовой базе |
+| Команда                                     | Что делает                                                                                                                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @job-market/api-boards test` | разбор снятых ответов Greenhouse и Ashby, выбор досок по `next_run_at`, запись в `raw_jobs`, перенос полей в вакансию, экстрактор с подменённой моделью и разбор строк на тестовой базе |
 
-Тесты на базе — да. Файлы тестов идут по одному (`--test-concurrency=1`): разбор берёт все строки `pending` базы и забрал бы строки, которые в это время пишет тест опроса. Тесты опроса ставят `TestClock` на 2000-01-01, поэтому сид-доска Airbnb тестовой базы (её `next_run_at` — время миграции) им не пора; тесты заводят свои доски с `next_run_at` раньше этого времени, после каждого теста выключают их и удаляют после прогона. `fixtures/greenhouse-airbnb-jobs.json` — снятый ответ доски Airbnb, урезанный до трёх вакансий.
+Тесты на базе — да. Файлы тестов идут по одному (`--test-concurrency=1`): разбор берёт все строки `pending` базы и забрал бы строки, которые в это время пишет тест опроса. Тесты опроса ставят `TestClock` на 2000-01-01, поэтому сид-доски Airbnb и Perplexity тестовой базы (их `next_run_at` — время миграции) им не пора; тесты заводят свои доски с `next_run_at` раньше этого времени, после каждого теста выключают их и удаляют после прогона. `fixtures/greenhouse-airbnb-jobs.json` — снятый ответ доски Airbnb, урезанный до трёх вакансий; `fixtures/ashby-perplexity-jobs.json` — снятый ответ доски Ashby `perplexity`, урезанный до четырёх вакансий (среди них одна со скрытой зарплатой). Вакансии с `isListed: false` и другие случаи зарплаты тест строит из вакансии снимка.

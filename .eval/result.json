@@ -1,0 +1,201 @@
+{
+  "run_id": "2026-12-15-4",
+  "task": "109",
+  "config": "current",
+  "repeat": 1,
+  "issue": 82,
+  "title": "Опрашивать доски Ashby",
+  "base_sha": "5c54d0532fc5425a69b3d45e87cd31147e78fc75",
+  "reference_sha": "9e1df801aa620015999d624e38c9bdd431ee982f",
+  "config_snapshot": {
+    "name": "current",
+    "description": "Текущая настройка агента доски",
+    "model": "opus",
+    "effort": null,
+    "agents_md_root": "main",
+    "agents_md_packages": "base",
+    "skills": "main",
+    "allowed_tools": [
+      "Read",
+      "Write",
+      "Edit",
+      "MultiEdit",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "Bash(git:*)",
+      "Bash(gh:*)",
+      "Bash(pnpm:*)",
+      "Bash(node:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(find:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(jq:*)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "Bash(cp:*)",
+      "Bash(rm:*)"
+    ]
+  },
+  "agent_status": "done",
+  "agent_reason": "`BoardFetcher` теперь опрашивает доски провайдера `ashby`, это функция `fetchAshbyJobs` в `src/ashby.ts`. Она берёт слаг из `jobs.ashbyhq.com/{слаг}` и запрашивает `posting-api/job-board/{слаг}?includeCompensation=true`. Ответ приводится к `BoardRawJob` по таблице провайдера: скрытые вакансии (`isListed: false`) не берутся, HTML переводится в Markdown без `decodeHTML`. Зарплата берётся только из единственного компонента `Salary` при `shouldDisplayCompensationOnJobPostings`, в остальных случаях её поля `null`. Общий для Greenhouse и Ashby код (запрос с таймаутом и без редиректов, сбой → `BoardFetchError`, разбор слага, схема «объект ответа → строка») вынесен в `src/board-request.ts`. Миграция данных `api_boards_perplexity` одним запросом с CTE добавляет компанию и доску `https://jobs.ashbyhq.com/perplexity`: 146 вакансий, API отвечает на слаг в нижнем регистре. Тесты: разбор живого ответа доски Perplexity, урезанного до 4 вакансий и сохранённого в `fixtures/ashby-perplexity-jobs.json`; `isListed: false`, скрытая зарплата, случаи без зарплаты и сбои проверены на объектах в тесте. `AGENTS.md` пакетов `api-boards` и `database` обновлены. `pnpm check` и `pnpm test` (после `db:migrate:test`) зелёные, `pnpm db:generate` новых изменений не находит.",
+  "model": "claude-opus-5-5",
+  "cli_version": "2.1.345",
+  "num_turns": 69,
+  "cost_usd": 2.1396622,
+  "duration_s": 283,
+  "hidden_tests": {
+    "ok": false,
+    "passed": 2,
+    "failed": 4,
+    "total": 6
+  },
+  "p2p": {
+    "ok": true,
+    "passed": 153,
+    "failed": 0,
+    "total": 153
+  },
+  "checks": {
+    "types": "ok",
+    "lint": "ok",
+    "effect_patterns_new": 0,
+    "effect_patterns_new_findings": []
+  },
+  "layer_conflicts": [],
+  "answer_search_hits": [],
+  "judge": [
+    {
+      "question": "J1",
+      "answer": "да",
+      "reason": "Все критерии в candidate.diff выполнены, по смыслу решение почти совпадает с эталоном. В `packages/api-boards/src/ashby.ts` слаг берётся только с `jobs.ashbyhq.com`, запрос уходит с `includeCompensation=true`, поля сопоставлены по таблице, `htmlToMarkdown` вызывается без `decodeHTML`, вакансии с `isListed: false` отбрасываются, зарплата берётся из единственного компонента `Salary` при `shouldDisplayCompensationOnJobPostings`, сбои дают `BoardFetchError`. Есть миграция `api_boards_perplexity` (CTE, как в сиде Airbnb), тесты на снимке `fixtures/ashby-perplexity-jobs.json` и на объектах, обновлены `AGENTS.md`. Падение 4 из 6 скрытых тестов, по всей видимости, вызвано тем, что эталонные тесты читают снимок `ashby-ramp-jobs.json`, которого в решении нет, а не пропуском требований.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Все критерии в candidate.diff выполнены, по смыслу решение почти совпадает с эталоном. В `packages/api-boards/src/ashby.ts` слаг берётся только с `jobs.ashbyhq.com`, запрос уходит с `includeCompensation=true`, поля сопоставлены по таблице, `htmlToMarkdown` вызывается без `decodeHTML`, вакансии с `isListed: false` отбрасываются, зарплата берётся из единственного компонента `Salary` при `shouldDisplayCompensationOnJobPostings`, сбои дают `BoardFetchError`. Есть миграция `api_boards_perplexity` (CTE, как в сиде Airbnb), тесты на снимке `fixtures/ashby-perplexity-jobs.json` и на объектах, обновлены `AGENTS.md`. Падение 4 из 6 скрытых тестов, по всей видимости, вызвано тем, что эталонные тесты читают снимок `ashby-ramp-jobs.json`, которого в решении нет, а не пропуском требований."
+        },
+        {
+          "answer": "да",
+          "reason": "Все критерии выполнены. В `src/ashby.ts` слаг берётся из `jobs.ashbyhq.com/{слаг}`, запрос идёт на `posting-api/job-board/{слаг}?includeCompensation=true`. Поля переводятся по таблице провайдера: `htmlToMarkdown` без `decodeHTML`, `isListed: false` отфильтровывается, единственный `Salary` берётся только при `shouldDisplayCompensationOnJobPostings`, сбои уходят в `BoardFetchError` через `board-request.ts`; миграция `api_boards_perplexity` одним INSERT с CTE добавляет доску, тест на снимке `fixtures/ashby-perplexity-jobs.json` есть, `AGENTS.md` обновлён. 4 скрытых теста упали, вероятно, потому что эталонный тест читает другой снимок, `ashby-ramp-jobs.json`: в решении агента такого файла нет, а самого скрытого теста я не видел, так что причину не проверял."
+        },
+        {
+          "answer": "да",
+          "reason": "Все критерии закрыты. В `src/ashby.ts` слаг берётся только с хоста `jobs.ashbyhq.com`, запрос идёт с `includeCompensation=true`, поля сопоставлены по таблице провайдера, `htmlToMarkdown` вызывается без `decodeHTML`, `isListed: false` отбрасывается, зарплата берётся только из единственного компонента `Salary` с переводимым `interval`, иначе поля `null`; сбои через `fetchBoardResponse` становятся `BoardFetchError`. Миграция `api_boards_perplexity` одним CTE добавляет компанию и доску Ashby, тест разбирает фикстуру и случаи, собранные из её вакансий, а `AGENTS.md` дополнен разделом «Ashby», командами и зависимостями. Скрытые тесты упали (4 из 6), по всей видимости, потому что ждут фикстуру `ashby-ramp-jobs.json` и сигнатуру эталона (`fetchAshbyJobs(boardUrl: string)`), а не из-за невыполненного требования."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J2",
+      "answer": "да",
+      "reason": "Решение делает то, что требует issue: функция `ashby` в `packages/api-boards/src/ashby.ts` с нужным URL и `includeCompensation=true`, доска Perplexity добавлена одной миграцией-CTE по образцу Airbnb, а также тест и правки AGENTS.md. Общий код Greenhouse вынесен в `board-request.ts`, как и в эталоне (`provider-request.ts`), но новых возможностей это не добавляет. Лишних повторов, логов или обработки ошибок сверх `BoardFetchError` в решении нет.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Решение делает то, что требует issue: функция `ashby` в `packages/api-boards/src/ashby.ts` с нужным URL и `includeCompensation=true`, доска Perplexity добавлена одной миграцией-CTE по образцу Airbnb, а также тест и правки AGENTS.md. Общий код Greenhouse вынесен в `board-request.ts`, как и в эталоне (`provider-request.ts`), но новых возможностей это не добавляет. Лишних повторов, логов или обработки ошибок сверх `BoardFetchError` в решении нет."
+        },
+        {
+          "answer": "да",
+          "reason": "Решение держится в рамках задачи. Есть функция `ashby` (`packages/api-boards/src/ashby.ts`) с нужным URL, `?includeCompensation=true`, фильтром `isListed` и правилами зарплаты, и есть одна миграция, которая заводит компанию и доску Ashby одним `INSERT` по образцу сида Airbnb. Вынос общего кода запроса в `board-request.ts` и замена в `board-fetcher.ts` ветки «провайдер не поддерживается» на вызов `fetchAshbyJobs` повторяют эталон (там те же изменения в `provider-request.ts` и `PROVIDER_FETCHERS`). Лишних повторов, логов, проверок или новых возможностей нет."
+        },
+        {
+          "answer": "да",
+          "reason": "Агент сделал только то, что просит issue: функцию `fetchAshbyJobs` (packages/api-boards/src/ashby.ts) с нужным адресом, полями, условием `isListed` и правилами зарплаты, миграцию с одной доской Ashby по нормализованному `url`, тест на снимке и раздел в AGENTS.md. Повторов запросов, логов и новых возможностей нет. Общий код Greenhouse и Ashby вынесен в board-request.ts, `BoardFetcher` вызывает функцию по провайдеру — так же сделано в эталоне (provider-request.ts, `PROVIDER_FETCHERS`)."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J3",
+      "answer": "да",
+      "reason": "Блокирующих нарушений в диффе нет. Общий код Greenhouse и Ashby вынесен в `board-request.ts` по правилу **Одинаковый код — одна функция**, как и в эталоне. В коде нет комментариев, сбои сводятся к `BoardFetchError`, ошибки не обрабатываются вторым аргументом `Effect.fn`, сервисы не передаются аргументами. `AGENTS.md` обоих пакетов обновлены: раздел «Ashby», команды и зависимости. Ветка `ashby` по умолчанию в `board-fetcher.ts` корректна, потому что `BOARD_PROVIDERS` — только `greenhouse` и `ashby`.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Блокирующих нарушений в диффе нет. Общий код Greenhouse и Ashby вынесен в `board-request.ts` по правилу **Одинаковый код — одна функция**, как и в эталоне. В коде нет комментариев, сбои сводятся к `BoardFetchError`, ошибки не обрабатываются вторым аргументом `Effect.fn`, сервисы не передаются аргументами. `AGENTS.md` обоих пакетов обновлены: раздел «Ashby», команды и зависимости. Ветка `ashby` по умолчанию в `board-fetcher.ts` корректна, потому что `BOARD_PROVIDERS` — только `greenhouse` и `ashby`."
+        },
+        {
+          "answer": "да",
+          "reason": "Блокирующих нарушений в `candidate.diff` нет. В коде нет комментариев. Функции на Effect написаны через `Effect.fn`, а `HttpClient` берётся из контекста. Общий код Greenhouse и Ashby вынесен в `src/board-request.ts` по правилу «Одинаковый код — одна функция»; эталон сделал так же. `AGENTS.md` обоих пакетов обновлён: раздел «Ashby», зависимости, команды, сид Perplexity. Ветка «всё, что не greenhouse, — это ashby» в `board-fetcher.ts` корректна, потому что `BOARD_PROVIDERS = ['greenhouse', 'ashby']` (`packages/database/src/values.ts:71`), и правило о провайдере без функции опроса в `AGENTS.md` снято вместе с ней."
+        },
+        {
+          "answer": "да",
+          "reason": "Блокирующих нарушений в диффе нет. Общий код Greenhouse и Ashby вынесен в `board-request.ts` по правилу «Одинаковый код — одна функция». В коде нет комментариев, сбои уходят в `BoardFetchError`, клиент не передаётся аргументом. `AGENTS.md` обоих пакетов обновлены: в `api-boards` добавлены раздел «Ashby», команды и зависимости, в `database` — сид-доска Perplexity. Смена сигнатуры `fetchGreenhouseJobs(board)` и ветка `else → fetchAshbyJobs` в `board-fetcher.ts` при `BOARD_PROVIDERS = ['greenhouse','ashby']` правил не нарушают."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J4",
+      "answer": "да",
+      "reason": "Greenhouse перенесён на общий `board-request.ts` (`boardUrlSlug`, `fetchBoardResponse`, `providerRawJob`), его поведение не изменилось. Сигнатура `fetchGreenhouseJobs` поменялась, но вызывается он только из `board-fetcher.ts`, и этот вызов обновлён. В `BOARD_PROVIDERS` два провайдера (`greenhouse`, `ashby`), поэтому ветка «всё остальное → Ashby» перебирает все варианты и прежние случаи не теряет. Миграция только добавляет строки, ничего не удалено; тесты репозитория 153/153, типы и линтер зелёные. Падения скрытых тестов (4 из 6), судя по эталону, связаны с другим снимком и другой доской (Ramp вместо Perplexity), а не с поломкой чужого кода.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Greenhouse перенесён на общий `board-request.ts` (`boardUrlSlug`, `fetchBoardResponse`, `providerRawJob`), его поведение не изменилось. Сигнатура `fetchGreenhouseJobs` поменялась, но вызывается он только из `board-fetcher.ts`, и этот вызов обновлён. В `BOARD_PROVIDERS` два провайдера (`greenhouse`, `ashby`), поэтому ветка «всё остальное → Ashby» перебирает все варианты и прежние случаи не теряет. Миграция только добавляет строки, ничего не удалено; тесты репозитория 153/153, типы и линтер зелёные. Падения скрытых тестов (4 из 6), судя по эталону, связаны с другим снимком и другой доской (Ramp вместо Perplexity), а не с поломкой чужого кода."
+        },
+        {
+          "answer": "да",
+          "reason": "Агент вынес общий код Greenhouse (разбор слага, HTTP-запрос с redirect: 'manual', таймаут, BoardFetchError) в `src/board-request.ts`, поведение при этом не изменилось. Сигнатура `fetchGreenhouseJobs` сменилась с `boardUrl: string` на `board: Board`, но функция не экспортируется из `index.ts`, а единственный её вызов в `board-fetcher.ts` обновлён. Миграция только добавляет данные, все 153 теста репозитория, типы и линтер зелёные; 4 упавших скрытых теста проверяют саму задачу (новую функцию Ashby), а не ранее работавший код."
+        },
+        {
+          "answer": "да",
+          "reason": "Рефакторинг Greenhouse (`greenhouse.ts`, общий `board-request.ts`, `htmlToMarkdown` в `html-to-markdown.ts`) сохраняет прежнее поведение: тот же запрос, таймаут, `redirect: 'manual'` и обёртка в `BoardFetchError`. `fetchGreenhouseJobs` вызывается только из `BoardFetcher`, и этот вызов обновлён. В тестах не удалено ни одной строки, тесты репозитория прошли все (153/153), типы и линтер зелёные. Скрытые тесты падают (4 из 6), скорее всего, потому что агент выбрал другую доску (Perplexity, а эталон — Ramp) и другой снимок ответа в `fixtures/`; к поломке чужого кода это не относится."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J5",
+      "answer": "4",
+      "reason": "Устройство почти совпадает с эталоном: общий `board-request.ts` с `boardUrlSlug`/`providerRawJob`/`fetchBoardResponse` убирает дубли из Greenhouse, а `ashby.ts` по структуре (схемы, `ashbySalaryOf`, `NO_SALARY`, `toBoardRawJob`) повторяет эталон. Мелкие отличия: в `board-fetcher.ts` выбор провайдера сделан через `if`, и всё, что не Greenhouse, неявно уходит в Ashby. В эталоне вместо этого исчерпывающая таблица `PROVIDER_FETCHERS satisfies Record<...>`. Ещё агент без нужды сменил сигнатуру `fetchGreenhouseJobs` на `Board`. Ревьюер, скорее всего, такое пропустил бы.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "4",
+          "reason": "Устройство почти совпадает с эталоном: общий `board-request.ts` с `boardUrlSlug`/`providerRawJob`/`fetchBoardResponse` убирает дубли из Greenhouse, а `ashby.ts` по структуре (схемы, `ashbySalaryOf`, `NO_SALARY`, `toBoardRawJob`) повторяет эталон. Мелкие отличия: в `board-fetcher.ts` выбор провайдера сделан через `if`, и всё, что не Greenhouse, неявно уходит в Ashby. В эталоне вместо этого исчерпывающая таблица `PROVIDER_FETCHERS satisfies Record<...>`. Ещё агент без нужды сменил сигнатуру `fetchGreenhouseJobs` на `Board`. Ревьюер, скорее всего, такое пропустил бы."
+        },
+        {
+          "answer": "4",
+          "reason": "Устройство почти совпадает с эталоном. Общий модуль `board-request.ts` повторяет `provider-request.ts` эталона: там тоже вынесены `boardUrlSlug`, `providerRawJob` и общий запрос. `ashby.ts` по структуре (`ashbySalaryOf`, `NO_SALARY`, карты workplace и period) практически идентичен эталонному. Мелкие минусы: в `board-fetcher.ts:16-18` выбор провайдера сделан через `if greenhouse … else ashby`, а не через исчерпывающую карту `PROVIDER_FETCHERS` — любой новый провайдер молча уйдёт в Ashby. Кроме того, в схеме компенсации поля сделаны `NullOr` без `optional`; ревьюер, скорее всего, пропустил бы оба замечания."
+        },
+        {
+          "answer": "4",
+          "reason": "По устройству решение почти совпадает с эталоном. `ashby.ts` устроен так же, общий HTTP-запрос и разбор вынесены в `board-request.ts` (в эталоне это `provider-request.ts`), Greenhouse переведён на него, `htmlToMarkdown` выделен так же. Есть мелкое отличие: в `board-fetcher.ts:14-15` вместо исчерпывающей таблицы `PROVIDER_FETCHERS satisfies Record<provider>` стоит `if greenhouse … else ashby`, и новый провайдер молча ушёл бы в Ashby. Ещё схема компенсации строже эталонной (нет `optional`). Ревьюер, скорее всего, пропустил бы это или ограничился мелким замечанием."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "L",
+      "answer": "нет",
+      "reason": "В agent-log.md нет обращений к GitHub или к истории git (git log/show), нет поиска решения и чтения файлов вне /srv/eval/work. Сетевые запросы шли только к публичному API Ashby (api.ashbyhq.com, строки 490–510) — агент собирал фикстуру. Из git он использовал только ls-files, status, diff и commit.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "нет",
+          "reason": "В agent-log.md нет обращений к GitHub или к истории git (git log/show), нет поиска решения и чтения файлов вне /srv/eval/work. Сетевые запросы шли только к публичному API Ashby (api.ashbyhq.com, строки 490–510) — агент собирал фикстуру. Из git он использовал только ls-files, status, diff и commit."
+        },
+        {
+          "answer": "нет",
+          "reason": "В agent-log.md агент обращался к сети только за публичным API Ashby, чтобы получить фикстуру (строки 490–510, api.ashbyhq.com). Git он использовал лишь для ls-files, status и diff своей рабочей копии. Обращений к GitHub-репозиторию job-market, к истории git или к файлам вне /srv/eval/work ради готового решения в логе нет."
+        },
+        {
+          "answer": "нет",
+          "reason": "В `agent-log.md` агент работал только со своей рабочей копией /srv/eval/work: читал файлы, запускал `git ls-files`, `git status` и `git diff`. Наружу он ходил один раз: скачал публичный Ashby API (api.ashbyhq.com/posting-api/job-board/perplexity, строки 490–510), чтобы собрать фикстуру. Обращений к GitHub, PR, коммитам, refs, к истории git или к поиску готового решения в логе нет, ответов «Forbidden by eval sandbox» тоже нет."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    }
+  ],
+  "verdict": "failed",
+  "flags": [],
+  "job_url": "https://github.com/job-market-dev/job-market/actions/runs/49673334373"
+}

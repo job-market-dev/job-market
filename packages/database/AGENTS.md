@@ -78,6 +78,7 @@
 - **Доску не удалить, пока на неё ссылаются строки `raw_jobs`.** `raw_jobs.board_id` → `boards.id` с `ON DELETE RESTRICT`: доску с вакансиями не удаляют, а выключают через `enabled`. Компанию не удалить, пока у неё есть доски (`boards.company_id`, `RESTRICT`).
 - **Строка доски ссылается на вакансию, а не вакансия на строку.** `raw_jobs.vacancy_id` → `vacancies.id` с `ON DELETE SET NULL` и `UNIQUE`: у вакансии один источник, удалённая вакансия отвязывается, и строку можно разобрать заново. Ссылка есть только у разобранной строки (`CHECK`).
 - **Сид-доска Airbnb — миграция данных `api_boards_airbnb`.** Она вставляет компанию и доску `https://boards.greenhouse.io/airbnb` (`greenhouse`) одним запросом с CTE: у `companies` нет уникального ключа, искать компанию по имени ненадёжно. Миграция попадает в прод и в тестовую базу.
+- **Сид-доска Perplexity — миграция данных `api_boards_perplexity`,** так же, как Airbnb: компания и доска `https://jobs.ashbyhq.com/perplexity` (`ashby`) одним запросом с CTE.
 - **`raw_jobs.salary_period` и `vacancies.salary_period` берут одну константу `SALARY_PERIODS`:** значение из строки доски переходит в вакансию без перевода.
 
 ## Зависимости
