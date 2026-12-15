@@ -3,15 +3,52 @@ name: Neon preview cleanup
 on:
   pull_request:
     types: [closed]
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: neon-preview-cleanup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
-  delete-preview-branch:
+  delete-stale-preview-branches:
     if: vars.NEON_PROJECT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: neondatabase/delete-branch-action@v3
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch: preview/${{ github.head_ref }}
-          api_key: ${{ secrets.NEON_API_KEY }}
+      - name: Delete preview branches without an open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          api="https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches"
+          auth="Authorization: Bearer $NEON_API_KEY"
+
+          open_refs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 500 \
+            --json headRefName --jq '.[].headRefName')
+
+          branches=$(curl -fsS -H "$auth" "$api")
+          echo "Веток в Neon: $(jq '.branches | length' <<<"$branches")"
+
+          jq -r '.branches[]
+            | select((.default // false) | not)
+            | select((.protected // false) | not)
+            | select(.name | startswith("preview/"))
+            | [.id, .name] | @tsv' <<<"$branches" |
+          while IFS=$'\t' read -r id name; do
+            ref="${name#preview/}"
+            if grep -qxF -- "$ref" <<<"$open_refs"; then
+              echo "Оставляю $name: PR открыт"
+              continue
+            fi
+            echo "Удаляю $name ($id)"
+            curl -fsS -X DELETE -H "$auth" "$api/$id" >/dev/null ||
+              echo "::warning::Не удалось удалить $name ($id)"
+          done
