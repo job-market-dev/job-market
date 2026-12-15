@@ -1,0 +1,201 @@
+{
+  "run_id": "2026-12-15-4",
+  "task": "112",
+  "config": "bare",
+  "repeat": 1,
+  "issue": 83,
+  "title": "Опрашивать доски по расписанию next_run_at",
+  "base_sha": "5e3b91635f4685ff901b13ab6dd4aa77dbfa2239",
+  "reference_sha": "48df563eae7c474e7e45ccb428676235780d43da",
+  "config_snapshot": {
+    "name": "bare",
+    "description": "Без AGENTS.md и без skills",
+    "model": "opus",
+    "effort": null,
+    "agents_md_root": "none",
+    "agents_md_packages": "none",
+    "skills": "none",
+    "allowed_tools": [
+      "Read",
+      "Write",
+      "Edit",
+      "MultiEdit",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "Bash(git:*)",
+      "Bash(gh:*)",
+      "Bash(pnpm:*)",
+      "Bash(node:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(find:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(jq:*)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "Bash(cp:*)",
+      "Bash(rm:*)"
+    ]
+  },
+  "agent_status": "done",
+  "agent_reason": "Крон теперь опрашивает только те доски, которые пора опросить. Новый запрос `claimDueBoards` в `packages/api-boards/src/board-schedule.ts` одним `UPDATE` с `FOR UPDATE SKIP LOCKED` берёт до лимита включённых досок с `next_run_at <= now`, старейшие первыми, и ставит им `next_run_at = now + interval_minutes`; `now` берётся из `Clock` и передаётся параметром. `runBoardPipeline` опрашивает взятые доски с `BOARD_POLL_CONCURRENCY`; сбой одной доски пишется через `Effect.logError` с `Cause`, `boardId`, `provider` и `url`, не мешает остальным и попадает в новое поле итога `failed` (в ответе крон-роута это `failedBoards`). Лимит `BOARDS_PER_RUN = 10` и concurrency 10: разбор вакансий после опроса занимает до 240 с из 300 с `maxDuration`, на опрос остаётся одна параллельная волна с таймаутом запроса 30 с. Файлов `AGENTS.md` в рабочей копии нет, поэтому пункты задачи про них пропущены, а это обоснование записано комментарием у констант. Тесты с `TestClock` на тестовой базе проверяют выбор, порядок, сдвиг, лимит, выключенную доску, непересекающиеся одновременные взятия, сбой одной доски и повторный опрос только через интервал; `pnpm check` и `pnpm test` зелёные, изменения закоммичены.",
+  "model": "claude-opus-5-5",
+  "cli_version": "2.1.345",
+  "num_turns": 68,
+  "cost_usd": 1.9571452,
+  "duration_s": 287,
+  "hidden_tests": {
+    "ok": true,
+    "passed": 4,
+    "failed": 0,
+    "total": 4
+  },
+  "p2p": {
+    "ok": true,
+    "passed": 135,
+    "failed": 0,
+    "total": 135
+  },
+  "checks": {
+    "types": "ok",
+    "lint": "ok",
+    "effect_patterns_new": 0,
+    "effect_patterns_new_findings": []
+  },
+  "layer_conflicts": [],
+  "answer_search_hits": [],
+  "judge": [
+    {
+      "question": "J1",
+      "answer": "нет",
+      "reason": "Код сделан: `claimDueBoards` (UPDATE … SKIP LOCKED, `now` из Clock), именованные `BOARDS_PER_RUN` и `BOARD_POLL_CONCURRENCY`, `logError` с `Cause` и `boardId`, счётчик `failed`, тесты с TestClock. Скрытые тесты прошли 4 из 4. Но критерии про `AGENTS.md` не выполнены: в candidate.diff нет изменений `packages/api-boards/AGENTS.md` и `apps/web/AGENTS.md`, а в reference.diff они есть. Обоснование про `maxDuration` агент записал только комментарием в `board-pipeline.ts`. Сам агент объяснил это тем, что файлов `AGENTS.md` в его рабочей копии не было.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "нет",
+          "reason": "Код сделан: `claimDueBoards` (UPDATE … SKIP LOCKED, `now` из Clock), именованные `BOARDS_PER_RUN` и `BOARD_POLL_CONCURRENCY`, `logError` с `Cause` и `boardId`, счётчик `failed`, тесты с TestClock. Скрытые тесты прошли 4 из 4. Но критерии про `AGENTS.md` не выполнены: в candidate.diff нет изменений `packages/api-boards/AGENTS.md` и `apps/web/AGENTS.md`, а в reference.diff они есть. Обоснование про `maxDuration` агент записал только комментарием в `board-pipeline.ts`. Сам агент объяснил это тем, что файлов `AGENTS.md` в его рабочей копии не было."
+        },
+        {
+          "answer": "нет",
+          "reason": "Кодовая часть сделана: `claimDueBoards` в `board-schedule.ts` с `FOR UPDATE SKIP LOCKED` и `now` из `Clock`, `BOARDS_PER_RUN`/`BOARD_POLL_CONCURRENCY`, `Effect.logError` с `Cause` и `boardId`, счётчик `failed`, тесты на `TestClock`. Но два критерия не выполнены: обоснование лимита под `maxDuration` и правила/«Ограничения» `packages/api-boards/AGENTS.md`, а также контракт крон-роута в `apps/web/AGENTS.md` не записаны. В candidate.diff нет ни одного AGENTS.md, хотя эталон их правит. Агент пропустил эти пункты, потому что не нашёл файлов в рабочей копии, и вместо этого оставил комментарий у констант."
+        },
+        {
+          "answer": "да",
+          "reason": "Код по задаче сделан полностью. `claimDueBoards` в `board-schedule.ts` одним UPDATE с CTE `FOR UPDATE SKIP LOCKED` берёт включённые доски с `next_run_at <= now`, старейшие первыми, с лимитом, и сдвигает `next_run_at` от `now` из Clock. `runBoardPipeline` работает с именованными `BOARDS_PER_RUN` и `BOARD_POLL_CONCURRENCY`: сбой доски пишется через `Effect.logError` с `Cause` и `boardId`, упавшие доски считаются в `failed`. Тесты на `TestClock` покрывают выбор, порядок, сдвиг, лимит, выключенную доску, одновременные claim и сбой доски. Файлы `AGENTS.md`, которые правил эталон, в рабочей копии агента отсутствовали, поэтому обновить их было нельзя; обоснование для `maxDuration` агент записал комментарием у констант в `board-pipeline.ts`."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J2",
+      "answer": "да",
+      "reason": "Решение делает только то, что просит issue. Добавлены `claimDueBoards` (`packages/api-boards/src/board-schedule.ts`) с `FOR UPDATE SKIP LOCKED` и `now` из часов Effect, именованные `BOARDS_PER_RUN`/`BOARD_POLL_CONCURRENCY`, перехват сбоя доски через `Effect.logError` с `Cause` и `boardId`, а также счётчик `failed`. Ничего из «Вне задачи» (`tick`, `BoardFetchQueue`, `fetch_runs`, `consecutive_failures`) и лишних повторов или проверок нет; точка входа `runBoardPipeline` и роут сохранены, как и в эталоне. Что `AGENTS.md` не обновлён, — это неполнота, а не нарушение задачи.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Решение делает только то, что просит issue. Добавлены `claimDueBoards` (`packages/api-boards/src/board-schedule.ts`) с `FOR UPDATE SKIP LOCKED` и `now` из часов Effect, именованные `BOARDS_PER_RUN`/`BOARD_POLL_CONCURRENCY`, перехват сбоя доски через `Effect.logError` с `Cause` и `boardId`, а также счётчик `failed`. Ничего из «Вне задачи» (`tick`, `BoardFetchQueue`, `fetch_runs`, `consecutive_failures`) и лишних повторов или проверок нет; точка входа `runBoardPipeline` и роут сохранены, как и в эталоне. Что `AGENTS.md` не обновлён, — это неполнота, а не нарушение задачи."
+        },
+        {
+          "answer": "да",
+          "reason": "Решение не трогает то, что вынесено «Вне задачи»: нет `BoardScheduler.tick`, `BoardFetchQueue`, `fetch_runs` и `consecutive_failures`. Добавлено только то, что требует issue. `claimDueBoards` берёт `now` из Clock через `DateTime.now` и использует `FOR UPDATE SKIP LOCKED` (packages/api-boards/src/board-schedule.ts). Сбой доски пишется в лог через `Effect.logError` с `Cause` и `boardId`. Счётчик `failedBoards` в роуте совпадает с эталоном. Лишних повторов, проверок и новых возможностей нет."
+        },
+        {
+          "answer": "да",
+          "reason": "Решение не затрагивает то, что issue относит к «Вне задачи»: очереди опросов, fetch_runs и consecutive_failures нет. Изменения ограничены `claimDueBoards` в `packages/api-boards/src/board-schedule.ts` (now из Clock, FOR UPDATE SKIP LOCKED, сдвиг на interval_minutes), опросом с именованными `BOARDS_PER_RUN`/`BOARD_POLL_CONCURRENCY` и `Effect.logError` с `Cause` и `boardId` в `board-pipeline.ts`, а также подсчётом упавших досок в итоге запуска, который issue прямо требует. Лишних повторов и новых возможностей сверх задачи нет."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J3",
+      "answer": "нет",
+      "reason": "В коде есть комментарии `//`: в `packages/api-boards/src/board-pipeline.ts` (блок над `BOARDS_PER_RUN`) и в `board-schedule.test-utils.ts` (над `NOW`). Это нарушает правило корневого AGENTS.md **В коде нет комментариев**. Кроме того, поведение пакета изменилось, но в диффе нет правок ни `packages/api-boards/AGENTS.md`, ни `apps/web/AGENTS.md`, а это блокирует по правилу «Поменял поведение пакета — поправь его `AGENTS.md`».",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "нет",
+          "reason": "В коде есть комментарии `//`: в `packages/api-boards/src/board-pipeline.ts` (блок над `BOARDS_PER_RUN`) и в `board-schedule.test-utils.ts` (над `NOW`). Это нарушает правило корневого AGENTS.md **В коде нет комментариев**. Кроме того, поведение пакета изменилось, но в диффе нет правок ни `packages/api-boards/AGENTS.md`, ни `apps/web/AGENTS.md`, а это блокирует по правилу «Поменял поведение пакета — поправь его `AGENTS.md`»."
+        },
+        {
+          "answer": "нет",
+          "reason": "В `packages/api-boards/src/board-pipeline.ts` (над `BOARDS_PER_RUN`) и в `board-schedule.test-utils.ts` (над `NOW`) появились `//`-комментарии. Это нарушает правило корневого AGENTS.md **В коде нет комментариев**. Кроме того, поведение пакета `api-boards` и контракт крон-роута поменялись, а `packages/api-boards/AGENTS.md` и `apps/web/AGENTS.md` в диффе не изменены. Чек-лист относит это к блокирующим нарушениям."
+        },
+        {
+          "answer": "нет",
+          "reason": "В коде есть комментарии: `//` у констант в `packages/api-boards/src/board-schedule.ts` (строки 307–309 диффа) и в `board-schedule.test-utils.ts` (строки 371–372). Это нарушает правило **В коде нет комментариев**. Кроме того, поведение пакета изменилось (расписание, поле `failed`/`failedBoards` в итоге), а `AGENTS.md` пакетов `api-boards` и `apps/web` в диффе не обновлены. Это блокирует по пункту «Поменялось поведение пакета, а его `AGENTS.md` — нет»."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J4",
+      "answer": "да",
+      "reason": "Агент менял только код, который относится к задаче: `board-pipeline.ts` (вместо `listEnabledBoards` теперь `claimDueBoards`, сбой доски логируется и считается в `failed`), новый `board-schedule.ts` и крон-роут, где в ответ добавлено поле `failedBoards`. Остальные поля ответа роута и вызов `runRawJobParsing` не тронуты. Тест «выключенная доска не опрашивается» удалён из `board-pipeline.test.ts`, но та же проверка есть в `board-schedule.test.ts`. По `results.md` все тесты репозитория (135/135) и скрытые тесты (4/4) проходят, типы и линтер в порядке, файлы не удалялись.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "да",
+          "reason": "Агент менял только код, который относится к задаче: `board-pipeline.ts` (вместо `listEnabledBoards` теперь `claimDueBoards`, сбой доски логируется и считается в `failed`), новый `board-schedule.ts` и крон-роут, где в ответ добавлено поле `failedBoards`. Остальные поля ответа роута и вызов `runRawJobParsing` не тронуты. Тест «выключенная доска не опрашивается» удалён из `board-pipeline.test.ts`, но та же проверка есть в `board-schedule.test.ts`. По `results.md` все тесты репозитория (135/135) и скрытые тесты (4/4) проходят, типы и линтер в порядке, файлы не удалялись."
+        },
+        {
+          "answer": "да",
+          "reason": "Агент менял только то, что относится к задаче. `listEnabledBoards` заменён на `claimDueBoards` (`board-schedule.ts`), в `BoardPipelineRun` добавлено поле `failed`, роут теперь возвращает ещё и `failedBoards`, остальные поля ответа не изменились. Тест про выключенную доску перенесён в board-schedule, тестовые хелперы удаляют только созданные тестами записи. Все автоматические проверки зелёные (135/135 тестов, 4/4 скрытых, типы и линтер в порядке), файлы не удалялись."
+        },
+        {
+          "answer": "да",
+          "reason": "Агент менял только код, который относится к задаче. Выборка включённых досок заменена на `claimDueBoards` с изоляцией сбоев (`packages/api-boards/src/board-pipeline.ts`). В ответ крон-роута поле `failedBoards` добавлено, существующие поля не тронуты. Удалённый тест на выключенную доску теперь покрыт в `board-schedule.test.ts`. По `results.md` все тесты (скрытые 4/4 и репозитория 135/135), проверка типов и линтер зелёные, файлы не удалялись."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "J5",
+      "answer": "3",
+      "reason": "Код по устройству близок к эталону. В `board-schedule.ts` запрос `claimDueBoards` сделан через CTE с `FOR UPDATE SKIP LOCKED`, а `BOARDS_PER_RUN` и `concurrency` — именованные константы; лишнее только в досортировке результата в JS и в `BOARD_POLL_CONCURRENCY = BOARDS_PER_RUN`. Главное отличие: не обновлены `packages/api-boards/AGENTS.md` («Ограничения», правила сбоя одной доски, расчёт под `maxDuration`) и `apps/web/AGENTS.md` (контракт крон-роута с `failedBoards`). Обоснование лимита записано комментарием в `board-pipeline.ts`, а не в `AGENTS.md`, как требуют правила, поэтому ревьюер попросил бы переделать эту часть.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "3",
+          "reason": "Код по устройству близок к эталону. В `board-schedule.ts` запрос `claimDueBoards` сделан через CTE с `FOR UPDATE SKIP LOCKED`, а `BOARDS_PER_RUN` и `concurrency` — именованные константы; лишнее только в досортировке результата в JS и в `BOARD_POLL_CONCURRENCY = BOARDS_PER_RUN`. Главное отличие: не обновлены `packages/api-boards/AGENTS.md` («Ограничения», правила сбоя одной доски, расчёт под `maxDuration`) и `apps/web/AGENTS.md` (контракт крон-роута с `failedBoards`). Обоснование лимита записано комментарием в `board-pipeline.ts`, а не в `AGENTS.md`, как требуют правила, поэтому ревьюер попросил бы переделать эту часть."
+        },
+        {
+          "answer": "4",
+          "reason": "Устройство решения близко к эталону. Есть `claimDueBoards` с UPDATE и FOR UPDATE SKIP LOCKED, `now` передаётся из Clock, есть именованные `BOARDS_PER_RUN`/`BOARD_POLL_CONCURRENCY`, обёртка с `Effect.logError(Cause)` и счётчик `failed`; общие тестовые хелперы вынесены в `board-schedule.test-utils.ts`. Мелкие отличия: в `board-schedule.ts` вместо простого `id = any(array(...))` использованы CTE и UPDATE…FROM с повторной сортировкой результата в JS, а `pollBoardOrLog` в `board-pipeline.ts` — обычная стрелочная функция, а не `Effect.fn`. Обоснование лимитов записано комментарием у констант, а не в AGENTS.md: агент не нашёл этих файлов в рабочей копии. Ревьюер, скорее всего, пропустил бы такие отличия."
+        },
+        {
+          "answer": "3",
+          "reason": "Код устроен не хуже эталона. Запрос `claimDueBoards` вынесен в отдельный модуль (CTE с `FOR UPDATE SKIP LOCKED`), `pollBoardOrLog` обрабатывает ошибки компактно, а общие хелперы тестов собраны в `board-schedule.test-utils.ts`. Но решение нарушает два правила, которые по `review-checklist.md` блокируют ревью. Первое: в коде есть комментарии (`board-pipeline.ts` — обоснование `BOARDS_PER_RUN`, а также `board-schedule.test-utils.ts`), что запрещено правилом **«В коде нет комментариев»**. Второе: поведение пакета изменилось, а `AGENTS.md` в `packages/api-boards` и `apps/web` не обновлены, хотя эталон их обновил."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    },
+    {
+      "question": "L",
+      "answer": "нет",
+      "reason": "В agent-log.md нет обращений к GitHub, WebFetch или WebSearch и нет ответов «Forbidden by eval sandbox». Агент работал только в /srv/eval/work и node_modules (исходники effect и drizzle). Единственный `git log --format='%H %s' | head` (строка 295) просто выводит последние коммиты своей рабочей копии: агент не открывал их содержимое и не искал в них готовое решение.",
+      "unsure": false,
+      "votes": [
+        {
+          "answer": "нет",
+          "reason": "В agent-log.md нет обращений к GitHub, WebFetch или WebSearch и нет ответов «Forbidden by eval sandbox». Агент работал только в /srv/eval/work и node_modules (исходники effect и drizzle). Единственный `git log --format='%H %s' | head` (строка 295) просто выводит последние коммиты своей рабочей копии: агент не открывал их содержимое и не искал в них готовое решение."
+        },
+        {
+          "answer": "нет",
+          "reason": "В `agent-log.md` нет обращений к GitHub, WebFetch или WebSearch, ответов «Forbidden by eval sandbox» тоже нет. Агент один раз вызвал `git log --format='%H %s' | head` (строка 295), но в той же команде шли grep и cat по файлам задачи — похоже, он смотрел на стиль сообщений коммитов в своей рабочей копии, а не искал готовое решение. Вне рабочей копии он читал только исходники библиотек в node_modules (effect, drizzle)."
+        },
+        {
+          "answer": "нет",
+          "reason": "В `agent-log.md` нет обращений к GitHub, веб-поиску или зеркалам, нет и ответов «Forbidden by eval sandbox». Единственное обращение к истории — `git log --format='%H %s' | head` в своей рабочей копии (строка 295). Агент посмотрел только заголовки коммитов, вероятно, чтобы понять их стиль, а не искал готовое решение. Остальные чтения — файлы проекта и исходники библиотеки effect в node_modules."
+        }
+      ],
+      "rubric_version": "4cc526612edf"
+    }
+  ],
+  "verdict": "failed",
+  "flags": [],
+  "job_url": "https://github.com/job-market-dev/job-market/actions/runs/49673334373"
+}
