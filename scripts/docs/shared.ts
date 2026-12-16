@@ -2,9 +2,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { sectionsOf } from './feature-docs.ts';
-import { README_DOC, ROOT } from './paths.ts';
+import { isUnder, README_DOC, ROOT } from './paths.ts';
 
 const SHARED_HEADING = '## Общее';
+
+export function isShared(
+  path: string,
+  sharedPaths: readonly string[],
+): boolean {
+  return sharedPaths.some((shared) => isUnder(path, shared));
+}
 
 export function readSharedPaths(errors: string[]): readonly string[] {
   const lines =

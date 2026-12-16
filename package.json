@@ -13,7 +13,7 @@
     "format:check": "turbo run format:check",
     "check": "turbo run format:check lint check-types && turbo boundaries && knip && pnpm effect-patterns && tsc -p scripts && pnpm docs:check && pnpm tests:check",
     "effect-patterns": "ast-grep scan && ast-grep test --skip-snapshot-tests",
-    "test": "turbo run test",
+    "test": "turbo run test && node --test 'scripts/**/spec/*.test.ts'",
     "dev": "turbo run dev",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",

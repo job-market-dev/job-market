@@ -3,19 +3,8 @@ import { join, relative } from 'node:path';
 
 import { Node, Project, ts } from 'ts-morph';
 
-import { APP_ROUTES_DIR, ROOT } from './paths.ts';
-
-const SOURCE_DIRS = [
-  'apps/web/src',
-  ...readdirSync(join(ROOT, 'packages')).map((name) => `packages/${name}/src`),
-].filter((dir) => existsSync(join(ROOT, dir)));
-
-const SCRIPT_DIRS = [
-  'apps/web/scripts',
-  ...readdirSync(join(ROOT, 'packages')).map(
-    (name) => `packages/${name}/scripts`,
-  ),
-].filter((dir) => existsSync(join(ROOT, dir)));
+import { APP_ROUTES_DIR, isUnder } from './paths.ts';
+import { isShared } from './shared.ts';
 
 const ENTRY_NAMES = new Set([
   'page.tsx',
@@ -37,6 +26,12 @@ export type Reach = {
   readonly unreachable: readonly string[];
 };
 
+type Repo = {
+  readonly root: string;
+  readonly sourceDirs: readonly string[];
+  readonly scriptDirs: readonly string[];
+};
+
 export function isEntryPoint(path: string): boolean {
   return (
     path.startsWith(`${APP_ROUTES_DIR}/`) &&
@@ -44,9 +39,21 @@ export function isEntryPoint(path: string): boolean {
   );
 }
 
-export function isUnder(path: string, prefix: string): boolean {
-  const dir = prefix.replace(/\/$/u, '');
-  return path === dir || path.startsWith(`${dir}/`);
+function existingDirs(root: string, subdir: string): readonly string[] {
+  const packages = join(root, 'packages');
+  const names = existsSync(packages) ? readdirSync(packages) : [];
+  return [
+    `apps/web/${subdir}`,
+    ...names.map((name) => `packages/${name}/${subdir}`),
+  ].filter((dir) => existsSync(join(root, dir)));
+}
+
+function repoOf(root: string): Repo {
+  return {
+    root,
+    sourceDirs: existingDirs(root, 'src'),
+    scriptDirs: existingDirs(root, 'scripts'),
+  };
 }
 
 function isBarrel(file: Node): boolean {
@@ -62,7 +69,7 @@ function isBarrel(file: Node): boolean {
   );
 }
 
-function projectOf(): Project {
+function projectOf(repo: Repo): Project {
   const project = new Project({
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
@@ -73,31 +80,33 @@ function projectOf(): Project {
       resolveJsonModule: true,
       noEmit: true,
       skipLibCheck: true,
-      baseUrl: join(ROOT, 'apps/web'),
+      baseUrl: join(repo.root, 'apps/web'),
       paths: { '@/*': ['./src/*'] },
     },
   });
-  for (const dir of [...SOURCE_DIRS, ...SCRIPT_DIRS]) {
+  for (const dir of [...repo.sourceDirs, ...repo.scriptDirs]) {
     project.addSourceFilesAtPaths([
-      join(ROOT, dir, '**/*.{ts,tsx}'),
-      `!${join(ROOT, dir, '**/node_modules/**')}`,
+      join(repo.root, dir, '**/*.{ts,tsx}'),
+      `!${join(repo.root, dir, '**/node_modules/**')}`,
     ]);
   }
   return project;
 }
 
-const relativePath = (node: Node): string =>
-  relative(ROOT, node.getSourceFile().getFilePath());
+function relativePath(repo: Repo, node: Node): string {
+  return relative(repo.root, node.getSourceFile().getFilePath());
+}
 
-function inRepoSource(path: string): boolean {
+function inRepoSource(repo: Repo, path: string): boolean {
   return (
     !path.startsWith('..') &&
     !path.includes('node_modules/') &&
-    [...SOURCE_DIRS, ...SCRIPT_DIRS].some((dir) => isUnder(path, dir))
+    [...repo.sourceDirs, ...repo.scriptDirs].some((dir) => isUnder(path, dir))
   );
 }
 
 function referencedDeclarations(
+  repo: Repo,
   root: Node,
   cache: Map<Node, readonly Node[]>,
 ): readonly Node[] {
@@ -117,7 +126,9 @@ function referencedDeclarations(
         declaration.getSourceFile() === rootFile &&
         declaration.getPos() >= root.getPos() &&
         declaration.getEnd() <= root.getEnd();
-      if (sameFileInside || !inRepoSource(relativePath(declaration))) continue;
+      if (sameFileInside || !inRepoSource(repo, relativePath(repo, declaration))) {
+        continue;
+      }
       found.add(declaration);
     }
   });
@@ -127,6 +138,7 @@ function referencedDeclarations(
 }
 
 function walk(
+  repo: Repo,
   roots: readonly Node[],
   stopAt: (path: string) => boolean,
   cache: Map<Node, readonly Node[]>,
@@ -138,20 +150,21 @@ function walk(
     const node = queue.pop();
     if (node === undefined || seen.has(node)) continue;
     seen.add(node);
-    const path = relativePath(node);
+    const path = relativePath(repo, node);
     files.add(path);
     if (!roots.includes(node) && stopAt(path)) continue;
-    queue.push(...referencedDeclarations(node, cache));
+    queue.push(...referencedDeclarations(repo, node, cache));
   }
   return files;
 }
 
-function serviceNames(project: Project): readonly string[] {
+function serviceNames(repo: Repo, project: Project): readonly string[] {
   return project
     .getSourceFiles()
-    .filter((file) => SOURCE_DIRS.some((dir) => isUnder(relativePath(file), dir)))
-    .filter((file) => !TEST_FILE.test(relativePath(file)))
-    .flatMap((file) => file.getClasses())
+    .map((file) => ({ file, path: relativePath(repo, file) }))
+    .filter(({ path }) => repo.sourceDirs.some((dir) => isUnder(path, dir)))
+    .filter(({ path }) => !TEST_FILE.test(path))
+    .flatMap(({ file }) => file.getClasses())
     .filter((declaration) =>
       declaration
         .getHeritageClauses()
@@ -162,13 +175,16 @@ function serviceNames(project: Project): readonly string[] {
     .toSorted();
 }
 
-export function traceReach(sharedPaths: readonly string[]): Reach {
-  const project = projectOf();
-  const isShared = (path: string): boolean =>
-    sharedPaths.some((shared) => isUnder(path, shared));
+export function traceReach(
+  root: string,
+  sharedPaths: readonly string[],
+): Reach {
+  const repo = repoOf(root);
+  const project = projectOf(repo);
+  const isSharedPath = (path: string): boolean => isShared(path, sharedPaths);
   const files = project
     .getSourceFiles()
-    .map((file) => ({ file, path: relativePath(file) }))
+    .map((file) => ({ file, path: relativePath(repo, file) }))
     .filter(({ path }) => !TEST_FILE.test(path));
   const entryPoints = files
     .map(({ path }) => path)
@@ -177,23 +193,24 @@ export function traceReach(sharedPaths: readonly string[]): Reach {
   const cache = new Map<Node, readonly Node[]>();
   const byEntry = new Map<string, ReadonlySet<string>>();
   for (const entry of entryPoints) {
-    const sourceFile = project.getSourceFileOrThrow(join(ROOT, entry));
-    byEntry.set(entry, walk([sourceFile], isShared, cache));
+    const sourceFile = project.getSourceFileOrThrow(join(root, entry));
+    byEntry.set(entry, walk(repo, [sourceFile], isSharedPath, cache));
   }
   const sharedRoots = files
     .filter(
       ({ path }) =>
-        isShared(path) || SCRIPT_DIRS.some((dir) => isUnder(path, dir)),
+        isSharedPath(path) ||
+        repo.scriptDirs.some((dir) => isUnder(path, dir)),
     )
     .map(({ file }) => file);
-  const covered = new Set(walk(sharedRoots, () => false, cache));
+  const covered = new Set(walk(repo, sharedRoots, () => false, cache));
   for (const reached of byEntry.values()) {
     for (const path of reached) covered.add(path);
   }
   const unreachable = files
     .filter(
       ({ file, path }) =>
-        SOURCE_DIRS.some((dir) => isUnder(path, dir)) &&
+        repo.sourceDirs.some((dir) => isUnder(path, dir)) &&
         !covered.has(path) &&
         !isBarrel(file),
     )
@@ -201,10 +218,12 @@ export function traceReach(sharedPaths: readonly string[]): Reach {
     .toSorted();
   return {
     entryPoints,
-    services: serviceNames(project),
+    services: serviceNames(repo, project),
     filesOf: (entryPoint) =>
       new Set(
-        [...(byEntry.get(entryPoint) ?? [])].filter((path) => !isShared(path)),
+        [...(byEntry.get(entryPoint) ?? [])].filter(
+          (path) => !isSharedPath(path),
+        ),
       ),
     unreachable,
   };

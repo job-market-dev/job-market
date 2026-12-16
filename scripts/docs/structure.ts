@@ -2,15 +2,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { FeatureDoc } from './feature-docs.ts';
-import { APP_ROUTES_DIR, MAP_DOC, ROOT } from './paths.ts';
-import { isEntryPoint, isUnder, type Reach } from './reach.ts';
+import { APP_ROUTES_DIR, isUnder, MAP_DOC, ROOT } from './paths.ts';
+import { isEntryPoint, type Reach } from './reach.ts';
+import { isShared } from './shared.ts';
 
 const SOURCE_FILE = /\.tsx?$/u;
 const NODE_LABEL = /\w+\s*(?:\[\(|\(\[|\(\(|\[|\(|\{)"([^"]+)"/gu;
 const PARTICIPANT = /^\s*(?:participant|actor)\s+(\w+)(?:\s+as\s+(.+))?$/u;
 const ALTERNATIVE = ' или ';
 
-function mapBlockOf(entryPoint: string): string | undefined {
+export function mapBlockOf(entryPoint: string): string | undefined {
   const parts = entryPoint
     .slice(APP_ROUTES_DIR.length + 1)
     .split('/')
@@ -59,7 +60,7 @@ function participantsOf(path: string): readonly string[] {
     .map(([, id = '', label]) => (label ?? id).trim());
 }
 
-function checkCodeSections(
+export function checkCodeSections(
   features: readonly FeatureDoc[],
   errors: string[],
 ): void {
@@ -79,11 +80,11 @@ function checkCodeSections(
 function checkCoverage(
   features: readonly FeatureDoc[],
   reach: Reach,
-  isShared: (path: string) => boolean,
+  sharedPaths: readonly string[],
   errors: string[],
 ): void {
   for (const entryPoint of reach.entryPoints) {
-    if (isShared(entryPoint)) continue;
+    if (isShared(entryPoint, sharedPaths)) continue;
     const owned = features.some((feature) =>
       feature.codePaths.includes(entryPoint),
     );
@@ -98,7 +99,7 @@ function checkCoverage(
 function checkMap(
   features: readonly FeatureDoc[],
   reach: Reach,
-  isShared: (path: string) => boolean,
+  sharedPaths: readonly string[],
   errors: string[],
 ): void {
   const text = mapText();
@@ -112,7 +113,13 @@ function checkMap(
   }
   for (const entryPoint of reach.entryPoints) {
     const block = mapBlockOf(entryPoint);
-    if (block === undefined || isShared(entryPoint) || table.has(block)) continue;
+    if (
+      block === undefined ||
+      isShared(entryPoint, sharedPaths) ||
+      table.has(block)
+    ) {
+      continue;
+    }
     errors.push(
       `${MAP_DOC}: точки входа ${entryPoint} нет в таблице блоков как \`${block}\``,
     );
@@ -147,13 +154,24 @@ export function checkStructure(
   sharedPaths: readonly string[],
 ): readonly string[] {
   const errors: string[] = [];
-  const isShared = (path: string): boolean =>
-    sharedPaths.some((shared) => isUnder(path, shared));
   checkCodeSections(features, errors);
-  checkCoverage(features, reach, isShared, errors);
-  checkMap(features, reach, isShared, errors);
+  checkCoverage(features, reach, sharedPaths, errors);
+  checkMap(features, reach, sharedPaths, errors);
   checkUnreachable(reach, errors);
   return errors;
+}
+
+export function featureFilesOf(
+  feature: FeatureDoc,
+  reach: Reach,
+): readonly string[] {
+  return [
+    ...new Set(
+      feature.codePaths.flatMap((codePath) =>
+        isEntryPoint(codePath) ? [...reach.filesOf(codePath)] : [codePath],
+      ),
+    ),
+  ].toSorted();
 }
 
 export function featuresOfFiles(
@@ -163,16 +181,10 @@ export function featuresOfFiles(
 ): ReadonlyMap<string, readonly string[]> {
   const result = new Map<string, readonly string[]>();
   for (const feature of features) {
-    const files = new Set(
-      feature.codePaths.flatMap((codePath) =>
-        isEntryPoint(codePath) ? [...reach.filesOf(codePath)] : [],
-      ),
-    );
+    const files = featureFilesOf(feature, reach);
     const hits = changed.filter(
       (path) =>
-        path === feature.path ||
-        files.has(path) ||
-        feature.codePaths.some((codePath) => isUnder(path, codePath)),
+        path === feature.path || files.some((file) => isUnder(path, file)),
     );
     if (hits.length > 0) result.set(feature.path, hits);
   }

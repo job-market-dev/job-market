@@ -3,16 +3,11 @@ import { parseArgs } from 'node:util';
 
 import { documentedTableNames } from '../../packages/database/scripts/database-doc.ts';
 import { readFeatureDocs } from './feature-docs.ts';
+import type { AffectedFeature } from './feature-review.ts';
 import { ROOT } from './paths.ts';
-import { isEntryPoint, traceReach } from './reach.ts';
+import { traceReach } from './reach.ts';
 import { readSharedPaths } from './shared.ts';
-import { featuresOfFiles } from './structure.ts';
-
-type AffectedFeature = {
-  readonly page: string;
-  readonly changed: readonly string[];
-  readonly files: readonly string[];
-};
+import { featureFilesOf, featuresOfFiles } from './structure.ts';
 
 const { values } = parseArgs({
   options: {
@@ -31,7 +26,7 @@ const changed = execFileSync(
 
 const errors: string[] = [];
 const features = readFeatureDocs(new Set(documentedTableNames()), errors);
-const reach = traceReach(readSharedPaths(errors));
+const reach = traceReach(ROOT, readSharedPaths(errors));
 const hits = featuresOfFiles(features, reach, changed);
 
 const affected: readonly AffectedFeature[] = features
@@ -39,13 +34,7 @@ const affected: readonly AffectedFeature[] = features
   .map((feature) => ({
     page: feature.path,
     changed: hits.get(feature.path) ?? [],
-    files: [
-      ...new Set(
-        feature.codePaths.flatMap((codePath) =>
-          isEntryPoint(codePath) ? [...reach.filesOf(codePath)] : [codePath],
-        ),
-      ),
-    ].toSorted(),
+    files: featureFilesOf(feature, reach),
   }));
 
 if (values.json) {

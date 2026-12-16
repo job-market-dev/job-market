@@ -30,7 +30,7 @@ async function docsErrors(): Promise<readonly string[]> {
   return [
     ...staleGeneratedErrors(),
     ...errors,
-    ...checkStructure(features, traceReach(sharedPaths), sharedPaths),
+    ...checkStructure(features, traceReach(ROOT, sharedPaths), sharedPaths),
     ...(await checkMermaid()),
   ];
 }
