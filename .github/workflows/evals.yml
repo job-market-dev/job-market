@@ -184,6 +184,11 @@ jobs:
         with:
           name: evals-plan
           path: plan
+      - name: One trial artifact into its own folder
+        run: |
+          if [ -f artifacts/result.json ]; then
+            mv artifacts single && mkdir artifacts && mv single artifacts/single
+          fi
       - name: Save runs to refs/evals/${{ needs.plan.outputs.run_id }}
         env:
           EVAL_SECRETS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
