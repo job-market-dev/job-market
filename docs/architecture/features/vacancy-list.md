@@ -10,25 +10,28 @@ sequenceDiagram
   participant P as page /vacancies
   participant L as loadVacancyPage
   participant DB as Db
-
-  U->>P: GET /vacancies?page=N
-  P->>P: неверный page — первая страница
-  P->>L: runEffect, номер страницы
+  U->>+P: GET /vacancies?page=N
+  P->>P: неверный page, берём первую страницу
+  P->>+L: loadVacancyPage(N)
   par страница
-    L->>DB: 20 открытых raw_jobs с доской и компанией
+    L->>+DB: SELECT raw_jobs, boards, companies WHERE closed_at IS NULL, 20 штук со сдвигом
+    DB-->>-L: до 20 вакансий, новые сверху
   and счётчик
-    L->>DB: число открытых raw_jobs
+    L->>+DB: SELECT count(*) raw_jobs WHERE closed_at IS NULL
+    DB-->>-L: число открытых
   end
-  DB-->>L: строки и число
-  L-->>P: вакансии и total
-  alt сбой запроса
-    P-->>U: сообщение об ошибке, сбой в логе
-  else открытых вакансий нет
-    P-->>U: Вакансий пока нет
-  else страница за последней
-    P-->>U: счётчик, сообщение и переключатель
-  else
-    P-->>U: счётчик, карточки и переключатель страниц
+  alt запросы прошли
+    L-->>P: вакансии и total
+    alt открытых вакансий нет
+      P-->>U: Вакансий пока нет
+    else страница за последней
+      P-->>U: счётчик, сообщение и переключатель страниц
+    else обычный случай
+      P-->>U: счётчик, карточки и переключатель страниц
+    end
+  else сбой базы
+    L-->>-P: Error, сбой в логе
+    P-->>-U: Не удалось загрузить вакансии
   end
 ```
 

@@ -10,21 +10,25 @@ sequenceDiagram
   participant R as route cron/claude-agent
   participant GH as GitHub API
   participant A as GitHub Actions
-
-  C->>R: GET с Bearer CRON_SECRET, каждые 15 минут
+  C->>+R: GET с Bearer CRON_SECRET, каждые 15 минут
   alt нет или неверный секрет
     R-->>C: 401
   else секрет верный
-    R->>GH: POST dispatches claude-agent.yml, ref main
+    R->>+GH: POST actions/workflows/claude-agent.yml/dispatches, ref main
     alt нет токена, сбой сети или ответ не 2xx
+      GH-->>R: ошибка
       R-->>C: 500
     else принято
-      GH->>A: запуск workflow Claude agent
-      R-->>C: 200 и dispatched true
-      A->>GH: pick, issue из Ready без открытых блокеров в In progress
+      GH-->>-R: 204
+      R-->>-C: 200 и dispatched true
+      GH-)A: запуск workflow Claude agent
+      A->>+GH: pick, перенести issue из Ready без открытых блокеров в In progress
+      GH-->>-A: взятые issue
       loop каждая взятая issue, параллельно
-        A->>GH: implement, агент пушит ветку и открывает PR
-        A->>GH: issue в Review, или причина в issue и в Backlog
+        A->>+GH: implement, агент пушит ветку и открывает PR
+        GH-->>-A: номер PR или причина отказа
+        A->>+GH: issue в Review или с причиной в Backlog
+        GH-->>-A: колонка доски обновлена
       end
     end
   end

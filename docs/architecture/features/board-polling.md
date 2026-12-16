@@ -13,36 +13,41 @@ sequenceDiagram
   participant G as Greenhouse API
   participant A as Ashby API
   participant D as Db
+  participant J as runRawJobParsing
   C->>R: GET /api/cron/api-boards
-  opt нет Bearer CRON_SECRET
+  alt нет Bearer CRON_SECRET
     R-->>C: 401
-  end
-  R->>P: runBoardPipeline()
-  P->>D: claimDueBoards, до 5 досок, сдвиг next_run_at
-  D-->>P: доски
-  loop каждая доска, до 5 одновременно
-    P->>F: fetchJobs(board)
-    alt provider greenhouse
-      F->>G: GET v1/boards/token/jobs
-      G-->>F: вакансии
-    else provider ashby
-      F->>A: GET posting-api/job-board/slug
-      A-->>F: вакансии
+  else секрет верный
+    R->>+P: runBoardPipeline()
+    P->>+D: UPDATE boards SET next_run_at += интервал WHERE пора, LIMIT 5, SKIP LOCKED
+    D-->>-P: id, provider, url до 5 досок
+    loop каждая доска, до 5 одновременно
+      P->>F: fetchJobs(доска)
+      alt provider greenhouse
+        F->>G: GET v1/boards/token/jobs?content=true
+        G-->>F: JSON со всеми открытыми вакансиями
+      else provider ashby
+        F->>A: GET posting-api/job-board/slug
+        A-->>F: JSON со всеми открытыми вакансиями
+      end
+      alt список прочитан и разобран
+        F-->>P: вакансии доски
+        P->>+D: INSERT raw_jobs ON CONFLICT (board_id, external_id) DO UPDATE
+        D-->>-P: сколько строк новых
+        P->>P: лог API board polled
+      else не 2xx, таймаут 30 с или JSON не по схеме
+        F-->>P: BoardFetchError
+        P->>P: лог API board poll failed, доска в failedBoards
+      end
     end
-    alt доска прочитана
-      F-->>P: строки BoardRawJob
-      P->>D: upsert raw_jobs по board_id и external_id
-      P->>P: лог API board polled
-    else BoardFetchError или ошибка записи
-      P->>P: лог API board poll failed
+    P-->>-R: boards, failedBoards, fetched, inserted
+    R->>+J: runRawJobParsing()
+    J-->>-R: done, failed, skipped
+    alt ошибка базы, модели или сборки рантайма
+      R-->>C: 500
+    else всё прошло
+      R-->>C: 200 JSON с итогами опроса и разбора
     end
-  end
-  P-->>R: boards, failedBoards, fetched, inserted
-  R->>R: runRawJobParsing, разбор вакансий моделью
-  alt ошибка базы, разбора или сборки рантайма
-    R-->>C: 500
-  else
-    R-->>C: 200 JSON с итогами
   end
 ```
 

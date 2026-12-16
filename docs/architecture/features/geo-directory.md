@@ -11,27 +11,28 @@ sequenceDiagram
   participant R as runGeoQuery
   participant S as searchPlaces
   participant DB as Db
-
-  U->>P: GET /geo, страна, город или регион
+  U->>+P: GET /geo, страница страны, региона или города
   alt код или id неверной формы
     P-->>U: 404
   else адрес верный
-    P->>R: запрос страницы и имя для лога
-    R->>DB: таблицы geo, независимые запросы параллельно
-    DB-->>R: строки справочника
-    R-->>P: данные или Error
+    P->>+R: запрос страницы, например getCountry(код)
+    R->>+DB: SELECT geo_countries, geo_regions, geo_cities, geo_aliases, независимые параллельно
+    DB-->>-R: строки справочника
+    R-->>-P: данные, null или Error
     opt на /geo задан q
-      P->>R: поиск места
-      R->>S: searchPlaces, до 50 подсказок
-      S->>DB: geo_aliases по началу названия
-      S-->>P: подсказки
+      P->>+R: поиск места
+      R->>+S: searchPlaces(q, до 50)
+      S->>+DB: SELECT geo_aliases WHERE normalized LIKE начало
+      DB-->>-S: подходящие названия
+      S-->>-R: подсказки или пусто при запросе короче 2 символов
+      R-->>-P: подсказки или Error
     end
-    alt места нет в базе
+    alt места нет в базе, null
       P-->>U: 404
-    else сбой запроса
-      P-->>U: LoadError, сбой в логе
-    else
-      P-->>U: итоги, таблицы, предки и названия
+    else сбой запроса, Error
+      P-->>U: Не удалось загрузить, сбой в логе
+    else данные
+      P-->>-U: итоги, таблицы, предки, названия, подсказки
     end
   end
 ```

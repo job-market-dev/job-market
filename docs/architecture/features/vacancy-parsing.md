@@ -8,35 +8,55 @@
 sequenceDiagram
   participant R as route cron/api-boards
   participant J as runRawJobParsing
+  participant O as loadOccupationLeaves
   participant X as RawJobExtractor
   participant M as Vercel AI Gateway
+  participant L as locatePlaces
   participant V as saveVacancy
   participant D as Db
-  R->>J: runRawJobParsing() после опроса
-  J->>D: listPendingRawJobs, до 20 строк pending
-  J->>D: loadOccupationLeaves
+  R->>+J: runRawJobParsing()
+  J->>+D: SELECT raw_jobs, boards, companies WHERE pending LIMIT 20
+  D-->>-J: строки pending, старые первыми
+  J->>+O: loadOccupationLeaves()
+  O->>+D: SELECT occupations
+  D-->>-O: дерево профессий
+  O-->>-J: листья профессий
   loop каждая строка, до 5 одновременно
-    J->>X: extract(rawJob, листья профессий)
-    X->>M: generateObject, claude-haiku-5.5
-    alt таймаут 60 с или ответ не по схеме
-      J->>D: markRawJobFailed, строка failed
-    else модель недоступна
-      J-->>R: AiError, разбор прерван
-    else поля вакансии
-      M-->>X: ответ по схеме
-      X-->>J: поля без title и company
-      J->>D: locatePlaces по гео-справочнику
-      J->>J: vacancyDraftOf, поля из строки поверх ответа
-      J->>V: saveVacancy в транзакции
-      V->>D: occupations и currency_rates
-      V->>D: INSERT vacancies и vacancy_locations
-      J->>D: linkRawJob, строка done
-      opt строка уже не pending
-        J->>D: откат транзакции, строка skipped
+    J->>X: extract(строка, листья профессий)
+    X->>M: generateObject, таймаут 60 с
+    alt ответ по схеме
+      M-->>X: поля вакансии
+      X-->>J: поля вакансии и названия мест
+      J->>+L: locatePlaces(названия мест)
+      L->>+D: SELECT geo_aliases, geo_cities, geo_regions
+      D-->>-L: места справочника
+      L-->>-J: места вакансии
+      J->>J: vacancyDraftOf, поля строки поверх ответа модели
+      Note over J,D: одна транзакция
+      J->>+V: saveVacancy(черновик)
+      V->>+D: SELECT occupations, currency_rates
+      D-->>-V: профессия и курс к USD
+      V->>+D: INSERT vacancies, vacancy_locations
+      D-->>-V: id вакансии
+      V-->>-J: id вакансии
+      J->>D: UPDATE raw_jobs SET vacancy_id, done WHERE pending
+      alt строка ещё pending
+        D-->>J: 1 строка, COMMIT, итог done
+      else строку уже взяли
+        D-->>J: 0 строк, ROLLBACK, итог skipped
       end
+    else таймаут или ответ не по схеме
+      M-->>X: нет ответа или ответ не по схеме
+      X-->>J: TimeoutError или AiError
+      J->>D: UPDATE raw_jobs SET failed WHERE pending
+      D-->>J: 1 строка, итог failed
+    else модель недоступна
+      M-->>X: ошибка сети или доступа
+      X-->>J: AiError
+      J-->>R: AiError, разбор прерван, ответ 500
     end
   end
-  J-->>R: done, failed, skipped
+  J-->>-R: итог done, failed, skipped
 ```
 
 ## Данные

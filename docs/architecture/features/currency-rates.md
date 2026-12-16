@@ -12,23 +12,27 @@ sequenceDiagram
   participant CF as CurrencyRateFetcher
   participant API as Currency API
   participant DB as Db
-
   C->>R: GET с Bearer CRON_SECRET, раз в сутки
   alt нет или неверный секрет
     R-->>C: 401
   else секрет верный
-    R->>F: runEffect
+    R->>+F: refreshCurrencyRates()
     F->>CF: fetchUsdRates()
     CF->>API: GET currencies/usd.json, таймаут 30 с
-    API-->>CF: date и единиц валюты за 1 USD
-    CF-->>F: date и USD за единицу валюты
-    opt курсы есть
-      F->>DB: upsert currency_rates по date и currency
-    end
-    alt сбой загрузки, разбора или записи
+    alt ответ 2xx по схеме
+      API-->>CF: date и сколько единиц валюты за 1 USD
+      CF-->>F: date и сколько USD за единицу валюты
+      opt курсы есть
+        F->>+DB: INSERT currency_rates ON CONFLICT (date, currency) DO UPDATE
+        DB-->>-F: записано
+      end
+      F-->>R: date, currencies
+      R-->>C: 200 JSON date, currencies
+    else не 2xx, таймаут или JSON не по схеме
+      API-->>CF: ошибка или нет ответа
+      CF-->>F: ошибка загрузки
+      F-->>-R: ошибка, ничего не записано
       R-->>C: 500, прежние курсы остаются
-    else успех
-      R-->>C: 200 и date, currencies
     end
   end
 ```
