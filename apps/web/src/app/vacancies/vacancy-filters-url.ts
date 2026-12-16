@@ -1,10 +1,25 @@
+import {
+  CONTRACT_TYPES,
+  SENIORITIES,
+  WORKPLACES,
+  WORK_HOURS,
+} from '@job-market/database/values';
 import type {
+  AnywhereFlag,
   FilterCounts,
+  Grade,
   PostedPeriod,
   VacancyFilters,
 } from '@job-market/vacancies';
 
-import { POSTED_LABELS } from './vacancy-labels.ts';
+import {
+  ANYWHERE_LABELS,
+  CONTRACT_TYPE_LABELS,
+  GRADE_LABELS,
+  POSTED_LABELS,
+  WORKPLACE_LABELS,
+  WORK_HOURS_LABELS,
+} from './vacancy-labels.ts';
 
 type FilterParam = keyof VacancyFilters;
 
@@ -13,10 +28,14 @@ type FilterOption<Value extends string> = {
   readonly label: string;
 };
 
+type FilterChoice =
+  | { readonly kind: 'one'; readonly anyLabel: string }
+  | { readonly kind: 'many' };
+
 type FilterEntry<Param extends FilterParam> = {
   readonly param: Param;
-  readonly title: string;
-  readonly anyLabel: string;
+  readonly title: string | undefined;
+  readonly choice: FilterChoice;
   readonly options: readonly FilterOption<VacancyFilters[Param][number]>[];
 };
 
@@ -42,6 +61,12 @@ const POSTED_PERIODS = [
   '30d',
 ] as const satisfies readonly PostedPeriod[];
 
+const GRADES = [...SENIORITIES, 'unknown'] as const satisfies readonly Grade[];
+
+const ANYWHERE_FLAGS = ['1'] as const satisfies readonly AnywhereFlag[];
+
+const MANY: FilterChoice = { kind: 'many' };
+
 function optionsOf<Value extends string>(
   values: readonly Value[],
   labels: Readonly<Record<Value, string>>,
@@ -50,10 +75,40 @@ function optionsOf<Value extends string>(
 }
 
 const FILTERS: { readonly [Param in FilterParam]: FilterEntry<Param> } = {
+  grade: {
+    param: 'grade',
+    title: 'Грейд',
+    choice: MANY,
+    options: optionsOf(GRADES, GRADE_LABELS),
+  },
+  workplace: {
+    param: 'workplace',
+    title: 'Формат работы',
+    choice: MANY,
+    options: optionsOf(WORKPLACES, WORKPLACE_LABELS),
+  },
+  anywhere: {
+    param: 'anywhere',
+    title: undefined,
+    choice: MANY,
+    options: optionsOf(ANYWHERE_FLAGS, ANYWHERE_LABELS),
+  },
+  hours: {
+    param: 'hours',
+    title: 'Занятость',
+    choice: MANY,
+    options: optionsOf(WORK_HOURS, WORK_HOURS_LABELS),
+  },
+  contract: {
+    param: 'contract',
+    title: 'Форма найма',
+    choice: MANY,
+    options: optionsOf(CONTRACT_TYPES, CONTRACT_TYPE_LABELS),
+  },
   posted: {
     param: 'posted',
     title: 'Опубликована',
-    anyLabel: 'За всё время',
+    choice: { kind: 'one', anyLabel: 'За всё время' },
     options: optionsOf(POSTED_PERIODS, POSTED_LABELS),
   },
 };
@@ -63,9 +118,11 @@ export const VACANCY_FILTERS = Object.values(FILTERS);
 function selectedValues<Value extends string>(
   {
     param,
+    choice,
     options,
   }: {
     readonly param: string;
+    readonly choice: FilterChoice;
     readonly options: readonly FilterOption<Value>[];
   },
   search: SearchParams,
@@ -76,13 +133,21 @@ function selectedValues<Value extends string>(
       value.split(','),
     ),
   );
-  return options
-    .flatMap(({ value }) => (words.has(value) ? [value] : []))
-    .slice(0, 1);
+  const selected = options.flatMap(({ value }) =>
+    words.has(value) ? [value] : [],
+  );
+  return choice.kind === 'one' ? selected.slice(0, 1) : selected;
 }
 
 export function parseFilters(search: SearchParams): VacancyFilters {
-  return { posted: selectedValues(FILTERS.posted, search) };
+  return {
+    grade: selectedValues(FILTERS.grade, search),
+    workplace: selectedValues(FILTERS.workplace, search),
+    anywhere: selectedValues(FILTERS.anywhere, search),
+    hours: selectedValues(FILTERS.hours, search),
+    contract: selectedValues(FILTERS.contract, search),
+    posted: selectedValues(FILTERS.posted, search),
+  };
 }
 
 export function serializeFilters(filters: VacancyFilters): string {

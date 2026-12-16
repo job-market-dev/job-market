@@ -4,7 +4,7 @@ import type {
   WorkHours,
   Workplace,
 } from '@job-market/database/values';
-import type { PostedPeriod } from '@job-market/vacancies';
+import type { AnywhereFlag, Grade, PostedPeriod } from '@job-market/vacancies';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'Стажёр',
@@ -16,10 +16,19 @@ export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   head: 'Head',
 };
 
+export const GRADE_LABELS: Readonly<Record<Grade, string>> = {
+  ...SENIORITY_LABELS,
+  unknown: 'Не указан',
+};
+
 export const WORKPLACE_LABELS: Readonly<Record<Workplace, string>> = {
   remote: 'Удалённо',
   hybrid: 'Гибрид',
   onsite: 'В офисе',
+};
+
+export const ANYWHERE_LABELS: Readonly<Record<AnywhereFlag, string>> = {
+  '1': 'Удалённо из любой страны',
 };
 
 export const WORK_HOURS_LABELS: Readonly<Record<WorkHours, string>> = {

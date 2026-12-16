@@ -13,6 +13,10 @@ import {
 
 const noFilters = parseFilters({});
 
+function optionsOf(param: string): (typeof VACANCY_FILTERS)[number]['options'] {
+  return VACANCY_FILTERS.find((entry) => entry.param === param)?.options ?? [];
+}
+
 function searchOf(href: string): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(href.replace(/^\?/u, '')));
 }
@@ -23,7 +27,7 @@ describe('vacancy-filters-url', () => {
     const filters = parseFilters(searchOf(query));
 
     assert.equal(query, 'posted=7d');
-    assert.deepEqual(filters, { posted: ['7d'] });
+    assert.deepEqual(filters, { ...noFilters, posted: ['7d'] });
     assert.deepEqual(
       filterPillsOf(filters).map(({ label }) => label),
       ['За неделю'],
@@ -31,7 +35,7 @@ describe('vacancy-filters-url', () => {
   });
 
   test('С5. Число у значения не зависит от своего фильтра', () => {
-    const options = VACANCY_FILTERS[0]?.options ?? [];
+    const options = optionsOf('posted');
     const counts = { '1d': 0, '3d': 0, '7d': 1, '30d': 2 };
 
     const unselected = countedOptionsOf(options, [], counts);
@@ -62,12 +66,64 @@ describe('vacancy-filters-url', () => {
     );
   });
 
-  test('С11. Плашки и сброс', () => {
-    const filters = parseFilters(searchOf('?posted=7d&page=3'));
-    const [pill] = filterPillsOf(filters);
+  test('С5. Число у значения не зависит от своего фильтра: грейд и формат', () => {
+    const filters = parseFilters({ grade: 'junior' });
+    const grades = countedOptionsOf(optionsOf('grade'), filters.grade, {
+      junior: 1,
+      middle: 1,
+      senior: 1,
+    });
+    const workplaces = countedOptionsOf(
+      optionsOf('workplace'),
+      filters.workplace,
+      { remote: 1, hybrid: 0, onsite: 0 },
+    );
 
-    assert.equal(pill?.query, '');
+    assert.deepEqual(
+      grades.find(({ value }) => value === 'middle'),
+      { value: 'middle', label: 'Middle', count: 1, disabled: false },
+    );
+    assert.deepEqual(
+      workplaces.map(({ label, count, disabled }) => [label, count, disabled]),
+      [
+        ['Удалённо', 1, false],
+        ['Гибрид', 0, true],
+        ['В офисе', 0, true],
+      ],
+    );
+  });
+
+  test('С11. Плашки и сброс', () => {
+    const filters = parseFilters(searchOf('?posted=7d&grade=senior&page=3'));
+    const pills = filterPillsOf(filters);
+    const gradePill = pills.find(({ label }) => label === 'Senior');
+    const afterGrade = parseFilters(searchOf(gradePill?.query ?? ''));
+    const [datePill] = filterPillsOf(afterGrade);
+
+    assert.deepEqual(
+      pills.map(({ label }) => label),
+      ['Senior', 'За неделю'],
+    );
+    assert.equal(gradePill?.query, 'posted=7d');
+    assert.equal(datePill?.query, '');
     assert.equal(serializeFilters(noFilters), '');
+  });
+
+  test('С4. Внутри фильтра «или», между фильтрами «и»', () => {
+    const query = serializeFilters(
+      withFilter(
+        withFilter(noFilters, 'grade', ['middle', 'junior']),
+        'workplace',
+        ['remote'],
+      ),
+    );
+
+    assert.equal(query, 'grade=junior,middle&workplace=remote');
+    assert.deepEqual(parseFilters(searchOf(query)), {
+      ...noFilters,
+      grade: ['junior', 'middle'],
+      workplace: ['remote'],
+    });
   });
 
   test('С12. Мусор в адресе', () => {
@@ -80,10 +136,10 @@ describe('vacancy-filters-url', () => {
   });
 
   test('С13. Переключатель страниц хранит фильтры', () => {
-    const filters = parseFilters({ posted: '7d' });
+    const filters = parseFilters({ grade: 'senior' });
     const href = pageHref(serializeFilters(filters), 2);
 
-    assert.equal(href, '?posted=7d&page=2');
-    assert.deepEqual(parseFilters(searchOf(href)), filters);
+    assert.equal(href, '?grade=senior&page=2');
+    assert.deepEqual(parseFilters(searchOf(href)).grade, ['senior']);
   });
 });

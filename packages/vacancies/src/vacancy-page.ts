@@ -1,8 +1,21 @@
 import { Db, companies, vacancies } from '@job-market/database';
 import type { Vacancy } from '@job-market/database';
+import {
+  CONTRACT_TYPES,
+  SENIORITIES,
+  WORKPLACES,
+  WORK_HOURS,
+} from '@job-market/database/values';
+import type {
+  ContractType,
+  Seniority,
+  WorkHours,
+  Workplace,
+} from '@job-market/database/values';
 import type { SQL } from 'drizzle-orm';
 import {
   and,
+  arrayContains,
   asc,
   count,
   desc,
@@ -21,7 +34,20 @@ export type PostedPeriod = keyof typeof POSTED_DAYS;
 
 const POSTED_PERIODS: readonly PostedPeriod[] = ['1d', '3d', '7d', '30d'];
 
+export type Grade = Seniority | 'unknown';
+
+const GRADES: readonly Grade[] = [...SENIORITIES, 'unknown'];
+
+export type AnywhereFlag = '1';
+
+const ANYWHERE_FLAGS: readonly AnywhereFlag[] = ['1'];
+
 export type VacancyFilters = {
+  readonly grade: readonly Grade[];
+  readonly workplace: readonly Workplace[];
+  readonly anywhere: readonly AnywhereFlag[];
+  readonly hours: readonly WorkHours[];
+  readonly contract: readonly ContractType[];
   readonly posted: readonly PostedPeriod[];
 };
 
@@ -47,6 +73,23 @@ function filterSqlOf<Value extends string>(
 
 function filterSqlsOf(filters: VacancyFilters, now: DateTime.Utc): FilterSqls {
   return {
+    grade: filterSqlOf(GRADES, filters.grade, (grade) =>
+      grade === 'unknown'
+        ? sql`cardinality(${vacancies.seniorities}) = 0`
+        : arrayContains(vacancies.seniorities, [grade]),
+    ),
+    workplace: filterSqlOf(WORKPLACES, filters.workplace, (workplace) =>
+      eq(vacancies.workplace, workplace),
+    ),
+    anywhere: filterSqlOf(ANYWHERE_FLAGS, filters.anywhere, () =>
+      eq(vacancies.isRemoteFromAnywhere, true),
+    ),
+    hours: filterSqlOf(WORK_HOURS, filters.hours, (hours) =>
+      arrayContains(vacancies.workHours, [hours]),
+    ),
+    contract: filterSqlOf(CONTRACT_TYPES, filters.contract, (contract) =>
+      arrayContains(vacancies.contractTypes, [contract]),
+    ),
     posted: filterSqlOf(POSTED_PERIODS, filters.posted, (period) =>
       gte(
         vacancies.postedAt,

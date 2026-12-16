@@ -1,7 +1,15 @@
 'use client';
 
 import type { VacancyFacets, VacancyFilters } from '@job-market/vacancies';
-import { Button, Group, Pill, Radio, Stack, Text } from '@mantine/core';
+import {
+  Button,
+  Checkbox,
+  Group,
+  Pill,
+  Radio,
+  Stack,
+  Text,
+} from '@mantine/core';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
@@ -31,10 +39,8 @@ function useOpenQuery(): (query: string) => void {
   );
 }
 
-function CountedRadio({
-  option: { value, label, count, disabled },
-}: Readonly<{ option: CountedOption }>): ReactNode {
-  const countLabel = useMemo(
+function useCountLabel({ label, count }: CountedOption): ReactNode {
+  return useMemo(
     () =>
       count === undefined ? (
         label
@@ -48,16 +54,38 @@ function CountedRadio({
       ),
     [label, count],
   );
-  return <Radio value={value} disabled={disabled} label={countLabel} />;
 }
+
+function CountedRadio({
+  option,
+}: Readonly<{ option: CountedOption }>): ReactNode {
+  const label = useCountLabel(option);
+  return (
+    <Radio value={option.value} disabled={option.disabled} label={label} />
+  );
+}
+
+function CountedCheckbox({
+  option,
+}: Readonly<{ option: CountedOption }>): ReactNode {
+  const label = useCountLabel(option);
+  return (
+    <Checkbox value={option.value} disabled={option.disabled} label={label} />
+  );
+}
+
+type FilterProps = FiltersProps &
+  FacetsProps &
+  Readonly<{ entry: FilterEntry; anyLabel: string }>;
 
 function FilterRadios({
   filters,
   facets,
   entry,
-}: FiltersProps & FacetsProps & Readonly<{ entry: FilterEntry }>): ReactNode {
+  anyLabel,
+}: FilterProps): ReactNode {
   const openQuery = useOpenQuery();
-  const { param, title, anyLabel, options } = entry;
+  const { param, title, options } = entry;
   const select = useCallback(
     (value: string) => {
       openQuery(
@@ -86,20 +114,57 @@ function FilterRadios({
   );
 }
 
+function FilterCheckboxes({
+  filters,
+  facets,
+  entry,
+}: FiltersProps & FacetsProps & Readonly<{ entry: FilterEntry }>): ReactNode {
+  const openQuery = useOpenQuery();
+  const { param, title, options } = entry;
+  const select = useCallback(
+    (values: string[]) => {
+      openQuery(serializeFilters(withFilter(filters, param, values)));
+    },
+    [openQuery, filters, param],
+  );
+  const selected = useMemo(() => [...filters[param]], [filters, param]);
+  return (
+    <Checkbox.Group label={title} value={selected} onChange={select}>
+      <Stack gap="xs" mt="xs">
+        {countedOptionsOf(options, filters[param], facets?.[param]).map(
+          (option) => (
+            <CountedCheckbox key={option.value} option={option} />
+          ),
+        )}
+      </Stack>
+    </Checkbox.Group>
+  );
+}
+
 export function FilterColumn({
   filters,
   facets,
 }: FiltersProps & FacetsProps): ReactNode {
   return (
     <Stack gap="lg">
-      {VACANCY_FILTERS.map((entry) => (
-        <FilterRadios
-          key={entry.param}
-          filters={filters}
-          facets={facets}
-          entry={entry}
-        />
-      ))}
+      {VACANCY_FILTERS.map((entry) =>
+        entry.choice.kind === 'one' ? (
+          <FilterRadios
+            key={entry.param}
+            filters={filters}
+            facets={facets}
+            entry={entry}
+            anyLabel={entry.choice.anyLabel}
+          />
+        ) : (
+          <FilterCheckboxes
+            key={entry.param}
+            filters={filters}
+            facets={facets}
+            entry={entry}
+          />
+        ),
+      )}
     </Stack>
   );
 }

@@ -14,7 +14,9 @@ export { normalizeSalary } from './normalize-salary.ts';
 export { Vacancies } from './vacancies.ts';
 export { VACANCY_PAGE_SIZE } from './vacancy-page.ts';
 export type {
+  AnywhereFlag,
   FilterCounts,
+  Grade,
   ListedVacancy,
   PostedPeriod,
   VacancyFacets,
