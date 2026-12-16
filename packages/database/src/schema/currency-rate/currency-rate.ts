@@ -22,5 +22,5 @@ export const currencyRates = snakeCase.table(
   ],
 );
 
-export type CurrencyRateRow = typeof currencyRates.$inferSelect;
-export type NewCurrencyRateRow = typeof currencyRates.$inferInsert;
+export type CurrencyRate = typeof currencyRates.$inferSelect;
+export type NewCurrencyRate = typeof currencyRates.$inferInsert;

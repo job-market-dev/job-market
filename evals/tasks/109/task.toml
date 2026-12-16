@@ -1,0 +1,37 @@
+id = "109"
+issue = 82
+title = "Опрашивать доски Ashby"
+base_sha = "5c54d0532fc5425a69b3d45e87cd31147e78fc75"
+reference_sha = "9e1df801aa620015999d624e38c9bdd431ee982f"
+timeout_minutes = 45
+hidden_tests = [
+  "apps/web/src/eval-hidden-ashby-jobs.json",
+  "apps/web/src/eval-hidden-ashby.test.ts",
+]
+p2p = [
+  "packages/api-boards/src/board-pipeline.test.ts",
+  "packages/api-boards/src/raw-job-extractor.test.ts",
+  "packages/api-boards/src/raw-job-parsing.test.ts",
+  "packages/api-boards/src/vacancy-draft.test.ts",
+  "packages/geo/scripts/countries-module.test.ts",
+  "packages/geo/scripts/download.test.ts",
+  "packages/geo/scripts/geo-data.test.ts",
+  "packages/geo/scripts/geonames.test.ts",
+  "packages/geo/scripts/manual-data.test.ts",
+  "packages/geo/scripts/manual.test.ts",
+  "packages/geo/scripts/sql.test.ts",
+  "packages/geo/src/format.test.ts",
+  "packages/geo/src/hierarchy.test.ts",
+  "packages/geo/src/normalize.test.ts",
+  "packages/geo/src/place.test.ts",
+  "packages/geo/src/resolve.test.ts",
+  "packages/geo/src/search.test.ts",
+  "packages/vacancies/src/currency-rate-fetcher.test.ts",
+  "packages/vacancies/src/currency-rates.test.ts",
+  "packages/vacancies/src/fingerprint.test.ts",
+  "packages/vacancies/src/normalize-salary.test.ts",
+  "packages/vacancies/src/occupation-catalog.test.ts",
+  "packages/vacancies/src/salary-month-usd.test.ts",
+  "packages/vacancies/src/save-vacancy.test.ts",
+  "packages/vacancies/src/vacancy-places.test.ts",
+]

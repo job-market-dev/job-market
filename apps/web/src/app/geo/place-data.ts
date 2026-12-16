@@ -1,5 +1,5 @@
 import { Db, geoAliases, geoCities, geoCountries } from '@job-market/database';
-import type { GeoCityRow, GeoCountryRow } from '@job-market/database';
+import type { GeoCity, GeoCountry } from '@job-market/database';
 import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
@@ -9,7 +9,7 @@ import type { AliasItem, RegionSummary } from './geo-data.ts';
 export const CITIES_PAGE_SIZE = 100;
 
 export type CityItem = Pick<
-  GeoCityRow,
+  GeoCity,
   'id' | 'name' | 'nameRu' | 'nameEn' | 'admin1Code' | 'population' | 'timezone'
 > & { readonly archived: boolean };
 
@@ -19,17 +19,17 @@ export type CityPage = {
 };
 
 export type CountryDetails = CityPage & {
-  readonly country: GeoCountryRow;
+  readonly country: GeoCountry;
   readonly regions: readonly RegionSummary[];
   readonly allRegions: readonly RegionSummary[];
   readonly aliases: readonly AliasItem[];
 };
 
 export type CityDetails = {
-  readonly city: Omit<GeoCityRow, 'archivedAt'> & {
+  readonly city: Omit<GeoCity, 'archivedAt'> & {
     readonly archivedAt: string | null;
   };
-  readonly country: Pick<GeoCountryRow, 'code' | 'nameRu'>;
+  readonly country: Pick<GeoCountry, 'code' | 'nameRu'>;
   readonly aliases: readonly AliasItem[];
   readonly regions: readonly RegionSummary[];
 };

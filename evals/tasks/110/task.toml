@@ -1,0 +1,33 @@
+id = "110"
+issue = 81
+title = "Считать зарплату вакансии в USD в месяц"
+base_sha = "9e71d08d70b3d7740d795788ca443fb5e38572f5"
+reference_sha = "a321de751e0beb501ae0256892e7f204b5b334db"
+timeout_minutes = 45
+hidden_tests = [
+  "apps/web/src/eval-hidden-currency-cron-auth.test.ts",
+  "packages/vacancies/src/eval-hidden-salary-usd.test.ts",
+]
+p2p = [
+  "packages/api-boards/src/board-fetcher.test.ts",
+  "packages/api-boards/src/board-pipeline.test.ts",
+  "packages/api-boards/src/raw-job-extractor.test.ts",
+  "packages/api-boards/src/raw-job-parsing.test.ts",
+  "packages/api-boards/src/vacancy-draft.test.ts",
+  "packages/geo/scripts/countries-module.test.ts",
+  "packages/geo/scripts/download.test.ts",
+  "packages/geo/scripts/geo-data.test.ts",
+  "packages/geo/scripts/geonames.test.ts",
+  "packages/geo/scripts/manual-data.test.ts",
+  "packages/geo/scripts/manual.test.ts",
+  "packages/geo/scripts/sql.test.ts",
+  "packages/geo/src/format.test.ts",
+  "packages/geo/src/hierarchy.test.ts",
+  "packages/geo/src/normalize.test.ts",
+  "packages/geo/src/place.test.ts",
+  "packages/geo/src/resolve.test.ts",
+  "packages/geo/src/search.test.ts",
+  "packages/vacancies/src/fingerprint.test.ts",
+  "packages/vacancies/src/normalize-salary.test.ts",
+  "packages/vacancies/src/save-vacancy.test.ts",
+]

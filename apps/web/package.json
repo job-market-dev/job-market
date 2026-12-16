@@ -18,12 +18,13 @@
     "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts"
   },
   "dependencies": {
-    "@job-market/api-boards": "workspace:*",
+    "@job-market/boards": "workspace:*",
     "@job-market/database": "workspace:*",
     "@job-market/geo": "workspace:*",
     "@job-market/vacancies": "workspace:*",
     "@mantine/core": "9.8.2",
     "@mantine/hooks": "9.8.2",
+    "@vercel/queue": "0.12.0",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "4.1.4",
     "next": "16.4.6",

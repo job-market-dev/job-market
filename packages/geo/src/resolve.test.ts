@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { geoCities } from '@job-market/database';
+import { Db, geoCities } from '@job-market/database';
 import { eq } from 'drizzle-orm';
 import { DateTime, Effect } from 'effect';
 
 import {
-  inRolledBackTransaction,
   runCountingQueries,
+  runInRolledBackTransaction,
   runOnTestDb,
   runOnUnreachableDb,
 } from './db.test-utils.ts';
@@ -97,9 +97,10 @@ describe('resolvePlaces', () => {
   });
 
   test('an archived city is not found', async () => {
-    await inRolledBackTransaction((tx) =>
+    await runInRolledBackTransaction(
       Effect.gen(function* () {
-        yield* tx
+        const db = yield* Db;
+        yield* db
           .update(geoCities)
           .set({ archivedAt: yield* DateTime.nowAsDate })
           .where(eq(geoCities.id, SAINT_PETERSBURG));

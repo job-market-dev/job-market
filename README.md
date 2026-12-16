@@ -11,15 +11,16 @@
 | Пакет                        | Что делает                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
 | `apps/web`                   | показывает гео-справочник, запускает опрос досок API и разбор их вакансий по крону и применяет миграции базы — [AGENTS.md](apps/web/AGENTS.md) |
-| `packages/api-boards`        | забирает вакансии с досок компаний у провайдеров с открытым API в `raw_jobs` и разбирает их моделью в `vacancies` — [AGENTS.md](packages/api-boards/AGENTS.md) |
+| `packages/boards`            | забирает вакансии с досок компаний у провайдеров с открытым API в `provider_vacancies` и разбирает их моделью в `vacancies` — [AGENTS.md](packages/boards/AGENTS.md) |
 | `packages/vacancies`         | контракт полей вакансии и её запись в `vacancies` — [AGENTS.md](packages/vacancies/AGENTS.md) |
 | `packages/geo`               | ведёт гео-справочник найма и превращает текст места в место с ключом — [AGENTS.md](packages/geo/AGENTS.md) |
 | `packages/database`          | таблицы, связи и миграции базы, сервис `Db` — [AGENTS.md](packages/database/AGENTS.md) |
 | `packages/typescript-config` | общие настройки TypeScript — [AGENTS.md](packages/typescript-config/AGENTS.md) |
 | `packages/oxlint-config`     | общие правила oxlint — [AGENTS.md](packages/oxlint-config/AGENTS.md) |
 | `packages/oxfmt-config`      | общий стиль форматирования oxfmt — [AGENTS.md](packages/oxfmt-config/AGENTS.md) |
+| `evals`                      | заново даёт агенту смерженные задачи с разными настройками и сравнивает его код с эталоном — [README.md](evals/README.md), [AGENTS.md](evals/AGENTS.md) |
 
-Правила кода для всех пакетов (проверки, комментарии, Effect, логирование, тесты) — корневой [AGENTS.md](AGENTS.md); шаги процесса для агентов (открыть PR, ответить на ревью, завести issue, создать пакет) — [.claude/skills](.claude/skills). Как задачи проходят через доску, агентов и ревью — [docs/agents-workflow.md](docs/agents-workflow.md).
+Правила кода для всех пакетов (проверки, комментарии, Effect, логирование, тесты) — корневой [AGENTS.md](AGENTS.md); шаги процесса для агентов (открыть PR, ответить на ревью, завести issue, создать пакет) — [.claude/skills](.claude/skills). Как задачи проходят через доску, агентов и ревью — [docs/agents-workflow/README.md](docs/agents-workflow/README.md).
 
 ## Разработка
 
@@ -42,6 +43,8 @@ pnpm test              # тесты пакетов; тесты гео на ба�
 
 - [Пользовательский флоу](docs/01-user-flow.md) — что пользователь рассказывает о себе, как задаёт поиск и разбирает результаты.
 - [Моки экранов](docs/mockups/README.md) — онбординг, Inbox, База, Профиль.
-- [Планы реализации](docs/plans/) — по файлу на фичу: сценарии, архитектура, модель данных, правила, этапы. Открывать в браузере.
-- [Шаблон документации пакета](docs/package-agents-template.md) — как писать `AGENTS.md` пакета.
+- [Сайт документации](https://job-market-dev.github.io/job-market/) — архитектура, работа агентов и исследования с меню и поиском. Собирается из `docs/` после каждого мержа в main (`mkdocs.yml`, `.github/workflows/docs-site.yml`).
+- [Архитектура](docs/architecture/README.md) — карта системы, база данных, фичи со схемами.
+- [Работа агентов](docs/agents-workflow/README.md) — доска, PR, ревью и шаблон `AGENTS.md` пакета.
+- [Исследования](docs/researches/README.md) — данные о компаниях и их досках вакансий.
 - [Спайк поиска](scripts/spike-search.mjs) — `node scripts/spike-search.mjs` с домашнего IP: как гостевой поиск LinkedIn отвечает на профиль «frontend из Аргентины, remote»; отчёт — `spike-out/report.md`.

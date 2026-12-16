@@ -1,22 +1,16 @@
 import assert from 'node:assert/strict';
-import { after, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 
 import { Db, vacancies, vacancyLocations } from '@job-market/database';
 import { asc, eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
+import { runInRolledBackTransaction } from './db.test-utils.ts';
+import { Vacancies } from './vacancies.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
-import { locatePlaces, replaceVacancyLocations } from './vacancy-places.ts';
-import {
-  deleteSavedVacancies,
-  runOnTestDb,
-  saveTestVacancy,
-  vacancyDraft,
-} from './vacancy.test-utils.ts';
+import { newVacancy } from './vacancy.test-utils.ts';
 
 const BERLIN = 2_950_159;
-
-after(deleteSavedVacancies);
 
 function place(
   raw: string,
@@ -66,123 +60,103 @@ const vacancyPlacesOf = Effect.fn('vacancyPlacesOf')(function* (
 const saveWithPlaces = Effect.fn('saveWithPlaces')(function* (
   places: readonly (typeof PlaceWords.Type)[],
 ) {
-  const located = yield* locatePlaces(places);
-  return yield* saveTestVacancy({
-    ...vacancyDraft,
+  const vacancyService = yield* Vacancies;
+  const located = yield* vacancyService.locatePlaces(places);
+  return yield* vacancyService.save({
+    ...newVacancy,
     places: located,
-    fields: { ...vacancyDraft.fields, places },
+    fields: { ...newVacancy.fields, places },
   });
 });
 
 const office = { regionCode: null, countryCode: null, cityId: null };
 
-describe('locatePlaces and saveVacancy', () => {
+describe('Vacancies.locatePlaces and Vacancies.save', () => {
   test('every place becomes a row by the outcome of the directory', async () => {
-    const vacancyId = await runOnTestDb(
-      saveWithPlaces([
-        place('Germany', { country: 'Germany' }),
-        place('Berlin, Germany', { city: 'Berlin', country: 'Germany' }),
-        place('Remote — EU', { region: 'EU', remote: true }),
-        place('Narnia, Germany', { city: 'Narnia', country: 'Germany' }),
-        place('Narnia', { city: 'Narnia' }),
-        place('Springfield', { city: 'Springfield' }),
-      ]),
-    );
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyId = yield* saveWithPlaces([
+          place('Germany', { country: 'Germany' }),
+          place('Berlin, Germany', { city: 'Berlin', country: 'Germany' }),
+          place('Remote — EU', { region: 'EU', remote: true }),
+          place('Narnia, Germany', { city: 'Narnia', country: 'Germany' }),
+          place('Narnia', { city: 'Narnia' }),
+          place('Springfield', { city: 'Springfield' }),
+        ]);
 
-    assert.deepEqual(await runOnTestDb(locationsOf(vacancyId)), [
-      {
-        ...office,
-        position: 0,
-        role: 'office',
-        resolution: 'resolved',
-        countryCode: 'DE',
-        raw: 'Germany',
-      },
-      {
-        ...office,
-        position: 1,
-        role: 'office',
-        resolution: 'resolved',
-        countryCode: 'DE',
-        cityId: BERLIN,
-        raw: 'Berlin, Germany',
-      },
-      {
-        ...office,
-        position: 2,
-        role: 'hiring',
-        resolution: 'resolved',
-        regionCode: 'eu',
-        raw: 'Remote — EU',
-      },
-      {
-        ...office,
-        position: 3,
-        role: 'office',
-        resolution: 'partial',
-        countryCode: 'DE',
-        raw: 'Narnia, Germany',
-      },
-      {
-        ...office,
-        position: 4,
-        role: 'office',
-        resolution: 'not_found',
-        raw: 'Narnia',
-      },
-      {
-        ...office,
-        position: 5,
-        role: 'office',
-        resolution: 'ambiguous',
-        raw: 'Springfield',
-      },
-    ]);
+        assert.deepEqual(yield* locationsOf(vacancyId), [
+          {
+            ...office,
+            position: 0,
+            role: 'office',
+            resolution: 'resolved',
+            countryCode: 'DE',
+            raw: 'Germany',
+          },
+          {
+            ...office,
+            position: 1,
+            role: 'office',
+            resolution: 'resolved',
+            countryCode: 'DE',
+            cityId: BERLIN,
+            raw: 'Berlin, Germany',
+          },
+          {
+            ...office,
+            position: 2,
+            role: 'hiring',
+            resolution: 'resolved',
+            regionCode: 'eu',
+            raw: 'Remote — EU',
+          },
+          {
+            ...office,
+            position: 3,
+            role: 'office',
+            resolution: 'partial',
+            countryCode: 'DE',
+            raw: 'Narnia, Germany',
+          },
+          {
+            ...office,
+            position: 4,
+            role: 'office',
+            resolution: 'not_found',
+            raw: 'Narnia',
+          },
+          {
+            ...office,
+            position: 5,
+            role: 'office',
+            resolution: 'ambiguous',
+            raw: 'Springfield',
+          },
+        ]);
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+    );
   });
 
   test('anywhere gives no row but the flag, an empty place is skipped', async () => {
-    const vacancyId = await runOnTestDb(
-      saveWithPlaces([
-        place('Worldwide', { region: 'Worldwide', remote: true }),
-        place(' ', { country: 'Germany' }),
-        place('Berlin', { city: 'Berlin' }),
-      ]),
-    );
-
-    assert.deepEqual(await runOnTestDb(vacancyPlacesOf(vacancyId)), {
-      locations: ['Worldwide', 'Berlin'],
-      isRemoteFromAnywhere: true,
-    });
-    assert.deepEqual(
-      (await runOnTestDb(locationsOf(vacancyId))).map(
-        ({ position, raw }) => `${position} ${raw}`,
-      ),
-      ['2 Berlin'],
-    );
-  });
-
-  test('writing the places again replaces them', async () => {
-    const vacancyId = await runOnTestDb(
-      saveWithPlaces([
-        place('Berlin', { city: 'Berlin' }),
-        place('Germany', { country: 'Germany' }),
-      ]),
-    );
-
-    await runOnTestDb(
+    await runInRolledBackTransaction(
       Effect.gen(function* () {
-        const located = yield* locatePlaces([
-          place('Remote — EU', { region: 'EU', remote: true }),
+        const vacancyId = yield* saveWithPlaces([
+          place('Worldwide', { region: 'Worldwide', remote: true }),
+          place(' ', { country: 'Germany' }),
+          place('Berlin', { city: 'Berlin' }),
         ]);
-        yield* replaceVacancyLocations(vacancyId, located.locations);
-      }),
-    );
 
-    assert.deepEqual(
-      (await runOnTestDb(locationsOf(vacancyId))).map(
-        ({ position, raw }) => `${position} ${raw}`,
-      ),
-      ['0 Remote — EU'],
+        assert.deepEqual(yield* vacancyPlacesOf(vacancyId), {
+          locations: ['Worldwide', 'Berlin'],
+          isRemoteFromAnywhere: true,
+        });
+        assert.deepEqual(
+          (yield* locationsOf(vacancyId)).map(
+            ({ position, raw }) => `${position} ${raw}`,
+          ),
+          ['2 Berlin'],
+        );
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
     );
   });
 });

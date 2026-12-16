@@ -1,0 +1,32 @@
+name: no-agents-md
+description: Без AGENTS.md, skills из main
+model: opus
+effort: null
+agents_md_root: none
+agents_md_packages: none
+skills: main
+allowed_tools:
+  [
+    Read,
+    Write,
+    Edit,
+    MultiEdit,
+    Glob,
+    Grep,
+    WebFetch,
+    'Bash(git:*)',
+    'Bash(gh:*)',
+    'Bash(pnpm:*)',
+    'Bash(node:*)',
+    'Bash(ls:*)',
+    'Bash(cat:*)',
+    'Bash(find:*)',
+    'Bash(head:*)',
+    'Bash(tail:*)',
+    'Bash(wc:*)',
+    'Bash(jq:*)',
+    'Bash(mkdir:*)',
+    'Bash(mv:*)',
+    'Bash(cp:*)',
+    'Bash(rm:*)',
+  ]

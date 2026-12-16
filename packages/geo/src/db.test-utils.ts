@@ -4,10 +4,6 @@ import { PgClient } from '@effect/sql-pg';
 import { Db } from '@job-market/database';
 import { Config, Effect, Layer, Redacted } from 'effect';
 
-export type Transaction = Parameters<
-  Parameters<Db['Service']['transaction']>[0]
->[0];
-
 const ROLLED_BACK = Symbol('rolled back');
 
 function dbOn(
@@ -47,18 +43,22 @@ export async function runCountingQueries<A, E>(
   return { value, queries };
 }
 
-export function inRolledBackTransaction<E>(
-  body: (tx: Transaction) => Effect.Effect<void, E, Db>,
+const testDb = Db.layerWithoutDependencies.pipe(
+  Layer.provideMerge(
+    PgClient.layerConfig({ url: Config.Redacted('DATABASE_URL') }),
+  ),
+);
+
+export function runInRolledBackTransaction<A, E>(
+  body: Effect.Effect<A, E, Db>,
 ): Promise<void> {
-  return runOnTestDb(
+  return Effect.runPromise(
     Effect.gen(function* () {
-      const db = yield* Db;
-      const outcome = yield* db
-        .transaction((tx) =>
-          body(tx).pipe(Effect.andThen(Effect.fail(ROLLED_BACK))),
-        )
+      const sql = yield* PgClient.PgClient;
+      const outcome = yield* sql
+        .withTransaction(body.pipe(Effect.andThen(Effect.fail(ROLLED_BACK))))
         .pipe(Effect.flip);
       assert.equal(outcome, ROLLED_BACK);
-    }),
+    }).pipe(Effect.provide(testDb)),
   );
 }
