@@ -55,6 +55,7 @@ import {
   type Trial,
 } from './data.ts';
 import { ConfigEditScreen, ConfigScreen, ConfigsListScreen } from './configs.tsx';
+import { CodeLinks, RunScreen, TrialVerdict, checksOf, keyOf, taskTitle } from './results.tsx';
 
 type Screen =
   | { name: 'flow' }
@@ -67,8 +68,6 @@ type Screen =
   | { name: 'config'; configName: string }
   | { name: 'configEdit'; from: string };
 
-const keyOf = (t: Pick<Trial, 'task' | 'config' | 'repeat'>) => `${t.task}/${t.config}/${t.repeat}`;
-const taskTitle = (id: string) => TASKS.find((t) => t.id === id)?.title ?? id;
 const COST_PER_TRIAL = 2;
 const MINUTES_PER_TRIAL = 6;
 const TRIAL_LIMIT = 30;
@@ -89,44 +88,6 @@ function verdictBadge(t: Trial): ReactNode {
   if (t.verdict === 'passed') return <Badge color="green">зачтён</Badge>;
   if (t.verdict === 'error') return <Badge color="gray">ошибка</Badge>;
   return <Badge color="red">не зачтён</Badge>;
-}
-
-type CellStats = { done: number; passed: number; total: number; j5: number | null; flags: number; running: number };
-
-function cellStats(trials: Trial[]): CellStats {
-  const done = trials.filter((t) => t.phase === 'done' && t.verdict !== 'error');
-  const j5 = done.length ? done.reduce((s, t) => s + t.judge.J5, 0) / done.length : null;
-  return {
-    done: done.length,
-    passed: done.filter((t) => t.verdict === 'passed').length,
-    total: trials.length,
-    j5,
-    flags: trials.filter((t) => t.flags.length > 0).length,
-    running: trials.filter((t) => t.phase !== 'done').length,
-  };
-}
-
-function rate(s: CellStats): number | null {
-  return s.done ? s.passed / s.done : null;
-}
-
-function configSummary(run: Run, config: string) {
-  const perTask = run.tasks
-    .map((task) => rate(cellStats(run.trials.filter((t) => t.task === task && t.config === config))))
-    .filter((r): r is number => r !== null);
-  const mean = perTask.length ? perTask.reduce((a, b) => a + b, 0) / perTask.length : null;
-  const sd =
-    perTask.length > 1 && mean !== null
-      ? Math.sqrt(perTask.reduce((s, r) => s + (r - mean) ** 2, 0) / (perTask.length - 1))
-      : 0;
-  const trials = run.trials.filter((t) => t.config === config && t.phase === 'done');
-  const allRepeats = run.tasks.filter((task) => {
-    const list = run.trials.filter((t) => t.task === task && t.config === config);
-    return list.length > 0 && list.every((t) => t.verdict === 'passed');
-  }).length;
-  const cost = trials.reduce((s, t) => s + t.cost, 0);
-  const minutes = trials.length ? trials.reduce((s, t) => s + t.minutes, 0) / trials.length : 0;
-  return { mean, sd, allRepeats, cost, perTrialCost: trials.length ? cost / trials.length : 0, minutes };
 }
 
 function FlowScreen(): ReactNode {
@@ -271,6 +232,11 @@ function FlowScreen(): ReactNode {
   );
 }
 
+function passedCount(run: Run, config: string): string {
+  const done = run.trials.filter((t) => t.config === config && t.phase === 'done' && t.verdict !== 'error');
+  return `${done.filter((t) => t.verdict === 'passed').length} из ${done.length}`;
+}
+
 function RunsScreen({ runs, open, onNew }: { runs: Run[]; open: (id: string) => void; onNew: () => void }) {
   const [filter, setFilter] = useState('all');
   const list = runs.filter((r) => filter === 'all' || r.status === filter);
@@ -297,7 +263,7 @@ function RunsScreen({ runs, open, onNew }: { runs: Run[]; open: (id: string) => 
             <Table.Th>Статус</Table.Th>
             <Table.Th>Что гоняли</Table.Th>
             <Table.Th>Ветка</Table.Th>
-            <Table.Th>Зачтено по конфигам</Table.Th>
+            <Table.Th>Зачтено попыток</Table.Th>
             <Table.Th>Стоимость</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -339,10 +305,9 @@ function RunsScreen({ runs, open, onNew }: { runs: Run[]; open: (id: string) => 
                 <Table.Td>
                   <Group gap={6}>
                     {run.configs.map((c) => {
-                      const s = configSummary(run, c);
                       return (
                         <Badge key={c} variant="outline" color="gray" tt="none">
-                          {c}: {s.mean === null ? '—' : `${Math.round(s.mean * 100)}%`}
+                          {c}: {passedCount(run, c)}
                         </Badge>
                       );
                     })}
@@ -354,313 +319,6 @@ function RunsScreen({ runs, open, onNew }: { runs: Run[]; open: (id: string) => 
           })}
         </Table.Tbody>
       </Table>
-    </Stack>
-  );
-}
-
-function RunScreen({
-  run,
-  openTrial,
-  compare,
-  cancel,
-  back,
-}: {
-  run: Run;
-  openTrial: (key: string) => void;
-  compare: (keys: string[]) => void;
-  cancel: () => void;
-  back: () => void;
-}) {
-  const [baseline, setBaseline] = useState<string | null>(run.configs[0] ?? null);
-  const [mode, setMode] = useState('all');
-  const [cell, setCell] = useState<{ task: string; config: string } | null>(null);
-  const [checked, setChecked] = useState<string[]>([]);
-  const done = run.trials.filter((t) => t.phase === 'done').length;
-
-  const cmp = (task: string, config: string): 'better' | 'worse' | 'same' | null => {
-    if (!baseline || config === baseline) return null;
-    const a = rate(cellStats(run.trials.filter((t) => t.task === task && t.config === baseline)));
-    const b = rate(cellStats(run.trials.filter((t) => t.task === task && t.config === config)));
-    if (a === null || b === null) return null;
-    if (b > a) return 'better';
-    if (b < a) return 'worse';
-    return 'same';
-  };
-
-  const counts = { better: 0, worse: 0, same: 0 };
-  for (const task of run.tasks)
-    for (const c of run.configs) {
-      const r = cmp(task, c);
-      if (r) counts[r]++;
-    }
-
-  const visibleTasks = run.tasks.filter((task) => {
-    const trials = run.trials.filter((t) => t.task === task);
-    if (mode === 'diff') return run.configs.some((c) => cmp(task, c) === 'better' || cmp(task, c) === 'worse');
-    if (mode === 'failed') return trials.some((t) => t.verdict === 'failed');
-    if (mode === 'flags') return trials.some((t) => t.flags.length > 0);
-    return true;
-  });
-
-  const cellTrials = cell ? run.trials.filter((t) => t.task === cell.task && t.config === cell.config) : [];
-
-  return (
-    <Stack>
-      <Breadcrumbs>
-        <Anchor onClick={back}>Прогоны</Anchor>
-        <Text>{run.id}</Text>
-      </Breadcrumbs>
-      <Group justify="space-between" align="flex-start">
-        <div>
-          <Title order={2}>Прогон {run.id}</Title>
-          <Text c="dimmed" size="sm">
-            ветка <Code>{run.branch}</Code> · запущен {run.startedAt} · {run.trials.length} попыток
-          </Text>
-        </div>
-        <Group>
-          {run.status === 'running' && (
-            <Button color="red" variant="light" onClick={cancel}>
-              Остановить
-            </Button>
-          )}
-          <Button variant="default" component="a" href="#" onClick={(e) => e.preventDefault()}>
-            Открыть в Actions
-          </Button>
-        </Group>
-      </Group>
-      {run.status === 'running' && (
-        <Paper withBorder p="sm" radius="md">
-          <Group justify="space-between" mb={6}>
-            <Text size="sm">
-              Идёт: готово {done} из {run.trials.length}. Страница обновляется сама каждые 15 секунд.
-            </Text>
-            <Group gap={6}>
-              {PHASES.slice(0, -1).map((p) => {
-                const n = run.trials.filter((t) => t.phase === p).length;
-                return n ? (
-                  <Badge key={p} color="yellow" variant="light">
-                    {PHASE_LABEL[p]}: {n}
-                  </Badge>
-                ) : null;
-              })}
-            </Group>
-          </Group>
-          <Progress value={(done / run.trials.length) * 100} color="yellow" animated />
-        </Paper>
-      )}
-      <SimpleGrid cols={{ base: 1, sm: run.configs.length + 1 }}>
-        {run.configs.map((c) => {
-          const s = configSummary(run, c);
-          return (
-            <Paper key={c} withBorder p="md" radius="md">
-              <Group justify="space-between">
-                <Text fw={600}>{c}</Text>
-                {c === baseline && <Badge variant="light">база</Badge>}
-              </Group>
-              <Text fz={28} fw={700}>
-                {s.mean === null ? '—' : `${Math.round(s.mean * 100)}%`}
-                <Text span c="dimmed" fz="md">
-                  {' '}
-                  ± {Math.round(s.sd * 100)}
-                </Text>
-              </Text>
-              <Text size="xs" c="dimmed">
-                зачтено в среднем по задачам
-              </Text>
-              <Divider my="xs" />
-              <Text size="sm">
-                все повторы зачтены: {s.allRepeats} из {run.tasks.length} задач
-              </Text>
-              <Text size="sm" c="dimmed">
-                ${s.perTrialCost.toFixed(1)} и {Math.round(s.minutes)} мин на попытку
-              </Text>
-            </Paper>
-          );
-        })}
-        {baseline && run.configs.length > 1 && (
-          <Paper withBorder p="md" radius="md">
-            <Text fw={600}>Против базы «{baseline}»</Text>
-            <Group gap="lg" mt="xs">
-              <Tooltip label="Задач, где доля зачтённых выше, чем у базы">
-                <Text fz={28} fw={700} c="green">
-                  ↑{counts.better}
-                </Text>
-              </Tooltip>
-              <Tooltip label="Задач, где хуже">
-                <Text fz={28} fw={700} c="red">
-                  ↓{counts.worse}
-                </Text>
-              </Tooltip>
-              <Text fz={28} fw={700} c="dimmed">
-                ={counts.same}
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed">
-              клетки «задача × конфиг»
-            </Text>
-          </Paper>
-        )}
-      </SimpleGrid>
-      <Group>
-        <Select
-          label="Базовый конфиг"
-          w={200}
-          data={run.configs}
-          value={baseline}
-          onChange={setBaseline}
-          clearable
-        />
-        <Stack gap={4}>
-          <Text size="sm" fw={500}>
-            Показать
-          </Text>
-          <SegmentedControl
-            value={mode}
-            onChange={setMode}
-            data={[
-              { value: 'all', label: 'Все задачи' },
-              { value: 'diff', label: 'Только различия' },
-              { value: 'failed', label: 'Есть не зачтённые' },
-              { value: 'flags', label: '⚠ Есть пометки' },
-            ]}
-          />
-        </Stack>
-      </Group>
-      <Table withTableBorder withColumnBorders highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Задача</Table.Th>
-            {run.configs.map((c) => (
-              <Table.Th key={c} ta="center">
-                {c}
-                {c === baseline ? ' (база)' : ''}
-              </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {visibleTasks.map((task) => (
-            <Table.Tr key={task}>
-              <Table.Td>
-                <Text fw={600} size="sm">
-                  {task}
-                </Text>
-                <Text size="xs" c="dimmed">
-                  {taskTitle(task)}
-                </Text>
-              </Table.Td>
-              {run.configs.map((c) => {
-                const s = cellStats(run.trials.filter((t) => t.task === task && t.config === c));
-                const r = cmp(task, c);
-                const bg = r === 'better' ? 'green.0' : r === 'worse' ? 'red.0' : s.running ? 'yellow.0' : undefined;
-                return (
-                  <Table.Td
-                    key={c}
-                    ta="center"
-                    bg={bg}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setCell({ task, config: c })}
-                  >
-                    {s.running === s.total ? (
-                      <Text size="sm" c="dimmed">
-                        в работе…
-                      </Text>
-                    ) : (
-                      <>
-                        <Text size="sm" fw={600}>
-                          {s.passed} из {s.done}
-                          {s.running ? ` · ещё ${s.running}` : ''}
-                          {s.flags ? ' ⚠' : ''}
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          J5 {s.j5 === null ? '—' : s.j5.toFixed(1)}
-                        </Text>
-                      </>
-                    )}
-                  </Table.Td>
-                );
-              })}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-      <Text size="xs" c="dimmed">
-        В клетке — сколько попыток зачтено из готовых и средняя оценка качества J5 (1–5). Зелёный — лучше базы, красный
-        — хуже, жёлтый — ещё идёт. Клик по клетке открывает повторы.
-      </Text>
-
-      <Drawer
-        opened={cell !== null}
-        onClose={() => setCell(null)}
-        position="right"
-        size="md"
-        title={cell ? `${cell.task} · ${cell.config}` : ''}
-      >
-        {cell && (
-          <Stack>
-            <Text size="sm" c="dimmed">
-              {taskTitle(cell.task)}
-            </Text>
-            {cellTrials.map((t) => (
-              <Paper key={keyOf(t)} withBorder p="sm" radius="md">
-                <Group justify="space-between">
-                  <Group>
-                    <Checkbox
-                      disabled={t.phase !== 'done'}
-                      checked={checked.includes(keyOf(t))}
-                      onChange={(e) =>
-                        setChecked(
-                          e.currentTarget.checked
-                            ? [...checked, keyOf(t)].slice(-4)
-                            : checked.filter((k) => k !== keyOf(t)),
-                        )
-                      }
-                    />
-                    <Text fw={600}>Повтор {t.repeat}</Text>
-                    {verdictBadge(t)}
-                  </Group>
-                  <Button size="xs" variant="light" disabled={t.phase !== 'done'} onClick={() => openTrial(keyOf(t))}>
-                    Открыть
-                  </Button>
-                </Group>
-                {t.phase === 'done' ? (
-                  <Text size="xs" c="dimmed" mt={6}>
-                    тесты {t.hidden.passed}/{t.hidden.total} · J5 {t.judge.J5} · ${t.cost} · {t.minutes} мин
-                    {t.flags.length ? ` · ⚠ ${t.flags.join(', ')}` : ''}
-                  </Text>
-                ) : (
-                  <Progress
-                    mt={8}
-                    color="yellow"
-                    animated
-                    value={(PHASES.indexOf(t.phase) / (PHASES.length - 1)) * 100}
-                  />
-                )}
-              </Paper>
-            ))}
-            <Divider label="Сравнить с другими конфигами этой задачи" />
-            {run.trials
-              .filter((t) => t.task === cell.task && t.config !== cell.config && t.phase === 'done')
-              .map((t) => (
-                <Checkbox
-                  key={keyOf(t)}
-                  label={`${t.config} · повтор ${t.repeat} — ${t.verdict === 'passed' ? 'зачтён' : 'не зачтён'}`}
-                  checked={checked.includes(keyOf(t))}
-                  onChange={(e) =>
-                    setChecked(
-                      e.currentTarget.checked
-                        ? [...checked, keyOf(t)].slice(-4)
-                        : checked.filter((k) => k !== keyOf(t)),
-                    )
-                  }
-                />
-              ))}
-            <Button disabled={checked.length < 2} onClick={() => compare(checked)}>
-              Сравнить выбранные ({checked.length})
-            </Button>
-          </Stack>
-        )}
-      </Drawer>
     </Stack>
   );
 }
@@ -733,19 +391,17 @@ function TrialScreen({
         <Anchor onClick={back}>Прогоны</Anchor>
         <Anchor onClick={backToRun}>{run.id}</Anchor>
         <Text>
-          {trial.task} · {trial.config} · {trial.repeat}
+          {trial.task} · {trial.config} · повтор {trial.repeat}
         </Text>
       </Breadcrumbs>
       <Group justify="space-between" align="flex-start">
         <div>
           <Group>
-            <Title order={2}>
-              {trial.task} · {trial.config} · повтор {trial.repeat}
-            </Title>
+            <Title order={2}>{taskTitle(trial.task)}</Title>
             {verdictBadge(trial)}
           </Group>
           <Text c="dimmed" size="sm">
-            {taskTitle(trial.task)} · ${trial.cost} · {trial.turns} ходов · {trial.minutes} мин
+            конфиг {trial.config} · повтор {trial.repeat} из {run.repeats} · ${trial.cost} · {trial.turns} ходов · {trial.minutes} мин
           </Text>
         </div>
         <Group>
@@ -757,36 +413,8 @@ function TrialScreen({
           </Button>
         </Group>
       </Group>
-      <Group gap={6}>
-        <Badge color={trial.hidden.passed === trial.hidden.total ? 'green' : 'red'} variant="light">
-          скрытые тесты {trial.hidden.passed}/{trial.hidden.total}
-        </Badge>
-        <Badge color={trial.p2p ? 'green' : 'red'} variant="light">
-          старые тесты {trial.p2p ? 'ок' : 'упали'}
-        </Badge>
-        <Badge color={trial.types ? 'green' : 'red'} variant="light">
-          типы {trial.types ? 'ок' : 'ошибки'}
-        </Badge>
-        <Badge color={trial.lint ? 'green' : 'red'} variant="light">
-          lint {trial.lint ? 'ок' : 'ошибки'}
-        </Badge>
-        <Badge color={trial.effectNew ? 'red' : 'green'} variant="light">
-          новых нарушений Effect: {trial.effectNew}
-        </Badge>
-        {(['J1', 'J2', 'J3', 'J4'] as const).map((q) => (
-          <Badge key={q} color={answerColor(trial.judge[q])} variant="light">
-            {q} {trial.judge[q]}
-          </Badge>
-        ))}
-        <Badge color={trial.judge.J5 >= 4 ? 'green' : 'red'} variant="light">
-          J5 {trial.judge.J5}
-        </Badge>
-        {trial.flags.map((f) => (
-          <Badge key={f} color="yellow">
-            ⚠ {f}
-          </Badge>
-        ))}
-      </Group>
+      <TrialVerdict trial={trial} />
+      <CodeLinks run={run} trial={trial} />
       <Tabs defaultValue="diff">
         <Tabs.List>
           <Tabs.Tab value="diff">Дифф</Tabs.Tab>
@@ -962,7 +590,7 @@ function CompareScreen({ run, keys, backToRun }: { run: Run; keys: string[]; bac
         <Anchor onClick={backToRun}>{run.id}</Anchor>
         <Text>Сравнение</Text>
       </Breadcrumbs>
-      <Title order={2}>Сравнение: задача {trials[0]?.task}</Title>
+      <Title order={2}>Сравнение решений: {taskTitle(trials[0]?.task ?? '')}</Title>
       <SimpleGrid cols={trials.length + 1}>
         <Paper withBorder p="sm" radius="md" bg="gray.0">
           <Text fw={600}>эталон</Text>
@@ -985,7 +613,7 @@ function CompareScreen({ run, keys, backToRun }: { run: Run; keys: string[]; bac
               тесты {t.hidden.passed}/{t.hidden.total} · J5 {t.judge.J5} · ${t.cost}
             </Text>
             <Text size="xs" mt={4}>
-              Судья: {t.judge.J5 >= 4 ? REASONS.J3!.yes : REASONS.J3!.no}
+              {t.verdict === 'passed' ? 'Все условия выполнены.' : `Причина: ${checksOf(t).filter((c) => !c.ok).map((c) => c.short).join(', ')}.`}
             </Text>
             <Box mt="sm">
               <DiffBlock
@@ -1218,6 +846,8 @@ function App(): ReactNode {
       <RunScreen
         key={run.id}
         run={run}
+        configs={configs}
+        openConfig={(configName) => setScreen({ name: 'config', configName })}
         back={() => setScreen({ name: 'runs' })}
         cancel={() => cancel(run.id)}
         openTrial={(key) => setScreen({ name: 'trial', runId: run.id, key })}

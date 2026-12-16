@@ -164,6 +164,7 @@ export function finishedTrial(task: string, config: string, repeat: number, runI
   const total = 4 + Math.floor(rnd() * 5);
   const hiddenPassed = good ? total : Math.max(0, total - 1 - Math.floor(rnd() * 3));
   const p2p = good || rnd() < 0.7;
+  const lint = good || rnd() < 0.8;
   const answer = (pYes: number): Answer => {
     const r = rnd();
     if (r < 0.02) return 'не знаю';
@@ -186,6 +187,7 @@ export function finishedTrial(task: string, config: string, repeat: number, runI
   const passed =
     hiddenPassed === total &&
     p2p &&
+    lint &&
     effectNew === 0 &&
     judge.J1 === 'да' &&
     judge.J2 === 'да' &&
@@ -202,7 +204,7 @@ export function finishedTrial(task: string, config: string, repeat: number, runI
     hidden: { passed: hiddenPassed, total },
     p2p,
     types: true,
-    lint: good || rnd() < 0.8,
+    lint,
     effectNew,
     judge,
     cost: Math.round((1.4 + rnd() * 1.4) * 100) / 100,
