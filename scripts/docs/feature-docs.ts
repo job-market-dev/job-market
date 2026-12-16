@@ -1,25 +1,24 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { APP_ROUTES_DIR, FEATURES_DIR, ROOT } from './paths.ts';
+import { FEATURES_DIR, ROOT } from './paths.ts';
 
 type Section = {
   readonly heading: string;
   readonly lines: readonly string[];
 };
 
-type FeatureDoc = {
+export type FeatureDoc = {
   readonly path: string;
   readonly codePaths: readonly string[];
 };
 
 const SECTION_HEADINGS = ['## Сценарий', '## Данные', '## Правила', '## Код'];
-const ENTRY_FILES = new Set(['page.tsx', 'route.ts']);
 const FENCE = /^(`{3,})/u;
 const BACKTICKED = /`([^`]+)`/u;
 const LINK = /\]\(([^)]+)\)/u;
 
-function sectionsOf(text: string): readonly Section[] {
+export function sectionsOf(text: string): readonly Section[] {
   const sections: { heading: string; lines: string[] }[] = [];
   let fence: string | undefined = undefined;
   for (const line of text.split('\n')) {
@@ -63,7 +62,7 @@ function checkHeadings(
   }
 }
 
-const MESSAGE =
+export const MESSAGE =
   /^(\w+)\s*(-->>|->>|--\)|-\)|-->|->|--x|-x)[+-]?\s*(\w+)\s*:(.*)$/;
 
 function withoutFrontmatter(lines: readonly string[]): readonly string[] {
@@ -200,42 +199,10 @@ function featureDoc(
   return { path, codePaths: codePathsOf(path, linesOf('## Код'), errors) };
 }
 
-function entryFiles(): readonly string[] {
-  return readdirSync(join(ROOT, APP_ROUTES_DIR), {
-    recursive: true,
-    encoding: 'utf8',
-  })
-    .filter((file) => ENTRY_FILES.has(file.split('/').at(-1) ?? ''))
-    .map((file) => `${APP_ROUTES_DIR}/${file}`)
-    .toSorted();
-}
-
-function checkCoverage(
-  features: readonly FeatureDoc[],
-  errors: string[],
-): void {
-  for (const file of entryFiles()) {
-    const owners = features.filter((feature) =>
-      feature.codePaths.some(
-        (codePath) => file === codePath || file.startsWith(`${codePath}/`),
-      ),
-    );
-    if (owners.length !== 1) {
-      const where =
-        owners.length === 0
-          ? 'ни в одной фиче'
-          : `в нескольких фичах: ${owners.map((owner) => owner.path).join(', ')}`;
-      errors.push(
-        `${file}: должен быть в «Коде» ровно одной фичи, а он ${where}`,
-      );
-    }
-  }
-}
-
-export function checkFeatureDocs(
+export function readFeatureDocs(
   tableNames: ReadonlySet<string>,
-): readonly string[] {
-  const errors: string[] = [];
+  errors: string[],
+): readonly FeatureDoc[] {
   const dir = join(ROOT, FEATURES_DIR);
   const paths = existsSync(dir)
     ? readdirSync(dir)
@@ -243,7 +210,5 @@ export function checkFeatureDocs(
         .toSorted()
         .map((file) => `${FEATURES_DIR}/${file}`)
     : [];
-  const features = paths.map((path) => featureDoc(path, tableNames, errors));
-  checkCoverage(features, errors);
-  return errors;
+  return paths.map((path) => featureDoc(path, tableNames, errors));
 }

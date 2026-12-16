@@ -11,7 +11,7 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  participant U as Пользователь
+  participant U as Пользователь сайта
   participant P as page /vacancies
   participant L as loadVacancyPage
   participant DB as Db
@@ -59,6 +59,5 @@ sequenceDiagram
 
 ## Код
 
-- `apps/web/src/app/vacancies/` — страница, её layout, запросы (`vacancies-data.ts`) и форматирование карточки (`vacancy-format.ts`).
-- `apps/web/src/app/page-links.tsx` — переключатель страниц, им пользуется и гео-справочник.
-- `apps/web/src/app/page.tsx` — главная: только ссылки на `/geo` и `/vacancies`.
+- `apps/web/src/app/vacancies/page.tsx` — страница `/vacancies`.
+- `apps/web/src/app/vacancies/layout.tsx` — layout страницы.

@@ -1,0 +1,82 @@
+name: Docs review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: docs-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Affected feature pages
+        id: affected
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          pnpm --silent docs:affected --base "$BASE"
+          pnpm --silent docs:affected --base "$BASE" --json > "$RUNNER_TEMP/affected.json"
+          node scripts/docs/review-items.ts --affected "$RUNNER_TEMP/affected.json" --out "$RUNNER_TEMP/review-items.json"
+          if [ "$(jq length "$RUNNER_TEMP/affected.json")" = "0" ]; then
+            echo "PR не затрагивает ни одну фичу — проверять нечего" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          cp "$RUNNER_TEMP/review-items.json" review-items.json
+
+      - name: Review
+        id: review
+        if: steps.affected.outputs.skip == 'false'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Ты проверяешь, что страницы фич в docs/architecture/features верны для кода этого PR. Пиши по-русски.
+
+            В `review-items.json` — страницы фич, которые PR затронул: `page` — страница, `changed` — изменённые файлы PR, из-за которых она попала в проверку, `files` — все файлы фичи (программа нашла их по вызовам от точек входа), `items` — пункты страницы: строка описания, каждое сообщение и ветка схемы «Сценарий», строка «Данных», правило, пункт «Кода».
+
+            1. Прочитай `docs/architecture/AGENTS.md` — что значит каждый раздел страницы.
+            2. Для каждой страницы прочитай её целиком и файлы из `files`. Проверь **каждый** пункт по коду, каким он стал после PR, а не только по диффу: страница должна быть верна целиком.
+            3. На каждый пункт верни вердикт по его `id`:
+               - "верно" — код делает то, что написано; в `evidence` — строки кода, которые это показывают, в форме `путь:строка` или `путь:начало-конец` от корня репозитория. Ссылка обязательна: пункт без ссылки считается непроверенным.
+               - "неверно" — код делает другое или такого кода нет; в `note` — что делает код и как поправить страницу, в `evidence` — строки кода.
+               Ссылки только на код и конфиги, не на docs/. Не угадывай: открой файл и найди строку.
+            4. Отдельно в `missing` — то, что код фичи делает, а на странице нет и что по `docs/architecture/AGENTS.md` там должно быть: новый шаг или ветка схемы, таблица, которую фича читает или пишет, правило, которое не видно на схеме. Мелочи реализации сюда не пиши.
+
+            Ничего не меняй в репозитории и не пиши комментарии в PR: итог проверит и опубликует следующий шаг.
+          claude_args: |
+            --model opus
+            --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*)"
+            --json-schema '{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"verdict":{"type":"string","enum":["верно","неверно"]},"evidence":{"type":"array","items":{"type":"string"}},"note":{"type":"string"}},"required":["id","verdict","evidence"]}},"missing":{"type":"array","items":{"type":"object","properties":{"page":{"type":"string"},"note":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}}},"required":["page","note","evidence"]}}},"required":["items","missing"]}'
+
+      - name: Verdict
+        if: steps.affected.outputs.skip == 'false'
+        env:
+          OUTPUT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          printf '%s' "${OUTPUT:-{\}}" > "$RUNNER_TEMP/verdict.json"
+          node scripts/docs/review-verdict.ts --items "$RUNNER_TEMP/review-items.json" --verdict "$RUNNER_TEMP/verdict.json"

@@ -16,7 +16,7 @@ sequenceDiagram
   participant S as Scheduler
   participant B as Boards
   participant F as Fetcher
-  participant P as Greenhouse или Ashby API
+  participant P as Greenhouse API или Ashby API
   participant RJ as ProviderVacancies
   participant Q as Queue
   participant D as Db
@@ -79,12 +79,4 @@ sequenceDiagram
 ## Код
 
 - `apps/web/src/app/api/cron/api-boards/route.ts` — точка входа: проверка `CRON_SECRET`, `Scheduler.run`.
-- `apps/web/src/app/api/cron/cron-secret.ts` — проверка заголовка `Authorization`.
-- `apps/web/src/provider-vacancy-queue.ts` — `providerVacancyQueueLayer`: `send` в Vercel Queues.
 - `apps/web/vercel.json` — расписание крона.
-- `packages/boards/src/scheduler/` — сервис `Scheduler`: выбор досок, опрос волной, итоги и логи.
-- `packages/boards/src/board/` — сервис `Boards` (`claimDue`).
-- `packages/boards/src/fetcher/` — сервис `Fetcher`, реестр `PROVIDERS`, Greenhouse, Ashby, общий запрос к провайдеру, HTML в Markdown, `BoardFetchError`.
-- `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies` (`upsert`), `NewProviderVacancy`, `contentHashOf`.
-- `packages/database/migrations/20261216034059_provider_vacancies/` — переименование `raw_jobs` в `provider_vacancies` с данными.
-- `packages/boards/src/parser/queue.ts` — тег `Queue`.

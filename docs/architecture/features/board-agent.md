@@ -55,7 +55,6 @@ sequenceDiagram
 ## Код
 
 - `apps/web/src/app/api/cron/claude-agent/route.ts` — точка входа: проверка секрета и `workflow_dispatch`.
-- `apps/web/src/app/api/cron/cron-secret.ts` — проверка `CRON_SECRET`, общая для кронов.
 - `apps/web/vercel.json` — расписание крона, `7,22,37,52 * * * *`.
 - `.github/workflows/claude-agent.yml` — workflow «Claude agent»: задачи `pick` и `implement`.
 - `.github/scripts/board.sh` — чтение доски и перенос карточек.

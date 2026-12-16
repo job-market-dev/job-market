@@ -26,12 +26,16 @@
     "evals:new-task": "node evals/src/new-task.ts",
     "evals:validate": "node evals/src/validate.ts",
     "evals:report": "node evals/src/report/report.ts",
-    "evals:prepare": "node evals/src/prepare.ts"
+    "evals:prepare": "node evals/src/prepare.ts",
+    "docs:affected": "node scripts/docs/affected.ts"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
     "@types/node": "24.19.2",
+    "dompurify": "3.5.1",
     "knip": "6.54.0",
+    "mermaid": "11.17.2",
+    "ts-morph": "28.0.0",
     "turbo": "2.11.13",
     "typescript": "7.0.2"
   },
