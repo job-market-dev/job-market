@@ -27,7 +27,7 @@ sequenceDiagram
   else секрет верный
     R->>+S: Scheduler.run()
     S->>+B: claimDue(5)
-    B->>+D: UPDATE boards SET next_run_at += интервал WHERE пора, LIMIT 5, SKIP LOCKED RETURNING *
+    B->>+D: UPDATE boards SET next_run_at = now + интервал WHERE пора, LIMIT 5, SKIP LOCKED RETURNING *
     D-->>-B: строки досок
     B-->>-S: Board[], до 5
     loop каждая доска, до 5 одновременно
