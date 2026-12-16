@@ -15,7 +15,7 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "test": "node --test 'src/**/*.test.ts'"
+    "test": "node --test 'src/**/spec/*.test.ts'"
   },
   "dependencies": {
     "diff2html": "3.8.16",

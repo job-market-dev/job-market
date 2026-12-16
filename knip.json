@@ -10,12 +10,13 @@
     "packages/geo": {
       "entry": [
         "scripts/*.ts",
-        "src/**/*.test.ts"
+        "scripts/**/spec/*.test.ts",
+        "src/**/spec/*.test.ts"
       ]
     },
     "packages/*": {
       "entry": [
-        "src/**/*.test.ts"
+        "src/**/spec/*.test.ts"
       ]
     },
     "evals": {

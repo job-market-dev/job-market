@@ -3,7 +3,7 @@
   "extends": ["./node_modules/@job-market/oxlint-config/base.json"],
   "overrides": [
     {
-      "files": ["src/db.test-utils.ts"],
+      "files": ["src/spec/db.test-utils.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
