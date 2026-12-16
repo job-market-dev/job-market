@@ -31,5 +31,5 @@ export const vacancySkills = snakeCase.table(
   ],
 );
 
-export type VacancySkillRow = typeof vacancySkills.$inferSelect;
-export type NewVacancySkillRow = typeof vacancySkills.$inferInsert;
+export type VacancySkill = typeof vacancySkills.$inferSelect;
+export type NewVacancySkill = typeof vacancySkills.$inferInsert;

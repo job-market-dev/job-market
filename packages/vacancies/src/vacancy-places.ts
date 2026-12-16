@@ -1,9 +1,6 @@
-import { Db, vacancyLocations } from '@job-market/database';
-import type { NewVacancyLocationRow } from '@job-market/database';
-import { resolvePlaces } from '@job-market/geo/server';
+import type { vacancyLocations } from '@job-market/database';
 import type { ResolvedPlace } from '@job-market/geo/server';
-import { eq } from 'drizzle-orm';
-import { Effect, Schema } from 'effect';
+import { Schema } from 'effect';
 
 import type { PlaceWords } from './vacancy-fields.ts';
 
@@ -11,15 +8,18 @@ export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', {
   cause: Schema.Defect(),
 }) {}
 
-export type VacancyLocation = Omit<NewVacancyLocationRow, 'vacancyId'>;
+type NewVacancyLocation = Omit<
+  typeof vacancyLocations.$inferInsert,
+  'vacancyId'
+>;
 
 export type LocatedPlaces = {
-  readonly locations: readonly VacancyLocation[];
+  readonly locations: readonly NewVacancyLocation[];
   readonly isRemoteFromAnywhere: boolean;
   readonly raws: readonly string[];
 };
 
-type NamedPlace = {
+export type NamedPlace = {
   readonly words: typeof PlaceWords.Type;
   readonly position: number;
 };
@@ -27,7 +27,7 @@ type NamedPlace = {
 function locationOf(
   { words, position }: NamedPlace,
   resolved: ResolvedPlace,
-): VacancyLocation | undefined {
+): NewVacancyLocation | undefined {
   const located = {
     position,
     role: words.remote ? 'hiring' : 'office',
@@ -53,11 +53,11 @@ function locationOf(
   };
 }
 
-function locatedPlacesOf(
+export function locatedPlacesOf(
   named: readonly NamedPlace[],
   resolved: readonly ResolvedPlace[],
 ): LocatedPlaces {
-  const locations: VacancyLocation[] = [];
+  const locations: NewVacancyLocation[] = [];
   let isRemoteFromAnywhere = false;
   for (const [index, place] of named.entries()) {
     const result = resolved[index];
@@ -72,32 +72,3 @@ function locatedPlacesOf(
     raws: named.map(({ words }) => words.raw),
   };
 }
-
-export const locatePlaces = Effect.fn('locatePlaces')(function* (
-  places: readonly (typeof PlaceWords.Type)[],
-) {
-  const named = places.flatMap((words, position): NamedPlace[] =>
-    words.raw.trim() === '' ? [] : [{ words, position }],
-  );
-  const resolved = yield* resolvePlaces(
-    named.map(({ words }) => ({
-      country: words.country,
-      city: words.city,
-      region: words.region,
-    })),
-  ).pipe(Effect.mapError((cause) => new GeoError({ cause })));
-  return locatedPlacesOf(named, resolved);
-});
-
-export const replaceVacancyLocations = Effect.fn('replaceVacancyLocations')(
-  function* (vacancyId: string, locations: readonly VacancyLocation[]) {
-    const db = yield* Db;
-    yield* db
-      .delete(vacancyLocations)
-      .where(eq(vacancyLocations.vacancyId, vacancyId));
-    if (locations.length === 0) return;
-    yield* db
-      .insert(vacancyLocations)
-      .values(locations.map((location) => ({ ...location, vacancyId })));
-  },
-);

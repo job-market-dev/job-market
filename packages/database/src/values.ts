@@ -71,8 +71,8 @@ export type GeoAliasSource = (typeof GEO_ALIAS_SOURCES)[number];
 export const BOARD_PROVIDERS = ['greenhouse', 'ashby'] as const;
 export type BoardProvider = (typeof BOARD_PROVIDERS)[number];
 
-export const RAW_JOB_STATUSES = ['pending', 'done', 'failed'] as const;
-export type RawJobStatus = (typeof RAW_JOB_STATUSES)[number];
+export const PROVIDER_VACANCY_STATUSES = ['pending', 'done', 'failed'] as const;
+export type ProviderVacancyStatus = (typeof PROVIDER_VACANCY_STATUSES)[number];
 
 export const VACANCY_LOCATION_ROLES = ['office', 'hiring'] as const;
 export type VacancyLocationRole = (typeof VACANCY_LOCATION_ROLES)[number];

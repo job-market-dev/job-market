@@ -19,10 +19,10 @@ sequenceDiagram
   P->>P: неверный page, берём первую страницу
   P->>+L: loadVacancyPage(N)
   par страница
-    L->>+DB: SELECT raw_jobs, boards, companies WHERE closed_at IS NULL, 20 штук со сдвигом
+    L->>+DB: SELECT provider_vacancies, boards, companies WHERE closed_at IS NULL, 20 штук со сдвигом
     DB-->>-L: до 20 вакансий, новые сверху
   and счётчик
-    L->>+DB: SELECT count(*) raw_jobs WHERE closed_at IS NULL
+    L->>+DB: SELECT count(*) provider_vacancies WHERE closed_at IS NULL
     DB-->>-L: число открытых
   end
   alt запросы прошли
@@ -44,13 +44,13 @@ sequenceDiagram
 
 | Таблица | Как | Зачем |
 | --- | --- | --- |
-| [`api_boards.raw_jobs`](../database.md#api_boardsraw_jobs) | читает | Сами вакансии: название, ссылка, места, зарплата, дата. |
+| [`api_boards.provider_vacancies`](../database.md#api_boardsprovider_vacancies) | читает | Сами вакансии: название, ссылка, места, зарплата, дата. |
 | [`api_boards.boards`](../database.md#api_boardsboards) | читает | Провайдер доски — источник в карточке. |
 | [`companies`](../database.md#companies) | читает | Название компании. |
 
 ## Правила
 
-- **Список строится из сырых строк `raw_jobs`, а не из `vacancies`.** Открытая — `closed_at IS NULL`, то же условие у счётчика; `expires_at` не учитывается. `closed_at` сейчас никто не ставит, поэтому в списке и вакансии, пропавшие с доски.
+- **Список строится из сырых строк `provider_vacancies`, а не из `vacancies`.** Открытая — `closed_at IS NULL`, то же условие у счётчика; `expires_at` не учитывается. `closed_at` сейчас никто не ставит, поэтому в списке и вакансии, пропавшие с доски.
 - **Порядок — `published_at DESC`, затем `id`.** Неверный `?page` (не целое положительное число) — первая страница, страница за последней — сообщение и переключатель без падения.
 - **Ссылка на вакансию — только `http:` и `https:`.** `url` приходит с доски без проверки схемы; другая схема оставляет название текстом и убирает кнопку «Откликнуться».
 - **Зарплата — в валюте и периоде источника, без пересчёта в USD.** `Intl.NumberFormat` с валютой — только для кода из трёх латинских букв, иначе код показывается как есть после чисел.

@@ -126,13 +126,13 @@ export const geoAliases = snakeCase.table(
   ],
 );
 
-export type GeoCountryRow = typeof geoCountries.$inferSelect;
-export type NewGeoCountryRow = typeof geoCountries.$inferInsert;
-export type GeoRegionRow = typeof geoRegions.$inferSelect;
-export type NewGeoRegionRow = typeof geoRegions.$inferInsert;
-export type GeoRegionCountryRow = typeof geoRegionCountries.$inferSelect;
-export type NewGeoRegionCountryRow = typeof geoRegionCountries.$inferInsert;
-export type GeoCityRow = typeof geoCities.$inferSelect;
-export type NewGeoCityRow = typeof geoCities.$inferInsert;
-export type GeoAliasRow = typeof geoAliases.$inferSelect;
-export type NewGeoAliasRow = typeof geoAliases.$inferInsert;
+export type GeoCountry = typeof geoCountries.$inferSelect;
+export type NewGeoCountry = typeof geoCountries.$inferInsert;
+export type GeoRegion = typeof geoRegions.$inferSelect;
+export type NewGeoRegion = typeof geoRegions.$inferInsert;
+export type GeoRegionCountry = typeof geoRegionCountries.$inferSelect;
+export type NewGeoRegionCountry = typeof geoRegionCountries.$inferInsert;
+export type GeoCity = typeof geoCities.$inferSelect;
+export type NewGeoCity = typeof geoCities.$inferInsert;
+export type GeoAlias = typeof geoAliases.$inferSelect;
+export type NewGeoAlias = typeof geoAliases.$inferInsert;

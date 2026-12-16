@@ -1,0 +1,323 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d8266c24-b973-4a93-8d86-72a32e4af73a",
+  "prevIds": [
+    "673db58a-5e22-4785-a5a7-b00585229392"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "raw_jobs"
+      ],
+      "writes": [
+        "s|tbl|api_boards.raw_jobs",
+        "n|tbl|api_boards.raw_jobs",
+        "n|rel|api_boards.raw_jobs",
+        "n|type|api_boards.raw_jobs",
+        "s|tbl|api_boards.provider_vacancies",
+        "n|tbl|api_boards.provider_vacancies",
+        "n|rel|api_boards.provider_vacancies",
+        "n|type|api_boards.provider_vacancies"
+      ],
+      "reads": [
+        "n|sch|api_boards"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|ck|api_boards.provider_vacancies.raw_jobs_vacancy_id_check",
+        "n|ck|api_boards.provider_vacancies.raw_jobs_vacancy_id_check",
+        "n|con|api_boards.provider_vacancies.raw_jobs_vacancy_id_check",
+        "s|ck|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check",
+        "n|ck|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.vacancy_id",
+        "e|col|api_boards.provider_vacancies.status"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|ck|api_boards.provider_vacancies.raw_jobs_status_check",
+        "n|ck|api_boards.provider_vacancies.raw_jobs_status_check",
+        "n|con|api_boards.provider_vacancies.raw_jobs_status_check",
+        "s|ck|api_boards.provider_vacancies.provider_vacancies_status_check",
+        "n|ck|api_boards.provider_vacancies.provider_vacancies_status_check",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_status_check"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.status"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|ck|api_boards.provider_vacancies.raw_jobs_workplace_check",
+        "n|ck|api_boards.provider_vacancies.raw_jobs_workplace_check",
+        "n|con|api_boards.provider_vacancies.raw_jobs_workplace_check",
+        "s|ck|api_boards.provider_vacancies.provider_vacancies_workplace_check",
+        "n|ck|api_boards.provider_vacancies.provider_vacancies_workplace_check",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_workplace_check"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.workplace"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|ck|api_boards.provider_vacancies.raw_jobs_salary_period_check",
+        "n|ck|api_boards.provider_vacancies.raw_jobs_salary_period_check",
+        "n|con|api_boards.provider_vacancies.raw_jobs_salary_period_check",
+        "s|ck|api_boards.provider_vacancies.provider_vacancies_salary_period_check",
+        "n|ck|api_boards.provider_vacancies.provider_vacancies_salary_period_check",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_salary_period_check"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.salary_period"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|ck|api_boards.provider_vacancies.raw_jobs_last_error_check",
+        "n|ck|api_boards.provider_vacancies.raw_jobs_last_error_check",
+        "n|con|api_boards.provider_vacancies.raw_jobs_last_error_check",
+        "s|ck|api_boards.provider_vacancies.provider_vacancies_last_error_check",
+        "n|ck|api_boards.provider_vacancies.provider_vacancies_last_error_check",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_last_error_check"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.status",
+        "e|col|api_boards.provider_vacancies.last_error"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "api_boards",
+        "provider_vacancies",
+        "raw_jobs_pending_index"
+      ],
+      "writes": [
+        "s|idx|api_boards.raw_jobs_pending_index",
+        "n|idx|api_boards.raw_jobs_pending_index",
+        "n|rel|api_boards.raw_jobs_pending_index",
+        "s|idx|api_boards.provider_vacancies_pending_index",
+        "n|idx|api_boards.provider_vacancies_pending_index",
+        "n|rel|api_boards.provider_vacancies_pending_index"
+      ],
+      "reads": [
+        "e|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.board_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "api_boards",
+        "provider_vacancies",
+        "raw_jobs_open_index"
+      ],
+      "writes": [
+        "s|idx|api_boards.raw_jobs_open_index",
+        "n|idx|api_boards.raw_jobs_open_index",
+        "n|rel|api_boards.raw_jobs_open_index",
+        "s|idx|api_boards.provider_vacancies_open_index",
+        "n|idx|api_boards.provider_vacancies_open_index",
+        "n|rel|api_boards.provider_vacancies_open_index"
+      ],
+      "reads": [
+        "e|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.board_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|uq|api_boards.provider_vacancies.raw_jobs_board_id_external_id_unique",
+        "n|uq|api_boards.provider_vacancies.raw_jobs_board_id_external_id_unique",
+        "n|con|api_boards.provider_vacancies.raw_jobs_board_id_external_id_unique",
+        "n|rel|api_boards.raw_jobs_board_id_external_id_unique",
+        "s|uq|api_boards.provider_vacancies.provider_vacancies_board_id_external_id_unique",
+        "n|uq|api_boards.provider_vacancies.provider_vacancies_board_id_external_id_unique",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_board_id_external_id_unique",
+        "n|rel|api_boards.provider_vacancies_board_id_external_id_unique"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.board_id",
+        "e|col|api_boards.provider_vacancies.external_id"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|uq|api_boards.provider_vacancies.raw_jobs_vacancy_id_unique",
+        "n|uq|api_boards.provider_vacancies.raw_jobs_vacancy_id_unique",
+        "n|con|api_boards.provider_vacancies.raw_jobs_vacancy_id_unique",
+        "n|rel|api_boards.raw_jobs_vacancy_id_unique",
+        "s|uq|api_boards.provider_vacancies.provider_vacancies_vacancy_id_unique",
+        "n|uq|api_boards.provider_vacancies.provider_vacancies_vacancy_id_unique",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_vacancy_id_unique",
+        "n|rel|api_boards.provider_vacancies_vacancy_id_unique"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.vacancy_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"api_boards\",\"raw_jobs\"]",
+      "set": {
+        "name": "provider_vacancies"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_board_id_external_id_unique\"]",
+      "set": {
+        "name": "provider_vacancies_board_id_external_id_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_vacancy_id_unique\"]",
+      "set": {
+        "name": "provider_vacancies_vacancy_id_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_vacancy_id_check\"]",
+      "set": {
+        "name": "provider_vacancies_vacancy_id_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_status_check\"]",
+      "set": {
+        "name": "provider_vacancies_status_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_workplace_check\"]",
+      "set": {
+        "name": "provider_vacancies_workplace_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_salary_period_check\"]",
+      "set": {
+        "name": "provider_vacancies_salary_period_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_last_error_check\"]",
+      "set": {
+        "name": "provider_vacancies_last_error_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"api_boards\",\"raw_jobs_pending_index\"]",
+      "set": {
+        "name": "provider_vacancies_pending_index"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"api_boards\",\"raw_jobs_open_index\"]",
+      "set": {
+        "name": "provider_vacancies_open_index"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "pks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_pkey\"]",
+      "set": {
+        "name": "provider_vacancies_pkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_board_id_boards_id_fkey\"]",
+      "set": {
+        "name": "provider_vacancies_board_id_boards_id_fkey"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"api_boards\",\"provider_vacancies\",\"raw_jobs_vacancy_id_vacancies_id_fkey\"]",
+      "set": {
+        "name": "provider_vacancies_vacancy_id_vacancies_id_fkey"
+      }
+    }
+  ]
+}
