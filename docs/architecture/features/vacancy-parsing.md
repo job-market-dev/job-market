@@ -1,6 +1,6 @@
 # Разбор вакансий моделью
 
-Превращает новые строки `api_boards.raw_jobs` в вакансии `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. Запускается в том же кроне сразу после [опроса досок](board-polling.md).
+Превращает новую строку `api_boards.raw_jobs` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. [Опрос досок](board-polling.md) кладёт id каждой новой строки в очередь Vercel Queues `parse-raw-job`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-raw-job`, а тот — `RawJobParser.parse`.
 
 ## Сценарий
 
@@ -11,68 +11,76 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  participant R as route cron/api-boards
-  participant J as runRawJobParsing
-  participant O as loadOccupationLeaves
+  participant Q as Vercel Queues
+  participant R as route queues/parse-raw-job
+  participant P as RawJobParser
+  participant RJ as RawJobs
+  participant V as Vacancies
   participant X as RawJobExtractor
   participant M as Vercel AI Gateway
-  participant L as locatePlaces
-  participant V as saveVacancy
   participant D as Db
-  R->>+J: runRawJobParsing()
-  J->>+D: SELECT raw_jobs, boards, companies WHERE pending LIMIT 20
-  D-->>-J: строки pending, старые первыми
-  J->>+O: loadOccupationLeaves()
-  O->>+D: SELECT occupations
-  D-->>-O: дерево профессий
-  O-->>-J: листья профессий
-  loop каждая строка, до 5 одновременно
-    J->>X: extract(строка, листья профессий)
+  Q->>R: сообщение { rawJobId }
+  R->>P: parse(rawJobId)
+  P->>+RJ: load(rawJobId)
+  RJ->>+D: SELECT raw_jobs, boards, companies WHERE id
+  D-->>-RJ: строка, доска и компания
+  RJ-->>-P: RawJob
+  alt строка не pending
+    P-->>R: skipped
+  else строка pending
+    P->>+V: loadOccupationLeaves()
+    V->>+D: SELECT occupations
+    D-->>-V: дерево профессий
+    V-->>-P: листья профессий
+    P->>X: extract(строка, листья профессий)
     X->>M: generateObject, таймаут 60 с
     alt ответ по схеме
       M-->>X: поля вакансии
-      X-->>J: поля вакансии и названия мест
-      J->>+L: locatePlaces(названия мест)
-      L->>+D: SELECT geo_aliases, geo_cities, geo_regions
-      D-->>-L: места справочника
-      L-->>-J: места вакансии
-      J->>J: vacancyDraftOf, поля строки поверх ответа модели
-      Note over J,D: одна транзакция
-      J->>+V: saveVacancy(черновик)
-      V->>+D: SELECT occupations, currency_rates
-      D-->>-V: профессия и курс к USD
-      V->>+D: INSERT vacancies, vacancy_locations
+      X-->>P: поля вакансии и названия мест
+      P->>+V: locatePlaces(названия мест)
+      V->>+D: SELECT geo_aliases, geo_cities, geo_regions
+      D-->>-V: места справочника
+      V-->>-P: места вакансии
+      P->>P: vacancyDraftOf, поля строки поверх ответа модели
+      Note over P,D: одна транзакция, открывает RawJobParser
+      P->>+V: save(черновик)
+      V->>+D: SELECT occupations, currency_rates, INSERT vacancies, vacancy_locations
       D-->>-V: id вакансии
-      V-->>-J: id вакансии
-      J->>D: UPDATE raw_jobs SET vacancy_id, done WHERE pending
+      V-->>-P: id вакансии
+      P->>RJ: link(rawJobId, vacancyId)
       alt строка ещё pending
-        D-->>J: 1 строка, COMMIT, итог done
+        RJ-->>P: связано, COMMIT
+        P-->>R: done
       else строку уже взяли
-        D-->>J: 0 строк, ROLLBACK, итог skipped
+        RJ-->>P: RawJobAlreadyParsed, ROLLBACK
+        P-->>R: skipped
       end
     else таймаут или ответ не по схеме
       M-->>X: нет ответа или ответ не по схеме
-      X-->>J: TimeoutError или AiError
-      J->>D: UPDATE raw_jobs SET failed WHERE pending
-      alt строка ещё pending
-        D-->>J: 1 строка, итог failed
-      else строку уже взяли
-        D-->>J: 0 строк, итог skipped
-      end
+      X-->>P: TimeoutError или AiError
+      P->>+RJ: markFailed(rawJobId, ошибка)
+      RJ->>+D: UPDATE raw_jobs SET failed WHERE pending
+      D-->>-RJ: 0 или 1 строка
+      RJ-->>-P: отмечено
+      P-->>R: failed
     else модель недоступна
       M-->>X: ошибка сети или доступа
-      X-->>J: AiError
-      J-->>R: AiError, разбор прерван, ответ 500
+      X-->>P: AiError
+      P-->>R: AiError
     end
   end
-  J-->>-R: итог done, failed, skipped
+  alt done, failed или skipped
+    R-->>Q: 200, сообщение обработано
+  else ошибка модели, справочника или базы
+    R-->>Q: 500, очередь доставит сообщение снова
+  end
 ```
 
 ## Данные
 
 | Таблица | Как | Зачем |
 | --- | --- | --- |
-| [`api_boards.raw_jobs`](../database.md#api_boardsraw_jobs) | читает, пишет | Строки `pending` на разбор; итог — `done` с `vacancy_id` или `failed` с `last_error`. |
+| [`api_boards.raw_jobs`](../database.md#api_boardsraw_jobs) | читает, пишет | Строка на разбор; итог — `done` с `vacancy_id` или `failed` с `last_error`. |
 | [`api_boards.boards`](../database.md#api_boardsboards) | читает | Название доски и компания строки. |
 | [`companies`](../database.md#companies) | читает | Название компании для промпта и вакансии. |
 | [`occupations`](../database.md#occupations) | читает | Листья дерева профессий для промпта и сверка выбора модели. |
@@ -85,25 +93,26 @@ sequenceDiagram
 
 ## Правила
 
-- **За запуск — до 20 строк, по 5 одновременно, старые первыми.** Берутся строки `pending` без `vacancy_id` по `created_at`; вызов модели ограничен 60 с, поэтому разбор вместе с опросом укладывается в `maxDuration` роута 300 с.
-- **Сбой одной строки и сбой разбора различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` делают строку `failed`, остальные разбираются дальше. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы прерывает весь разбор с ответом 500: недоделанные строки остаются `pending` до следующего запуска.
-- **Повторов нет.** Строка `failed` такой и остаётся, а изменённая на доске вакансия не переразбирается: `vacancies` только вставляет, обновления и закрытия нет.
-- **Вакансия и связь строки пишутся одной транзакцией.** `linkRawJob` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`; не обновил — транзакция откатывается, строка считается `skipped`. Так параллельный запуск не создаёт вторую вакансию.
+- **Одно сообщение — одна строка.** В сообщении только `{ rawJobId }`: строку парсер читает сам через `RawJobs.load`, поэтому в очереди нет копии данных, которая могла устареть. Сколько строк разбирается одновременно, решает очередь, а не код.
+- **Сбой одной вакансии и общий сбой различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` касаются только этой строки (`failsOnlyThisRawJob`): `RawJobs.markFailed`, ответ 200, повтора нет. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы — ответ 500: строка остаётся `pending`, и очередь доставит сообщение снова.
+- **Повтор сообщения безопасен.** Строка не `pending` — `skipped` без вызова модели; `RawJobs.link` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`, иначе `RawJobAlreadyParsed` откатывает транзакцию. Так повтор или два одновременных сообщения не создают вторую вакансию.
+- **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `RawJobs.link` идут внутри одной `Db.transaction` в `RawJobParser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
 - **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе.
 - **Профессия — лист дерева или `root`.** Модель выбирает id из листьев в системном промпте; `null`, не лист, архивный или неизвестный id при записи становятся `root`.
 - **Вилка в USD — по последнему курсу на день записи (UTC) или раньше.** Нет курса, периода или зарплаты — `salary_month_*_usd` пустые; пересчёта при смене курса нет.
 
 ## Код
 
-- `packages/api-boards/src/raw-job-parsing.ts` — `runRawJobParsing`: цикл разбора и правило сбоя одной строки.
-- `packages/api-boards/src/raw-job.ts` — запросы к `raw_jobs`: выбор `pending`, связь, `failed`.
-- `packages/api-boards/src/raw-job-extractor.ts` — сервис `RawJobExtractor`: модель через AI Gateway, таймаут.
-- `packages/api-boards/src/raw-job-prompt.ts` — системный промпт и текст вакансии для модели.
-- `packages/api-boards/src/vacancy-draft.ts` — черновик вакансии из строки и ответа модели, выбор зарплаты.
+- `apps/web/src/app/api/queues/parse-raw-job/route.ts` — точка входа: `handleCallback` из `@vercel/queue`, `RawJobParser.parse`.
+- `apps/web/vercel.json` — подписка роута на топик `parse-raw-job` (`experimentalTriggers`).
+- `packages/boards/src/parser/raw-job-parser.ts` — сервис `RawJobParser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
+- `packages/boards/src/parser/raw-job-extractor.ts` — сервис `RawJobExtractor`: модель через AI Gateway, таймаут.
+- `packages/boards/src/parser/raw-job-prompt.ts` — системный промпт и текст вакансии для модели.
+- `packages/boards/src/parser/vacancy-draft.ts` — черновик вакансии из строки и ответа модели, выбор зарплаты.
+- `packages/boards/src/raw-job/` — сервис `RawJobs`: `load`, `link`, `markFailed`, `RawJobAlreadyParsed`.
+- `packages/vacancies/src/vacancies.ts` — сервис `Vacancies`: `loadOccupationLeaves`, `locatePlaces`, `save`.
 - `packages/vacancies/src/vacancy-fields.ts` — схема полей вакансии для модели.
-- `packages/vacancies/src/save-vacancy.ts` — запись в `vacancies`, `search_vector`.
-- `packages/vacancies/src/vacancy-places.ts` — места к справочнику и `vacancy_locations`.
-- `packages/vacancies/src/occupation-catalog.ts` — листья профессий и сверка выбора.
+- `packages/vacancies/src/occupation-catalog.ts` — сверка выбора профессии с деревом.
 - `packages/vacancies/src/normalize-salary.ts` — проверка вилки из текста.
 - `packages/vacancies/src/salary-month-usd.ts` — вилка в USD за месяц.
 - `packages/vacancies/src/currency-rates.ts` — курс на день записи.

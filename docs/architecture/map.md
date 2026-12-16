@@ -6,7 +6,7 @@
 
 ## Контекст
 
-Система — одно Next.js-приложение на Vercel: кроны забирают вакансии и курсы валют из внешних API и разбирают вакансии моделью, страницы показывают результат из Postgres.
+Система — одно Next.js-приложение на Vercel: кроны забирают вакансии и курсы валют из внешних API, очередь отдаёт каждую новую вакансию на разбор моделью, страницы показывают результат из Postgres.
 
 ```mermaid
 flowchart LR
@@ -19,6 +19,7 @@ flowchart LR
   ashby("Ashby API")
   gateway("Vercel AI Gateway<br/><small>модель Anthropic</small>")
   rates("Currency API<br/><small>cdn.jsdelivr.net</small>")
+  queues("Vercel Queues")
   github("GitHub API и Actions")
 
   user -->|"открывает /vacancies и /geo"| system
@@ -28,6 +29,8 @@ flowchart LR
   system -->|"запрашивает вакансии досок"| ashby
   system -->|"текст вакансии, ответ — поля вакансии"| gateway
   system -->|"запрашивает курсы к USD"| rates
+  system -->|"кладёт id новой вакансии в parse-raw-job"| queues
+  queues -->|"POST /api/queues/parse-raw-job на сообщение"| system
   system -->|"запускает workflow claude-agent"| github
   dev -->|"задачи, ревью и слияние PR"| github
 ```
@@ -44,7 +47,7 @@ flowchart TD
     web["@job-market/web<br>apps/web"]
   end
   subgraph layer_pipeline["pipeline"]
-    api_boards["@job-market/api-boards<br>packages/api-boards"]
+    boards["@job-market/boards<br>packages/boards"]
   end
   subgraph layer_domain["domain"]
     database["@job-market/database<br>packages/database"]
@@ -56,12 +59,12 @@ flowchart TD
     oxlint_config["@job-market/oxlint-config<br>packages/oxlint-config"]
     typescript_config["@job-market/typescript-config<br>packages/typescript-config"]
   end
-  web --> api_boards
+  web --> boards
   web --> database
   web --> geo
   web --> vacancies
-  api_boards --> database
-  api_boards --> vacancies
+  boards --> database
+  boards --> vacancies
   geo --> database
   vacancies --> database
   vacancies --> geo
@@ -72,12 +75,13 @@ flowchart TD
 
 ## Сервисы и точки входа
 
-Блоки внутри пакетов и вызовы между ними; стрелка — «вызывает», скруглённые блоки снаружи — внешние системы.
+Блоки внутри пакетов и вызовы между ними; стрелка — «вызывает», скруглённые блоки снаружи — внешние системы. Жирное имя — сервис (`Context.Service`), под ним его методы. Сервис зовёт только то, что получил через `yield*` в своём `make`, а запросы к таблице есть только у сервиса этой таблицы: `Boards` — у `boards`, `RawJobs` — у `raw_jobs`, `Vacancies` — у `vacancies` и `vacancy_locations`. Подпапки `@job-market/boards` — по одной на сервис или сущность.
 
 ```mermaid
 flowchart LR
   user(["Пользователь сайта"])
   cron("Vercel Cron")
+  queues("Vercel Queues<br/><small>топик parse-raw-job</small>")
 
   subgraph web["apps/web · app"]
     pageVacancies["page /vacancies"]
@@ -85,21 +89,34 @@ flowchart LR
     loadVacancyPage["loadVacancyPage"]
     runGeoQuery["runGeoQuery"]
     routeBoards["route cron/api-boards"]
+    routeParse["route queues/parse-raw-job"]
     routeRates["route cron/currency-rates"]
     routeAgent["route cron/claude-agent"]
+    queueLayer["RawJobQueue.layer<br/><small>send в Vercel Queues</small>"]
   end
 
-  subgraph apiBoards["@job-market/api-boards · pipeline"]
-    runBoardPipeline["runBoardPipeline"]
-    BoardFetcher["<b>BoardFetcher</b><br/><small>fetchJobs</small>"]
-    runRawJobParsing["runRawJobParsing"]
-    RawJobExtractor["<b>RawJobExtractor</b><br/><small>extract</small>"]
+  subgraph boards["@job-market/boards · pipeline"]
+    subgraph scheduler["scheduler/"]
+      BoardScheduler["<b>BoardScheduler</b><br/><small>run</small>"]
+    end
+    subgraph fetcher["fetcher/"]
+      BoardFetcher["<b>BoardFetcher</b><br/><small>run · PROVIDERS: greenhouse, ashby</small>"]
+    end
+    subgraph board["board/"]
+      Boards["<b>Boards</b><br/><small>claimDue</small>"]
+    end
+    subgraph rawJob["raw-job/"]
+      RawJobs["<b>RawJobs</b><br/><small>upsert · load · link · markFailed</small>"]
+    end
+    subgraph parser["parser/"]
+      RawJobParser["<b>RawJobParser</b><br/><small>parse</small>"]
+      RawJobExtractor["<b>RawJobExtractor</b><br/><small>extract</small>"]
+      RawJobQueue["<b>RawJobQueue</b><br/><small>send · только тег</small>"]
+    end
   end
 
   subgraph vacancies["@job-market/vacancies · domain"]
-    loadOccupationLeaves["loadOccupationLeaves"]
-    locatePlaces["locatePlaces"]
-    saveVacancy["saveVacancy"]
+    Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · locatePlaces · save</small>"]
     refreshCurrencyRates["refreshCurrencyRates"]
     CurrencyRateFetcher["<b>CurrencyRateFetcher</b><br/><small>fetchUsdRates</small>"]
   end
@@ -126,18 +143,24 @@ flowchart LR
   cron --> routeBoards
   cron --> routeRates
   cron --> routeAgent
+  queues --> routeParse
 
-  routeBoards --> runBoardPipeline
-  routeBoards --> runRawJobParsing
-  runBoardPipeline --> BoardFetcher
+  routeBoards --> BoardScheduler
+  BoardScheduler --> Boards
+  BoardScheduler --> BoardFetcher
   BoardFetcher --> greenhouse
   BoardFetcher --> ashby
-  runRawJobParsing --> loadOccupationLeaves
-  runRawJobParsing --> RawJobExtractor
+  BoardFetcher --> RawJobs
+  BoardFetcher --> RawJobQueue
+  RawJobQueue -.->|"реализация"| queueLayer
+  queueLayer --> queues
+
+  routeParse --> RawJobParser
+  RawJobParser --> RawJobs
+  RawJobParser --> RawJobExtractor
   RawJobExtractor --> gateway
-  runRawJobParsing --> locatePlaces
-  locatePlaces --> resolvePlaces
-  runRawJobParsing --> saveVacancy
+  RawJobParser --> Vacancies
+  Vacancies --> resolvePlaces
 
   routeRates --> refreshCurrencyRates
   refreshCurrencyRates --> CurrencyRateFetcher
@@ -152,32 +175,35 @@ flowchart LR
   pageVacancies --> loadVacancyPage
   loadVacancyPage --> Db
   runGeoQuery --> Db
-  runBoardPipeline --> Db
-  runRawJobParsing --> Db
-  loadOccupationLeaves --> Db
-  saveVacancy --> Db
+  Boards --> Db
+  RawJobs --> Db
+  RawJobParser -->|"транзакция"| Db
+  Vacancies --> Db
   refreshCurrencyRates --> Db
   resolvePlaces --> Db
   searchPlaces --> Db
   Db --> neon
 ```
 
-| Блок | Пакет | Что делает |
+| Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
 | `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу, данные читает через `Db`. |
 | `page /geo` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
 | `loadVacancyPage` | `apps/web` | Читает страницу открытых вакансий и их общее число. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
-| `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: `runBoardPipeline`, затем `runRawJobParsing`. |
+| `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `BoardScheduler.run`. |
+| `route queues/parse-raw-job` | `apps/web` | Потребитель очереди `parse-raw-job`: на сообщение `{ rawJobId }` зовёт `RawJobParser.parse`. |
+| `RawJobQueue.layer` | `apps/web` | Реализация тега `RawJobQueue`: `send('parse-raw-job', { rawJobId })` из `@vercel/queue`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
-| `runBoardPipeline` | `@job-market/api-boards` | Берёт доски, которым пора опроситься, и сохраняет их вакансии в `raw_jobs`. |
-| `BoardFetcher` | `@job-market/api-boards` | Сервис: забирает вакансии одной доски из Greenhouse или Ashby. |
-| `runRawJobParsing` | `@job-market/api-boards` | Разбирает необработанные `raw_jobs` моделью и сохраняет вакансии. |
-| `RawJobExtractor` | `@job-market/api-boards` | Сервис: извлекает поля вакансии моделью через Vercel AI Gateway. |
-| `loadOccupationLeaves` | `@job-market/vacancies` | Читает листья каталога профессий для подсказки модели. |
-| `locatePlaces` | `@job-market/vacancies` | Превращает названия мест из ответа модели в места справочника. |
-| `saveVacancy` | `@job-market/vacancies` | Сохраняет вакансию с зарплатой в USD в месяц и её локациями. |
+| `BoardScheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `BoardFetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых. |
+| `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `RawJobs.upsert`, id новых строк кладёт в `RawJobQueue`. |
+| `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
+| `RawJobs` | `@job-market/boards` · `raw-job/` | Сервис таблицы `raw_jobs`: `upsert(boardId, jobs)` → id новых строк, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
+| `RawJobParser` | `@job-market/boards` · `parser/` | `parse(rawJobId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
+| `RawJobExtractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
+| `RawJobQueue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(rawJobId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
+| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(черновик)` с зарплатой в USD и локациями. |
 | `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |

@@ -1,6 +1,6 @@
 # Опрос досок вакансий
 
-Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/api-boards`: он берёт доски компаний, которым пора, забирает все их открытые вакансии из API Greenhouse и Ashby и сохраняет их в `api_boards.raw_jobs`. После опроса тот же запуск [разбирает вакансии моделью](vacancy-parsing.md).
+Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/api-boards`, а тот — только `BoardScheduler.run`: планировщик берёт доски компаний, которым пора, и отдаёт каждую `BoardFetcher`. Фетчер забирает все открытые вакансии доски из API Greenhouse или Ashby, сохраняет их в `api_boards.raw_jobs` и кладёт id новых строк в очередь [разбора моделью](vacancy-parsing.md).
 
 ## Сценарий
 
@@ -13,45 +13,49 @@ config:
 sequenceDiagram
   participant C as Vercel Cron
   participant R as route cron/api-boards
-  participant P as runBoardPipeline
+  participant S as BoardScheduler
+  participant B as Boards
   participant F as BoardFetcher
-  participant G as Greenhouse API
-  participant A as Ashby API
+  participant P as Greenhouse или Ashby API
+  participant RJ as RawJobs
+  participant Q as RawJobQueue
   participant D as Db
-  participant J as runRawJobParsing
   C->>R: GET /api/cron/api-boards
   alt нет Bearer CRON_SECRET
     R-->>C: 401
   else секрет верный
-    R->>+P: runBoardPipeline()
-    P->>+D: UPDATE boards SET next_run_at += интервал WHERE пора, LIMIT 5, SKIP LOCKED
-    D-->>-P: id, provider, url до 5 досок
+    R->>+S: BoardScheduler.run()
+    S->>+B: claimDue(5)
+    B->>+D: UPDATE boards SET next_run_at += интервал WHERE пора, LIMIT 5, SKIP LOCKED RETURNING *
+    D-->>-B: строки досок
+    B-->>-S: Board[], до 5
     loop каждая доска, до 5 одновременно
-      P->>F: fetchJobs(доска)
-      alt provider greenhouse
-        F->>G: GET v1/boards/token/jobs?content=true
-        G-->>F: JSON со всеми открытыми вакансиями
-      else provider ashby
-        F->>A: GET posting-api/job-board/slug
-        A-->>F: JSON со всеми открытыми вакансиями
-      end
+      S->>F: run(board)
+      F->>F: PROVIDERS[board.provider]
+      F->>P: GET все открытые вакансии доски
       alt список прочитан и разобран
-        F-->>P: вакансии доски
-        P->>+D: INSERT raw_jobs ON CONFLICT (board_id, external_id) DO UPDATE
-        D-->>-P: сколько строк новых
-        P->>P: лог API board polled
+        P-->>F: JSON со всеми открытыми вакансиями
+        F->>+RJ: upsert(board.id, вакансии)
+        RJ->>+D: INSERT raw_jobs ON CONFLICT (board_id, external_id) DO UPDATE
+        D-->>-RJ: id и признак новой строки
+        RJ-->>-F: id новых строк
+        loop каждая новая строка
+          F->>Q: send(rawJobId)
+          Q-->>F: принято очередью
+        end
+        F-->>S: fetched, inserted
+        S->>S: лог API board polled
       else не 2xx, таймаут 30 с или JSON не по схеме
-        F-->>P: BoardFetchError
-        P->>P: лог API board poll failed, доска в failedBoards
+        P-->>F: ошибка или ответ не по схеме
+        F-->>S: BoardFetchError
+        S->>S: лог API board poll failed, доска в failedBoards
       end
     end
-    P-->>-R: boards, failedBoards, fetched, inserted
-    R->>+J: runRawJobParsing()
-    J-->>-R: done, failed, skipped
-    alt ошибка базы, модели или сборки рантайма
+    S-->>-R: boards, failedBoards, fetched, inserted
+    alt ошибка claimDue или сборки рантайма
       R-->>C: 500
     else всё прошло
-      R-->>C: 200 JSON с итогами опроса и разбора
+      R-->>C: 200 JSON с итогами опроса
     end
   end
 ```
@@ -65,22 +69,21 @@ sequenceDiagram
 
 ## Правила
 
-- **За запуск — не больше 5 досок, все одной волной.** `claimDueBoards` одним `UPDATE` с `FOR UPDATE SKIP LOCKED` берёт включённые доски с `next_run_at <= now`, давно ждущие первыми, и сразу сдвигает им `next_run_at`: параллельный запуск эти доски не возьмёт.
-- **Сбой одной доски не прерывает опрос.** Ошибка чтения или записи доски попадает в лог и в `failedBoards`, остальные доски опрашиваются; повтора нет — `next_run_at` уже сдвинут, доска ждёт полный интервал. Ошибка самого `claimDueBoards` валит запуск с ответом 500, и разбор тогда не идёт.
-- **Список вакансий доски либо полный, либо ошибка.** Таймаут 30 с на запрос вместе с телом, статус не 2xx, редирект (он не следуется), ответ не по схеме, адрес доски не на известном хосте или не из одной части пути — `BoardFetchError`, а не пустой список.
-- **Upsert обновляет только поля провайдера, `raw` и `content_hash`.** `status`, `vacancy_id` и прочие поля разбора не трогает, поэтому изменённая на доске вакансия заново не разбирается; `inserted` считает только новые строки (`xmax = 0`). Пропавшие с доски вакансии не закрываются.
+- **Роут крона зовёт только `BoardScheduler.run`.** Разбор в кроне не идёт: каждую новую строку разбирает отдельный вызов потребителя очереди, поэтому долгий разбор не съедает `maxDuration` крона.
+- **За запуск — не больше 5 досок, все одной волной.** `Boards.claimDue(5)` одним `UPDATE` с `FOR UPDATE SKIP LOCKED` берёт включённые доски с `next_run_at <= now`, давно ждущие первыми, сразу сдвигает им `next_run_at` и возвращает строки целиком: фетчер получает `Board` и доску заново не читает, а параллельный запуск эти доски не возьмёт.
+- **Сбой одной доски не прерывает опрос.** `BoardFetchError`, ошибка записи или отправки в очередь — запись в лог и `failedBoards`, остальные доски опрашиваются; повтора нет: `next_run_at` уже сдвинут. Ошибка самого `Boards.claimDue` валит запуск с ответом 500.
+- **Список вакансий доски либо полный, либо ошибка.** Таймаут 30 с на запрос вместе с телом, статус не 2xx, редирект (он не следуется), ответ не по схеме, адрес доски не на известном хосте или не из одной части пути — `BoardFetchError`, а не пустой список. Провайдера выбирает реестр `PROVIDERS` в `fetcher/`: у каждого значения `boards.provider` есть запись, это проверяет компилятор.
+- **В очередь идут только новые строки.** `RawJobs.upsert` обновляет у известной строки только поля провайдера, `raw` и `content_hash` и возвращает id вставленных (`xmax = 0`); изменённая на доске вакансия заново не разбирается, пропавшие с доски не закрываются.
 - **Скрытые вакансии Ashby (`isListed: false`) не сохраняются.** Зарплата Ashby берётся, только если доска её показывает, компонент `Salary` ровно один и его интервал — час, день, неделя, месяц или год; у Greenhouse `workplace` и зарплата всегда `null`.
-- **Рантайм крона собирает и слой модели разбора.** Без `AI_GATEWAY_API_KEY` роут отвечает 500 ещё до опроса досок.
 
 ## Код
 
-- `apps/web/src/app/api/cron/api-boards/route.ts` — точка входа: проверка `CRON_SECRET`, опрос, затем разбор.
+- `apps/web/src/app/api/cron/api-boards/route.ts` — точка входа: проверка `CRON_SECRET`, `BoardScheduler.run`.
 - `apps/web/src/app/api/cron/cron-secret.ts` — проверка заголовка `Authorization`.
+- `apps/web/src/raw-job-queue.ts` — `RawJobQueue.layer`: `send` в Vercel Queues.
 - `apps/web/vercel.json` — расписание крона.
-- `packages/api-boards/src/board-pipeline.ts` — выбор досок, опрос, upsert в `raw_jobs`, итоги.
-- `packages/api-boards/src/board-fetcher.ts` — сервис `BoardFetcher`: выбор провайдера.
-- `packages/api-boards/src/greenhouse.ts` — доска Greenhouse.
-- `packages/api-boards/src/ashby.ts` — доска Ashby.
-- `packages/api-boards/src/provider-request.ts` — общий запрос к провайдеру: хост и слаг, таймаут, схема ответа.
-- `packages/api-boards/src/board-job.ts` — `BoardRawJob`, `contentHashOf`, `BoardFetchError`.
-- `packages/api-boards/src/html-to-markdown.ts` — описание вакансии из HTML в Markdown.
+- `packages/boards/src/scheduler/` — сервис `BoardScheduler`: выбор досок, опрос волной, итоги и логи.
+- `packages/boards/src/board/` — сервис `Boards` (`claimDue`) и тип `Board`.
+- `packages/boards/src/fetcher/` — сервис `BoardFetcher`, реестр `PROVIDERS`, Greenhouse, Ashby, общий запрос к провайдеру, HTML в Markdown, `BoardFetchError`.
+- `packages/boards/src/raw-job/` — сервис `RawJobs` (`upsert`), `BoardRawJob`, `contentHashOf`.
+- `packages/boards/src/parser/raw-job-queue.ts` — тег `RawJobQueue`.

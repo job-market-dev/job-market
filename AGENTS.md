@@ -47,46 +47,63 @@
 
 ### Зависимости и сервисы
 
-**Функция сама берёт зависимость из контекста.** Клиент или сервис не передаётся аргументом и не прячется в фабрику `make*`, которая возвращает набор функций. Запросы к базе — обычные функции рядом с тем, кто их зовёт, без репозиториев.
+**Код пакета — сервисы.** Сервис — `Context.Service` с `make`: методы объявлены внутри `make`, зависимости `make` берёт через `yield*`, а методы их не требуют. Так тот, кто зовёт метод, не знает, что внутри база или HTTP-клиент, а тест подменяет сервис целиком. Чистые расчёты (`vacancyDraftOf`, `contentHashOf`) остаются функциями.
 
-Не так:
+**Сервис вызывает только то, что получил через `yield*` в своём `make`.** Импортирует он только контракты: типы, схемы, ошибки и теги других сервисов, но не их функции и не их запросы.
+
+**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `RawJobs` — к `raw_jobs`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`BoardScheduler`, `BoardFetcher`, `RawJobParser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `RawJobs.link`), потому что только он знает, какие записи должны пройти вместе.
+
+**Сервис и его тип лежат в своей папке пакета.** Папка — сервис сценария (`scheduler/`, `fetcher/`, `parser/`) или сущность (`board/`, `raw-job/`) с сервисом таблицы и её контрактами; тесты лежат рядом.
+
+Не так — сценарий сам пишет SQL и зовёт чужую функцию напрямую:
 
 ```ts
-const loadBoards = Effect.fn('loadBoards')(function* (db: Database) {
-  return yield* db.select().from(boards);
+export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
+  const db = yield* Db;
+  const due = yield* db.update(boards).set({ ... }).returning();
+  yield* Effect.forEach(due, (board) => fetchBoardJobs(board), { concurrency: 5 });
 });
 ```
 
 Так:
 
 ```ts
-const loadBoards = Effect.fn('loadBoards')(function* () {
-  const db = yield* Db;
-  return yield* db.select().from(boards);
-});
-```
-
-**Сервис (тег и слой) заводим только для того, что ходит наружу или держит ресурс:** база (`Db`), сеть (`BoardFetcher`), модель, очередь. Его подменяют подделкой в тесте. Всё остальное — функции.
-
-**Сервис берёт свои зависимости в `make`, а его методы их не требуют.** Так тот, кто зовёт метод, не знает, что внутри HTTP-клиент:
-
-```ts
-export class BoardFetcher extends Context.Service<BoardFetcher>()('@job-market/api-boards/BoardFetcher', {
+export class BoardScheduler extends Context.Service<BoardScheduler>()('@job-market/boards/BoardScheduler', {
   make: Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-    const fetchJobs = Effect.fn('BoardFetcher.fetchJobs')(
-      function* (board: Board) { ... },
-      Effect.provideService(HttpClient.HttpClient, client),
-    );
-    return { fetchJobs };
+    const boards = yield* Boards;
+    const fetcher = yield* BoardFetcher;
+    const run = Effect.fn('BoardScheduler.run')(function* () {
+      const due = yield* boards.claimDue(BOARDS_PER_RUN);
+      return yield* Effect.forEach(due, (board) => fetcher.run(board), { concurrency: POLL_CONCURRENCY });
+    });
+    return { run };
   }),
 }) {
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
-  static readonly layer = this.layerWithoutDependencies.pipe(Layer.provide(FetchHttpClient.layer));
+  static readonly layer = this.layerWithoutDependencies.pipe(Layer.provide([Boards.layer, BoardFetcher.layer]));
 }
 ```
 
-Сервис без `make` объявляется так: `Context.Service<Self, Shape>()('@job-market/<пакет>/<Имя>')`. `layer` готов к запуску: продакшен-зависимости он ставит сам. `layerWithoutDependencies` заводи, только если кто-то подставляет зависимости сам (тест, eval). Сервис, реализацию которого даёт приложение (очереди), слоя в пакете не имеет.
+**Сервис таблицы берёт `Db` в `make`:**
+
+```ts
+export class Boards extends Context.Service<Boards>()('@job-market/boards/Boards', {
+  make: Effect.gen(function* () {
+    const db = yield* Db;
+    const claimDue = Effect.fn('Boards.claimDue')(function* (limit: number) {
+      const now = yield* DateTime.now;
+      return yield* db.update(boards).set({ ... }).where(...).returning();
+    });
+    return { claimDue };
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Db.layer));
+}
+```
+
+Сервис без `make` объявляется так: `Context.Service<Self, Shape>()('@job-market/<пакет>/<Имя>')`. `layer` готов к запуску: продакшен-зависимости он ставит сам. `layerWithoutDependencies` заводи, только если кто-то подставляет зависимости сам (тест, eval). Сервис, реализацию которого даёт приложение (очередь `RawJobQueue`), — только тег, слоя в пакете у него нет.
+
+**Тип строки таблицы называется по сущности, без `Row`:** `Board` — строка из базы, `NewBoard` — данные для вставки (`typeof boards.$inferSelect` / `$inferInsert`). `pnpm docs:generate` выводит эти имена в `database.md` и падает на `BoardRow`.
 
 ### Запуск
 
@@ -96,7 +113,8 @@ export class BoardFetcher extends Context.Service<BoardFetcher>()('@job-market/a
 
 ```ts
 const runAndLogBoardPipeline = Effect.fn('runAndLogBoardPipeline')(function* () {
-  const exit = yield* Effect.exit(runBoardPipeline());
+  const scheduler = yield* BoardScheduler;
+  const exit = yield* Effect.exit(scheduler.run());
   if (Exit.isFailure(exit)) {
     yield* Effect.logError('API boards run failed', exit.cause);
     return yield* exit;
@@ -109,9 +127,9 @@ const runAndLogBoardPipeline = Effect.fn('runAndLogBoardPipeline')(function* () 
 Так:
 
 ```ts
-const cronRuntime = runtimeFor(Layer.mergeAll(BoardFetcher.layer, Db.layer));
+const cronRuntime = runtimeFor(BoardScheduler.layer);
 
-const run = await runEffect(cronRuntime, runBoardPipeline(), {
+const run = await runEffect(cronRuntime, BoardScheduler.use((scheduler) => scheduler.run()), {
   module: 'cron-api-boards',
   name: 'API boards run',
   summary: ({ boards, fetched, inserted }) => ({ boards, fetched, inserted }),
@@ -207,7 +225,7 @@ if (Result.isFailure(answer)) {
 **Сценарий показывает все свои шаги в одном месте.** Читатель понимает, что делает `parseRawJob`, не открывая другие функции.
 
 **Выноси шаг в функцию, если это:**
-- запрос к базе или вызов сети (`markRawJobFailed`, `loadRawJob`) — он лежит рядом с остальными запросами к этой таблице;
+- запрос к базе — метод сервиса этой таблицы (`RawJobs.markFailed`, `RawJobs.load`); вызов сети — метод своего сервиса (`RawJobExtractor.extract`);
 - чистый расчёт или правило (`failsOnlyThisRawJob`, `vacancyDraftOf`) — его удобно проверить тестом;
 - код, который нужен в нескольких местах.
 
