@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/**/spec/*.test.ts"
+      ]
+    },
     "apps/web": {
       "entry": [
         "scripts/*.ts",
@@ -31,6 +36,7 @@
   },
   "ignore": [
     "scripts/spike-search.mjs",
+    "scripts/docs/spec/fixtures/**",
     "docs/**"
   ],
   "ignoreDependencies": [

@@ -1,4 +1,5 @@
 {
   "extends": "../packages/typescript-config/node.json",
-  "include": ["docs", "tests"]
+  "include": ["docs", "tests"],
+  "exclude": ["docs/spec/fixtures"]
 }

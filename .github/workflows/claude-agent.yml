@@ -3,7 +3,7 @@ name: Claude agent
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Claude review", "CI"]
+    workflows: ["Claude review", "CI", "Docs review"]
     types: [completed]
 
 env:
@@ -260,6 +260,7 @@ jobs:
             3. Если упало ревью: прочитай итог ревью — последнее ревью github-actions[bot] с меткой `<!-- claude-review-verdict -->` (`gh api repos/${{ github.repository }}/pulls/${{ steps.round.outputs.pr }}/reviews`; если его нет, такой же комментарий в PR) — и нерешённые треды claude[bot]:
                gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){nodes{id isResolved path line comments(first:50){nodes{databaseId author{login} body}}}}}}}' -F o=${{ github.repository_owner }} -F r=${{ github.event.repository.name }} -F n=${{ steps.round.outputs.pr }}
                Работай по `.claude/skills/answer-review/SKILL.md`. Ответ в тред: `gh api repos/${{ github.repository }}/pulls/${{ steps.round.outputs.pr }}/comments/<databaseId первого комментария>/replies -f body='...'`.
+            3a. Если упала «Docs review»: в логе `gh run view ${{ github.event.workflow_run.id }} --log-failed` — пункты страниц фич, которые не сходятся с кодом, с файлом и строкой. Поправь страницу в `docs/architecture/features` по `docs/architecture/AGENTS.md`, чтобы она описывала код как он есть. Если расхождение — ошибка в коде, а не в документации, не правь ни то, ни другое: верни status "blocked" и опиши расхождение в reason.
             4. Прогони `pnpm check` и `pnpm test` (перед тестами `pnpm db:migrate:test`), закоммить и запушь в ветку ${{ github.event.workflow_run.head_branch }}. Перед пушем — `git pull --rebase origin ${{ github.event.workflow_run.head_branch }}` (`.claude/skills/open-pr/SKILL.md`).
             5. Не ставь и не снимай метки, не мержи.
 
