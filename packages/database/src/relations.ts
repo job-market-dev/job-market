@@ -62,16 +62,16 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.companies.id,
       optional: false,
     }),
-    rawJobs: r.many.rawJobs(),
+    providerVacancies: r.many.providerVacancies(),
   },
-  rawJobs: {
+  providerVacancies: {
     board: r.one.boards({
-      from: r.rawJobs.boardId,
+      from: r.providerVacancies.boardId,
       to: r.boards.id,
       optional: false,
     }),
     vacancy: r.one.vacancies({
-      from: r.rawJobs.vacancyId,
+      from: r.providerVacancies.vacancyId,
       to: r.vacancies.id,
     }),
   },

@@ -6,7 +6,7 @@ import {
   geoRegionCountries,
   geoRegions,
 } from '@job-market/database';
-import type { GeoAliasRow, GeoCountryRow } from '@job-market/database';
+import type { GeoAlias, GeoCountry } from '@job-market/database';
 import type { CountryCode } from '@job-market/geo';
 import { asc, count, eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
@@ -30,7 +30,7 @@ export type RegionSummary = {
 };
 
 export type CountrySummary = Pick<
-  GeoCountryRow,
+  GeoCountry,
   'code' | 'iso3' | 'continent' | 'nameRu' | 'nameEn' | 'population'
 > & {
   readonly cities: number;
@@ -44,12 +44,12 @@ export type GeoOverview = {
 };
 
 export type AliasItem = Pick<
-  GeoAliasRow,
+  GeoAlias,
   'id' | 'alias' | 'normalized' | 'lang' | 'source'
 >;
 
 export type CountryItem = Pick<
-  GeoCountryRow,
+  GeoCountry,
   'code' | 'nameRu' | 'nameEn' | 'population'
 >;
 
