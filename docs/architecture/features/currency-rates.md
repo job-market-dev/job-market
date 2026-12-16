@@ -60,7 +60,4 @@ sequenceDiagram
 ## Код
 
 - `apps/web/src/app/api/cron/currency-rates/route.ts` — точка входа: проверка секрета, рантайм, ответ.
-- `apps/web/src/app/api/cron/cron-secret.ts` — проверка `CRON_SECRET`, общая для кронов.
 - `apps/web/vercel.json` — расписание крона, `30 3 * * *`.
-- `packages/vacancies/src/currency-rates.ts` — `refreshCurrencyRates` и `latestUsdRate`.
-- `packages/vacancies/src/currency-rate-fetcher.ts` — сервис `CurrencyRateFetcher`: запрос к API и разбор ответа.

@@ -101,23 +101,11 @@ sequenceDiagram
 - **Сбой одной вакансии и общий сбой различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` касаются только этой строки (`failsOnlyThisProviderVacancy`): `ProviderVacancies.markFailed`, ответ 200, повтора нет. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы — ответ 500: строка остаётся `pending`, и очередь доставит сообщение снова.
 - **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет или она не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор или два одновременных сообщения не создают вторую вакансию.
 - **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `ProviderVacancies.link` идут внутри одной `Db.transaction` в `Parser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
-- **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе.
+- **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе. Вилка в USD — по последнему курсу на день записи (UTC) или раньше; нет курса, периода или зарплаты — `salary_month_*_usd` пустые, пересчёта при смене курса нет.
 - **Профессия — лист дерева или `root`.** Модель выбирает id из листьев в системном промпте; `null`, не лист, архивный или неизвестный id при записи становятся `root`.
-- **Вилка в USD — по последнему курсу на день записи (UTC) или раньше.** Нет курса, периода или зарплаты — `salary_month_*_usd` пустые; пересчёта при смене курса нет.
+- **Место ищется по самому точному полю, которое распозналось.** Модель делит каждое место на город, страну и регион словами текста; `resolvePlaces` сравнивает их с `geo_aliases` после `normalizeName` (без диакритики и регистра), без архивных городов и регионов. Город ищется в стране этого же места, если она распозналась, а из одноимённых берётся самый крупный, если он больше следующего в 5 раз. Итог — `resolution` строки `vacancy_locations`: `resolved`, `partial` (распознано только менее точное поле, например страна без города), `not_found` или `ambiguous` (тогда хранится только текст `raw`). `Worldwide`, `Anywhere`, «весь мир», «откуда угодно» строкой не хранятся, а ставят `is_remote_from_anywhere`; место с `remote` — роль `hiring`, иначе `office`.
 
 ## Код
 
 - `apps/web/src/app/api/queues/parse-provider-vacancy/route.ts` — точка входа: `handleCallback` из `@vercel/queue`, `Parser.parse`.
 - `apps/web/vercel.json` — подписка роута на топик `parse-provider-vacancy` (`experimentalTriggers`), повтор через 60 с.
-- `packages/boards/src/parser/parser.ts` — сервис `Parser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
-- `packages/boards/src/parser/extractor.ts` — сервис `Extractor`: модель через AI Gateway, таймаут.
-- `packages/boards/src/parser/prompt.ts` — системный промпт и текст вакансии для модели.
-- `packages/boards/src/parser/new-vacancy.ts` — `newVacancyOf`: `NewVacancy` из строки и ответа модели, выбор зарплаты.
-- `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies`: `load`, `link`, `markFailed`, `ProviderVacancyAlreadyParsed`.
-- `packages/vacancies/src/vacancies.ts` — сервис `Vacancies`: `loadOccupationLeaves`, `locatePlaces`, `save`.
-- `packages/vacancies/src/vacancy-fields.ts` — схема полей вакансии для модели.
-- `packages/vacancies/src/occupation-catalog.ts` — сверка выбора профессии с деревом.
-- `packages/vacancies/src/normalize-salary.ts` — проверка вилки из текста.
-- `packages/vacancies/src/salary-month-usd.ts` — вилка в USD за месяц.
-- `packages/vacancies/src/currency-rates.ts` — курс на день записи.
-- `packages/vacancies/src/fingerprint.ts` — `fingerprint` вакансии.

@@ -13,13 +13,13 @@ config:
 sequenceDiagram
   participant U as Пользователь сайта
   participant P as page /evals
-  participant A as server action launchRun
-  participant S as server action saveConfig
-  participant C as server action cancelRun
+  participant A as launchRun
+  participant S as saveConfig
+  participant C as cancelRun
   participant E as EvalConfigs
   participant DB as Db
   participant G as GitHub API
-  participant W as GitHub Actions evals.yml
+  participant W as GitHub Actions
   U->>P: открыть /evals с паролем EVALS_PASSWORD
   alt пароль не задан или неверный
     P-->>U: 401
@@ -98,12 +98,13 @@ sequenceDiagram
 
 ## Код
 
-- `apps/web/src/proxy.ts` — пароль на `/evals`.
-- `apps/web/src/app/evals` — страницы раздела, server actions и запросы к GitHub.
-- `apps/web/src/app/evals/evals-configs.ts` — сервис `EvalConfigs` таблицы `eval_configs`.
-- `packages/database/src/schema/eval-config` — таблица `eval_configs`.
+- `apps/web/src/app/evals/layout.tsx` — layout раздела.
+- `apps/web/src/app/evals/page.tsx` — список прогонов.
+- `apps/web/src/app/evals/new/page.tsx` — новый прогон.
+- `apps/web/src/app/evals/runs/[id]/page.tsx` — страница прогона.
+- `apps/web/src/app/evals/runs/[id]/compare/page.tsx` — сравнение двух решений.
+- `apps/web/src/app/evals/runs/[id]/[task]/[config]/[repeat]/page.tsx` — страница попытки.
+- `apps/web/src/app/evals/configs/page.tsx` — карточки конфигов.
+- `apps/web/src/app/evals/configs/new/page.tsx` — форма копии конфига.
+- `apps/web/src/app/evals/configs/[name]/page.tsx` — страница конфига.
 - `.github/workflows/evals.yml` — прогон: план, попытки, отчёт.
-- `evals/src/config.ts`, `evals/src/plan.ts` — конфиги из запроса и лимит попыток.
-- `evals/src/config-rules.ts` — имя конфига, плейсхолдеры промпта и лимит попыток: их проверяют и формы веба, и workflow.
-- `evals/src/pass-rules.ts` — условия зачёта: их берёт чек-лист попытки и `verdict.ts`.
-- `evals/src/run-agent.ts` — промпт агента из поля `prompt` конфига, иначе `prompt.md`.

@@ -87,6 +87,7 @@ flowchart LR
     pageVacancies["page /vacancies"]
     pageGeo["page /geo<br/><small>и страницы стран, регионов, городов</small>"]
     pageEvals["page /evals<br/><small>прогоны, попытки, конфиги</small>"]
+    evalsActions["server actions<br/><small>launchRun, saveConfig, cancelRun</small>"]
     EvalsGitHub["<b>EvalsGitHub</b><br/><small>json, file, post</small>"]
     EvalConfigs["<b>EvalConfigs</b><br/><small>list, byName, byNames, insert</small>"]
     loadVacancyPage["loadVacancyPage"]
@@ -176,6 +177,9 @@ flowchart LR
   pageGeo --> runGeoQuery
   runGeoQuery --> searchPlaces
 
+  pageEvals --> evalsActions
+  evalsActions --> EvalsGitHub
+  evalsActions --> EvalConfigs
   pageEvals --> EvalsGitHub
   EvalsGitHub -->|"REST, workflow_dispatch"| githubApi
   pageEvals --> EvalConfigs
@@ -196,8 +200,9 @@ flowchart LR
 | Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
 | `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу, данные читает через `Db`. |
-| `page /geo` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
-| `page /evals` | `apps/web` | Эвалы агента за паролем: прогоны, попытки с диффами, запуск, конфиги в `eval_configs`. |
+| `page /geo`, `page /geo/countries/[code]`, `page /geo/regions/[code]`, `page /geo/cities/[id]` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
+| `page /evals`, `page /evals/new`, `page /evals/runs/[id]`, `page /evals/runs/[id]/compare`, `page /evals/runs/[id]/[task]/[config]/[repeat]`, `page /evals/configs`, `page /evals/configs/new`, `page /evals/configs/[name]` | `apps/web` | Эвалы агента за паролем: прогоны, попытки с диффами, запуск, конфиги в `eval_configs`. |
+| `launchRun`, `saveConfig`, `cancelRun` | `apps/web` | Server actions эвалов: запуск прогона, сохранение копии конфига, остановка прогона. |
 | `EvalsGitHub` | `apps/web` | Сервис: запросы к GitHub API с `GITHUB_DISPATCH_TOKEN` — прогоны, задания, refs, артефакты, запуск. |
 | `EvalConfigs` | `apps/web` | Сервис таблицы `eval_configs`: список, конфиг по имени, конфиги по именам, вставка копии. |
 | `loadVacancyPage` | `apps/web` | Читает страницу открытых вакансий и их общее число. |

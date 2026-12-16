@@ -11,7 +11,7 @@ config:
     useMaxWidth: false
 ---
 sequenceDiagram
-  participant U as Пользователь
+  participant U as Пользователь сайта
   participant P as page /geo
   participant R as runGeoQuery
   participant S as searchPlaces
@@ -63,7 +63,8 @@ sequenceDiagram
 
 ## Код
 
-- `apps/web/src/app/geo` — страницы `/geo`, `/geo/countries/[code]`, `/geo/cities/[id]`, `/geo/regions/[code]`, их запросы и `runGeoQuery`.
-- `packages/geo/src/search.ts` — `searchPlaces`, автодополнение места.
-- `packages/geo/src/hierarchy.ts` — предки и покрытие мест.
-- `packages/geo/src/format.ts` — название места для показа.
+- `apps/web/src/app/geo/page.tsx` — `/geo`: итоги, регионы, страны и поиск места.
+- `apps/web/src/app/geo/countries/[code]/page.tsx` — страница страны.
+- `apps/web/src/app/geo/regions/[code]/page.tsx` — страница региона.
+- `apps/web/src/app/geo/cities/[id]/page.tsx` — страница города.
+- `apps/web/src/app/geo/layout.tsx` — layout раздела с подвалом о лицензии GeoNames.

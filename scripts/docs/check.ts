@@ -2,12 +2,16 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { documentedTableNames } from '../../packages/database/scripts/database-doc.ts';
-import { checkFeatureDocs } from './feature-docs.ts';
+import { readFeatureDocs } from './feature-docs.ts';
+import { checkMermaid } from './mermaid.ts';
 import { generatedPages, readPage } from './pages.ts';
 import { ROOT } from './paths.ts';
+import { traceReach } from './reach.ts';
+import { readSharedPaths } from './shared.ts';
+import { checkStructure } from './structure.ts';
 
-function docsErrors(): readonly string[] {
-  const staleErrors = generatedPages()
+function staleGeneratedErrors(): readonly string[] {
+  return generatedPages()
     .filter(
       (page) =>
         !existsSync(join(ROOT, page.path)) ||
@@ -17,11 +21,22 @@ function docsErrors(): readonly string[] {
       (page) =>
         `${page.path}: сгенерированная часть не совпадает с кодом — запусти pnpm docs:generate`,
     );
-  return [...staleErrors, ...checkFeatureDocs(new Set(documentedTableNames()))];
+}
+
+async function docsErrors(): Promise<readonly string[]> {
+  const errors: string[] = [];
+  const features = readFeatureDocs(new Set(documentedTableNames()), errors);
+  const sharedPaths = readSharedPaths(errors);
+  return [
+    ...staleGeneratedErrors(),
+    ...errors,
+    ...checkStructure(features, traceReach(ROOT, sharedPaths), sharedPaths),
+    ...(await checkMermaid()),
+  ];
 }
 
 try {
-  const errors = docsErrors();
+  const errors = await docsErrors();
   if (errors.length > 0) {
     console.error(
       `docs:check нашёл ошибки:\n${errors.map((error) => `- ${error}`).join('\n')}`,
