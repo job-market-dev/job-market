@@ -60,6 +60,7 @@ export type ConfigSnapshot = {
   readonly agents_md_packages: Source;
   readonly skills: Source;
   readonly allowed_tools: readonly string[];
+  readonly prompt?: string;
 };
 
 export type TrialResult = {

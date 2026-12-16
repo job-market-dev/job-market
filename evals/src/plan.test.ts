@@ -32,15 +32,15 @@ describe('planMatrix', () => {
     );
   });
 
-  test('more than 256 combinations is refused with the count and the limit', () => {
-    const tasks = Array.from({ length: 10 }, (_, index) => String(index));
-    const configs = Array.from({ length: 9 }, (_, index) => `c${index}`);
+  test('more than 30 trials is refused with the count and the limit', () => {
+    const tasks = Array.from({ length: 4 }, (_, index) => String(index));
+    const configs = Array.from({ length: 3 }, (_, index) => `c${index}`);
     assert.throws(
       () =>
         planMatrix(
           input({ tasks, configs, knownConfigs: configs, repeats: 3 }),
         ),
-      /270.*256/u,
+      /36.*30/u,
     );
   });
 

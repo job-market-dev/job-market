@@ -1,0 +1,313 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4f88c5f7-6a08-4e3d-bfed-b907e9d96d6a",
+  "prevIds": [
+    "673db58a-5e22-4785-a5a7-b00585229392"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "eval_configs"
+      ],
+      "writes": [
+        "s|tbl|public.eval_configs",
+        "n|tbl|public.eval_configs",
+        "e|tbl|public.eval_configs",
+        "n|rel|public.eval_configs",
+        "n|type|public.eval_configs",
+        "n|rel|public.eval_configs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "eval_configs"
+      ],
+      "writes": [
+        "s|fk|public.eval_configs.eval_configs_based_on_fkey",
+        "n|fk|public.eval_configs.eval_configs_based_on_fkey",
+        "e|fk|public.eval_configs.eval_configs_based_on_fkey",
+        "n|con|public.eval_configs.eval_configs_based_on_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.eval_configs",
+        "n|sch|public",
+        "n|tbl|public.eval_configs",
+        "n|sch|public",
+        "n|col|public.eval_configs.based_on",
+        "n|col|public.eval_configs.name",
+        "e|uniqueness|public.eval_configs.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "eval_configs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "model",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "effort",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "agents_md_root",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "agents_md_packages",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "skills",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "allowed_tools",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "prompt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "based_on",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "eval_configs_based_on_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "based_on"
+        ],
+        "schemaTo": "public",
+        "tableTo": "eval_configs",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "eval_configs_pkey",
+        "columns": [
+          "name"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "eval_configs_name_check",
+        "value": "\"name\" ~ '^[a-z0-9][a-z0-9-]*$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "eval_configs_sources_check",
+        "value": "\"agents_md_root\" IN ('main', 'base', 'none') AND \"agents_md_packages\" IN ('main', 'base', 'none') AND \"skills\" IN ('main', 'base', 'none')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "eval_configs_prompt_check",
+        "value": "\"prompt\" LIKE '%{{issue}}%' AND \"prompt\" LIKE '%{{instruction}}%'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eval_configs",
+        "name": "eval_configs_allowed_tools_check",
+        "value": "cardinality(\"allowed_tools\") > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

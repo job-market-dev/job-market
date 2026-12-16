@@ -2,10 +2,10 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { configNames } from './config.ts';
+import { configNames, writeConfigs } from './config.ts';
 import { loadTask, taskIds } from './task.ts';
 
-export const matrixLimit = 256;
+export const trialLimit = 30;
 
 export type Combination = {
   readonly task: string;
@@ -47,9 +47,9 @@ export function planMatrix(input: PlanInput): Combination[] {
       );
   }
   const total = input.tasks.length * input.configs.length * input.repeats;
-  if (total > matrixLimit)
+  if (total > trialLimit)
     throw new Error(
-      `сочетаний ${total}, а GitHub Actions запускает не больше ${matrixLimit} заданий в одной матрице`,
+      `попыток ${total}, а за один прогон можно не больше ${trialLimit}: каждая тратит подписку`,
     );
   return input.tasks.flatMap((task) =>
     input.configs.flatMap((config) =>
@@ -85,8 +85,10 @@ function main(): void {
         default: process.env['GITHUB_RUN_NUMBER'] ?? 'local',
       },
       expected: { type: 'string' },
+      'configs-json': { type: 'string', default: '' },
     },
   });
+  if (values['configs-json'] !== '') writeConfigs(values['configs-json']);
   const knownConfigs = configNames();
   const matrix = planMatrix({
     tasks: splitList(values.tasks, taskIds()),

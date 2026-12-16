@@ -142,7 +142,8 @@ export function runAgent(options: {
   readonly claude: string;
 }): AgentSummary {
   const prompt = buildPrompt(
-    readFileSync(join(evalsDir, 'src', 'prompt.md'), 'utf8'),
+    options.config.prompt ??
+      readFileSync(join(evalsDir, 'src', 'prompt.md'), 'utf8'),
     options.task,
   );
   mkdirSync(options.out, { recursive: true });

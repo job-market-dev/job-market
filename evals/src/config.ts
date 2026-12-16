@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { parse } from 'yaml';
 
@@ -61,6 +62,26 @@ function readEffort(
   return fail(name, 'effort', 'должно быть строкой или null');
 }
 
+const promptPlaceholders = ['{{issue}}', '{{instruction}}'];
+
+function readPrompt(
+  name: string,
+  data: Record<string, unknown>,
+): { readonly prompt?: string } {
+  const value = data['prompt'];
+  if (value === undefined || value === null) return {};
+  if (
+    typeof value === 'string' &&
+    promptPlaceholders.every((placeholder) => value.includes(placeholder))
+  )
+    return { prompt: value };
+  return fail(
+    name,
+    'prompt',
+    `должно быть строкой с ${promptPlaceholders.join(' и ')}`,
+  );
+}
+
 export function parseConfig(name: string, text: string): ConfigSnapshot {
   const record: unknown = parse(text);
   if (!isRecord(record))
@@ -81,6 +102,7 @@ export function parseConfig(name: string, text: string): ConfigSnapshot {
     agents_md_packages: readSource(name, record, 'agents_md_packages'),
     skills: readSource(name, record, 'skills'),
     allowed_tools: readTools(name, record),
+    ...readPrompt(name, record),
   };
 }
 
@@ -89,6 +111,23 @@ export function loadConfig(name: string): ConfigSnapshot {
     name,
     readFileSync(join(configsDir, `${name}.yaml`), 'utf8'),
   );
+}
+
+export function writeConfigs(json: string, dir = configsDir): string[] {
+  const list: unknown = JSON.parse(json);
+  if (!Array.isArray(list) || list.length === 0)
+    throw new Error('конфиги из запроса: нужен непустой массив JSON');
+  return list.map((item: unknown) => {
+    if (!isRecord(item) || typeof item['name'] !== 'string')
+      throw new Error('конфиги из запроса: у каждого нужно поле name');
+    const name = item['name'];
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(name))
+      throw new Error(`конфиги из запроса: недопустимое имя «${name}»`);
+    const text = JSON.stringify(item, null, 2);
+    parseConfig(name, text);
+    writeFileSync(join(dir, `${name}.yaml`), `${text}\n`);
+    return name;
+  });
 }
 
 export function configNames(): string[] {
@@ -101,3 +140,13 @@ export function configNames(): string[] {
 export function bypassesFilter(config: ConfigSnapshot): readonly string[] {
   return config.allowed_tools.filter((tool) => searchTools.has(tool));
 }
+
+function main(): void {
+  const { values } = parseArgs({
+    options: { 'from-json': { type: 'string', default: '' } },
+  });
+  if (values['from-json'] === '') return;
+  console.log(`Конфиги из запроса: ${writeConfigs(values['from-json']).join(', ')}`);
+}
+
+if (import.meta.main) main();

@@ -1,6 +1,7 @@
 export * from './api-boards/api-boards.ts';
 export * from './company/company.ts';
 export * from './currency-rate/currency-rate.ts';
+export * from './eval-config/eval-config.ts';
 export * from './geo/geo.ts';
 export * from './occupation/occupation.ts';
 export * from './skill/skill.ts';

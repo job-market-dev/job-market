@@ -1,4 +1,5 @@
 name: Evals
+run-name: "Evals: ${{ inputs.tasks || 'all' }} × ${{ inputs.configs || 'all' }} × ${{ inputs.repeats || '3' }}"
 
 on:
   workflow_dispatch:
@@ -12,12 +13,20 @@ on:
       repeats:
         description: Повторов на каждое сочетание задача × конфиг
         default: '3'
+      configs_json:
+        description: Конфиги целиком (JSON-массив, как поля evals/configs/*.yaml); их передаёт страница /evals. Пусто — из evals/configs
+        default: ''
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 env:
   CLAUDE_CODE_VERSION: 2.1.345
+  CONFIGS_JSON: ${{ inputs.configs_json }}
 
 jobs:
   plan:
@@ -41,7 +50,7 @@ jobs:
           CONFIGS: ${{ inputs.configs || 'all' }}
           REPEATS: ${{ inputs.repeats || '3' }}
         run: |
-          node evals/src/plan.ts --tasks "$TASKS" --configs "$CONFIGS" --repeats "$REPEATS" --run-number "${{ github.run_number }}" --expected "$RUNNER_TEMP/expected.json"
+          node evals/src/plan.ts --tasks "$TASKS" --configs "$CONFIGS" --repeats "$REPEATS" --run-number "${{ github.run_number }}" --expected "$RUNNER_TEMP/expected.json" --configs-json "$CONFIGS_JSON"
       - uses: actions/upload-artifact@v7
         with:
           name: evals-plan
@@ -95,6 +104,10 @@ jobs:
           pnpm install --frozen-lockfile
           curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION" >/dev/null
           mkdir -p "$OUT"
+
+      - name: Configs from request
+        if: env.CONFIGS_JSON != ''
+        run: node evals/src/config.ts --from-json "$CONFIGS_JSON"
 
       - name: Prepare working copy
         run: |
