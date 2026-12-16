@@ -28,10 +28,8 @@ flowchart LR
   user(["Пользователь сайта"])
   pageVacancies["page /vacancies<br/><small>строка поиска, сортировка</small>"]
   loadVacancyPage["loadVacancyPage"]
-  reindex["скрипт search:reindex<br/><small>@job-market/boards</small>"]
-  ProviderVacancies["<b>ProviderVacancies</b><br/><small>… · loadDescriptions</small>"]
   Parser["<b>Parser</b>"]
-  Vacancies["<b>Vacancies</b><br/><small>… · save · search · reindexSearch</small>"]
+  Vacancies["<b>Vacancies</b><br/><small>… · save · search</small>"]
   normalizeTerms["normalizeTerms<br/><small>c++ → cpp, React.js → react</small>"]
   Db["<b>Db</b>"]
   user --> pageVacancies
@@ -39,16 +37,13 @@ flowchart LR
   loadVacancyPage -.->|"убирается"| Db
   pageVacancies ==>|"search"| Vacancies
   Parser -->|"save"| Vacancies
-  reindex ==> ProviderVacancies
-  reindex ==>|"reindexSearch"| Vacancies
   Vacancies ==> normalizeTerms
   Vacancies --> Db
-  ProviderVacancies --> Db
   classDef added fill:#d1fae5,stroke:#059669
   classDef changed fill:#fef3c7,stroke:#d97706
   classDef removed fill:#fee2e2,stroke:#dc2626,stroke-dasharray: 4 3
-  class normalizeTerms,reindex added
-  class pageVacancies,Vacancies,ProviderVacancies changed
+  class normalizeTerms added
+  class pageVacancies,Vacancies changed
   class loadVacancyPage removed
 ```
 
@@ -77,7 +72,7 @@ sequenceDiagram
   end
   par страница
     rect rgb(254, 243, 199)
-      V->>+DB: SELECT vacancies, companies WHERE живая AND search_vector @@ запрос, порядок по релевантности, 20
+      V->>+DB: SELECT vacancies, companies WHERE живая AND запрос, 20
       DB-->>-V: до 20 вакансий
     end
   and счётчик
@@ -117,7 +112,6 @@ sequenceDiagram
 Схема не меняется. Правила:
 
 - 🟨 **`search_vector`: A — название, B — навыки (пока пусто), C — компания, `summary`, обязанности, требования, условия, D — описание источника; весь текст проходит `normalizeTerms`.** Было: компания в весе B. Так требует дизайн: «в навыках» ищет только по весу B.
-- 🟩 **Поменял список терминов или веса — после мержа запусти `search:reindex`.** Миграция не может пересчитать вектор: нормализация — код на TypeScript.
 
 #### Данные
 
@@ -125,14 +119,14 @@ sequenceDiagram
 
 | Таблица | Как | Изменение |
 | --- | --- | --- |
-| `vacancies` | читает (поиск), пишет (`search:reindex`) | 🟨 страница читает её вместо `provider_vacancies`; `search_vector` с новыми весами и нормализацией |
+| `vacancies` | читает, пишет | 🟨 страница читает её вместо `provider_vacancies`; `search_vector` с новыми весами и нормализацией |
 | `companies` | читает | без изменений |
-| `api_boards.provider_vacancies` | читает (`search:reindex`) | 🟨 страница больше не читает; скрипт берёт описание источника |
+| `api_boards.provider_vacancies` | — | 🟥 страница больше не читает |
 | `api_boards.boards` | — | 🟥 страница больше не читает |
 
 ### Этапы
 
-1. **Нормализация и новые веса.** `normalizeTerms` в `@job-market/vacancies` — чистая функция без Effect и базы, термины — данные, новый добавляется строкой. `searchVectorOf` пропускает текст через неё, компания уходит в вес C. `Vacancies.reindexSearch` и скрипт `search:reindex` в `@job-market/boards`. Сценарии: тесты функции на примерах из правила (поиск целиком проверит этап 4). Схемы: блоки `normalizeTerms`, `search:reindex`, правила фичи «Разбор вакансии».
+1. **Нормализация и новые веса.** `normalizeTerms` в `@job-market/vacancies` — чистая функция без Effect и базы, термины — данные, новый добавляется строкой. `searchVectorOf` пропускает текст через неё, компания уходит в вес C. Сценарии: тесты функции на примерах из правила (поиск целиком проверит этап 4). Схемы: блок `normalizeTerms`, правила фичи «Разбор вакансии».
 2. **Выдача из `vacancies`.** `Vacancies.search({ page })` без запроса, страница зовёт его, `vacancies-data.ts` удаляется. Сценарии: С1, С2. Схемы: стрелка `page → Vacancies`, правила про `vacancies` и ссылку, «Данные».
 3. **Поля модели в карточке.** Формат, грейды, занятость, найм, плюсы, «Агентство», `summary`; русские подписи значений — одна таблица рядом с карточкой. Сценарии: С3, С4. Схемы: правило про плюсы.
 4. **Строка поиска.** Строка, «Найти», подсказка синтаксиса, `q` в адресе, поиск, релевантность, подсветка. Сценарии: С5–С11. Схемы: сценарий фичи, правила про нормализацию, релевантность, подсветку, пустой запрос.
@@ -156,17 +150,11 @@ sequenceDiagram
 
 На превью PR, до 10 минут:
 
-1. Запустить `search:reindex` на базе превью.
-2. Открыть `/vacancies` — карточки с форматом, грейдом и коротким описанием, новые сверху.
-3. Найти `c++` — только вакансии с C++, слово подсвечено, в адресе `?q=c%2B%2B`.
-4. Найти `engineer -senior` — нет вакансий с Senior в названии.
-5. Выбрать «сначала новые», перейти на 2-ю страницу — `q` и `sort=new` в адресе.
-6. Найти `the` — «Ничего не найдено».
-
-### После мержа
-
-- Один раз запустить `pnpm --filter @job-market/boards search:reindex` с `DATABASE_URL` прода. До этого старые вакансии ищутся по старому вектору: `c++` их не найдёт.
-- Закрыть #57, #58, #59, #60, #65 ссылкой на PR.
+1. Открыть `/vacancies` — карточки с форматом, грейдом и коротким описанием, новые сверху.
+2. Найти `c++` — только вакансии с C++, слово подсвечено, в адресе `?q=c%2B%2B`.
+3. Найти `engineer -senior` — нет вакансий с Senior в названии.
+4. Выбрать «сначала новые», перейти на 2-ю страницу — `q` и `sort=new` в адресе.
+5. Найти `the` — «Ничего не найдено».
 
 ### Критерии готовности
 
