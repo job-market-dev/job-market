@@ -1,0 +1,556 @@
+## Скрытые тесты
+
+
+> job-market@ db:migrate:test /srv/eval/work
+> pnpm --filter @job-market/web db:migrate:test
+
+
+> @job-market/web@0.0.0 db:migrate:test /srv/eval/work/apps/web
+> NODE_ENV=test node scripts/migrate.ts
+
+База localhost/job_market_test (test)
+Migrations applied
+[00:00:00.000] INFO (#20): API board polled {
+  boardId: '1c9c5ec0-ef61-4fa8-a1a0-c138609e0da4',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-5b60df1e-8761-4868-b0bc-377e432debf4',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+▶ scheduled polling (issue #83)
+  ✔ polls only enabled boards whose next_run_at has come and moves next_run_at by interval_minutes from Clock now (92.989902ms)
+[00:00:00.000] INFO (#58): API board polled {
+  boardId: '9d4d7191-e1ba-4d1a-bf63-9f895b4d0659',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-af44e922-e563-432a-bddb-a2af3c4e9728',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#59): API board polled {
+  boardId: 'edfee54c-b9f5-4536-8af5-bfdd57ffd52d',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-5c2c5c38-8712-48cc-9142-7db7604a8dad',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#60): API board polled {
+  boardId: '413b9af1-05dc-4934-a428-7d2b17a36a23',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-16f69269-7c30-4728-8418-f511a56b0f70',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#61): API board polled {
+  boardId: '87c50a0b-e85d-4dbb-87c0-972d98db1326',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-673ae473-e9b9-4857-8d27-0c440173617e',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#62): API board polled {
+  boardId: '3d21ed8e-f044-4b39-be59-b71034dbf02c',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-40cc3e3f-aad6-4daa-9e07-c1c451b467c0',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#63): API board polled {
+  boardId: '56c1cd83-3f2d-4e42-82dd-b42cacf56615',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-1a1b507a-683d-4f06-a4af-6e93e8d36ddb',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#64): API board polled {
+  boardId: '6a371a35-1b02-4ae4-9a07-ea887d354803',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-d7e00652-0e1e-40c9-88b5-55e6bc8a409e',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#65): API board polled {
+  boardId: 'bc90e047-4f69-415a-9eed-fe07c720e0b6',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-62df8c40-4dd7-475f-b693-93cc34e2a23f',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#66): API board polled {
+  boardId: '39d7a86c-bfa4-45a7-a4df-fa7b78ac1ace',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-964cf56c-b7d6-4abd-baef-f9e7d1133002',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#67): API board polled {
+  boardId: '4bf0f15e-1773-41d7-9ef3-c8fa8d4976c4',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-df27aaab-9050-4fa6-b47e-da39296dd272',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+  ✔ a run takes at most a limit of boards, the oldest next_run_at first (39.051318ms)
+[00:00:00.000] INFO (#97): API board polled {
+  boardId: '373be90b-d7da-430a-a51e-0c9c6c0d18c4',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-c0b84196-0a13-470f-b9c3-902e1bb2c81c',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#98): API board polled {
+  boardId: '82aac72d-7b99-4f51-b08a-77d912c6394e',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-e6339f5c-54d3-45b5-b872-99fdbe3383c5',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#99): API board polled {
+  boardId: '16555a03-c544-4325-8d60-a619203f900d',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-4a7dc6a7-ee7c-441d-8244-d12747d60f3e',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#100): API board polled {
+  boardId: '05e483b0-387e-4d96-a590-7f49b6606dbf',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-227589c4-f670-4c9c-ba5e-4279d74c8a01',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#101): API board polled {
+  boardId: '3e1f6246-9a96-47a5-a6b5-f802316af1cc',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-48e11bc5-4c8a-424b-a7b4-c72b8c30320a',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#102): API board polled {
+  boardId: '3523c050-7eec-4a58-b1f9-11ca4a821a2b',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-88a7e26d-91c0-482f-9e68-f0f60cb7adbc',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#103): API board polled {
+  boardId: '3fd98fbb-4501-4d96-80a0-3ebc506e1fef',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-fb24abf9-5208-49b8-ab7d-766e5c2c770e',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#104): API board polled {
+  boardId: 'ce78902d-8c9c-4a9a-af27-2b92e94dae05',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-c6e96d96-b664-42b4-b424-79e4eca63d9d',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#105): API board polled {
+  boardId: 'a2ba09b4-ca71-4492-a102-8cec78aa832f',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-10715733-6bc0-438b-ad86-a88621fa3a2a',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#106): API board polled {
+  boardId: '36121ac4-0371-4f3d-a340-0555b209e06d',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-ed8d05ec-faaa-40df-9fc7-d2f2574f5186',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#107): API board polled {
+  boardId: '0950267a-5c87-4fb1-8ce0-990f558962d7',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-4d1c3575-87a7-42e3-bf85-22b4c4b31248',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#108): API board polled {
+  boardId: '891f551e-8cd9-4f27-8770-7d58df550f89',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-968eda45-a227-4b94-be3c-78ea31953b11',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#109): API board polled {
+  boardId: 'eda33cba-74c7-4a74-8ece-3a4571d595d6',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-ddc8e2b7-1f24-48aa-946e-4f33302d30d0',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#110): API board polled {
+  boardId: 'cd82794e-bd10-453d-9509-77bfe10af0bb',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-ef430a2c-f9fb-4ba1-aa57-04097fea0f55',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#111): API board polled {
+  boardId: '206e62a0-3aaa-476e-b0d4-b7899695b296',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-bbdb7415-1f3d-4511-abf0-05330f289fb7',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#112): API board polled {
+  boardId: '9d9620cc-07a1-4f6e-8d54-e2cac634143a',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-7fb695a6-c384-4407-b5ed-9fb3b5bf7ef6',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#113): API board polled {
+  boardId: '28f27363-2139-4692-a3a8-acb6117ef4e7',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-bd5294a7-1df8-4880-9bde-63e034142e2a',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#114): API board polled {
+  boardId: 'f4d7ea7d-d2c4-45ad-bcdb-751e7276d3da',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-5a722c2f-e8aa-49dc-a3a1-2a7b2c402182',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#115): API board polled {
+  boardId: 'cd862266-c338-49da-ab3d-d36378cf8b5b',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-0c080726-1221-425d-b99b-7f6f45eb733a',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+[00:00:00.000] INFO (#116): API board polled {
+  boardId: 'e38b0eeb-b3e9-44e0-a254-1879d48705ae',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-807754ac-0ec6-4fd5-9a9a-56b4df584a8a',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+  ✔ two runs at the same time poll disjoint boards (45.280159ms)
+[00:00:00.000] ERROR (#136): API board poll failed BoardFetchError: 
+    at Object.fetchJobs (file:///srv/eval/work/packages/api-boards/src/eval-hidden-schedule.test.ts:69:25)
+    at file:///srv/eval/work/packages/api-boards/src/board-pipeline.ts:100:36 {
+  [cause]: Error: offline
+      at Object.fetchJobs (file:///srv/eval/work/packages/api-boards/src/eval-hidden-schedule.test.ts:69:96)
+      at file:///srv/eval/work/packages/api-boards/src/board-pipeline.ts:100:36
+} { boardId: 'fe141fbd-5111-48fc-be12-6b135fc85c86' }
+[00:00:00.000] INFO (#137): API board polled {
+  boardId: 'be73d6ff-6db6-415a-8dd5-3c68a28af10c',
+  provider: 'greenhouse',
+  url: 'https://boards.greenhouse.io/eval-46d65e7f-4f5c-4dd8-929f-716a60afa644',
+  fetched: 0,
+  inserted: 0,
+  durationMs: 0
+}
+  ✔ a failing board does not stop the others and waits for its next run (31.217003ms)
+✔ scheduled polling (issue #83) (210.402734ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 867.027618
+
+
+## P2P (pnpm test с тестами base)
+
+
+> job-market@ db:migrate:test /srv/eval/work
+> pnpm --filter @job-market/web db:migrate:test
+
+
+> @job-market/web@0.0.0 db:migrate:test /srv/eval/work/apps/web
+> NODE_ENV=test node scripts/migrate.ts
+
+База localhost/job_market_test (test)
+Migrations applied
+
+> job-market@ test /srv/eval/work
+> turbo run test --continue
+
+
+   • Packages in scope: @job-market/api-boards, @job-market/database, @job-market/geo, @job-market/oxfmt-config, @job-market/oxlint-config, @job-market/typescript-config, @job-market/vacancies, @job-market/web
+   • Running test in 8 packages
+   • Remote caching disabled
+
+::group::@job-market/geo:test
+cache hit, replaying logs 7dec01bdb115fea0
+
+> @job-market/geo@0.0.0 test /srv/eval/work/packages/geo
+> NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts' 'scripts/**/*.test.ts'
+
+▶ buildCountriesModule
+  ✔ lists the codes of the migration, sorted (5.979512ms)
+  ✔ builds the committed src/generated/countries.ts from its own codes (12.739048ms)
+✔ buildCountriesModule (23.316652ms)
+▶ downloadGeonames
+  ✔ a broken download is an error and leaves nothing in the cache (187.534675ms)
+  ✔ a file already in the cache is not downloaded again (15.972159ms)
+  ✔ refresh downloads the file again (40.036506ms)
+✔ downloadGeonames (264.940638ms)
+▶ geo data
+  ✔ the migration loaded all countries and cities (189.896263ms)
+  ✔ country codes in the database match COUNTRY_CODES (63.868973ms)
+  ✔ applying the migration again changes nothing (5482.468452ms)
+  ✔ a city missing from a snapshot is archived and restored when it returns (450.700104ms)
+✔ geo data (6189.034175ms)
+▶ readGeonames
+  ✔ drops city parts and historical places but keeps a small capital (22.048938ms)
+  ✔ drops codes removed from ISO 3166-1 but keeps Kosovo (3.943868ms)
+  ✔ skips historical names and keeps colloquial ones (5.445168ms)
+  ✔ takes names on ru, en and the first language of the country only (3.958209ms)
+  ✔ keeps one alias per normalized name (3.596898ms)
+  ✔ country aliases include alpha-2 and alpha-3 codes (6.857485ms)
+  ✔ picks the preferred display name and never a colloquial one (1.035519ms)
+  ✔ a row with a missing column is a parse error with its line (8.215493ms)
+  ✔ a country from the previous countries.ts missing in countryInfo stops the build (0.647111ms)
+✔ readGeonames (59.598227ms)
+▶ manual geo data
+  ✔ regions and their countries in the database match regions.ts (157.043503ms)
+  ✔ manual aliases lead to their places (53.838234ms)
+  ✔ a region removed from regions.ts is archived, geonames names stay (252.013837ms)
+✔ manual geo data (466.948961ms)
+▶ buildManualSql
+  ✔ an unknown country code in a region is an error (1.66707ms)
+  ✔ a region without countries is an error (0.64885ms)
+  ✔ a repeated region code is an error (2.607252ms)
+  ✔ an unknown country code in a manual alias is an error (4.686113ms)
+  ✔ region names that normalize the same become one alias (1.277569ms)
+✔ buildManualSql (16.055112ms)
+▶ buildGeonamesSql
+  ✔ doubles quotes inside string literals (3.841977ms)
+  ✔ splits rows into inserts of 1 000 (20.515852ms)
+  ✔ every statement is separated by a breakpoint and ends with a semicolon (0.557075ms)
+  ✔ drops every temporary table it creates (1.367391ms)
+✔ buildGeonamesSql (38.386996ms)
+▶ formatPlace
+  ✔ a city with names in ru and en (1.119709ms)
+  ✔ a city without a name in the locale shows its GeoNames name (0.280005ms)
+  ✔ a city without names shows its country (0.233176ms)
+  ✔ a region from regions.ts and an unknown region code (0.233397ms)
+  ✔ anywhere (0.204415ms)
+✔ formatPlace (12.945683ms)
+▶ ancestors
+  ✔ a city in DE goes up through its country and regions, narrowest first (13.059658ms)
+  ✔ a country outside every region has only anywhere (0.257441ms)
+  ✔ a region is covered by regions with all its countries (0.535521ms)
+  ✔ an unknown region is covered only by anywhere (0.463311ms)
+  ✔ anywhere has no ancestors (0.243697ms)
+✔ ancestors (18.678439ms)
+▶ covers
+  ✔ europe covers dach, eu does not: CH is not in the EU (0.397545ms)
+  ✔ a place covers itself (0.537512ms)
+  ✔ a country covers its city, not a city elsewhere (0.419306ms)
+✔ covers (1.888725ms)
+▶ regionsOf
+  ✔ regions of a country, narrowest first (0.21476ms)
+✔ regionsOf (0.378068ms)
+✔ дефис — пробел, регистр нижний (3.512895ms)
+✔ диакритика снимается (0.595725ms)
+✔ ß и ẞ — ss (0.280362ms)
+✔ ё — е (0.216967ms)
+✔ «й» и «и» совпадают: NFKD снимает краткую (0.271737ms)
+✔ точки и лишние пробелы убираются (0.189922ms)
+✔ строка без букв и цифр — пустая (0.230937ms)
+✔ цифры остаются (0.132332ms)
+▶ placeKey and parsePlaceKey
+  ✔ city survives a round trip (7.413124ms)
+  ✔ country survives a round trip (0.222897ms)
+  ✔ region survives a round trip (0.186432ms)
+  ✔ anywhere survives a round trip (0.155528ms)
+  ✔ a city place keeps only its id in the key (0.21422ms)
+  ✔ «city:abc» is an invalid key (0.183412ms)
+  ✔ «city:» is an invalid key (0.273267ms)
+  ✔ «country:XX» is an invalid key (0.63521ms)
+  ✔ «country:de» is an invalid key (0.366848ms)
+  ✔ «region:EU» is an invalid key (1.324217ms)
+  ✔ «planet:1» is an invalid key (0.148189ms)
+  ✔ «» is an invalid key (0.143038ms)
+✔ placeKey and parsePlaceKey (16.007443ms)
+▶ resolvePlaces
+  ✔ answers every input in order (81.579546ms)
+  ✔ a city is picked by population only when it is five times bigger (34.417913ms)
+  ✔ a recognised country narrows the cities (19.205221ms)
+  ✔ a field is searched only among its kind of places (23.459108ms)
+  ✔ worldwide phrases in any field are anywhere (1.889756ms)
+  ✔ a city carries its country and names (20.007929ms)
+  ✔ an archived city is not found (53.726582ms)
+  ✔ an empty batch and anywhere-only inputs do not query the database (4.483505ms)
+  ✔ a batch of inputs is resolved with one query (21.923093ms)
+✔ resolvePlaces (263.578458ms)
+▶ searchPlaces
+  ✔ countries and regions first, then cities by population (65.629017ms)
+  ✔ regions come before countries (20.888557ms)
+  ✔ a place matched by several names appears once (38.063741ms)
+  ✔ a query shorter than two characters does not query the database (1.817262ms)
+✔ searchPlaces (128.276343ms)
+ℹ tests 77
+ℹ suites 14
+ℹ pass 77
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7881.89325
+::endgroup::
+::group::@job-market/vacancies:test
+cache hit, replaying logs e885ac34a034f7fd
+
+> @job-market/vacancies@0.0.0 test /srv/eval/work/packages/vacancies
+> NODE_ENV=test node --env-file=.env.test --test 'src/**/*.test.ts'
+
+▶ CurrencyRateFetcher
+  ✔ turns the captured response into USD per unit of three-letter codes (117.289938ms)
+  ✔ a non-2xx status fails (6.24353ms)
+  ✔ a response off the schema fails (6.807964ms)
+✔ CurrencyRateFetcher (134.939705ms)
+▶ latestUsdRate
+  ✔ takes the rate of that day (104.495181ms)
+  ✔ takes the latest earlier rate (28.315935ms)
+  ✔ takes the latest rate after the last load (23.57741ms)
+  ✔ takes nothing before the first load (32.95865ms)
+  ✔ takes nothing for a currency without rates (29.322543ms)
+✔ latestUsdRate (366.428774ms)
+▶ vacancyFingerprint
+  ✔ ignores case, punctuation and spacing of the company and the title (5.795554ms)
+  ✔ differs for another company or another title (0.350142ms)
+✔ vacancyFingerprint (10.46155ms)
+▶ normalizeSalary
+  ✔ keeps a sensible range and tidies the currency and the raw text (2.107591ms)
+  ✔ keeps a range with one bound and drops a bound that is not positive (0.286365ms)
+  ✔ a salary with no bounds is dropped (0.203507ms)
+  ✔ a salary with negative bounds is dropped (0.172842ms)
+  ✔ a salary with min above max is dropped (0.138624ms)
+  ✔ a salary with no currency is dropped (0.140177ms)
+  ✔ a salary with a currency that is not ISO 4217 is dropped (0.153003ms)
+✔ normalizeSalary (5.408527ms)
+▶ salaryMonthUsd
+  ✔ multiplies a hour salary by 173 and the rate (5.300222ms)
+  ✔ multiplies a day salary by 21 and the rate (3.037509ms)
+  ✔ multiplies a week salary by 4.33 and the rate (0.188491ms)
+  ✔ multiplies a month salary by 1 and the rate (0.153563ms)
+  ✔ a year salary is divided by 12 (0.222116ms)
+  ✔ a missing bound stays null on its own (0.22861ms)
+  ✔ without a rate both bounds are null (0.314416ms)
+  ✔ USD takes rate 1 without a stored rate (0.43145ms)
+  ✔ without a period or a salary both bounds are null (0.756739ms)
+✔ salaryMonthUsd (15.764626ms)
+▶ saveVacancy
+  ✔ weights the title A, the company B, the extracted sections C and the source description D (271.050463ms)
+✔ saveVacancy (274.670718ms)
+ℹ tests 27
+ℹ suites 6
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2509.52336
+::endgroup::
+::group::@job-market/api-boards:test
+cache miss, executing df0d35c31fcb4795
+
+> @job-market/api-boards@0.0.0 test /srv/eval/work/packages/api-boards
+> NODE_ENV=test node --env-file=.env.test --test --test-concurrency=1 'src/**/*.test.ts'
+
+▶ BoardFetcher for Greenhouse
+  ✔ maps the captured Airbnb response to board jobs (48.343537ms)
+  ✔ a non-2xx status fails with BoardFetchError (3.157289ms)
+  ✔ a redirect fails with BoardFetchError (1.966142ms)
+  ✔ a response off the schema fails with BoardFetchError (2.119347ms)
+  ✔ a response that is not JSON fails with BoardFetchError (6.477275ms)
+  ✔ a board url without a token fails with BoardFetchError (0.521077ms)
+  ✔ a board url on another host fails with BoardFetchError (0.374311ms)
+  ✔ a network failure fails with BoardFetchError (1.223928ms)
+  ✔ a response slower than 30 seconds fails with BoardFetchError (8.877383ms)
+✔ BoardFetcher for Greenhouse (74.722812ms)
+▶ claimDueBoards
+  ✔ takes due boards oldest first and moves them by their interval (147.451881ms)
+  ✔ takes no more boards than the limit, oldest first (59.023846ms)
+  ✔ does not take a disabled board (26.106538ms)
+  ✔ two concurrent claims take disjoint boards (43.194025ms)
+✔ claimDueBoards (277.246893ms)
+▶ runBoardPipeline
+  ✔ polls only due boards and polls a board again after its interval (78.836412ms)
+  ✔ a repeated poll updates the rows of the board instead of adding new ones (62.843375ms)
+  ✔ a failed board is logged and counted, the other boards are polled (69.564649ms)
+✔ runBoardPipeline (211.950452ms)
+▶ RawJobExtractor.extract
+  ✔ returns the answer of the model (16.548355ms)
+  ✔ an answer with a language that is not ISO 639-1 fails the vacancy, not the database (4.886812ms)
+  ✔ an answer with experience above 30 years fails the vacancy, not the database (2.912963ms)
+  ✔ an answer with a seniority outside the list fails the vacancy, not the database (2.663765ms)
+  ✔ a model that does not answer in 60 s is TimeoutError (2.792883ms)
+✔ RawJobExtractor.extract (31.290692ms)
+▶ runRawJobParsing
+  ✔ writes a vacancy for a pending raw job and links the row to it (98.415406ms)
+[00:32:44.784] WARN (#57): API raw job parse failed effect/ai/AiError/AiError: test.generateObject: Structured output validation failed: answer does not match the schema
+    at Module.make (file:///srv/eval/work/node_modules/.pnpm/effect@4.1.4/node_modules/effect/dist/ai/AiError.js:1440:31)
+    at Object.extract (file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.test.ts:74:21)
+    at Object.<anonymous> (file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.ts:44:49) {
+  [cause]: effect/ai/AiError/StructuredOutputError: Structured output validation failed: answer does not match the schema
+      at Object.extract (file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.test.ts:77:23)
+      at Object.<anonymous> (file:///srv/eval/work/packages/api-boards/src/raw-job-parsing.ts:44:49)
+} { rawJobId: 'd3f7fb51-a210-47dd-bc57-74b3c9090726' }
+  ✔ a failed extraction marks only its row failed, the others are parsed (59.368231ms)
+  ✔ a raw job linked by a parallel run keeps its vacancy and gets no second one (64.093327ms)
+  ✔ a model outage stops the run and leaves the rows pending (31.813743ms)
+✔ runRawJobParsing (255.308146ms)
+▶ vacancyDraftOf
+  ✔ takes the source, the title and the company from the raw job, not from the model (1.08997ms)
+  ✔ a workplace from the provider wins over the model (0.209346ms)
+  ✔ a salary from the provider goes as is with the source provider (0.516065ms)
+  ✔ a salary of the model is normalized and has the source text (0.12771ms)
+  ✔ no salary or a nonsense salary of the model leaves the salary and its source empty (0.229275ms)
+✔ vacancyDraftOf (3.327527ms)
+ℹ tests 30
+ℹ suites 6
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3479.618525
+::endgroup::
+
+ Tasks:    3 successful, 3 total
+Cached:    2 cached, 3 total
+  Time:    3.804s 
+

@@ -1,17 +1,44 @@
 import { Db, boards, rawJobs } from '@job-market/database';
-import { eq, sql } from 'drizzle-orm';
-import { Clock, Effect } from 'effect';
+import { sql } from 'drizzle-orm';
+import { Cause, Clock, DateTime, Effect } from 'effect';
 
 import { BoardFetcher } from './board-fetcher.ts';
 import type { Board, BoardRawJob } from './board-job.ts';
 
-const listEnabledBoards = Effect.fn('listEnabledBoards')(function* () {
+// Крон-роут `api-boards` живёт до 300 с (`maxDuration`). Взятые доски
+// опрашиваются одной волной: запрос к провайдеру ограничен 30 с, опрос с
+// записью укладывается примерно в 30 с. Разбору вакансий в том же запуске
+// остаётся до 240 с: 20 строк по 5 параллельно с таймаутом модели 60 с.
+const BOARDS_PER_RUN = 10;
+const POLL_CONCURRENCY = 10;
+
+export const claimDueBoards = Effect.fn('claimDueBoards')(function* (
+  limit: number,
+) {
   const db = yield* Db;
-  return yield* db
-    .select({ id: boards.id, provider: boards.provider, url: boards.url })
-    .from(boards)
-    .where(eq(boards.enabled, true))
-    .orderBy(boards.createdAt, boards.id);
+  const now = sql`${DateTime.formatIso(yield* DateTime.now)}::timestamptz`;
+  // MATERIALIZED: выбор досок с LIMIT вычисляется один раз. Подзапрос внутри
+  // UPDATE планировщик может перевыполнить и взять больше `limit` досок.
+  return yield* db.execute<Board & { readonly id: string }>(
+    sql`
+      WITH due AS MATERIALIZED (
+        SELECT id, next_run_at FROM ${boards}
+        WHERE enabled AND next_run_at <= ${now}
+        ORDER BY next_run_at, id
+        LIMIT ${limit}
+        FOR UPDATE SKIP LOCKED
+      ), claimed AS (
+        UPDATE ${boards} AS board
+        SET next_run_at = ${now} + board.interval_minutes * interval '1 minute',
+          updated_at = now()
+        FROM due
+        WHERE board.id = due.id
+        RETURNING board.id, board.provider, board.url, due.next_run_at AS due_at
+      )
+      SELECT id, provider, url FROM claimed ORDER BY due_at, id
+    `,
+    'objects',
+  );
 });
 
 const upsertBoardRawJobs = Effect.fn('upsertBoardRawJobs')(function* (
@@ -59,6 +86,7 @@ export type BoardPoll = {
 
 export type BoardPipelineRun = {
   readonly boards: number;
+  readonly failed: number;
   readonly fetched: number;
   readonly inserted: number;
   readonly polls: readonly BoardPoll[];
@@ -83,13 +111,25 @@ const pollBoard = Effect.fn('pollBoard')(function* (
   return poll;
 });
 
+const pollBoardOrLog = (board: Board & { readonly id: string }) =>
+  pollBoard(board).pipe(
+    Effect.catch((error) =>
+      Effect.logError('API board poll failed', Cause.fail(error)).pipe(
+        Effect.annotateLogs({ boardId: board.id }),
+        Effect.as(null),
+      ),
+    ),
+  );
+
 export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
-  const enabledBoards = yield* listEnabledBoards();
-  const polls = yield* Effect.forEach(enabledBoards, pollBoard, {
-    concurrency: 1,
+  const dueBoards = yield* claimDueBoards(BOARDS_PER_RUN);
+  const outcomes = yield* Effect.forEach(dueBoards, pollBoardOrLog, {
+    concurrency: POLL_CONCURRENCY,
   });
+  const polls = outcomes.filter((poll) => poll !== null);
   const summary: BoardPipelineRun = {
-    boards: polls.length,
+    boards: dueBoards.length,
+    failed: dueBoards.length - polls.length,
     fetched: polls.reduce((sum, poll) => sum + poll.fetched, 0),
     inserted: polls.reduce((sum, poll) => sum + poll.inserted, 0),
     polls,

@@ -17,9 +17,9 @@ const cronRuntime = runtimeFor(
 );
 
 const runCron = Effect.fn('runCron')(function* () {
-  const { boards, fetched, inserted } = yield* runBoardPipeline();
+  const { boards, failed, fetched, inserted } = yield* runBoardPipeline();
   const parsing = yield* runRawJobParsing();
-  return { boards, fetched, inserted, parsing };
+  return { boards, failedBoards: failed, fetched, inserted, parsing };
 });
 
 export async function GET(request: Request): Promise<Response> {
