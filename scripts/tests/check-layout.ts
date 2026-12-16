@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { basename, dirname } from 'node:path';
 
-// Тесты и их утилиты лежат в папке spec рядом с модулем, а не среди файлов кода.
-// Скрытые тесты эвалов (evals/tasks) — снимки старых коммитов, их не трогаем.
+const EVAL_COMMIT_SNAPSHOTS = 'evals/tasks/';
+
 function misplacedTests(): readonly string[] {
   return execFileSync('git', [
       'ls-files',
@@ -15,7 +15,7 @@ function misplacedTests(): readonly string[] {
     encoding: 'utf8',
   })
     .split('\n')
-    .filter((path) => path !== '' && !path.startsWith('evals/tasks/'))
+    .filter((path) => path !== '' && !path.startsWith(EVAL_COMMIT_SNAPSHOTS))
     .filter((path) => basename(dirname(path)) !== 'spec');
 }
 
