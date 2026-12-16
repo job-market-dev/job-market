@@ -26,19 +26,16 @@
 - **Эффект запускает только `runEffect` из `apps/web/src/runtime.ts`, он же пишет в лог итог и сбой.** Точка входа (роут, крон, страница, скрипт) — `Effect.fn`, а не сервис; её рантайм — константа модуля точки входа. Своих обёрток с `Effect.exit` и логом итога не пиши: `Effect.run*`, `Effect.exit`, `Exit.*` вне `runtime.ts`, скриптов и тестов запрещает линтер.
 
 ```ts
-// scheduler/run.method.ts
-export const run = Effect.gen(function* () {
-  const boards = yield* Boards;
-  const fetcher = yield* Fetcher;
-  return Effect.fn('Scheduler.run')(function* () {
-    const due = yield* boards.claimDue(BOARDS_PER_RUN);
-    return yield* Effect.forEach(due, (board) => fetcher.run(board), { concurrency: POLL_CONCURRENCY });
-  });
-});
-
-// scheduler/scheduler.ts
 export class Scheduler extends Context.Service<Scheduler>()('@job-market/boards/Scheduler', {
-  make: Effect.all({ run }),
+  make: Effect.gen(function* () {
+    const boards = yield* Boards;
+    const fetcher = yield* Fetcher;
+    const run = Effect.fn('Scheduler.run')(function* () {
+      const due = yield* boards.claimDue(BOARDS_PER_RUN);
+      return yield* Effect.forEach(due, (board) => fetcher.run(board), { concurrency: POLL_CONCURRENCY });
+    });
+    return { run };
+  }),
 }) {
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
   static readonly layer = this.layerWithoutDependencies.pipe(Layer.provide([Boards.layer, Fetcher.layer]));
@@ -50,13 +47,6 @@ const run = await runEffect(cronRuntime, Scheduler.use((scheduler) => scheduler.
   name: 'API boards run',
 });
 ```
-
-### Методы сервиса
-
-- **Каждый метод — свой файл `<метод>.method.ts`.** Файл экспортирует конструктор метода под именем метода: `Effect.gen`, который берёт зависимости через `yield*` и возвращает `Effect.fn('<Сервис>.<метод>')`. Помощникам с `yield* Db` базу отдаёт второй аргумент: `Effect.provideService(Db, db)`.
-- **`make` только собирает методы:** `make: Effect.all({ list, facets, save })` или `Effect.gen` с `list: yield* list`. Тела метода, `Effect.fn` и стрелок в `make` нет — `pnpm check` (правило `no-method-body-in-make`, пока для `packages/vacancies`).
-- **Метод зовут только через сервис.** Файл `.method.ts` импортирует только файл с `Context.Service`, вход пакета его не экспортирует — `pnpm check` (`method-only-in-service`).
-- **Нет `Effect.fn`, которая только зовёт другую функцию и возвращает её результат** — `pnpm check` (`no-pass-through-effect-fn`). Вместо обёртки перенеси тело в конструктор метода.
 
 ### Имена
 
@@ -77,7 +67,7 @@ const run = await runEffect(cronRuntime, Scheduler.use((scheduler) => scheduler.
 
 | Нужно | Пиши | Не пиши |
 | --- | --- | --- |
-| функция с эффектом | `Effect.fn('имя')(function* (...) { ... })`; метод сервиса — конструктор в `.method.ts` | функцию, которая возвращает `Effect.gen` |
+| функция с эффектом | `Effect.fn('имя')(function* (...) { ... })` | функцию, которая возвращает `Effect.gen` |
 | настройка, секрет | `Config`, секрет — `Config.Redacted` | `process.env` |
 | текущее время | `Clock`, `DateTime` | `Date.now()`, `new Date()` — ломают `TestClock` |
 | повтор, таймаут | `Schedule`, `Effect.timeout` | `setTimeout` |

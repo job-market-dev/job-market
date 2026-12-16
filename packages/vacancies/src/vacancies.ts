@@ -10,12 +10,14 @@ import { save } from './save.method.ts';
 export class Vacancies extends Context.Service<Vacancies>()(
   '@job-market/vacancies/Vacancies',
   {
-    make: Effect.all({
-      loadOccupationLeaves,
-      locatePlaces,
-      save,
-      list,
-      facets,
+    make: Effect.gen(function* () {
+      return {
+        loadOccupationLeaves: yield* loadOccupationLeaves,
+        locatePlaces: yield* locatePlaces,
+        save: yield* save,
+        list: yield* list,
+        facets: yield* facets,
+      };
     }),
   },
 ) {

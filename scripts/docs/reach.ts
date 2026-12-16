@@ -116,10 +116,7 @@ function referencedDeclarations(
   const rootFile = root.getSourceFile();
   root.forEachDescendant((node) => {
     if (!Node.isIdentifier(node)) return;
-    const parent = node.getParent();
-    const symbol = Node.isShorthandPropertyAssignment(parent)
-      ? parent.getValueSymbol()
-      : node.getSymbol();
+    const symbol = node.getSymbol();
     if (symbol === undefined) return;
     const target = symbol.isAlias()
       ? (symbol.getAliasedSymbol() ?? symbol)

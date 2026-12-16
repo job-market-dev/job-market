@@ -5,7 +5,11 @@ import { fetchUsdRates } from './fetch-usd-rates.method.ts';
 
 export class CurrencyRateFetcher extends Context.Service<CurrencyRateFetcher>()(
   '@job-market/vacancies/CurrencyRateFetcher',
-  { make: Effect.all({ fetchUsdRates }) },
+  {
+    make: Effect.gen(function* () {
+      return { fetchUsdRates: yield* fetchUsdRates };
+    }),
+  },
 ) {
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
 
