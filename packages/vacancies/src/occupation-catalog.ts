@@ -1,11 +1,11 @@
 import { Db, occupations } from '@job-market/database';
-import type { OccupationRow } from '@job-market/database';
+import type { Occupation } from '@job-market/database';
 import { Effect } from 'effect';
 
 const UNSORTED_OCCUPATION_ID = 'root';
 
 export type OccupationNode = Pick<
-  OccupationRow,
+  Occupation,
   'id' | 'parentId' | 'name' | 'description' | 'archivedAt'
 >;
 

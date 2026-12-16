@@ -25,8 +25,8 @@ erDiagram
   geo_regions |o--o{ geo_aliases : "region_code"
   geo_cities |o--o{ geo_aliases : "city_id"
   companies ||--o{ api_boards_boards : "company_id"
-  api_boards_boards ||--o{ api_boards_raw_jobs : "board_id"
-  vacancies |o--o| api_boards_raw_jobs : "vacancy_id"
+  api_boards_boards ||--o{ api_boards_provider_vacancies : "board_id"
+  vacancies |o--o| api_boards_provider_vacancies : "vacancy_id"
   vacancies {
     uuid id PK
     text source
@@ -177,7 +177,7 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
-  api_boards_raw_jobs {
+  api_boards_provider_vacancies {
     uuid id PK
     uuid board_id FK
     text external_id
@@ -209,12 +209,14 @@ erDiagram
 
 ### vacancies
 
-Вакансия, извлечённая из строки источника. Ссылку держит строка источника (`api_boards.raw_jobs.vacancy_id`), а вакансия знает только вид источника; ссылка, дата и название источника скопированы сюда, чтобы лента и поиск читали одну таблицу. Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.
+Вакансия, извлечённая из строки источника. Ссылку держит строка источника (`api_boards.provider_vacancies.vacancy_id`), а вакансия знает только вид источника; ссылка, дата и название источника скопированы сюда, чтобы лента и поиск читали одну таблицу. Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.
+
+Тип строки — `Vacancy`, новой строки для вставки — `NewVacancy` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id вакансии. |
-| `source` | `text` | NOT NULL |  | Вид источника: `api` — строка `api_boards.raw_jobs` с этим `vacancy_id`. |
+| `source` | `text` | NOT NULL |  | Вид источника: `api` — строка `api_boards.provider_vacancies` с этим `vacancy_id`. |
 | `source_url` | `text` | NOT NULL |  | Ссылка на вакансию в источнике. |
 | `source_name` | `text` | NOT NULL |  | Название источника: для доски — `api_boards.boards.name`. |
 | `posted_at` | `timestamptz` | NOT NULL |  | Первая публикация в источнике. |
@@ -241,7 +243,7 @@ erDiagram
 | `contract_types` | `text[]` | NOT NULL | `'{}'::text[]` | Форма найма: `employee` — штат, `contractor` — контракт или B2B, `freelance` — проект, `temporary` — срочный найм. |
 | `salary_min` | `numeric` | NULL |  | Нижняя граница базовой вилки, как в источнике. |
 | `salary_max` | `numeric` | NULL |  | Верхняя граница базовой вилки, как в источнике. |
-| `salary_currency` | `text` | NULL |  | Валюта вилки: из текста — код ISO 4217 заглавными, от провайдера — как в `api_boards.raw_jobs.salary_currency`, без проверки. |
+| `salary_currency` | `text` | NULL |  | Валюта вилки: из текста — код ISO 4217 заглавными, от провайдера — как в `api_boards.provider_vacancies.salary_currency`, без проверки. |
 | `salary_period` | `text` | NULL |  | Период вилки: `hour`, `day`, `week`, `month`, `year`. |
 | `salary_gross` | `boolean` | NULL |  | `true` — до налогов, `false` — на руки; NULL — не сказано. |
 | `salary_source` | `text` | NULL |  | Откуда вилка: `provider` — из полей API, `text` — из описания. |
@@ -290,6 +292,8 @@ erDiagram
 
 Навык вакансии: как в тексте и, если узнан, ссылка на справочник `skills`. Сейчас таблицу ничто не пишет: разбор навыки не извлекает.
 
+Тип строки — `VacancySkill`, новой строки для вставки — `NewVacancySkill` (`@job-market/database`).
+
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `vacancy_id` **PK, FK** | `uuid` | NOT NULL |  | Вакансия; навыки удаляются вместе с ней. → `vacancies.id`, `ON DELETE CASCADE`. |
@@ -305,6 +309,8 @@ erDiagram
 ### vacancy_locations
 
 Место вакансии, сведённое к гео-справочнику: регион, страна или город вместе со страной. Нераспознанное место хранится только текстом; «откуда угодно» строкой не хранится, а ставит `vacancies.is_remote_from_anywhere`.
+
+Тип строки — `VacancyLocation`, новой строки для вставки — `NewVacancyLocation` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -333,6 +339,8 @@ erDiagram
 
 Компания-работодатель: владелец досок и компания вакансий.
 
+Тип строки — `Company`, новой строки для вставки — `NewCompany` (`@job-market/database`).
+
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id компании. |
@@ -347,6 +355,8 @@ erDiagram
 ### occupations
 
 Узел дерева профессий: домен, направление или конкретная профессия. Корень один — `root`, он же «отнести некуда».
+
+Тип строки — `Occupation`, новой строки для вставки — `NewOccupation` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -368,6 +378,8 @@ erDiagram
 
 Справочник навыков, на который ссылаются навыки вакансий.
 
+Тип строки — `Skill`, новой строки для вставки — `NewSkill` (`@job-market/database`).
+
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id навыка. |
@@ -381,6 +393,8 @@ erDiagram
 ### currency_rates
 
 Курс валюты к доллару на день: по нему считаются `vacancies.salary_month_min_usd` и `salary_month_max_usd`.
+
+Тип строки — `CurrencyRate`, новой строки для вставки — `NewCurrencyRate` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -396,6 +410,8 @@ erDiagram
 ### geo_countries
 
 Страна гео-справочника: строка `countryInfo` GeoNames. Пишет только миграция `geo:build`.
+
+Тип строки — `GeoCountry`, новой строки для вставки — `NewGeoCountry` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -417,6 +433,8 @@ erDiagram
 
 Регион найма из нескольких стран: «ЕС», «DACH». Задаёт `packages/geo/src/regions.ts`.
 
+Тип строки — `GeoRegion`, новой строки для вставки — `NewGeoRegion` (`@job-market/database`).
+
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `code` **PK** | `text` | NOT NULL |  | Код региона: `eu`, `dach`. |
@@ -433,6 +451,8 @@ erDiagram
 
 Страна в составе региона найма.
 
+Тип строки — `GeoRegionCountry`, новой строки для вставки — `NewGeoRegionCountry` (`@job-market/database`).
+
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `region_code` **PK, FK** | `text` | NOT NULL |  | Регион; удаление региона удаляет его состав. → `geo_regions.code`, `ON DELETE CASCADE`. |
@@ -445,6 +465,8 @@ erDiagram
 ### geo_cities
 
 Город гео-справочника: строка `cities15000` GeoNames (от 15 000 жителей или столица).
+
+Тип строки — `GeoCity`, новой строки для вставки — `NewGeoCity` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -469,6 +491,8 @@ erDiagram
 ### geo_aliases
 
 Написание места, по которому его узнают в тексте: «Питер», «UK», «EU». Ссылается ровно на одно место — страну, регион или город.
+
+Тип строки — `GeoAlias`, новой строки для вставки — `NewGeoAlias` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -496,6 +520,8 @@ erDiagram
 
 Доска вакансий одной компании у провайдера с открытым API (Greenhouse, Ashby) и расписание её опроса.
 
+Тип строки — `Board`, новой строки для вставки — `NewBoard` (`@job-market/database`).
+
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
 | `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id доски. |
@@ -522,9 +548,11 @@ erDiagram
 | CHECK `boards_consecutive_failures_check` | `"consecutive_failures" >= 0` | Счётчик сбоев не отрицательный. |
 | INDEX `boards_next_run_at_index` | `(next_run_at) WHERE "enabled"` | Поиск включённых досок, которые пора опросить. |
 
-### api_boards.raw_jobs
+### api_boards.provider_vacancies
 
 Вакансия с доски, как её отдал API провайдера, и статус её разбора в `vacancies`.
+
+Тип строки — `ProviderVacancy`, новой строки для вставки — `NewProviderVacancy` (`@job-market/database`).
 
 | Столбец | Тип | NULL | По умолчанию | Описание |
 | --- | --- | --- | --- | --- |
@@ -555,12 +583,12 @@ erDiagram
 
 | Ограничение | Условие | Смысл |
 | --- | --- | --- |
-| UNIQUE `raw_jobs_vacancy_id_unique` | `(vacancy_id)` | У вакансии один источник; индекс служит и выборке строки по вакансии. |
-| UNIQUE `raw_jobs_board_id_external_id_unique` | `(board_id, external_id)` | Одна вакансия доски — одна строка; по этому ключу опрос обновляет строку. |
-| CHECK `raw_jobs_vacancy_id_check` | `"vacancy_id" IS NULL OR "status" = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
-| CHECK `raw_jobs_status_check` | `"status" IN ('pending', 'done', 'failed')` | Только известные статусы (`RAW_JOB_STATUSES`). |
-| CHECK `raw_jobs_workplace_check` | `"workplace" IN ('remote', 'hybrid', 'onsite')` | Только известные форматы работы (`WORKPLACES`). |
-| CHECK `raw_jobs_salary_period_check` | `"salary_period" IN ('hour', 'day', 'week', 'month', 'year')` | Только известные периоды вилки (`SALARY_PERIODS`). |
-| CHECK `raw_jobs_last_error_check` | `("status" = 'failed') = ("last_error" IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
-| INDEX `raw_jobs_pending_index` | `(board_id) WHERE "status" = 'pending'` | Неразобранные строки доски. |
-| INDEX `raw_jobs_open_index` | `(board_id) WHERE "closed_at" IS NULL` | Открытые вакансии доски. |
+| UNIQUE `provider_vacancies_vacancy_id_unique` | `(vacancy_id)` | У вакансии один источник; индекс служит и выборке строки по вакансии. |
+| UNIQUE `provider_vacancies_board_id_external_id_unique` | `(board_id, external_id)` | Одна вакансия доски — одна строка; по этому ключу опрос обновляет строку. |
+| CHECK `provider_vacancies_vacancy_id_check` | `"vacancy_id" IS NULL OR "status" = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
+| CHECK `provider_vacancies_status_check` | `"status" IN ('pending', 'done', 'failed')` | Только известные статусы (`PROVIDER_VACANCY_STATUSES`). |
+| CHECK `provider_vacancies_workplace_check` | `"workplace" IN ('remote', 'hybrid', 'onsite')` | Только известные форматы работы (`WORKPLACES`). |
+| CHECK `provider_vacancies_salary_period_check` | `"salary_period" IN ('hour', 'day', 'week', 'month', 'year')` | Только известные периоды вилки (`SALARY_PERIODS`). |
+| CHECK `provider_vacancies_last_error_check` | `("status" = 'failed') = ("last_error" IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
+| INDEX `provider_vacancies_pending_index` | `(board_id) WHERE "status" = 'pending'` | Неразобранные строки доски. |
+| INDEX `provider_vacancies_open_index` | `(board_id) WHERE "closed_at" IS NULL` | Открытые вакансии доски. |

@@ -6,5 +6,5 @@ export const skills = snakeCase.table('skills', {
   name: text().notNull(),
 });
 
-export type SkillRow = typeof skills.$inferSelect;
-export type NewSkillRow = typeof skills.$inferInsert;
+export type Skill = typeof skills.$inferSelect;
+export type NewSkill = typeof skills.$inferInsert;
