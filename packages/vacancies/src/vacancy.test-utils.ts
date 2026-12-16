@@ -1,4 +1,4 @@
-import type { VacancyDraft } from './save-vacancy.ts';
+import type { VacancyDraft } from './vacancy-draft.ts';
 
 export const vacancyDraft: VacancyDraft = {
   source: 'api',

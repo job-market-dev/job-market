@@ -15,7 +15,7 @@ import {
 
 import {
   BOARD_PROVIDERS,
-  RAW_JOB_STATUSES,
+  PROVIDER_VACANCY_STATUSES,
   SALARY_PERIODS,
   WORKPLACES,
 } from '../../values.ts';
@@ -68,11 +68,11 @@ export const boards = apiBoards.table(
   ],
 );
 
-export type BoardRow = typeof boards.$inferSelect;
-export type NewBoardRow = typeof boards.$inferInsert;
+export type Board = typeof boards.$inferSelect;
+export type NewBoard = typeof boards.$inferInsert;
 
-export const rawJobs = apiBoards.table(
-  'raw_jobs',
+export const providerVacancies = apiBoards.table(
+  'provider_vacancies',
   {
     id: uuid().primaryKey().defaultRandom(),
     boardId: uuid()
@@ -97,9 +97,11 @@ export const rawJobs = apiBoards.table(
     contentHash: text().notNull(),
     closedAt: timestamp({ withTimezone: true }),
     vacancyId: uuid()
-      .unique('raw_jobs_vacancy_id_unique')
+      .unique('provider_vacancies_vacancy_id_unique')
       .references(() => vacancies.id, { onDelete: 'set null' }),
-    status: text({ enum: RAW_JOB_STATUSES }).notNull().default('pending'),
+    status: text({ enum: PROVIDER_VACANCY_STATUSES })
+      .notNull()
+      .default('pending'),
     attempts: integer().notNull().default(0),
     processedAt: timestamp({ withTimezone: true }),
     lastError: text(),
@@ -110,38 +112,38 @@ export const rawJobs = apiBoards.table(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    unique('raw_jobs_board_id_external_id_unique').on(
+    unique('provider_vacancies_board_id_external_id_unique').on(
       table.boardId,
       table.externalId,
     ),
     check(
-      'raw_jobs_vacancy_id_check',
+      'provider_vacancies_vacancy_id_check',
       sql`"vacancy_id" IS NULL OR "status" = 'done'`,
     ),
     check(
-      'raw_jobs_status_check',
-      sql`"status" IN (${sqlTextList(RAW_JOB_STATUSES)})`,
+      'provider_vacancies_status_check',
+      sql`"status" IN (${sqlTextList(PROVIDER_VACANCY_STATUSES)})`,
     ),
     check(
-      'raw_jobs_workplace_check',
+      'provider_vacancies_workplace_check',
       sql`"workplace" IN (${sqlTextList(WORKPLACES)})`,
     ),
     check(
-      'raw_jobs_salary_period_check',
+      'provider_vacancies_salary_period_check',
       sql`"salary_period" IN (${sqlTextList(SALARY_PERIODS)})`,
     ),
     check(
-      'raw_jobs_last_error_check',
+      'provider_vacancies_last_error_check',
       sql`("status" = 'failed') = ("last_error" IS NOT NULL)`,
     ),
-    index('raw_jobs_pending_index')
+    index('provider_vacancies_pending_index')
       .on(table.boardId)
       .where(sql`"status" = 'pending'`),
-    index('raw_jobs_open_index')
+    index('provider_vacancies_open_index')
       .on(table.boardId)
       .where(sql`"closed_at" IS NULL`),
   ],
 );
 
-export type RawJobRow = typeof rawJobs.$inferSelect;
-export type NewRawJobRow = typeof rawJobs.$inferInsert;
+export type ProviderVacancy = typeof providerVacancies.$inferSelect;
+export type NewProviderVacancy = typeof providerVacancies.$inferInsert;

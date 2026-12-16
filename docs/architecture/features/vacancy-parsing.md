@@ -1,6 +1,6 @@
 # Разбор вакансий моделью
 
-Превращает новую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. [Опрос досок](board-polling.md) кладёт id каждой новой строки в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `ProviderVacancyParser.parse`.
+Превращает новую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. [Опрос досок](board-polling.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `ProviderVacancyParser.parse`.
 
 ## Сценарий
 
@@ -25,7 +25,7 @@ sequenceDiagram
   RJ->>+D: SELECT provider_vacancies, boards, companies WHERE id
   D-->>-RJ: строка, доска и компания
   RJ-->>-P: ProviderVacancy
-  alt строка не pending
+  alt строки нет или она не pending
     P-->>R: skipped
   else строка pending
     P->>+V: loadOccupationLeaves()
@@ -95,7 +95,7 @@ sequenceDiagram
 
 - **Одно сообщение — одна строка.** В сообщении только `{ providerVacancyId }`: строку парсер читает сам через `ProviderVacancies.load`, поэтому в очереди нет копии данных, которая могла устареть. Сколько строк разбирается одновременно, решает очередь, а не код.
 - **Сбой одной вакансии и общий сбой различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` касаются только этой строки (`failsOnlyThisProviderVacancy`): `ProviderVacancies.markFailed`, ответ 200, повтора нет. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы — ответ 500: строка остаётся `pending`, и очередь доставит сообщение снова.
-- **Повтор сообщения безопасен.** Строка не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор или два одновременных сообщения не создают вторую вакансию.
+- **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет или она не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор или два одновременных сообщения не создают вторую вакансию.
 - **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `ProviderVacancies.link` идут внутри одной `Db.transaction` в `ProviderVacancyParser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
 - **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе.
 - **Профессия — лист дерева или `root`.** Модель выбирает id из листьев в системном промпте; `null`, не лист, архивный или неизвестный id при записи становятся `root`.
@@ -104,7 +104,7 @@ sequenceDiagram
 ## Код
 
 - `apps/web/src/app/api/queues/parse-provider-vacancy/route.ts` — точка входа: `handleCallback` из `@vercel/queue`, `ProviderVacancyParser.parse`.
-- `apps/web/vercel.json` — подписка роута на топик `parse-provider-vacancy` (`experimentalTriggers`).
+- `apps/web/vercel.json` — подписка роута на топик `parse-provider-vacancy` (`experimentalTriggers`), повтор через 60 с.
 - `packages/boards/src/parser/provider-vacancy-parser.ts` — сервис `ProviderVacancyParser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
 - `packages/boards/src/parser/provider-vacancy-extractor.ts` — сервис `ProviderVacancyExtractor`: модель через AI Gateway, таймаут.
 - `packages/boards/src/parser/provider-vacancy-prompt.ts` — системный промпт и текст вакансии для модели.
