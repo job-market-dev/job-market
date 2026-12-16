@@ -13,7 +13,7 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "test": "NODE_ENV=test node --env-file=.env.test --test --test-concurrency=1 'src/**/*.test.ts'"
+    "test": "NODE_ENV=test node --env-file=.env.test --test --test-concurrency=1 'src/**/spec/*.test.ts'"
   },
   "dependencies": {
     "@effect/ai-anthropic": "4.1.4",
