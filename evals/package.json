@@ -5,6 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
+    "./config-rules": "./src/config-rules.ts",
     "./pass-rules": "./src/pass-rules.ts",
     "./transcript": "./src/report/transcript.ts"
   },

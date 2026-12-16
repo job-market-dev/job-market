@@ -3,11 +3,12 @@ import {
   EVAL_CONFIG_SOURCES,
   type EvalConfigSource,
 } from '@job-market/database/values';
+import {
+  isConfigName,
+  missingPlaceholders,
+} from '@job-market/evals/config-rules';
 
 import type { EvalLaunch } from './evals-launch.ts';
-
-const NAME = /^[a-z0-9][a-z0-9-]*$/u;
-const PLACEHOLDERS = ['{{issue}}', '{{instruction}}'] as const;
 
 export const SOURCE_LABEL: Readonly<Record<EvalConfigSource, string>> = {
   main: 'как сейчас в main',
@@ -50,7 +51,7 @@ function toolsOf(value: string): readonly string[] {
 
 export function configFromForm(formData: FormData): NewEvalConfig | string {
   const name = text(formData, 'name');
-  if (!NAME.test(name))
+  if (!isConfigName(name))
     return 'Имя — латинские буквы в нижнем регистре, цифры и дефис, например no-skills.';
   const description = text(formData, 'description');
   if (description === '') return 'Опиши, чем конфиг отличается и зачем он.';
@@ -74,9 +75,7 @@ export function configFromForm(formData: FormData): NewEvalConfig | string {
   const allowedTools = toolsOf(text(formData, 'allowedTools'));
   if (allowedTools.length === 0) return 'Нужен хотя бы один инструмент.';
   const prompt = text(formData, 'prompt');
-  const missing = PLACEHOLDERS.filter(
-    (placeholder) => !prompt.includes(placeholder),
-  );
+  const missing = missingPlaceholders(prompt);
   if (missing.length > 0)
     return `В промпте нет ${missing.join(' и ')}: туда подставляются текст задачи и инструкция.`;
   const effort = text(formData, 'effort');

@@ -1,8 +1,9 @@
+import { TRIAL_LIMIT } from '@job-market/evals/config-rules';
 import { Effect, Schema } from 'effect';
 
 import { loadEvalConfigsByName, workflowConfigOf } from './evals-configs.ts';
 import { EvalsGitHub } from './evals-github.ts';
-import { EVALS_WORKFLOW, TRIAL_LIMIT } from './evals-links.ts';
+import { EVALS_WORKFLOW } from './evals-links.ts';
 
 class EvalLaunchRefused extends Schema.TaggedError<EvalLaunchRefused>()(
   'EvalLaunchRefused',

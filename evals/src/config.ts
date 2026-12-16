@@ -4,6 +4,11 @@ import { parseArgs } from 'node:util';
 
 import { parse } from 'yaml';
 
+import {
+  PROMPT_PLACEHOLDERS,
+  isConfigName,
+  missingPlaceholders,
+} from './config-rules.ts';
 import { isRecord, isStringArray } from './json.ts';
 import { evalsDir } from './shell.ts';
 import type { ConfigSnapshot, Source } from './types.ts';
@@ -62,23 +67,18 @@ function readEffort(
   return fail(name, 'effort', 'должно быть строкой или null');
 }
 
-const promptPlaceholders = ['{{issue}}', '{{instruction}}'];
-
 function readPrompt(
   name: string,
   data: Record<string, unknown>,
 ): { readonly prompt?: string } {
   const value = data['prompt'];
   if (value === undefined || value === null) return {};
-  if (
-    typeof value === 'string' &&
-    promptPlaceholders.every((placeholder) => value.includes(placeholder))
-  )
+  if (typeof value === 'string' && missingPlaceholders(value).length === 0)
     return { prompt: value };
   return fail(
     name,
     'prompt',
-    `должно быть строкой с ${promptPlaceholders.join(' и ')}`,
+    `должно быть строкой с ${PROMPT_PLACEHOLDERS.join(' и ')}`,
   );
 }
 
@@ -121,7 +121,7 @@ export function writeConfigs(json: string, dir = configsDir): string[] {
     if (!isRecord(item) || typeof item['name'] !== 'string')
       throw new Error('конфиги из запроса: у каждого нужно поле name');
     const name = item['name'];
-    if (!/^[a-z0-9][a-z0-9-]*$/u.test(name))
+    if (!isConfigName(name))
       throw new Error(`конфиги из запроса: недопустимое имя «${name}»`);
     const text = JSON.stringify(item, null, 2);
     parseConfig(name, text);

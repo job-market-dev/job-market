@@ -1,5 +1,6 @@
 'use client';
 
+import { TRIAL_LIMIT } from '@job-market/evals/config-rules';
 import {
   Alert,
   Button,
@@ -20,7 +21,6 @@ import {
 } from 'react';
 
 import { launchRun, type ActionState } from '../actions.ts';
-import { TRIAL_LIMIT } from '../evals-links.ts';
 
 const COST_PER_TRIAL = 2;
 const MINUTES_PER_TRIAL = 6;

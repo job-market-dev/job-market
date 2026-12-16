@@ -15,6 +15,7 @@ sequenceDiagram
   participant P as page /evals
   participant A as server action launchRun
   participant S as server action saveConfig
+  participant C as server action cancelRun
   participant DB as Db
   participant G as GitHub API
   participant W as GitHub Actions evals.yml
@@ -61,6 +62,11 @@ sequenceDiagram
       P->>G: GET jobs прогона, refs/evals, artifacts
       G-->>P: фазы попыток, result.json готовых
       P-->>-U: итог, цифры по конфигам, кружки попыток
+      opt прогон идёт, «Остановить»
+        U->>C: id прогона
+        C-)G: POST actions/runs/{id}/cancel
+        C-->>U: страница прогона заново
+      end
     end
     U->>+P: страница попытки
     P->>G: GET .eval/*, commits и contents по sha
@@ -91,3 +97,6 @@ sequenceDiagram
 - `packages/database/src/schema/eval-config` — таблица `eval_configs`.
 - `.github/workflows/evals.yml` — прогон: план, попытки, отчёт.
 - `evals/src/config.ts`, `evals/src/plan.ts` — конфиги из запроса и лимит попыток.
+- `evals/src/config-rules.ts` — имя конфига, плейсхолдеры промпта и лимит попыток: их проверяют и формы веба, и workflow.
+- `evals/src/pass-rules.ts` — условия зачёта: их берёт чек-лист попытки и `verdict.ts`.
+- `evals/src/run-agent.ts` — промпт агента из поля `prompt` конфига, иначе `prompt.md`.

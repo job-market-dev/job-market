@@ -2,10 +2,9 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { TRIAL_LIMIT } from './config-rules.ts';
 import { configNames, writeConfigs } from './config.ts';
 import { loadTask, taskIds } from './task.ts';
-
-export const trialLimit = 30;
 
 export type Combination = {
   readonly task: string;
@@ -47,9 +46,9 @@ export function planMatrix(input: PlanInput): Combination[] {
       );
   }
   const total = input.tasks.length * input.configs.length * input.repeats;
-  if (total > trialLimit)
+  if (total > TRIAL_LIMIT)
     throw new Error(
-      `попыток ${total}, а за один прогон можно не больше ${trialLimit}: каждая тратит подписку`,
+      `попыток ${total}, а за один прогон можно не больше ${TRIAL_LIMIT}: каждая тратит подписку`,
     );
   return input.tasks.flatMap((task) =>
     input.configs.flatMap((config) =>

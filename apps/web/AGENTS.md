@@ -138,7 +138,7 @@
 
 ## Зависимости
 
-- Использует: `@job-market/boards` (`Scheduler.layer` в кроне, `Parser.layer` в потребителе очереди, тег `Queue`), `@job-market/vacancies` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов), `@job-market/database` (схема гео, `boards`, `provider_vacancies`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/evals` (`./transcript` — лог агента, `./pass-rules` — условия зачёта в чек-листе попытки); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@vercel/queue` (отправка и приём сообщений очереди), `diff` и `diff2html` (диффы эвалов), `fflate` (артефакты Actions), `smol-toml` (`task.toml` задач).
+- Использует: `@job-market/boards` (`Scheduler.layer` в кроне, `Parser.layer` в потребителе очереди, тег `Queue`), `@job-market/vacancies` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов), `@job-market/database` (схема гео, `boards`, `provider_vacancies`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/evals` (`./transcript` — лог агента, `./pass-rules` — условия зачёта в чек-листе попытки, `./config-rules` — имя конфига, плейсхолдеры промпта и лимит попыток в формах); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `@vercel/queue` (отправка и приём сообщений очереди), `diff` и `diff2html` (диффы эвалов), `fflate` (артефакты Actions), `smol-toml` (`task.toml` задач).
 - Используют: никто — приложение конечное.
 
 ## Команды
