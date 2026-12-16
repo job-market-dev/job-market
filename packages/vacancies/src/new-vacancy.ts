@@ -1,7 +1,10 @@
+import type { NewVacancy as NewVacancyRow } from '@job-market/database';
 import type { SalarySource, VacancySource } from '@job-market/database/values';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
+import { vacancyFingerprint } from './fingerprint.ts';
+import type { SalaryMonthUsd } from './salary-month-usd.ts';
 import type { VacancyFields } from './vacancy-fields.ts';
 import type { LocatedPlaces } from './vacancy-places.ts';
 
@@ -41,4 +44,53 @@ export function searchVectorOf(newVacancy: NewVacancy): SQL {
     ],
     sql` || `,
   );
+}
+
+export function vacancyRowOf(
+  newVacancy: NewVacancy,
+  occupationId: string,
+  monthUsd: SalaryMonthUsd,
+): Omit<NewVacancyRow, 'searchVector'> {
+  const { fields } = newVacancy;
+  return {
+    source: newVacancy.source,
+    sourceUrl: newVacancy.sourceUrl,
+    sourceName: newVacancy.sourceName,
+    postedAt: newVacancy.postedAt,
+    expiresAt: newVacancy.expiresAt,
+    companyId: newVacancy.companyId,
+    language: fields.language,
+    fingerprint: vacancyFingerprint(fields),
+    title: fields.title,
+    occupationId,
+    suggestedOccupation: fields.suggestedOccupation,
+    seniorities: [...fields.seniorities],
+    experienceYearsMin: fields.experienceYearsMin,
+    company: fields.company,
+    companyUrl: fields.companyUrl,
+    hiringParty: fields.hiringParty,
+    workplace: fields.workplace,
+    isRemoteFromAnywhere: newVacancy.places.isRemoteFromAnywhere,
+    locations: [...newVacancy.places.raws],
+    workHours: [...fields.workHours],
+    contractTypes: [...fields.contractTypes],
+    salaryMin: fields.salary?.min ?? null,
+    salaryMax: fields.salary?.max ?? null,
+    salaryCurrency: fields.salary?.currency ?? null,
+    salaryPeriod: fields.salary?.period ?? null,
+    salaryGross: fields.salary?.gross ?? null,
+    salaryRaw: fields.salary?.raw ?? null,
+    salaryMonthMinUsd: monthUsd.min,
+    salaryMonthMaxUsd: monthUsd.max,
+    salarySource: newVacancy.salarySource,
+    equity: fields.equity,
+    languages: fields.languages,
+    relocation: fields.relocation,
+    visaSponsorship: fields.visaSponsorship,
+    apply: fields.apply,
+    summary: fields.summary,
+    responsibilities: [...fields.responsibilities],
+    requirements: [...fields.requirements],
+    benefits: [...fields.benefits],
+  };
 }

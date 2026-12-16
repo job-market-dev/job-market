@@ -3,8 +3,7 @@ import { resolvePlaces } from '@job-market/geo/server';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
-import { vacancyFingerprint } from './fingerprint.ts';
-import { searchVectorOf } from './new-vacancy.ts';
+import { searchVectorOf, vacancyRowOf } from './new-vacancy.ts';
 import type { NewVacancy } from './new-vacancy.ts';
 import {
   loadOccupationLeaves,
@@ -12,6 +11,7 @@ import {
 } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
+import { loadLiveVacancyPage } from './vacancy-page.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
 
@@ -60,45 +60,7 @@ export class Vacancies extends Context.Service<Vacancies>()(
         const [row] = yield* db
           .insert(vacancies)
           .values({
-            source: newVacancy.source,
-            sourceUrl: newVacancy.sourceUrl,
-            sourceName: newVacancy.sourceName,
-            postedAt: newVacancy.postedAt,
-            expiresAt: newVacancy.expiresAt,
-            companyId: newVacancy.companyId,
-            language: fields.language,
-            fingerprint: vacancyFingerprint(fields),
-            title: fields.title,
-            occupationId,
-            suggestedOccupation: fields.suggestedOccupation,
-            seniorities: [...fields.seniorities],
-            experienceYearsMin: fields.experienceYearsMin,
-            company: fields.company,
-            companyUrl: fields.companyUrl,
-            hiringParty: fields.hiringParty,
-            workplace: fields.workplace,
-            isRemoteFromAnywhere: newVacancy.places.isRemoteFromAnywhere,
-            locations: [...newVacancy.places.raws],
-            workHours: [...fields.workHours],
-            contractTypes: [...fields.contractTypes],
-            salaryMin: fields.salary?.min ?? null,
-            salaryMax: fields.salary?.max ?? null,
-            salaryCurrency: fields.salary?.currency ?? null,
-            salaryPeriod: fields.salary?.period ?? null,
-            salaryGross: fields.salary?.gross ?? null,
-            salaryRaw: fields.salary?.raw ?? null,
-            salaryMonthMinUsd: monthUsd.min,
-            salaryMonthMaxUsd: monthUsd.max,
-            salarySource: newVacancy.salarySource,
-            equity: fields.equity,
-            languages: fields.languages,
-            relocation: fields.relocation,
-            visaSponsorship: fields.visaSponsorship,
-            apply: fields.apply,
-            summary: fields.summary,
-            responsibilities: [...fields.responsibilities],
-            requirements: [...fields.requirements],
-            benefits: [...fields.benefits],
+            ...vacancyRowOf(newVacancy, occupationId, monthUsd),
             searchVector: searchVectorOf(newVacancy),
           })
           .returning({ id: vacancies.id });
@@ -116,7 +78,11 @@ export class Vacancies extends Context.Service<Vacancies>()(
         return row.id;
       }, withDb);
 
-      return { loadOccupationLeaves: loadLeaves, locatePlaces, save };
+      const list = Effect.fn('Vacancies.list')(function* (page: number) {
+        return yield* loadLiveVacancyPage(page);
+      }, withDb);
+
+      return { loadOccupationLeaves: loadLeaves, locatePlaces, save, list };
     }),
   },
 ) {

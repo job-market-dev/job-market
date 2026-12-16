@@ -1,7 +1,9 @@
-import { Db } from '@job-market/database';
+import { VACANCY_PAGE_SIZE, Vacancies } from '@job-market/vacancies';
+import type { ListedVacancy } from '@job-market/vacancies';
 import {
   Alert,
   Anchor,
+  Badge,
   Button,
   Card,
   Group,
@@ -15,20 +17,19 @@ import type { ReactNode } from 'react';
 
 import { runEffect, runtimeFor } from '../../runtime.ts';
 import { PageLinks } from '../page-links.tsx';
-import { VACANCIES_PAGE_SIZE, loadVacancyPage } from './vacancies-data.ts';
-import type { VacancyItem } from './vacancies-data.ts';
 import {
+  cardFactsOf,
   exactDate,
   formatSalary,
   foundVacancies,
-  providerName,
   relativeDate,
   webUrl,
 } from './vacancy-format.ts';
+import { AGENCY_LABEL } from './vacancy-labels.ts';
 
 export const dynamic = 'force-dynamic';
 
-const vacanciesRuntime = runtimeFor(Db.layer);
+const vacanciesRuntime = runtimeFor(Vacancies.layer);
 
 type SearchValue = string | readonly string[] | undefined;
 
@@ -53,17 +54,31 @@ function VacancyTitle({
   );
 }
 
+function Badges({
+  labels,
+  color,
+}: Readonly<{ labels: readonly string[]; color: string }>): ReactNode {
+  return labels.map((label) => (
+    <Badge key={label} variant="light" color={color} tt="none">
+      {label}
+    </Badge>
+  ));
+}
+
 function VacancyCard({
   vacancy,
   now,
-}: Readonly<{ vacancy: VacancyItem; now: Date }>): ReactNode {
-  const href = webUrl(vacancy.url);
+}: Readonly<{ vacancy: ListedVacancy; now: Date }>): ReactNode {
+  const href = webUrl(vacancy.sourceUrl);
   const salary = formatSalary({
     min: vacancy.salaryMin,
     max: vacancy.salaryMax,
     currency: vacancy.salaryCurrency,
     period: vacancy.salaryPeriod,
   });
+  const facts = cardFactsOf(vacancy);
+  const tagCount =
+    facts.grades.length + facts.employment.length + facts.perks.length;
   return (
     <Card withBorder padding="lg" radius="md">
       <Stack gap="xs">
@@ -75,21 +90,40 @@ function VacancyCard({
         ) : (
           <Text fw={600}>{salary}</Text>
         )}
-        <Text>{vacancy.company}</Text>
-        {vacancy.locations.length === 0 ? null : (
+        {vacancy.company === null && !facts.agency ? null : (
+          <Group gap="xs">
+            {vacancy.company === null ? null : <Text>{vacancy.company}</Text>}
+            {facts.agency ? (
+              <Badge size="xs" variant="outline" color="gray" tt="none">
+                {AGENCY_LABEL}
+              </Badge>
+            ) : null}
+          </Group>
+        )}
+        {facts.place === undefined ? null : (
           <Text size="sm" c="dimmed">
-            {vacancy.locations.join(', ')}
+            {facts.place}
           </Text>
         )}
+        {tagCount === 0 ? null : (
+          <Group gap="xs">
+            <Badges labels={facts.grades} color="blue" />
+            <Badges labels={facts.employment} color="gray" />
+            <Badges labels={facts.perks} color="teal" />
+          </Group>
+        )}
+        <Text size="sm" lineClamp={2}>
+          {vacancy.summary}
+        </Text>
         <Group justify="space-between" align="center">
           <Text size="sm" c="dimmed">
-            <Tooltip label={exactDate(vacancy.publishedAt)}>
+            <Tooltip label={exactDate(vacancy.postedAt)}>
               <Text span inherit>
-                {relativeDate(vacancy.publishedAt, now)}
+                {relativeDate(vacancy.postedAt, now)}
               </Text>
             </Tooltip>
             {' · '}
-            {providerName(vacancy.provider)}
+            {vacancy.sourceName}
           </Text>
           {href === undefined ? null : (
             <Button
@@ -110,7 +144,7 @@ function VacancyCard({
 function VacancyCards({
   vacancies,
   now,
-}: Readonly<{ vacancies: readonly VacancyItem[]; now: Date }>): ReactNode {
+}: Readonly<{ vacancies: readonly ListedVacancy[]; now: Date }>): ReactNode {
   return (
     <Stack gap="md">
       {vacancies.map((vacancy) => (
@@ -126,13 +160,13 @@ function VacanciesContent({
   page,
   now,
 }: Readonly<{
-  vacancies: readonly VacancyItem[];
+  vacancies: readonly ListedVacancy[];
   total: number;
   page: number;
   now: Date;
 }>): ReactNode {
   if (total === 0) return <Text c="dimmed">Вакансий пока нет</Text>;
-  const pages = Math.ceil(total / VACANCIES_PAGE_SIZE);
+  const pages = Math.ceil(total / VACANCY_PAGE_SIZE);
   return (
     <>
       <Text>{foundVacancies(total)}</Text>
@@ -148,18 +182,25 @@ function VacanciesContent({
   );
 }
 
+const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
+  page: number,
+) {
+  const vacancies = yield* Vacancies;
+  return yield* Effect.all(
+    { vacancyPage: vacancies.list(page), now: DateTime.nowAsDate },
+    { concurrency: 'unbounded' },
+  );
+});
+
 export default async function VacanciesPage({
   searchParams,
 }: VacanciesPageProps): Promise<ReactNode> {
   const page = readPage((await searchParams)['page']);
-  const result = await runEffect(
-    vacanciesRuntime,
-    Effect.all(
-      { vacancyPage: loadVacancyPage(page), now: DateTime.nowAsDate },
-      { concurrency: 'unbounded' },
-    ),
-    { module: 'vacancies', name: 'Vacancies page', annotations: { page } },
-  );
+  const result = await runEffect(vacanciesRuntime, loadVacanciesPage(page), {
+    module: 'vacancies',
+    name: 'Vacancies page',
+    annotations: { page },
+  });
 
   return (
     <Stack gap="lg">

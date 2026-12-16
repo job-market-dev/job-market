@@ -10,7 +10,7 @@ const MONTHS_PER_PERIOD: Readonly<Record<SalaryPeriod, number>> = {
   year: 1 / 12,
 };
 
-type SalaryMonthUsd = {
+export type SalaryMonthUsd = {
   readonly min: number | null;
   readonly max: number | null;
 };

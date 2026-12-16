@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import { Db, vacancies } from '@job-market/database';
 import { eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { Vacancies } from '../vacancies.ts';
 import { runInRolledBackTransaction } from './db.test-utils.ts';
@@ -46,6 +47,47 @@ describe('Vacancies.save', () => {
 
         assert.deepEqual(matches, [true, true, false, true, true, true, false]);
       }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+    );
+  });
+});
+
+describe('Vacancies.list', () => {
+  test('С1. Только живые вакансии', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const db = yield* Db;
+        const vacancyService = yield* Vacancies;
+        const openId = yield* vacancyService.save(newVacancy);
+        const closedId = yield* vacancyService.save(newVacancy);
+        const duplicateId = yield* vacancyService.save(newVacancy);
+        yield* vacancyService.save({
+          ...newVacancy,
+          expiresAt: new Date('2026-12-05T00:00:00Z'),
+        });
+        yield* db
+          .update(vacancies)
+          .set({
+            closedAt: new Date('2026-12-02T00:00:00Z'),
+            closedReason: 'gone',
+          })
+          .where(eq(vacancies.id, closedId));
+        yield* db
+          .update(vacancies)
+          .set({ duplicateOfId: openId })
+          .where(eq(vacancies.id, duplicateId));
+        yield* TestClock.setTime(Date.parse('2026-12-10T00:00:00Z'));
+
+        const page = yield* vacancyService.list(1);
+
+        assert.equal(page.total, 1);
+        assert.deepEqual(
+          page.vacancies.map(({ id }) => id),
+          [openId],
+        );
+      }).pipe(
+        Effect.provide(Vacancies.layerWithoutDependencies),
+        Effect.provide(TestClock.layer()),
+      ),
     );
   });
 });
