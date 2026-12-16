@@ -2,7 +2,7 @@ import type { Board } from '@job-market/database';
 import { Context, Effect, Layer } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
-import { ProviderVacancyQueue } from '../parser/provider-vacancy-queue.ts';
+import { Queue } from '../parser/queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 import { fetchBoardVacancies } from './providers.ts';
 
@@ -20,7 +20,7 @@ export class Fetcher extends Context.Service<Fetcher>()(
     make: Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       const providerVacancies = yield* ProviderVacancies;
-      const queue = yield* ProviderVacancyQueue;
+      const queue = yield* Queue;
 
       const run = Effect.fn('Fetcher.run')(function* (board: Board) {
         const vacancies = yield* fetchBoardVacancies(board).pipe(

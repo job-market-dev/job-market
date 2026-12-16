@@ -51,7 +51,7 @@
 
 **Сервис вызывает только то, что получил через `yield*` в своём `make`.** Импортирует он только контракты: типы, схемы, ошибки и теги других сервисов, но не их функции и не их запросы.
 
-**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `ProviderVacancies` — к `provider_vacancies`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`BoardScheduler`, `Fetcher`, `Parser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `ProviderVacancies.link`), потому что только он знает, какие записи должны пройти вместе.
+**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `ProviderVacancies` — к `provider_vacancies`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`Scheduler`, `Fetcher`, `Parser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `ProviderVacancies.link`), потому что только он знает, какие записи должны пройти вместе.
 
 **Сервис и его тип лежат в своей папке пакета.** Папка — сервис сценария (`scheduler/`, `fetcher/`, `parser/`) или сущность (`board/`, `provider-vacancy/`) с сервисом таблицы и её контрактами; тесты лежат рядом.
 
@@ -68,11 +68,11 @@ export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {
 Так:
 
 ```ts
-export class BoardScheduler extends Context.Service<BoardScheduler>()('@job-market/boards/BoardScheduler', {
+export class Scheduler extends Context.Service<Scheduler>()('@job-market/boards/Scheduler', {
   make: Effect.gen(function* () {
     const boards = yield* Boards;
     const fetcher = yield* Fetcher;
-    const run = Effect.fn('BoardScheduler.run')(function* () {
+    const run = Effect.fn('Scheduler.run')(function* () {
       const due = yield* boards.claimDue(BOARDS_PER_RUN);
       return yield* Effect.forEach(due, (board) => fetcher.run(board), { concurrency: POLL_CONCURRENCY });
     });
@@ -101,7 +101,7 @@ export class Boards extends Context.Service<Boards>()('@job-market/boards/Boards
 }
 ```
 
-Сервис без `make` объявляется так: `Context.Service<Self, Shape>()('@job-market/<пакет>/<Имя>')`. `layer` готов к запуску: продакшен-зависимости он ставит сам. `layerWithoutDependencies` заводи, только если кто-то подставляет зависимости сам (тест, eval). Сервис, реализацию которого даёт приложение (очередь `ProviderVacancyQueue`), — только тег, слоя в пакете у него нет.
+Сервис без `make` объявляется так: `Context.Service<Self, Shape>()('@job-market/<пакет>/<Имя>')`. `layer` готов к запуску: продакшен-зависимости он ставит сам. `layerWithoutDependencies` заводи, только если кто-то подставляет зависимости сам (тест, eval). Сервис, реализацию которого даёт приложение (очередь `Queue`), — только тег, слоя в пакете у него нет.
 
 **Тип строки таблицы называется по сущности, без `Row`:** `Board` — строка из базы, `NewBoard` — данные для вставки (`typeof boards.$inferSelect` / `$inferInsert`). `pnpm docs:generate` выводит эти имена в `database.md` и падает на `BoardRow`.
 
@@ -115,7 +115,7 @@ export class Boards extends Context.Service<Boards>()('@job-market/boards/Boards
 
 ```ts
 const runAndLogBoardPipeline = Effect.fn('runAndLogBoardPipeline')(function* () {
-  const scheduler = yield* BoardScheduler;
+  const scheduler = yield* Scheduler;
   const exit = yield* Effect.exit(scheduler.run());
   if (Exit.isFailure(exit)) {
     yield* Effect.logError('API boards run failed', exit.cause);
@@ -129,9 +129,9 @@ const runAndLogBoardPipeline = Effect.fn('runAndLogBoardPipeline')(function* () 
 Так:
 
 ```ts
-const cronRuntime = runtimeFor(BoardScheduler.layer);
+const cronRuntime = runtimeFor(Scheduler.layer);
 
-const run = await runEffect(cronRuntime, BoardScheduler.use((scheduler) => scheduler.run()), {
+const run = await runEffect(cronRuntime, Scheduler.use((scheduler) => scheduler.run()), {
   module: 'cron-api-boards',
   name: 'API boards run',
   summary: ({ boards, fetched, inserted }) => ({ boards, fetched, inserted }),
@@ -227,7 +227,7 @@ if (Result.isFailure(answer)) {
 **Сценарий показывает все свои шаги в одном месте.** Читатель понимает, что делает `parseProviderVacancy`, не открывая другие функции.
 
 **Выноси шаг в функцию, если это:**
-- запрос к базе — метод сервиса этой таблицы (`ProviderVacancies.markFailed`, `ProviderVacancies.load`); вызов сети — метод своего сервиса (`ProviderVacancyExtractor.extract`);
+- запрос к базе — метод сервиса этой таблицы (`ProviderVacancies.markFailed`, `ProviderVacancies.load`); вызов сети — метод своего сервиса (`Extractor.extract`);
 - чистый расчёт или правило (`failsOnlyThisProviderVacancy`, `newVacancyOf`) — его удобно проверить тестом;
 - код, который нужен в нескольких местах.
 
@@ -245,7 +245,7 @@ const saveAndLinkVacancy = Effect.fn('saveAndLinkVacancy')(function* (providerVa
 });
 
 const parseProviderVacancy = Effect.fn('parseProviderVacancy')(function* (providerVacancy) {
-  const extractor = yield* ProviderVacancyExtractor;
+  const extractor = yield* Extractor;
   const answer = yield* Effect.result(extractor.extract(providerVacancy));
   if (Result.isFailure(answer)) return yield* recordExtractionFailure(providerVacancy, answer.failure);
   return yield* saveAndLinkVacancy(providerVacancy, answer.success);
@@ -256,7 +256,7 @@ const parseProviderVacancy = Effect.fn('parseProviderVacancy')(function* (provid
 
 ```ts
 const parseProviderVacancy = Effect.fn('parseProviderVacancy')(function* (providerVacancy: ClaimedProviderVacancy) {
-  const extractor = yield* ProviderVacancyExtractor;
+  const extractor = yield* Extractor;
 
   const answer = yield* Effect.result(extractor.extract(providerVacancy));
   if (Result.isFailure(answer)) {

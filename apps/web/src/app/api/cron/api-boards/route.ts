@@ -1,4 +1,4 @@
-import { BoardScheduler } from '@job-market/boards';
+import { Scheduler } from '@job-market/boards';
 import { Effect, Layer } from 'effect';
 
 import { providerVacancyQueueLayer } from '../../../../provider-vacancy-queue.ts';
@@ -8,11 +8,11 @@ import { hasCronSecret } from '../cron-secret.ts';
 export const maxDuration = 300;
 
 const cronRuntime = runtimeFor(
-  BoardScheduler.layer.pipe(Layer.provide(providerVacancyQueueLayer)),
+  Scheduler.layer.pipe(Layer.provide(providerVacancyQueueLayer)),
 );
 
 const runScheduler = Effect.fn('runScheduler')(function* () {
-  const scheduler = yield* BoardScheduler;
+  const scheduler = yield* Scheduler;
   return yield* scheduler.run();
 });
 

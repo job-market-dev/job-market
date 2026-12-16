@@ -16,7 +16,7 @@ sequenceDiagram
   participant P as Parser
   participant RJ as ProviderVacancies
   participant V as Vacancies
-  participant X as ProviderVacancyExtractor
+  participant X as Extractor
   participant M as Vercel AI Gateway
   participant D as Db
   Q->>R: сообщение { providerVacancyId }
@@ -106,8 +106,8 @@ sequenceDiagram
 - `apps/web/src/app/api/queues/parse-provider-vacancy/route.ts` — точка входа: `handleCallback` из `@vercel/queue`, `Parser.parse`.
 - `apps/web/vercel.json` — подписка роута на топик `parse-provider-vacancy` (`experimentalTriggers`), повтор через 60 с.
 - `packages/boards/src/parser/parser.ts` — сервис `Parser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
-- `packages/boards/src/parser/provider-vacancy-extractor.ts` — сервис `ProviderVacancyExtractor`: модель через AI Gateway, таймаут.
-- `packages/boards/src/parser/provider-vacancy-prompt.ts` — системный промпт и текст вакансии для модели.
+- `packages/boards/src/parser/extractor.ts` — сервис `Extractor`: модель через AI Gateway, таймаут.
+- `packages/boards/src/parser/prompt.ts` — системный промпт и текст вакансии для модели.
 - `packages/boards/src/parser/new-vacancy.ts` — `newVacancyOf`: `NewVacancy` из строки и ответа модели, выбор зарплаты.
 - `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies`: `load`, `link`, `markFailed`, `ProviderVacancyAlreadyParsed`.
 - `packages/vacancies/src/vacancies.ts` — сервис `Vacancies`: `loadOccupationLeaves`, `locatePlaces`, `save`.

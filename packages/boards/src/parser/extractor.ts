@@ -9,7 +9,7 @@ import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacanc
 import {
   providerVacancyForModel,
   providerVacancyInstructions,
-} from './provider-vacancy-prompt.ts';
+} from './prompt.ts';
 
 const MODEL_CALL_TIMEOUT = Duration.seconds(60);
 
@@ -29,13 +29,13 @@ const AiGatewayClientLive = AnthropicClient.layerConfig({
   apiKey: Config.Redacted('AI_GATEWAY_API_KEY'),
 }).pipe(Layer.provide(FetchHttpClient.layer));
 
-export class ProviderVacancyExtractor extends Context.Service<ProviderVacancyExtractor>()(
-  '@job-market/boards/ProviderVacancyExtractor',
+export class Extractor extends Context.Service<Extractor>()(
+  '@job-market/boards/Extractor',
   {
     make: Effect.gen(function* () {
       const model = yield* LanguageModel.LanguageModel;
 
-      const extract = Effect.fn('ProviderVacancyExtractor.extract')(function* (
+      const extract = Effect.fn('Extractor.extract')(function* (
         providerVacancy: ProviderVacancyToParse,
         occupationLeaves: readonly OccupationLeaf[],
       ) {

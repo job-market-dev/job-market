@@ -6,7 +6,7 @@ import type { Board } from '@job-market/database';
 import { Effect, Layer } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 
-import { ProviderVacancyQueue } from '../parser/provider-vacancy-queue.ts';
+import { Queue } from '../parser/queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 import { Fetcher } from './fetcher.ts';
 
@@ -66,8 +66,8 @@ describe('Fetcher.run', () => {
       }),
     );
     const queue = Layer.succeed(
-      ProviderVacancyQueue,
-      ProviderVacancyQueue.of({
+      Queue,
+      Queue.of({
         send: (providerVacancyId) =>
           Effect.sync(() => {
             sent.push(providerVacancyId);

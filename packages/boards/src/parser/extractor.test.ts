@@ -19,7 +19,7 @@ import {
   providerVacancyToParse,
   modelAnswer,
 } from '../provider-vacancy.test-utils.ts';
-import { ProviderVacancyExtractor } from './provider-vacancy-extractor.ts';
+import { Extractor } from './extractor.ts';
 
 function fakeModel(
   answer: () => Effect.Effect<AiResponse.PartEncoded[], AiError.AiError>,
@@ -45,7 +45,7 @@ function extract(
 ) {
   return Effect.runPromiseExit(
     Effect.gen(function* () {
-      const fiber = yield* ProviderVacancyExtractor.use((extractor) =>
+      const fiber = yield* Extractor.use((extractor) =>
         extractor.extract(providerVacancyToParse(), []),
       ).pipe(Effect.forkChild);
       yield* TestClock.adjust(elapsed);
@@ -53,9 +53,7 @@ function extract(
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          ProviderVacancyExtractor.layerWithoutDependencies.pipe(
-            Layer.provide(model),
-          ),
+          Extractor.layerWithoutDependencies.pipe(Layer.provide(model)),
           TestClock.layer(),
         ),
       ),
@@ -68,7 +66,7 @@ function failure<E>(exit: Exit.Exit<unknown, E>): E {
   return Option.getOrThrow(Exit.findErrorOption(exit));
 }
 
-describe('ProviderVacancyExtractor.extract', () => {
+describe('Extractor.extract', () => {
   test('returns the answer of the model', async () => {
     const exit = await extract(answering(modelAnswer()));
 

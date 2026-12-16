@@ -14,7 +14,7 @@ import {
   minutesFrom,
   runAt,
 } from '../schedule.test-utils.ts';
-import { BoardScheduler } from './board-scheduler.ts';
+import { Scheduler } from './scheduler.ts';
 
 function schedulerWithFetcher(failingUrls: ReadonlySet<string>) {
   const fetcher = Layer.succeed(
@@ -32,12 +32,12 @@ function schedulerWithFetcher(failingUrls: ReadonlySet<string>) {
           : Effect.succeed({ fetched: 2, inserted: 1, queued: 1 }),
     }),
   );
-  return BoardScheduler.layerWithoutDependencies.pipe(
+  return Scheduler.layerWithoutDependencies.pipe(
     Layer.provide([Boards.layerWithoutDependencies, fetcher]),
   );
 }
 
-describe('BoardScheduler.run', () => {
+describe('Scheduler.run', () => {
   test('a failed board is counted and does not stop the other boards', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
@@ -50,7 +50,7 @@ describe('BoardScheduler.run', () => {
 
         const run = yield* runAt(
           NOW,
-          BoardScheduler.use((scheduler) => scheduler.run()).pipe(
+          Scheduler.use((scheduler) => scheduler.run()).pipe(
             Effect.provide(schedulerWithFetcher(new Set([failing.url]))),
           ),
         );

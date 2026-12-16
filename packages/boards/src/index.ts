@@ -1,8 +1,5 @@
-export { BoardScheduler } from './scheduler/board-scheduler.ts';
-export type {
-  BoardPoll,
-  BoardSchedulerRun,
-} from './scheduler/board-scheduler.ts';
+export { Scheduler } from './scheduler/scheduler.ts';
+export type { BoardPoll, SchedulerRun } from './scheduler/scheduler.ts';
 export { Parser } from './parser/parser.ts';
 export type { ParseReport } from './parser/parser.ts';
-export { ProviderVacancyQueue } from './parser/provider-vacancy-queue.ts';
+export { Queue } from './parser/queue.ts';

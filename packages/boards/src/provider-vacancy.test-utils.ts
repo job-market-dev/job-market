@@ -13,8 +13,8 @@ import type { LocatedPlaces } from '@job-market/vacancies';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
+import type { ModelVacancyFields } from './parser/extractor.ts';
 import { newVacancyOf } from './parser/new-vacancy.ts';
-import type { ModelVacancyFields } from './parser/provider-vacancy-extractor.ts';
 import { ProviderVacancies } from './provider-vacancy/provider-vacancies.ts';
 import type { ProviderVacancyToParse } from './provider-vacancy/provider-vacancy.ts';
 

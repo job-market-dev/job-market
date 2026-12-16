@@ -5,8 +5,8 @@ import { Cause, Context, Effect, Layer, Result } from 'effect';
 import { AiError } from 'effect/ai';
 
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
+import { Extractor } from './extractor.ts';
 import { newVacancyOf } from './new-vacancy.ts';
-import { ProviderVacancyExtractor } from './provider-vacancy-extractor.ts';
 
 export type ParseReport = 'done' | 'failed' | 'skipped';
 
@@ -28,7 +28,7 @@ export class Parser extends Context.Service<Parser>()(
       const db = yield* Db;
       const providerVacancies = yield* ProviderVacancies;
       const vacancies = yield* Vacancies;
-      const extractor = yield* ProviderVacancyExtractor;
+      const extractor = yield* Extractor;
 
       const saveAndLink = Effect.fn('Parser.saveAndLink')(function* (
         providerVacancyId: string,
@@ -92,7 +92,7 @@ export class Parser extends Context.Service<Parser>()(
       Db.layer,
       ProviderVacancies.layer,
       Vacancies.layer,
-      ProviderVacancyExtractor.layer,
+      Extractor.layer,
     ]),
   );
 }

@@ -15,7 +15,7 @@ export type BoardPoll = BoardFetch & {
   readonly durationMs: number;
 };
 
-export type BoardSchedulerRun = {
+export type SchedulerRun = {
   readonly boards: number;
   readonly fetched: number;
   readonly inserted: number;
@@ -24,14 +24,14 @@ export type BoardSchedulerRun = {
   readonly polls: readonly BoardPoll[];
 };
 
-export class BoardScheduler extends Context.Service<BoardScheduler>()(
-  '@job-market/boards/BoardScheduler',
+export class Scheduler extends Context.Service<Scheduler>()(
+  '@job-market/boards/Scheduler',
   {
     make: Effect.gen(function* () {
       const boards = yield* Boards;
       const fetcher = yield* Fetcher;
 
-      const poll = Effect.fn('BoardScheduler.poll')(function* (board: Board) {
+      const poll = Effect.fn('Scheduler.poll')(function* (board: Board) {
         const startedAt = yield* Clock.currentTimeMillis;
         const fetch = yield* fetcher.run(board);
         const boardPoll: BoardPoll = {
@@ -47,7 +47,7 @@ export class BoardScheduler extends Context.Service<BoardScheduler>()(
         return boardPoll;
       });
 
-      const pollOrLogFailure = Effect.fn('BoardScheduler.pollOrLogFailure')(
+      const pollOrLogFailure = Effect.fn('Scheduler.pollOrLogFailure')(
         function* (board: Board) {
           return yield* poll(board).pipe(
             Effect.catch((error) =>
@@ -62,7 +62,7 @@ export class BoardScheduler extends Context.Service<BoardScheduler>()(
         },
       );
 
-      const run = Effect.fn('BoardScheduler.run')(function* () {
+      const run = Effect.fn('Scheduler.run')(function* () {
         const due = yield* boards.claimDue(BOARDS_PER_RUN);
         const outcomes = yield* Effect.forEach(due, pollOrLogFailure, {
           concurrency: POLL_CONCURRENCY,
@@ -70,7 +70,7 @@ export class BoardScheduler extends Context.Service<BoardScheduler>()(
         const polls = outcomes.filter(
           (boardPoll): boardPoll is BoardPoll => boardPoll !== undefined,
         );
-        const summary: BoardSchedulerRun = {
+        const summary: SchedulerRun = {
           boards: polls.length,
           fetched: polls.reduce((sum, boardPoll) => sum + boardPoll.fetched, 0),
           inserted: polls.reduce(

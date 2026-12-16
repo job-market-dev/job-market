@@ -15,10 +15,10 @@ import {
   vacanciesOfCompany,
 } from '../provider-vacancy.test-utils.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
+import { Extractor } from './extractor.ts';
 import { Parser } from './parser.ts';
-import { ProviderVacancyExtractor } from './provider-vacancy-extractor.ts';
 
-type Extract = Parameters<typeof ProviderVacancyExtractor.of>[0]['extract'];
+type Extract = Parameters<typeof Extractor.of>[0]['extract'];
 
 const tables = Layer.mergeAll(
   ProviderVacancies.layerWithoutDependencies,
@@ -29,10 +29,7 @@ function parse(providerVacancyId: string, extract: Extract) {
   const parser = Parser.layerWithoutDependencies.pipe(
     Layer.provide([
       tables,
-      Layer.succeed(
-        ProviderVacancyExtractor,
-        ProviderVacancyExtractor.of({ extract }),
-      ),
+      Layer.succeed(Extractor, Extractor.of({ extract })),
     ]),
   );
   return Parser.use((service) => service.parse(providerVacancyId)).pipe(

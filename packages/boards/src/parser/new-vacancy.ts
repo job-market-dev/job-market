@@ -2,7 +2,7 @@ import { normalizeSalary } from '@job-market/vacancies';
 import type { LocatedPlaces, Salary, NewVacancy } from '@job-market/vacancies';
 
 import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
-import type { ModelVacancyFields } from './provider-vacancy-extractor.ts';
+import type { ModelVacancyFields } from './extractor.ts';
 
 type SalaryFields = typeof Salary.Type;
 type ModelAnswer = typeof ModelVacancyFields.Type;
