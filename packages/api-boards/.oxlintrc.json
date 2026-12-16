@@ -25,5 +25,31 @@
         ]
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/db.test-utils.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "pino",
+                "message": "Логгер один: Effect.log* (AGENTS.md)."
+              },
+              {
+                "name": "pino-pretty",
+                "message": "Логгер один: Effect.log* (AGENTS.md)."
+              },
+              {
+                "name": "pg",
+                "message": "Доступ к базе только через Db из @job-market/database."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

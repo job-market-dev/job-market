@@ -1,0 +1,34 @@
+id = "112"
+issue = 83
+title = "Опрашивать доски по расписанию next_run_at"
+base_sha = "5e3b91635f4685ff901b13ab6dd4aa77dbfa2239"
+reference_sha = "48df563eae7c474e7e45ccb428676235780d43da"
+timeout_minutes = 45
+hidden_tests = [
+  "packages/api-boards/src/eval-hidden-schedule.test.ts",
+]
+p2p = [
+  "packages/api-boards/src/board-fetcher.test.ts",
+  "packages/api-boards/src/raw-job-extractor.test.ts",
+  "packages/api-boards/src/raw-job-parsing.test.ts",
+  "packages/api-boards/src/vacancy-draft.test.ts",
+  "packages/geo/scripts/countries-module.test.ts",
+  "packages/geo/scripts/download.test.ts",
+  "packages/geo/scripts/geo-data.test.ts",
+  "packages/geo/scripts/geonames.test.ts",
+  "packages/geo/scripts/manual-data.test.ts",
+  "packages/geo/scripts/manual.test.ts",
+  "packages/geo/scripts/sql.test.ts",
+  "packages/geo/src/format.test.ts",
+  "packages/geo/src/hierarchy.test.ts",
+  "packages/geo/src/normalize.test.ts",
+  "packages/geo/src/place.test.ts",
+  "packages/geo/src/resolve.test.ts",
+  "packages/geo/src/search.test.ts",
+  "packages/vacancies/src/currency-rate-fetcher.test.ts",
+  "packages/vacancies/src/currency-rates.test.ts",
+  "packages/vacancies/src/fingerprint.test.ts",
+  "packages/vacancies/src/normalize-salary.test.ts",
+  "packages/vacancies/src/salary-month-usd.test.ts",
+  "packages/vacancies/src/save-vacancy.test.ts",
+]

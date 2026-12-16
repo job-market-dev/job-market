@@ -26,7 +26,7 @@
 
 ## Фильтры и поля модели
 
-Поля — из [модели вакансии](../../architecture/ingestion-schema/README.md).
+Поля — из [модели вакансии](../../architecture/database.md#vacancies).
 
 | Фильтр | Поле | Как работает |
 | --- | --- | --- |
