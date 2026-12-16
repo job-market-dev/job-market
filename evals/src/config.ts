@@ -146,7 +146,9 @@ function main(): void {
     options: { 'from-json': { type: 'string', default: '' } },
   });
   if (values['from-json'] === '') return;
-  console.log(`Конфиги из запроса: ${writeConfigs(values['from-json']).join(', ')}`);
+  console.log(
+    `Конфиги из запроса: ${writeConfigs(values['from-json']).join(', ')}`,
+  );
 }
 
 if (import.meta.main) main();

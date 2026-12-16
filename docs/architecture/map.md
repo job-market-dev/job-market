@@ -82,6 +82,8 @@ flowchart LR
   subgraph web["apps/web · app"]
     pageVacancies["page /vacancies"]
     pageGeo["page /geo<br/><small>и страницы стран, регионов, городов</small>"]
+    pageEvals["page /evals<br/><small>прогоны, попытки, конфиги</small>"]
+    EvalsGitHub["<b>EvalsGitHub</b><br/><small>json, file, post</small>"]
     loadVacancyPage["loadVacancyPage"]
     runGeoQuery["runGeoQuery"]
     routeBoards["route cron/api-boards"]
@@ -123,6 +125,7 @@ flowchart LR
 
   user --> pageVacancies
   user --> pageGeo
+  user --> pageEvals
   cron --> routeBoards
   cron --> routeRates
   cron --> routeAgent
@@ -149,6 +152,9 @@ flowchart LR
   pageGeo --> runGeoQuery
   runGeoQuery --> searchPlaces
 
+  pageEvals --> EvalsGitHub
+  EvalsGitHub -->|"REST, workflow_dispatch"| githubApi
+  pageEvals --> Db
   pageVacancies --> loadVacancyPage
   loadVacancyPage --> Db
   runGeoQuery --> Db
@@ -166,6 +172,8 @@ flowchart LR
 | --- | --- | --- |
 | `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу, данные читает через `Db`. |
 | `page /geo` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
+| `page /evals` | `apps/web` | Эвалы агента за паролем: прогоны, попытки с диффами, запуск, конфиги в `eval_configs`. |
+| `EvalsGitHub` | `apps/web` | Сервис: запросы к GitHub API с `GITHUB_DISPATCH_TOKEN` — прогоны, задания, refs, артефакты, запуск. |
 | `loadVacancyPage` | `apps/web` | Читает страницу открытых вакансий и их общее число. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: `runBoardPipeline`, затем `runRawJobParsing`. |

@@ -8,16 +8,19 @@ export const evalConfigDescriptions = [
     columns: {
       name: 'Имя конфига: строчные латинские буквы, цифры и дефис. Им конфиг назван в прогонах и в `refs/evals`.',
       description: 'Что проверяем этим конфигом и что делать с результатом.',
-      model: 'Значение `--model` для Claude Code, например `opus` или `sonnet`.',
+      model:
+        'Значение `--model` для Claude Code, например `opus` или `sonnet`.',
       effort: 'Значение `--effort`; `null` — флаг не передаётся.',
       agentsMdRoot:
         'Откуда корневой AGENTS.md в рабочей копии агента: `main` — из ветки запуска, `base` — как было на момент задачи, `none` — нет файла.',
       agentsMdPackages: 'Откуда AGENTS.md пакетов: `main`, `base` или `none`.',
       skills: 'Откуда `.claude/skills`: `main`, `base` или `none`.',
-      allowedTools: 'Значение `--allowedTools`: инструменты, которые агенту можно звать.',
+      allowedTools:
+        'Значение `--allowedTools`: инструменты, которые агенту можно звать.',
       prompt:
         'Промпт агента. `{{issue}}` заменяется номером issue, `{{instruction}}` — текстом задачи.',
-      basedOn: 'Конфиг, копией которого создан этот; `null` — начальный.',
+      basedOn:
+        'Конфиг, копией которого создан этот; `null` — начальный. Конфиг, от которого сделаны копии, удалить нельзя.',
       createdAt: 'Когда конфиг создан.',
     },
     constraints: {
@@ -27,8 +30,6 @@ export const evalConfigDescriptions = [
       eval_configs_prompt_check:
         'В промпте есть `{{issue}}` и `{{instruction}}`, иначе агент не получит задачу.',
       eval_configs_allowed_tools_check: 'Хотя бы один инструмент.',
-      eval_configs_based_on_fkey:
-        'Родитель существует; удалить конфиг, от которого сделаны копии, нельзя.',
     },
   }),
 ];

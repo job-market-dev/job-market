@@ -4,6 +4,9 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "exports": {
+    "./transcript": "./src/report/transcript.ts"
+  },
   "scripts": {
     "check-types": "tsc --noEmit",
     "lint": "oxlint",

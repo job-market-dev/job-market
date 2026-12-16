@@ -27,6 +27,7 @@ erDiagram
   companies ||--o{ api_boards_boards : "company_id"
   api_boards_boards ||--o{ api_boards_raw_jobs : "board_id"
   vacancies |o--o| api_boards_raw_jobs : "vacancy_id"
+  eval_configs |o--o{ eval_configs : "based_on"
   vacancies {
     uuid id PK
     text source
@@ -202,6 +203,19 @@ erDiagram
     text last_error
     timestamptz created_at
     timestamptz updated_at
+  }
+  eval_configs {
+    text name PK
+    text description
+    text model
+    text effort
+    text agents_md_root
+    text agents_md_packages
+    text skills
+    text[] allowed_tools
+    text prompt
+    text based_on FK
+    timestamptz created_at
   }
 ```
 
@@ -489,6 +503,31 @@ erDiagram
 | CHECK `geo_aliases_region_manual_check` | `"source" = 'manual' OR "region_code" IS NULL` | Названия регионов только ручные: регионов в GeoNames нет. |
 | INDEX `geo_aliases_normalized_index` | `(normalized)` | Точный поиск по названию при разборе. |
 | INDEX `geo_aliases_normalized_trgm_index` | `GIN (normalized gin_trgm_ops)` | Поиск по началу названия (`LIKE`) в автодополнении. |
+
+### eval_configs
+
+Конфиг эвалов агента: с какой моделью, правилами проекта, инструментами и промптом агент заново решает смерженные задачи. Строка не меняется после создания: правка — новая строка с `based_on`, поэтому старые прогоны ссылаются на ровно те настройки, с которыми шли.
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `name` **PK** | `text` | NOT NULL |  | Имя конфига: строчные латинские буквы, цифры и дефис. Им конфиг назван в прогонах и в `refs/evals`. |
+| `description` | `text` | NOT NULL |  | Что проверяем этим конфигом и что делать с результатом. |
+| `model` | `text` | NOT NULL |  | Значение `--model` для Claude Code, например `opus` или `sonnet`. |
+| `effort` | `text` | NULL |  | Значение `--effort`; `null` — флаг не передаётся. |
+| `agents_md_root` | `text` | NOT NULL |  | Откуда корневой AGENTS.md в рабочей копии агента: `main` — из ветки запуска, `base` — как было на момент задачи, `none` — нет файла. |
+| `agents_md_packages` | `text` | NOT NULL |  | Откуда AGENTS.md пакетов: `main`, `base` или `none`. |
+| `skills` | `text` | NOT NULL |  | Откуда `.claude/skills`: `main`, `base` или `none`. |
+| `allowed_tools` | `text[]` | NOT NULL |  | Значение `--allowedTools`: инструменты, которые агенту можно звать. |
+| `prompt` | `text` | NOT NULL |  | Промпт агента. `{{issue}}` заменяется номером issue, `{{instruction}}` — текстом задачи. |
+| `based_on` **FK** | `text` | NULL |  | Конфиг, копией которого создан этот; `null` — начальный. Конфиг, от которого сделаны копии, удалить нельзя. → `eval_configs.name`, `ON DELETE RESTRICT`. |
+| `created_at` | `timestamptz` | NOT NULL | `now()` | Когда конфиг создан. |
+
+| Ограничение | Условие | Смысл |
+| --- | --- | --- |
+| CHECK `eval_configs_name_check` | `"name" ~ '^[a-z0-9][a-z0-9-]*$'` | Имя — строчные латинские буквы, цифры и дефис. |
+| CHECK `eval_configs_sources_check` | `"agents_md_root" IN ('main', 'base', 'none') AND "agents_md_packages" IN ('main', 'base', 'none') AND "skills" IN ('main', 'base', 'none')` | Источники AGENTS.md и skills — `main`, `base` или `none`. |
+| CHECK `eval_configs_prompt_check` | `"prompt" LIKE '%{{issue}}%' AND "prompt" LIKE '%{{instruction}}%'` | В промпте есть `{{issue}}` и `{{instruction}}`, иначе агент не получит задачу. |
+| CHECK `eval_configs_allowed_tools_check` | `cardinality("allowed_tools") > 0` | Хотя бы один инструмент. |
 
 ## Схема `api_boards`
 

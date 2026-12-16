@@ -1,19 +1,20 @@
 # `@job-market/web`
 
-Показывает гео-справочник и собранные вакансии, запускает по крону опрос досок API и разбор их вакансий и загрузку курсов валют, будит агента доски задач и применяет миграции базы.
+Показывает гео-справочник, собранные вакансии и эвалы агента, запускает по крону опрос досок API и разбор их вакансий и загрузку курсов валют, будит агента доски задач и применяет миграции базы.
 
 ## Граница
 
-| Отвечает                                                                                       | Не отвечает (кто отвечает)                                            |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| рантаймы Effect точек входа и запуск эффектов из серверного кода                               | слой `Db` — `@job-market/database`                                    |
-| запросы, которые нужны только страницам (`src/app/**`)                                         | таблицы и миграции — `@job-market/database`                           |
-| кроны досок API и агента доски: расписание, доступ по `CRON_SECRET`; `maxDuration` крона досок | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
-| крон курсов валют: расписание, доступ по `CRON_SECRET`                                         | загрузка курсов и запись `currency_rates` — `@job-market/vacancies`   |
-| гео-админка (`src/app/geo`): чтение справочника для экрана                                     | данные справочника и правила разбора мест — `@job-market/geo`         |
-| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`                                     | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
-| логгер Effect приложения (`src/runtime.ts`)                                                    | логи пакетов — сами пакеты через `Effect.log*`                        |
-| скрипт `db:migrate` (`scripts/`)                                                               | применение миграций — `@job-market/database/migrate`                  |
+| Отвечает                                                                                               | Не отвечает (кто отвечает)                                            |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| рантаймы Effect точек входа и запуск эффектов из серверного кода                                       | слой `Db` — `@job-market/database`                                    |
+| запросы, которые нужны только страницам (`src/app/**`)                                                 | таблицы и миграции — `@job-market/database`                           |
+| кроны досок API и агента доски: расписание, доступ по `CRON_SECRET`; `maxDuration` крона досок         | опрос досок, запись `raw_jobs` и их разбор — `@job-market/api-boards` |
+| крон курсов валют: расписание, доступ по `CRON_SECRET`                                                 | загрузка курсов и запись `currency_rates` — `@job-market/vacancies`   |
+| гео-админка (`src/app/geo`): чтение справочника для экрана                                             | данные справочника и правила разбора мест — `@job-market/geo`         |
+| страница вакансий (`src/app/vacancies`): чтение `raw_jobs`                                             | сбор вакансий и `closed_at` — `@job-market/api-boards`                |
+| эвалы агента (`src/app/evals`): пароль, запросы к GitHub API, запуск прогона, конфиги в `eval_configs` | прогон, оценка, судья — `evals/` и `.github/workflows/evals.yml`      |
+| логгер Effect приложения (`src/runtime.ts`)                                                            | логи пакетов — сами пакеты через `Effect.log*`                        |
+| скрипт `db:migrate` (`scripts/`)                                                                       | применение миграций — `@job-market/database/migrate`                  |
 
 Правила справочника (ключ места, предки, показ, нормализация названий) приложение не копирует: берёт их из `@job-market/geo`.
 
@@ -21,16 +22,22 @@
 
 У приложения нет экспортов для других пакетов. Его контракт — страницы и скрипты.
 
-| Что                            | Зачем / контракт                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/geo`                         | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                                                                                                                                                                                                                                                          |
-| `/geo/countries/[code]`        | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                                                                                                                                                                                                                                                                        |
-| `/geo/cities/[id]`             | город, предки, названия; id не целое положительное число или города нет — 404                                                                                                                                                                                                                                                                                                   |
-| `/geo/regions/[code]`          | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                                                                                                                                                                                                                                                             |
-| `/vacancies`                   | открытые вакансии из `raw_jobs` карточками, новые сверху, по 20 на страницу (`?page=`); над выдачей «Найдено N вакансий» — общее число открытых                                                                                                                                                                                                                                 |
-| `GET /api/cron/api-boards`     | запускает `runBoardPipeline` (доски, которым пора по `next_run_at`), затем `runRawJobParsing`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех обоих — 200 и итог опроса в JSON (`boards`, `failedBoards`, `fetched`, `inserted`) с итогом разбора в `parsing`; упавшие доски — не сбой, а `failedBoards`. Сбой выбора досок, записи разбора или модели — 500 |
-| `GET /api/cron/currency-rates` | запускает `refreshCurrencyRates`; без `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и `{ date, currencies }` в JSON, сбой загрузки или записи — 500, прежние курсы остаются                                                                                                                                                                                         |
-| `GET /api/cron/claude-agent`   | запускает workflow «Claude agent» в GitHub (`workflow_dispatch` на `main`); без `Authorization: Bearer ${CRON_SECRET}` — 401, ответ GitHub не 2xx — 500                                                                                                                                                                                                                         |
+| Что                                                                   | Зачем / контракт                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/geo`                                                                | итоги справочника, поиск места (`?q=`), регионы найма, страны с фильтром `?continent=`                                                                                                                                                                                                                                                                                          |
+| `/geo/countries/[code]`                                               | страна, её регионы, предки, названия и города (`?city=` — часть названия, `?page=`); не код страны — 404                                                                                                                                                                                                                                                                        |
+| `/geo/cities/[id]`                                                    | город, предки, названия; id не целое положительное число или города нет — 404                                                                                                                                                                                                                                                                                                   |
+| `/geo/regions/[code]`                                                 | регион найма, его страны, предки, покрытие, названия; код не `^[a-z][a-z_]*$` или региона нет — 404                                                                                                                                                                                                                                                                             |
+| `/vacancies`                                                          | открытые вакансии из `raw_jobs` карточками, новые сверху, по 20 на страницу (`?page=`); над выдачей «Найдено N вакансий» — общее число открытых                                                                                                                                                                                                                                 |
+| `/evals` (и всё под ним)                                              | эвалы агента за паролем `EVALS_PASSWORD` (Basic Auth в `src/proxy.ts`); без пароля или с неверным — 401                                                                                                                                                                                                                                                                         |
+| `/evals/runs/[id]`                                                    | прогон по id запуска Actions: итог, цифры по конфигам, причины, попытки по задачам; пока идёт — обновляется раз в 15 с, кнопка «Остановить»                                                                                                                                                                                                                                     |
+| `/evals/runs/[id]/[task]/[config]/[repeat]`                           | попытка: чек-лист зачёта, дифф с эталоном (`?against=base` — с кодом до задачи), судья, тесты, лог, конфиг                                                                                                                                                                                                                                                                      |
+| `/evals/runs/[id]/compare`                                            | дифф кода двух попыток (`?left=&right=` — `задача/конфиг/повтор`)                                                                                                                                                                                                                                                                                                               |
+| `/evals/new`                                                          | форма запуска: задачи × конфиги × повторы, ветка; server action `launchRun`                                                                                                                                                                                                                                                                                                     |
+| `/evals/configs`, `/evals/configs/[name]`, `/evals/configs/new?from=` | конфиги карточками, страница конфига с промптом и отличиями от родителя, форма копии; server action `saveConfig`                                                                                                                                                                                                                                                                |
+| `GET /api/cron/api-boards`                                            | запускает `runBoardPipeline` (доски, которым пора по `next_run_at`), затем `runRawJobParsing`; без заголовка `Authorization: Bearer ${CRON_SECRET}` — 401. Успех обоих — 200 и итог опроса в JSON (`boards`, `failedBoards`, `fetched`, `inserted`) с итогом разбора в `parsing`; упавшие доски — не сбой, а `failedBoards`. Сбой выбора досок, записи разбора или модели — 500 |
+| `GET /api/cron/currency-rates`                                        | запускает `refreshCurrencyRates`; без `Authorization: Bearer ${CRON_SECRET}` — 401. Успех — 200 и `{ date, currencies }` в JSON, сбой загрузки или записи — 500, прежние курсы остаются                                                                                                                                                                                         |
+| `GET /api/cron/claude-agent`                                          | запускает workflow «Claude agent» в GitHub (`workflow_dispatch` на `main`); без `Authorization: Bearer ${CRON_SECRET}` — 401, ответ GitHub не 2xx — 500                                                                                                                                                                                                                         |
 
 ## Устройство
 
@@ -49,15 +56,16 @@
 
 Образец — `.env.example`; локально — `.env.local`, тестовая база для `db:migrate:test` — `.env.test`.
 
-| Переменная              | Кто читает                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | `Db.layer` в рантаймах гео-админки, вакансий и кронов                                       |
-| `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней                                   |
-| `NODE_ENV`              | логгер в рантаймах: `production` — JSON, иначе pretty                                       |
-| `LOG_LEVEL`             | логгер в рантаймах: минимальный уровень, по умолчанию `Info`                                |
-| `CRON_SECRET`           | `GET /api/cron/*`: доски, курсы и агент; задаётся в проекте Vercel                          |
-| `GITHUB_DISPATCH_TOKEN` | `GET /api/cron/claude-agent`: fine-grained токен с Actions: write на репозиторий; в Vercel  |
-| `AI_GATEWAY_API_KEY`    | `RawJobExtractor.layer` в рантайме крона: ключ Vercel AI Gateway; задаётся в проекте Vercel |
+| Переменная              | Кто читает                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`          | `Db.layer` в рантаймах гео-админки, вакансий и кронов                                                                          |
+| `DATABASE_URL_UNPOOLED` | `db:migrate`, если задана; `DATABASE_URL` нужен и при ней                                                                      |
+| `NODE_ENV`              | логгер в рантаймах: `production` — JSON, иначе pretty                                                                          |
+| `LOG_LEVEL`             | логгер в рантаймах: минимальный уровень, по умолчанию `Info`                                                                   |
+| `CRON_SECRET`           | `GET /api/cron/*`: доски, курсы и агент; задаётся в проекте Vercel                                                             |
+| `GITHUB_DISPATCH_TOKEN` | `GET /api/cron/claude-agent` и сервис `EvalsGitHub` в `/evals`: fine-grained токен с Actions: write и Contents: read; в Vercel |
+| `EVALS_PASSWORD`        | `src/proxy.ts`: пароль Basic Auth раздела `/evals`; не задан — раздел закрыт; в Vercel                                         |
+| `AI_GATEWAY_API_KEY`    | `RawJobExtractor.layer` в рантайме крона: ключ Vercel AI Gateway; задаётся в проекте Vercel                                    |
 
 ## Правила
 
@@ -92,6 +100,16 @@
 - **Рендер на каждый запрос, без кэша** (`dynamic = 'force-dynamic'`).
 - **Сбой запроса пишет в лог `runEffect`:** `Vacancies page failed` с `Cause` и аннотациями `module: 'vacancies'`, `page`. Пользователю страница показывает сообщение об ошибке.
 
+Эвалы агента (`src/app/evals`):
+
+- **Пароль читает `process.env` в `src/proxy.ts`, а не `Config`:** proxy работает до рантайма Effect, как проверка `CRON_SECRET`. Пустой или незаданный пароль — 401 всем, сравнение — `timingSafeEqual`.
+- **GitHub — только через сервис `EvalsGitHub`** (`evals-github.ts`), токен в браузер не попадает. Свежесть кэша `fetch` задаёт вызов: `immutable` — данные по sha, `live` — без кэша, `{ seconds }` — `next.revalidate`.
+- **Рантайм раздела — `evals-runtime.ts`** (`EvalsGitHub.layer` и `Db.layer`, запуск через `runEvals`, `module: 'evals'`).
+- **Запуск проверяет лимиты до `workflow_dispatch`:** не больше 30 попыток, ни одного прогона в `in_progress` или `queued`, все конфиги есть в базе; отказ — `EvalLaunchRefused` с причиной для формы. Конфиги уходят в workflow целиком (`configs_json`).
+- **Попытку видно до конца прогона:** фаза — по шагам задания Actions (`phaseOfJob`), итог — `result.json` из артефакта попытки (zip, `fflate`), после отчёта — из `refs/evals`. Дифф, лог и тесты есть только в refs.
+- **Дифф — HTML `diff2html` на сервере** (`evals-diff.ts`, `DiffHtml`); с эталоном и между попытками — `createTwoFilesPatch` по содержимому файлов на двух sha, до 60 файлов.
+- **Конфиг не меняется:** форма создаёт новую строку с `based_on`; имя занято — ошибка в форме.
+
 Крон (`src/app/api/cron`):
 
 - **Сбой выбора досок прерывает запуск, разбор не идёт; сбой одной доски — нет.** Ошибка `claimDueBoards` — роут отвечает 500, сбой пишет `runEffect` одной записью `API boards run failed`, строки `pending` разберёт следующий запуск. Упавшая доска пишется в лог пакетом (`API board poll failed`), считается в `failedBoards` и ждёт своего следующего `next_run_at`.
@@ -116,7 +134,7 @@
 
 ## Зависимости
 
-- Использует: `@job-market/api-boards` (`runBoardPipeline`, `runRawJobParsing`, `BoardFetcher.layer` и `RawJobExtractor.layer` в кроне), `@job-market/vacancies` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов).
+- Использует: `@job-market/api-boards` (`runBoardPipeline`, `runRawJobParsing`, `BoardFetcher.layer` и `RawJobExtractor.layer` в кроне), `@job-market/vacancies` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/evals` (`./transcript` — лог агента); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `diff` и `diff2html` (диффы эвалов), `fflate` (артефакты Actions), `smol-toml` (`task.toml` задач).
 - Используют: никто — приложение конечное.
 
 ## Команды

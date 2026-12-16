@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@job-market/api-boards',
     '@job-market/database',
+    '@job-market/evals',
     '@job-market/geo',
     '@job-market/vacancies',
   ],

@@ -1,0 +1,48 @@
+import { Stack, Text, Title } from '@mantine/core';
+import { Effect } from 'effect';
+import type { ReactNode } from 'react';
+
+import { listEvalConfigs } from '../evals-configs.ts';
+import { listBranches } from '../evals-launch.ts';
+import { listEvalRuns } from '../evals-runs.ts';
+import { runEvals } from '../evals-runtime.ts';
+import { loadEvalTasks } from '../evals-tasks.ts';
+import { LoadError } from '../evals-ui.tsx';
+import { NewRunForm } from './new-run-form.tsx';
+
+export const dynamic = 'force-dynamic';
+
+export default async function NewEvalRunPage(): Promise<ReactNode> {
+  const result = await runEvals(
+    Effect.all(
+      {
+        tasks: loadEvalTasks(),
+        configs: listEvalConfigs(),
+        branches: listBranches(),
+        runs: listEvalRuns(),
+      },
+      { concurrency: 'unbounded' },
+    ),
+    'New eval run',
+  );
+  return (
+    <Stack gap="md">
+      <Title order={1}>Новый прогон</Title>
+      <Text size="sm" c="dimmed" maw={720}>
+        Каждая попытка — агент решает одну задачу с одним конфигом в GitHub
+        Actions, затем тесты и модель-судья проверяют решение. Статус каждой
+        попытки виден на странице прогона сразу.
+      </Text>
+      {result instanceof Error ? (
+        <LoadError what="задачи и конфиги" />
+      ) : (
+        <NewRunForm
+          tasks={result.tasks}
+          configs={result.configs}
+          branches={result.branches}
+          running={result.runs.some((run) => run.status === 'running')}
+        />
+      )}
+    </Stack>
+  );
+}
