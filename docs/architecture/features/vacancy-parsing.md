@@ -61,8 +61,12 @@ sequenceDiagram
       P->>+RJ: markFailed(providerVacancyId, ошибка)
       RJ->>+D: UPDATE provider_vacancies SET failed WHERE pending
       D-->>-RJ: 0 или 1 строка
-      RJ-->>-P: отмечено
-      P-->>R: failed
+      RJ-->>-P: отмечено или нет
+      alt строка была pending
+        P-->>R: failed
+      else строку уже взяли
+        P-->>R: skipped
+      end
     else модель недоступна
       M-->>X: ошибка сети или доступа
       X-->>P: AiError
