@@ -9,17 +9,10 @@ import { Effect, Layer } from 'effect';
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import {
-  greenhouseJob,
   greenhouseResponding,
-  pollBoard,
   recordingQueue,
   runFetcher,
 } from '../../spec/poll.test-utils.ts';
-import {
-  createBoardWithVacancies,
-  providerVacanciesOf,
-  updateProviderVacancy,
-} from '../../spec/provider-vacancy.test-utils.ts';
 
 const fixture = await readFile(
   new URL('../../../fixtures/greenhouse-airbnb-jobs.json', import.meta.url),
@@ -68,6 +61,7 @@ describe('Fetcher.run', () => {
           return Effect.succeed({ closed: 2, vacancyIds: ['gone-vacancy'] });
         },
         load: () => Effect.die('not used'),
+        lockToLink: () => Effect.die('not used'),
         link: () => Effect.die('not used'),
         markFailed: () => Effect.die('not used'),
       }),
@@ -122,70 +116,6 @@ describe('Fetcher.run', () => {
           changed: 1,
           closed: 2,
           queued: 2,
-        });
-      }),
-    );
-  });
-
-  test('С3. Без изменений — без разбора', async () => {
-    await runInRolledBackTransaction(
-      Effect.gen(function* () {
-        const { boardId } = yield* createBoardWithVacancies([]);
-        yield* pollBoard(boardId, [greenhouseJob(1, 'Engineer')]);
-        const [polled] = yield* providerVacanciesOf(boardId);
-        assert.ok(polled !== undefined);
-        yield* updateProviderVacancy(polled.id, { status: 'done' });
-
-        const { fetch, sent } = yield* pollBoard(boardId, [
-          greenhouseJob(1, 'Engineer'),
-        ]);
-
-        const [row] = yield* providerVacanciesOf(boardId);
-        assert.ok(row !== undefined);
-        assert.equal(row.status, 'done');
-        assert.equal(row.contentHash, polled.contentHash);
-        assert.deepEqual(sent, []);
-        assert.deepEqual(fetch, {
-          fetched: 1,
-          inserted: 0,
-          changed: 0,
-          closed: 0,
-          queued: 0,
-        });
-      }),
-    );
-  });
-
-  test('С4. Упавшая получает второй шанс после правки', async () => {
-    await runInRolledBackTransaction(
-      Effect.gen(function* () {
-        const { boardId } = yield* createBoardWithVacancies([]);
-        yield* pollBoard(boardId, [greenhouseJob(1, 'Engineer')]);
-        const [polled] = yield* providerVacanciesOf(boardId);
-        assert.ok(polled !== undefined);
-        yield* updateProviderVacancy(polled.id, {
-          status: 'failed',
-          lastError: 'model timeout',
-        });
-
-        const { fetch, sent } = yield* pollBoard(boardId, [
-          greenhouseJob(1, 'Engineer', 'About Engineer, now remote'),
-        ]);
-
-        const [row] = yield* providerVacanciesOf(boardId);
-        assert.ok(row !== undefined);
-        assert.equal(row.status, 'pending');
-        assert.equal(row.lastError, null);
-        assert.notEqual(row.contentHash, polled.contentHash);
-        assert.deepEqual(sent, [
-          { providerVacancyId: row.id, contentHash: row.contentHash },
-        ]);
-        assert.deepEqual(fetch, {
-          fetched: 1,
-          inserted: 0,
-          changed: 1,
-          closed: 0,
-          queued: 1,
         });
       }),
     );

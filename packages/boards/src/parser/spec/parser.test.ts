@@ -227,6 +227,29 @@ describe('Parser.parse', () => {
     );
   });
 
+  test('a row closed during the parse is skipped and gets no vacancy', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId, companyId } = yield* createBoardWithVacancies([]);
+        yield* pollBoard(boardId, [greenhouseJob(1, 'Engineer')]);
+        const [pending] = yield* providerVacanciesOf(boardId);
+        assert.ok(pending !== undefined);
+
+        const report = yield* parse(
+          pending.id,
+          yield* pollingDuringExtract(boardId, [], modelAnswer()),
+        );
+
+        const [row] = yield* providerVacanciesOf(boardId);
+        assert.ok(row?.closedAt instanceof Date);
+        assert.equal(report, 'skipped');
+        assert.equal(row.status, 'pending');
+        assert.equal(row.vacancyId, null);
+        assert.deepEqual(yield* vacanciesOfCompany(companyId), []);
+      }),
+    );
+  });
+
   test('an answer not by the schema marks the row failed without a vacancy', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {

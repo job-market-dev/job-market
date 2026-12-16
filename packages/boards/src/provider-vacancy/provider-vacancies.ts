@@ -39,7 +39,7 @@ const UPDATED_ON_CONFLICT = {
   updatedAt: sql`now()`,
 };
 
-const PREVIOUS = sql`(SELECT previous FROM api_boards.provider_vacancies AS previous WHERE previous.id = provider_vacancies.id)`;
+const PREVIOUS = sql`(SELECT previous FROM ${providerVacancies} AS previous WHERE previous.id = ${providerVacancies.id})`;
 
 const UPSERTED_COLUMNS = {
   id: providerVacancies.id,
@@ -47,7 +47,7 @@ const UPSERTED_COLUMNS = {
   contentHash: providerVacancies.contentHash,
   vacancyId: providerVacancies.vacancyId,
   inserted: sql<boolean>`xmax = 0`,
-  changed: sql<boolean>`xmax <> 0 AND (${PREVIOUS}).content_hash <> provider_vacancies.content_hash`,
+  changed: sql<boolean>`xmax <> 0 AND (${PREVIOUS}).content_hash <> ${providerVacancies.contentHash}`,
   reopened: sql<boolean>`xmax <> 0 AND (${PREVIOUS}).closed_at IS NOT NULL`,
 };
 
@@ -95,6 +95,19 @@ function upsertedOf(rows: readonly UpsertedRow[]): UpsertedProviderVacancies {
     ),
   };
 }
+
+function closedOf(
+  rows: readonly { readonly vacancyId: string | null }[],
+): ClosedProviderVacancies {
+  return {
+    closed: rows.length,
+    vacancyIds: rows.flatMap((row) =>
+      row.vacancyId === null ? [] : [row.vacancyId],
+    ),
+  };
+}
+
+const IS_OPEN = isNull(providerVacancies.closedAt);
 
 const PARSE_FINISHED = {
   attempts: sql`${providerVacancies.attempts} + 1`,
@@ -146,18 +159,12 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
             .where(
               and(
                 eq(providerVacancies.boardId, boardId),
-                isNull(providerVacancies.closedAt),
+                IS_OPEN,
                 notInArray(providerVacancies.externalId, [...externalIds]),
               ),
             )
             .returning({ vacancyId: providerVacancies.vacancyId });
-          const closed: ClosedProviderVacancies = {
-            closed: rows.length,
-            vacancyIds: rows.flatMap((row) =>
-              row.vacancyId === null ? [] : [row.vacancyId],
-            ),
-          };
-          return closed;
+          return closedOf(rows);
         },
       );
 
@@ -173,18 +180,27 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
         return row;
       });
 
+      const lockToLink = Effect.fn('ProviderVacancies.lockToLink')(function* (
+        providerVacancyId: string,
+        contentHash: string,
+      ) {
+        const locked = yield* db
+          .select({ id: providerVacancies.id })
+          .from(providerVacancies)
+          .where(and(pendingWithHash(providerVacancyId, contentHash), IS_OPEN))
+          .for('update');
+        if (locked.length === 0)
+          return yield* new ProviderVacancyAlreadyParsed({ providerVacancyId });
+      });
+
       const link = Effect.fn('ProviderVacancies.link')(function* (
         providerVacancyId: string,
         vacancyId: string,
-        contentHash: string,
       ) {
-        const linked = yield* db
+        yield* db
           .update(providerVacancies)
           .set({ ...PARSE_FINISHED, vacancyId, status: 'done' })
-          .where(pendingWithHash(providerVacancyId, contentHash))
-          .returning({ id: providerVacancies.id });
-        if (linked.length === 0)
-          return yield* new ProviderVacancyAlreadyParsed({ providerVacancyId });
+          .where(eq(providerVacancies.id, providerVacancyId));
       });
 
       const markFailed = Effect.fn('ProviderVacancies.markFailed')(function* (
@@ -204,7 +220,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
         return marked.length > 0;
       });
 
-      return { upsert, closeMissing, load, link, markFailed };
+      return { upsert, closeMissing, load, lockToLink, link, markFailed };
     }),
   },
 ) {

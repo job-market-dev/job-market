@@ -158,11 +158,7 @@ export const extractLinkedByParallelRun = Effect.fn(
         newVacancyOf(providerVacancy, modelAnswer(), noPlaces),
         providerVacancy.vacancyId,
       );
-      yield* providerVacancyService.link(
-        providerVacancy.id,
-        vacancyId,
-        providerVacancy.contentHash,
-      );
+      yield* providerVacancyService.link(providerVacancy.id, vacancyId);
       return modelAnswer();
     }).pipe(Effect.orDie);
 });

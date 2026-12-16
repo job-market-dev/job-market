@@ -19,6 +19,8 @@ import {
 } from '../../spec/provider-vacancy.test-utils.ts';
 import { BoardFetchError } from '../board-fetch-error.ts';
 
+const MANUALLY_CLOSED_AT = new Date('2026-12-01T10:00:00Z');
+
 describe('Fetcher.run closing', () => {
   test('С6. Пропавшая закрывается', async () => {
     await runInRolledBackTransaction(
@@ -83,6 +85,30 @@ describe('Fetcher.run closing', () => {
         assert.ok(manual.closedAt instanceof Date);
         assert.equal(manual.closedReason, 'manual');
         assert.equal(fetch.closed, 0);
+      }),
+    );
+  });
+
+  test('a vacancy closed manually keeps its reason and time when its row leaves the board', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId } = yield* createBoardWithVacancies([]);
+        const [parsed] = yield* pollAndParse(boardId, [
+          greenhouseJob(1, 'Engineer'),
+        ]);
+        assert.ok(typeof parsed?.vacancyId === 'string');
+        yield* updateVacancy(parsed.vacancyId, {
+          closedAt: MANUALLY_CLOSED_AT,
+          closedReason: 'manual',
+        });
+
+        const { fetch } = yield* pollBoard(boardId, []);
+
+        assert.deepEqual(yield* vacancyClosingOf(parsed.vacancyId), {
+          closedAt: MANUALLY_CLOSED_AT,
+          closedReason: 'manual',
+        });
+        assert.equal(fetch.closed, 1);
       }),
     );
   });

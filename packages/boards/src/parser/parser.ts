@@ -35,15 +35,15 @@ export class Parser extends Context.Service<Parser>()(
         providerVacancy: ProviderVacancyToParse,
         newVacancy: NewVacancy,
       ) {
+        yield* providerVacancies.lockToLink(
+          providerVacancy.id,
+          providerVacancy.contentHash,
+        );
         const vacancyId = yield* vacancies.save(
           newVacancy,
           providerVacancy.vacancyId,
         );
-        yield* providerVacancies.link(
-          providerVacancy.id,
-          vacancyId,
-          providerVacancy.contentHash,
-        );
+        yield* providerVacancies.link(providerVacancy.id, vacancyId);
       });
 
       const parse = Effect.fn('Parser.parse')(function* (

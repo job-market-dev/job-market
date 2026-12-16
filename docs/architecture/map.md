@@ -106,7 +106,7 @@ flowchart LR
       Boards["<b>Boards</b><br/><small>claimDue</small>"]
     end
     subgraph providerVacancy["provider-vacancy/"]
-      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · closeMissing · load · link · markFailed</small>"]
+      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · closeMissing · load · lockToLink · link · markFailed</small>"]
     end
     subgraph parser["parser/"]
       Parser["<b>Parser</b><br/><small>parse</small>"]
@@ -180,7 +180,7 @@ flowchart LR
   ProviderVacancies --> Db
   Fetcher -->|"транзакция"| Db
   Parser -->|"транзакция"| Db
-  Vacancies -->|"save: INSERT vacancy_skills"| Db
+  Vacancies -->|"loadOccupationLeaves, save, close, reopen"| Db
   refreshCurrencyRates --> Db
   resolvePlaces --> Db
   searchPlaces --> Db
@@ -201,7 +201,7 @@ flowchart LR
 | `Scheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `Fetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых, изменённых и закрытых. |
 | `Fetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`; в одной транзакции пишет их `ProviderVacancies.upsert`, закрывает пропавшие `ProviderVacancies.closeMissing` и `Vacancies.close`, открывает вернувшиеся `Vacancies.reopen`; после неё кладёт в `Queue` id и хеш строк доски, которые ещё `pending`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
-| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых и изменённых строк, id и хеш строк, которые ещё `pending`, вакансии вернувшихся строк; `closeMissing(boardId, externalIds)` → число закрытых строк и их вакансии; `load(id)`, `link(id, vacancyId, contentHash)`, `markFailed(id, contentHash, error)`. |
+| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых и изменённых строк, id и хеш строк, которые ещё `pending`, вакансии вернувшихся строк; `closeMissing(boardId, externalIds)` → число закрытых строк и их вакансии; `load(id)`, `lockToLink(id, contentHash)` — блокирует строку, если она `pending`, открыта и с тем же хешем, иначе `ProviderVacancyAlreadyParsed`; `link(id, vacancyId)`, `markFailed(id, contentHash, error)`. |
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии и навыки моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId, contentHash)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
