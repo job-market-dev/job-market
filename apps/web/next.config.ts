@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { optimizePackageImports: ['@mantine/core', '@mantine/hooks'] },
   transpilePackages: [
-    '@job-market/api-boards',
+    '@job-market/boards',
     '@job-market/database',
     '@job-market/evals',
     '@job-market/geo',

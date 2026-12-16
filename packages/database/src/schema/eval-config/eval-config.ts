@@ -47,5 +47,5 @@ export const evalConfigs = snakeCase.table(
   ],
 );
 
-export type EvalConfigRow = typeof evalConfigs.$inferSelect;
-export type NewEvalConfigRow = typeof evalConfigs.$inferInsert;
+export type EvalConfig = typeof evalConfigs.$inferSelect;
+export type NewEvalConfig = typeof evalConfigs.$inferInsert;

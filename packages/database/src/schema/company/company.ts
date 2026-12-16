@@ -15,5 +15,5 @@ export const companies = snakeCase.table(
   () => [check('companies_name_check', sql`"name" <> ''`)],
 );
 
-export type CompanyRow = typeof companies.$inferSelect;
-export type NewCompanyRow = typeof companies.$inferInsert;
+export type Company = typeof companies.$inferSelect;
+export type NewCompany = typeof companies.$inferInsert;

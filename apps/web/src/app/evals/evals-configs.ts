@@ -1,9 +1,9 @@
 import { Db, evalConfigs } from '@job-market/database';
-import type { EvalConfigRow, NewEvalConfigRow } from '@job-market/database';
+import type { EvalConfig, NewEvalConfig } from '@job-market/database';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-export type EvalConfig = EvalConfigRow;
+export type { EvalConfig } from '@job-market/database';
 
 export const listEvalConfigs = Effect.fn('listEvalConfigs')(function* () {
   const db = yield* Db;
@@ -35,7 +35,7 @@ export const loadEvalConfigsByName = Effect.fn('loadEvalConfigsByName')(
 );
 
 export const insertEvalConfig = Effect.fn('insertEvalConfig')(function* (
-  config: NewEvalConfigRow,
+  config: NewEvalConfig,
 ) {
   const db = yield* Db;
   yield* db.insert(evalConfigs).values(config);

@@ -1,4 +1,4 @@
-import type { NewEvalConfigRow } from '@job-market/database';
+import type { NewEvalConfig } from '@job-market/database';
 import {
   EVAL_CONFIG_SOURCES,
   type EvalConfigSource,
@@ -48,7 +48,7 @@ function toolsOf(value: string): readonly string[] {
     .filter((tool) => tool !== '');
 }
 
-export function configFromForm(formData: FormData): NewEvalConfigRow | string {
+export function configFromForm(formData: FormData): NewEvalConfig | string {
   const name = text(formData, 'name');
   if (!NAME.test(name))
     return 'Имя — латинские буквы в нижнем регистре, цифры и дефис, например no-skills.';

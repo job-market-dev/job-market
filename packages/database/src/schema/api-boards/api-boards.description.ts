@@ -1,5 +1,5 @@
 import { describeTable } from '../../describe-table.ts';
-import { boards, rawJobs } from './api-boards.ts';
+import { boards, providerVacancies } from './api-boards.ts';
 
 export const apiBoardsDescriptions = [
   describeTable(boards, {
@@ -38,7 +38,7 @@ export const apiBoardsDescriptions = [
         'Поиск включённых досок, которые пора опросить.',
     },
   }),
-  describeTable(rawJobs, {
+  describeTable(providerVacancies, {
     table:
       'Вакансия с доски, как её отдал API провайдера, и статус её разбора в `vacancies`.',
     columns: {
@@ -77,20 +77,22 @@ export const apiBoardsDescriptions = [
       updatedAt: 'Когда строку меняли последний раз.',
     },
     constraints: {
-      raw_jobs_vacancy_id_unique:
+      provider_vacancies_vacancy_id_unique:
         'У вакансии один источник; индекс служит и выборке строки по вакансии.',
-      raw_jobs_board_id_external_id_unique:
+      provider_vacancies_board_id_external_id_unique:
         'Одна вакансия доски — одна строка; по этому ключу опрос обновляет строку.',
-      raw_jobs_vacancy_id_check:
+      provider_vacancies_vacancy_id_check:
         'Ссылка на вакансию есть только у разобранной строки.',
-      raw_jobs_status_check: 'Только известные статусы (`RAW_JOB_STATUSES`).',
-      raw_jobs_workplace_check:
+      provider_vacancies_status_check:
+        'Только известные статусы (`PROVIDER_VACANCY_STATUSES`).',
+      provider_vacancies_workplace_check:
         'Только известные форматы работы (`WORKPLACES`).',
-      raw_jobs_salary_period_check:
+      provider_vacancies_salary_period_check:
         'Только известные периоды вилки (`SALARY_PERIODS`).',
-      raw_jobs_last_error_check: 'Ошибка есть ровно у упавшего разбора.',
-      raw_jobs_pending_index: 'Неразобранные строки доски.',
-      raw_jobs_open_index: 'Открытые вакансии доски.',
+      provider_vacancies_last_error_check:
+        'Ошибка есть ровно у упавшего разбора.',
+      provider_vacancies_pending_index: 'Неразобранные строки доски.',
+      provider_vacancies_open_index: 'Открытые вакансии доски.',
     },
   }),
 ];
