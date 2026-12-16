@@ -1,4 +1,4 @@
-import { Db, companies, vacancies } from '@job-market/database';
+import { companies, vacancies } from '@job-market/database';
 import type { Vacancy } from '@job-market/database';
 import {
   CONTRACT_TYPES,
@@ -9,9 +9,6 @@ import type { SQL } from 'drizzle-orm';
 import {
   and,
   arrayContains,
-  asc,
-  count,
-  desc,
   eq,
   gt,
   gte,
@@ -21,7 +18,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import { DateTime, Effect, Record } from 'effect';
+import { DateTime } from 'effect';
 
 import {
   ANYWHERE_FLAGS,
@@ -35,8 +32,6 @@ import type {
   VacancyFilters,
 } from './vacancy-filters.ts';
 
-export type { VacancyFilters };
-
 const POSTED_DAYS: { readonly [Period in PostedPeriod]: number } = {
   '1d': 1,
   '3d': 3,
@@ -44,16 +39,16 @@ const POSTED_DAYS: { readonly [Period in PostedPeriod]: number } = {
   '30d': 30,
 };
 
-type FilterParam = keyof VacancyFilters;
+export type FilterParam = keyof VacancyFilters;
 
-type FilterSql = {
+export type FilterSql = {
   readonly selected: SQL | undefined;
   readonly valueConditions: readonly (readonly [string, SQL])[];
 };
 
-type FilterSqls = { readonly [Param in FilterParam]: FilterSql };
+export type FilterSqls = { readonly [Param in FilterParam]: FilterSql };
 
-function liveVacancyOf(now: DateTime.Utc): SQL | undefined {
+export function liveVacancyOf(now: DateTime.Utc): SQL | undefined {
   return and(
     isNull(vacancies.closedAt),
     isNull(vacancies.duplicateOfId),
@@ -107,7 +102,10 @@ function companySqlOf(
   };
 }
 
-function filterSqlsOf(filters: VacancyFilters, now: DateTime.Utc): FilterSqls {
+export function filterSqlsOf(
+  filters: VacancyFilters,
+  now: DateTime.Utc,
+): FilterSqls {
   return {
     grade: filterSqlOf(GRADES, filters.grade, (grade) =>
       grade === 'unknown'
@@ -163,12 +161,12 @@ export type ListedVacancy = Pick<
   | 'summary'
 >;
 
-type VacancyPage = {
+export type VacancyPage = {
   readonly vacancies: readonly ListedVacancy[];
   readonly total: number;
 };
 
-const listedColumns = {
+export const listedColumns = {
   id: vacancies.id,
   title: vacancies.title,
   sourceUrl: vacancies.sourceUrl,
@@ -193,39 +191,6 @@ const listedColumns = {
   summary: vacancies.summary,
 };
 
-export const loadLiveVacancyPage = Effect.fn('loadLiveVacancyPage')(function* (
-  filters: VacancyFilters,
-  page: number,
-  now: DateTime.Utc,
-) {
-  const db = yield* Db;
-  const isListed = and(
-    liveVacancyOf(now),
-    ...Object.values(filterSqlsOf(filters, now)).map(
-      ({ selected }) => selected,
-    ),
-  );
-  const [listed, [totals]] = yield* Effect.all(
-    [
-      db
-        .select(listedColumns)
-        .from(vacancies)
-        .leftJoin(companies, eq(vacancies.companyId, companies.id))
-        .where(isListed)
-        .orderBy(desc(vacancies.postedAt), asc(vacancies.id))
-        .limit(VACANCY_PAGE_SIZE)
-        .offset((page - 1) * VACANCY_PAGE_SIZE),
-      db.select({ total: count() }).from(vacancies).where(isListed),
-    ],
-    { concurrency: 'unbounded' },
-  );
-  const vacancyPage: VacancyPage = {
-    vacancies: listed,
-    total: totals?.total ?? 0,
-  };
-  return vacancyPage;
-});
-
 export type FilterCounts = { readonly [value: string]: number };
 
 export type CompanyOption = { readonly id: string; readonly name: string };
@@ -233,82 +198,3 @@ export type CompanyOption = { readonly id: string; readonly name: string };
 export type VacancyFacets = {
   readonly [Param in keyof VacancyFilters]: FilterCounts;
 } & { readonly companies: readonly CompanyOption[] };
-
-const countValues = Effect.fn('countValues')(function* (
-  where: SQL | undefined,
-  valueConditions: FilterSql['valueConditions'],
-) {
-  const db = yield* Db;
-  const [counts] = yield* db
-    .select(
-      Object.fromEntries(
-        valueConditions.map(([value, condition]) => [
-          value,
-          sql<number>`count(*) filter (where ${condition})`.mapWith(Number),
-        ]),
-      ),
-    )
-    .from(vacancies)
-    .where(where);
-  const filterCounts: FilterCounts = Object.fromEntries(
-    valueConditions.map(([value]) => [value, counts?.[value] ?? 0]),
-  );
-  return filterCounts;
-});
-
-const countCompanies = Effect.fn('countCompanies')(function* (
-  live: SQL | undefined,
-  otherFilters: SQL | undefined,
-) {
-  const db = yield* Db;
-  return yield* db
-    .select({
-      id: companies.id,
-      name: companies.name,
-      vacancyCount:
-        sql<number>`count(*) filter (where ${otherFilters ?? sql`true`})`.mapWith(
-          Number,
-        ),
-    })
-    .from(vacancies)
-    .innerJoin(companies, eq(vacancies.companyId, companies.id))
-    .where(live)
-    .groupBy(companies.id)
-    .orderBy(asc(companies.name), asc(companies.id));
-});
-
-export const loadVacancyFacets = Effect.fn('loadVacancyFacets')(function* (
-  filters: VacancyFilters,
-  now: DateTime.Utc,
-) {
-  const filterSqls = filterSqlsOf(filters, now);
-  const live = liveVacancyOf(now);
-  const otherFiltersOf = (param: FilterParam): SQL | undefined =>
-    and(
-      ...Object.entries(filterSqls).map(([otherParam, { selected }]) =>
-        otherParam === param ? undefined : selected,
-      ),
-    );
-  const { counts, companyCounts } = yield* Effect.all(
-    {
-      counts: Effect.all(
-        Record.map(
-          Record.remove(filterSqls, 'company'),
-          ({ valueConditions }, param) =>
-            countValues(and(live, otherFiltersOf(param)), valueConditions),
-        ),
-        { concurrency: 'unbounded' },
-      ),
-      companyCounts: countCompanies(live, otherFiltersOf('company')),
-    },
-    { concurrency: 'unbounded' },
-  );
-  const facets: VacancyFacets = {
-    ...counts,
-    company: Object.fromEntries(
-      companyCounts.map(({ id, vacancyCount }) => [id, vacancyCount]),
-    ),
-    companies: companyCounts.map(({ id, name }) => ({ id, name })),
-  };
-  return facets;
-});

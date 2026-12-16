@@ -1,0 +1,15 @@
+id: method-only-in-service
+language: tsx
+severity: error
+message: 'Метод из файла .method.ts импортирует только файл его сервиса (с Context.Service). Остальные зовут метод через сервис (AGENTS.md, «Методы сервиса»).'
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: \.method\.ts['"]$
+  not:
+    inside:
+      kind: program
+      has:
+        stopBy: end
+        pattern: Context.Service<$$$TYPES>()($$$ARGS)

@@ -61,7 +61,7 @@ export function resolvedOccupationId(
   );
 }
 
-const loadOccupations = Effect.fn('loadOccupations')(function* () {
+export const loadOccupations = Effect.fn('loadOccupations')(function* () {
   const db = yield* Db;
   return yield* db
     .select({
@@ -73,12 +73,6 @@ const loadOccupations = Effect.fn('loadOccupations')(function* () {
     })
     .from(occupations);
 });
-
-export const loadOccupationLeaves = Effect.fn('loadOccupationLeaves')(
-  function* () {
-    return occupationLeavesOf(yield* loadOccupations());
-  },
-);
 
 export const resolveOccupation = Effect.fn('resolveOccupation')(function* (
   occupationId: string | null,

@@ -1,0 +1,9 @@
+id: method-only-in-service
+valid:
+  - |
+    import { list } from './list.method.ts';
+    export class Vacancies extends Context.Service<Vacancies>()('@job-market/vacancies/Vacancies', { make: Effect.all({ list }) }) {}
+  - "import { liveVacancyOf } from './vacancy-list-sql.ts';"
+invalid:
+  - "import { list } from './list.method.ts';"
+  - "import { list } from '../list.method.ts';"
