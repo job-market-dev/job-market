@@ -95,7 +95,7 @@ export default async function EvalTrialPage({
         </Text>
       </Breadcrumbs>
       <Group justify="space-between" align="flex-start">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Title order={1}>{trial.result?.title ?? `Задача ${task}`}</Title>
           <Text c="dimmed" size="sm">
             конфиг {config} · повтор {repeat}

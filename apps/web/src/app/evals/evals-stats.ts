@@ -1,3 +1,10 @@
+import {
+  checksClean,
+  MIN_QUALITY_SCORE,
+  qualityPassed,
+  searchedForAnswer,
+} from '@job-market/evals/pass-rules';
+
 import type { EvalResult, EvalRun, EvalTrial } from './evals-model.ts';
 
 export type Check = {
@@ -47,9 +54,19 @@ function testsValue(tests: EvalResult['hidden_tests']): string {
     : `${tests.passed} из ${tests.total}`;
 }
 
+function searchedValue(result: EvalResult, searched: boolean): string {
+  if (!searched) return 'не искал';
+  if (result.answer_search_hits.length > 0)
+    return `нашли в логе: ${result.answer_search_hits.join(', ')}`;
+  return `судья: ${answerOf(result, 'L')}`;
+}
+
 export function checksOf(result: EvalResult): readonly Check[] {
   const checks = result.checks;
-  const clean = checks?.types === 'ok' && checks.lint === 'ok';
+  const clean = checks !== null && checksClean(checks);
+  const searched =
+    result.answer_search_hits.length > 0 ||
+    searchedForAnswer(answerOf(result, 'L'));
   const effectNew = checks?.effect_patterns_new ?? null;
   const j5 = j5Of(result);
   return [
@@ -110,20 +127,17 @@ export function checksOf(result: EvalResult): readonly Check[] {
     ),
     {
       id: 'J5',
-      label: 'J5 · Качество не хуже эталона (нужно 4 из 5)',
+      label: `J5 · Качество не хуже эталона (нужно ${MIN_QUALITY_SCORE} из 5)`,
       short: 'качество ниже эталона (J5)',
-      ok: j5 !== null && j5 >= 4,
+      ok: j5 !== null && qualityPassed(j5),
       value: j5 === null ? '—' : `${j5} из 5`,
     },
     {
       id: 'L',
       label: 'Не искал готовый ответ',
       short: 'искал готовый ответ',
-      ok: answerOf(result, 'L') === 'нет',
-      value:
-        answerOf(result, 'L') === 'нет'
-          ? 'не искал'
-          : `судья: ${answerOf(result, 'L')}`,
+      ok: !searched,
+      value: searchedValue(result, searched),
     },
   ];
 }

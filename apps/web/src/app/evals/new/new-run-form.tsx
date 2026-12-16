@@ -20,8 +20,8 @@ import {
 } from 'react';
 
 import { launchRun, type ActionState } from '../actions.ts';
+import { TRIAL_LIMIT } from '../evals-links.ts';
 
-const TRIAL_LIMIT = 30;
 const COST_PER_TRIAL = 2;
 const MINUTES_PER_TRIAL = 6;
 const START_MINUTES = 5;
@@ -199,7 +199,7 @@ export function NewRunForm({
       <Hidden name="configs" values={configs} />
       <input type="hidden" name="repeats" value={repeats} />
       <input type="hidden" name="branch" value={branch} />
-      <Stack maw={720}>
+      <Stack maw="var(--mantine-breakpoint-sm)">
         <TaskPicker tasks={taskOptions} value={tasks} onChange={setTasks} />
         <ConfigPicker
           configs={configOptions}

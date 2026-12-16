@@ -2,9 +2,7 @@ import { Effect, Schema } from 'effect';
 
 import { loadEvalConfigsByName, workflowConfigOf } from './evals-configs.ts';
 import { EvalsGitHub } from './evals-github.ts';
-
-const TRIAL_LIMIT = 30;
-const WORKFLOW = 'actions/workflows/evals.yml';
+import { EVALS_WORKFLOW, TRIAL_LIMIT } from './evals-links.ts';
 
 class EvalLaunchRefused extends Schema.TaggedError<EvalLaunchRefused>()(
   'EvalLaunchRefused',
@@ -38,7 +36,7 @@ const countActiveRuns = Effect.fn('countActiveRuns')(function* () {
     ['in_progress', 'queued'],
     (status) =>
       github.json(
-        `${WORKFLOW}/runs?status=${status}&per_page=1`,
+        `${EVALS_WORKFLOW}/runs?status=${status}&per_page=1`,
         ActiveRuns,
         'live',
       ),
@@ -64,7 +62,7 @@ export const launchEvalRun = Effect.fn('launchEvalRun')(function* (
       reason: 'Какого-то из выбранных конфигов нет в базе.',
     });
   const github = yield* EvalsGitHub;
-  yield* github.post(`${WORKFLOW}/dispatches`, {
+  yield* github.post(`${EVALS_WORKFLOW}/dispatches`, {
     ref: launch.branch,
     inputs: {
       tasks: launch.tasks.join(','),

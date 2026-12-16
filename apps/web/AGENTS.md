@@ -134,7 +134,7 @@
 
 ## Зависимости
 
-- Использует: `@job-market/api-boards` (`runBoardPipeline`, `runRawJobParsing`, `BoardFetcher.layer` и `RawJobExtractor.layer` в кроне), `@job-market/vacancies` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/evals` (`./transcript` — лог агента); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `diff` и `diff2html` (диффы эвалов), `fflate` (артефакты Actions), `smol-toml` (`task.toml` задач).
+- Использует: `@job-market/api-boards` (`runBoardPipeline`, `runRawJobParsing`, `BoardFetcher.layer` и `RawJobExtractor.layer` в кроне), `@job-market/vacancies` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов), `@job-market/database` (схема гео, `boards`, `raw_jobs`, `companies`, `Db`, `Db.layer` в рантаймах, `migrateDatabase`), `@job-market/geo` (ключи мест, предки, показ, `searchPlaces`), `@job-market/evals` (`./transcript` — лог агента, `./pass-rules` — условия зачёта в чек-листе попытки); внешние: `next`, `@mantine/core`, `effect`, `drizzle-orm` (операторы запросов), `diff` и `diff2html` (диффы эвалов), `fflate` (артефакты Actions), `smol-toml` (`task.toml` задач).
 - Используют: никто — приложение конечное.
 
 ## Команды

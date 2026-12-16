@@ -14,6 +14,7 @@ sequenceDiagram
   participant U as Пользователь сайта
   participant P as page /evals
   participant A as server action launchRun
+  participant S as server action saveConfig
   participant DB as Db
   participant G as GitHub API
   participant W as GitHub Actions evals.yml
@@ -21,18 +22,39 @@ sequenceDiagram
   alt пароль не задан или неверный
     P-->>U: 401
   else пароль верный
-    P-->>U: список прогонов и форма запуска
-    U->>+A: задачи, конфиги, повторы, ветка
-    A->>G: GET runs evals.yml in_progress и queued
-    G-->>A: сколько прогонов идёт
-    alt попыток больше 30 или идёт другой прогон
+    P-->>U: список прогонов
+    U->>A: с /evals/new: задачи, конфиги, повторы, ветка
+    alt попыток 0 или больше 30
       A-->>U: отказ с причиной
-    else можно
-      A->>+DB: SELECT eval_configs по именам
-      DB-->>-A: конфиги с промптами
-      A-)G: POST workflow_dispatch с configs_json
-      A-->>-U: переход на список прогонов
-      G-)W: план, попытки, отчёт
+    else попыток от 1 до 30
+      A->>G: GET runs evals.yml in_progress и queued
+      G-->>A: сколько прогонов идёт
+      alt идёт другой прогон
+        A-->>U: отказ с причиной
+      else прогонов нет
+        A->>DB: SELECT eval_configs по именам (loadEvalConfigsByName)
+        DB-->>A: конфиги с промптами
+        alt какого-то конфига нет в базе
+          A-->>U: отказ «конфига нет в базе»
+        else все конфиги есть
+          A-)G: POST workflow_dispatch с configs_json
+          A-->>U: переход на список прогонов
+          G-)W: план, попытки, отчёт
+        end
+      end
+    end
+    U->>S: с /evals/configs/new: копия конфига с based_on
+    alt поля неверные (configFromForm)
+      S-->>U: ошибка в форме
+    else поля верные
+      S->>DB: INSERT eval_configs (insertEvalConfig)
+      alt запись не прошла
+        DB-->>S: ошибка
+        S-->>U: ошибка в форме
+      else записано
+        DB-->>S: строка конфига
+        S-->>U: переход на страницу конфига
+      end
     end
     loop пока прогон идёт, раз в 15 с
       U->>+P: страница прогона

@@ -110,7 +110,7 @@ function PromptDiff({
   if (parts.every((part) => !part.added && !part.removed))
     return <Text c="dimmed">Промпт не отличается.</Text>;
   return (
-    <Stack gap={0}>
+    <Box>
       {parts
         .map((part, position) => ({ part, id: `${position}` }))
         .map(({ part, id }) => (
@@ -130,7 +130,7 @@ function PromptDiff({
             </Code>
           </Box>
         ))}
-    </Stack>
+    </Box>
   );
 }
 
@@ -182,13 +182,13 @@ export default async function EvalConfigPage({
   const { config, parent } = result;
   if (config === undefined) notFound();
   return (
-    <Stack gap="md" maw={980}>
+    <Stack gap="md" maw="var(--mantine-breakpoint-md)">
       <Breadcrumbs>
         <Anchor href="/evals/configs">Конфиги</Anchor>
         <Text>{config.name}</Text>
       </Breadcrumbs>
       <Group justify="space-between" align="flex-start">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Title order={1}>{config.name}</Title>
           <Text size="sm" c="dimmed">
             создан {formatDate(config.createdAt.toISOString())}

@@ -28,7 +28,7 @@ export default async function NewEvalRunPage(): Promise<ReactNode> {
   return (
     <Stack gap="md">
       <Title order={1}>Новый прогон</Title>
-      <Text size="sm" c="dimmed" maw={720}>
+      <Text size="sm" c="dimmed" maw="var(--mantine-breakpoint-sm)">
         Каждая попытка — агент решает одну задачу с одним конфигом в GitHub
         Actions, затем тесты и модель-судья проверяют решение. Статус каждой
         попытки виден на странице прогона сразу.

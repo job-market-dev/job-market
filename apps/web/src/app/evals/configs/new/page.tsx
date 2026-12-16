@@ -50,7 +50,7 @@ export default async function NewEvalConfigPage({
         <LoadError what={`конфиг ${source}, с которого делаем копию`} />
       ) : (
         <>
-          <Text size="sm" c="dimmed" maw={860}>
+          <Text size="sm" c="dimmed" maw="var(--mantine-breakpoint-md)">
             Копия конфига {config.name}: поменяй то, что хочешь проверить.
             Отличия от него будут видны на странице нового конфига.
           </Text>

@@ -65,7 +65,7 @@ function Dot({
   const label = dotLabel(trial);
   const unsure = trial.result !== null && isUnsure(trial.result);
   return (
-    <Tooltip label={label} multiline maw={280}>
+    <Tooltip label={label} multiline maw="var(--mantine-breakpoint-xs)">
       <ActionIcon
         component="a"
         href={`/evals/runs/${runId}/${trialKeyOf(trial)}`}
@@ -252,7 +252,7 @@ function TaskRow({
     .map((trial) => trialKeyOf(trial));
   return (
     <Table.Tr>
-      <Table.Td maw={280}>
+      <Table.Td maw="var(--mantine-breakpoint-xs)">
         <Text size="sm" fw={600}>
           {info?.title ?? `Задача ${task}`}
         </Text>

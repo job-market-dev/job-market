@@ -20,7 +20,7 @@ export function RunHeader({ run }: Readonly<{ run: EvalRun }>): ReactNode {
   return (
     <Stack gap="xs">
       <Group justify="space-between" align="flex-start">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Group gap="sm">
             <Title order={1}>Прогон {run.evalId}</Title>
             <RunStatusBadge status={run.status} />
@@ -47,7 +47,7 @@ export function RunHeader({ run }: Readonly<{ run: EvalRun }>): ReactNode {
         )}
       </Group>
       {run.status === 'running' && total > 0 && (
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Text size="sm">
             Готово {done} из {total} попыток. Страница обновляется сама каждые
             15 секунд.

@@ -1,6 +1,7 @@
+import { EVAL_CONFIG_SOURCES } from '@job-market/database/values';
 import { Schema } from 'effect';
 
-const Source = Schema.Literals(['main', 'base', 'none']);
+const Source = Schema.Literals(EVAL_CONFIG_SOURCES);
 
 const TestSummary = Schema.NullOr(
   Schema.Struct({
@@ -57,6 +58,7 @@ export const TrialResult = Schema.Struct({
       effect_patterns_new: Schema.Number,
     }),
   ),
+  answer_search_hits: Schema.Array(Schema.String),
   judge: Schema.NullOr(Schema.Array(JudgeAnswer)),
   verdict: Schema.Literals(['passed', 'failed', 'error']),
   flags: Schema.Array(Schema.String),

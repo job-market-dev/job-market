@@ -1,5 +1,6 @@
 'use client';
 
+import type { EvalConfigSource as Source } from '@job-market/database/values';
 import {
   Alert,
   Button,
@@ -17,8 +18,6 @@ import {
 import { useActionState, type ReactNode } from 'react';
 
 import { saveConfig, type ActionState } from '../../actions.ts';
-
-type Source = 'main' | 'base' | 'none';
 
 export type ConfigDraft = {
   readonly name: string;
@@ -147,7 +146,7 @@ export function ConfigForm({
   return (
     <form action={action}>
       <input type="hidden" name="basedOn" value={draft.basedOn} />
-      <Stack maw={860}>
+      <Stack maw="var(--mantine-breakpoint-md)">
         <NameAndModel draft={draft} />
         <Section title="3. Правила проекта">
           <Stack>

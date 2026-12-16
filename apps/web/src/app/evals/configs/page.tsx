@@ -25,9 +25,9 @@ export default async function EvalConfigsPage(): Promise<ReactNode> {
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-start">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Title order={1}>Конфиги</Title>
-          <Text size="sm" c="dimmed" maw={640}>
+          <Text size="sm" c="dimmed" maw="var(--mantine-breakpoint-sm)">
             Конфиг — всё, с чем агент получает задачу: модель, правила проекта,
             инструменты и промпт. Хранится в базе и после создания не меняется:
             правка делается копией. Так любой старый прогон показывает ровно те

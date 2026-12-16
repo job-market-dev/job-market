@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect';
 import { unzipSync, strFromU8 } from 'fflate';
 
 import { EvalsGitHub } from './evals-github.ts';
+import { EVALS_WORKFLOW } from './evals-links.ts';
 import {
   TrialResult,
   phaseOfJob,
@@ -12,7 +13,6 @@ import {
   type EvalTrial,
 } from './evals-model.ts';
 
-const WORKFLOW = 'actions/workflows/evals.yml';
 const RUNS_ON_PAGE = 30;
 const JOBS_PAGES = 2;
 const CONCURRENCY = 8;
@@ -77,7 +77,7 @@ function summaryOf(run: typeof WorkflowRun.Type): EvalRunSummary {
 export const listEvalRuns = Effect.fn('listEvalRuns')(function* () {
   const github = yield* EvalsGitHub;
   const response = yield* github.json(
-    `${WORKFLOW}/runs?per_page=${RUNS_ON_PAGE}`,
+    `${EVALS_WORKFLOW}/runs?per_page=${RUNS_ON_PAGE}`,
     WorkflowRuns,
     { seconds: 15 },
   );

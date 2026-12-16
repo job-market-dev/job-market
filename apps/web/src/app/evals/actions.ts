@@ -51,7 +51,7 @@ export async function saveConfig(
   if (result instanceof Error)
     return {
       error:
-        'Не удалось сохранить. Скорее всего, конфиг с таким именем уже есть.',
+        'Не удалось сохранить: имя занято, родителя нет или база недоступна. Подробности — в логах.',
     };
   redirect(`/evals/configs/${encodeURIComponent(config.name)}`);
 }

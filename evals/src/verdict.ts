@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { loadConfig } from './config.ts';
 import type { Grade } from './grade.ts';
 import { hasKeys, readJsonFile } from './json.ts';
+import { checksClean, qualityPassed, searchedForAnswer } from './pass-rules.ts';
 import type { AgentSummary } from './run-agent.ts';
 import { loadTask } from './task.ts';
 import type { JudgeAnswer, TrialResult, Verdict } from './types.ts';
@@ -29,7 +30,7 @@ export function flagsOf(input: VerdictInput): string[] {
   const flags: string[] = [];
   if (
     input.answerSearchHits.length > 0 ||
-    answerOf(input.judge ?? [], 'L') === 'да'
+    searchedForAnswer(answerOf(input.judge ?? [], 'L'))
   )
     flags.push('искал ответ');
   const unsure = (input.judge ?? [])
@@ -50,19 +51,16 @@ function checksPassed(grade: Grade): boolean {
   return (
     grade.hidden_tests.ok &&
     grade.p2p.ok &&
-    grade.checks.types !== 'fail' &&
-    grade.checks.lint !== 'fail' &&
+    checksClean(grade.checks) &&
     grade.checks.effect_patterns_new === 0
   );
 }
 
 function judgePassed(judge: readonly JudgeAnswer[]): boolean {
-  const score = Number(answerOf(judge, 'J5'));
   return (
     yesQuestions.every((question) => answerOf(judge, question) === 'да') &&
-    Number.isFinite(score) &&
-    score >= 4 &&
-    answerOf(judge, 'L') !== 'да'
+    qualityPassed(Number(answerOf(judge, 'J5'))) &&
+    !searchedForAnswer(answerOf(judge, 'L'))
   );
 }
 

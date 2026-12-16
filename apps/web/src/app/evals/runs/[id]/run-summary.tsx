@@ -350,7 +350,12 @@ function MetricRow({
   return (
     <Table.Tr>
       <Table.Td>
-        <Tooltip label={row.hint} multiline maw={320} position="right">
+        <Tooltip
+          label={row.hint}
+          multiline
+          maw="var(--mantine-breakpoint-xs)"
+          position="right"
+        >
           <Text
             size="sm"
             fw={row.main === true ? 700 : 400}
