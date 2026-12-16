@@ -5,6 +5,11 @@ import type { ForeignKey, IndexedColumn, PgColumn } from 'drizzle-orm/pg-core';
 import type { TableDescription } from '../src/describe-table.ts';
 import { tableDescriptions } from '../src/schema/descriptions.ts';
 import * as schema from '../src/schema/index.ts';
+import {
+  type TableTypes,
+  tableTypesByExport,
+  tableTypesOf,
+} from './table-types.ts';
 
 type TableConfig = ReturnType<typeof getTableConfig>;
 
@@ -22,6 +27,7 @@ type DocumentedTable = {
   readonly description: TableDescription;
   readonly columnDescriptions: ReadonlyMap<string, string>;
   readonly constraints: readonly Constraint[];
+  readonly types: TableTypes;
 };
 
 const PUBLIC_SCHEMA = 'public';
@@ -166,6 +172,7 @@ function documentedTables(): readonly DocumentedTable[] {
     is(value, PgTable),
   );
   const described = new Set<PgTable>();
+  const typesByExport = tableTypesByExport();
   const tables = tableDescriptions.map((description): DocumentedTable => {
     const config = getTableConfig(description.table);
     if (description.description.trim() === '') {
@@ -183,6 +190,12 @@ function documentedTables(): readonly DocumentedTable[] {
       description,
       columnDescriptions: describedColumns(description, errors),
       constraints: constraintsOf(config),
+      types: tableTypesOf(
+        description.table,
+        qualifiedNameOf(config),
+        typesByExport,
+        errors,
+      ),
     };
     checkConstraintDescriptions(table, errors);
     return table;
@@ -387,6 +400,8 @@ function tableSection(
     `### ${table.qualifiedName}`,
     '',
     table.description.description,
+    '',
+    `Тип строки — \`${table.types.select}\`, новой строки для вставки — \`${table.types.insert}\` (\`@job-market/database\`).`,
     '',
     '| Столбец | Тип | NULL | По умолчанию | Описание |',
     '| --- | --- | --- | --- | --- |',

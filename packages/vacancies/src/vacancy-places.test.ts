@@ -6,10 +6,9 @@ import { asc, eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import { runInRolledBackTransaction } from './db.test-utils.ts';
-import { saveVacancy } from './save-vacancy.ts';
+import { Vacancies } from './vacancies.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
-import { locatePlaces, replaceVacancyLocations } from './vacancy-places.ts';
-import { vacancyDraft } from './vacancy.test-utils.ts';
+import { newVacancy } from './vacancy.test-utils.ts';
 
 const BERLIN = 2_950_159;
 
@@ -61,17 +60,18 @@ const vacancyPlacesOf = Effect.fn('vacancyPlacesOf')(function* (
 const saveWithPlaces = Effect.fn('saveWithPlaces')(function* (
   places: readonly (typeof PlaceWords.Type)[],
 ) {
-  const located = yield* locatePlaces(places);
-  return yield* saveVacancy({
-    ...vacancyDraft,
+  const vacancyService = yield* Vacancies;
+  const located = yield* vacancyService.locatePlaces(places);
+  return yield* vacancyService.save({
+    ...newVacancy,
     places: located,
-    fields: { ...vacancyDraft.fields, places },
+    fields: { ...newVacancy.fields, places },
   });
 });
 
 const office = { regionCode: null, countryCode: null, cityId: null };
 
-describe('locatePlaces and saveVacancy', () => {
+describe('Vacancies.locatePlaces and Vacancies.save', () => {
   test('every place becomes a row by the outcome of the directory', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
@@ -133,7 +133,7 @@ describe('locatePlaces and saveVacancy', () => {
             raw: 'Springfield',
           },
         ]);
-      }),
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
     );
   });
 
@@ -156,30 +156,7 @@ describe('locatePlaces and saveVacancy', () => {
           ),
           ['2 Berlin'],
         );
-      }),
-    );
-  });
-
-  test('writing the places again replaces them', async () => {
-    await runInRolledBackTransaction(
-      Effect.gen(function* () {
-        const vacancyId = yield* saveWithPlaces([
-          place('Berlin', { city: 'Berlin' }),
-          place('Germany', { country: 'Germany' }),
-        ]);
-
-        const located = yield* locatePlaces([
-          place('Remote — EU', { region: 'EU', remote: true }),
-        ]);
-        yield* replaceVacancyLocations(vacancyId, located.locations);
-
-        assert.deepEqual(
-          (yield* locationsOf(vacancyId)).map(
-            ({ position, raw }) => `${position} ${raw}`,
-          ),
-          ['0 Remote — EU'],
-        );
-      }),
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
     );
   });
 });

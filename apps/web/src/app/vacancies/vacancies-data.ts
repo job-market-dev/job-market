@@ -1,4 +1,4 @@
-import { Db, boards, companies, rawJobs } from '@job-market/database';
+import { Db, boards, companies, providerVacancies } from '@job-market/database';
 import type { BoardProvider, SalaryPeriod } from '@job-market/database/values';
 import { asc, count, desc, eq, isNull } from 'drizzle-orm';
 import { Effect } from 'effect';
@@ -24,7 +24,7 @@ type VacancyPage = {
   readonly total: number;
 };
 
-const isOpen = isNull(rawJobs.closedAt);
+const isOpen = isNull(providerVacancies.closedAt);
 
 const loadOpenVacancies = Effect.fn('loadOpenVacancies')(function* (
   page: number,
@@ -32,23 +32,23 @@ const loadOpenVacancies = Effect.fn('loadOpenVacancies')(function* (
   const db = yield* Db;
   return yield* db
     .select({
-      id: rawJobs.id,
-      title: rawJobs.title,
-      url: rawJobs.url,
+      id: providerVacancies.id,
+      title: providerVacancies.title,
+      url: providerVacancies.url,
       company: companies.name,
-      locations: rawJobs.locations,
-      salaryMin: rawJobs.salaryMin,
-      salaryMax: rawJobs.salaryMax,
-      salaryCurrency: rawJobs.salaryCurrency,
-      salaryPeriod: rawJobs.salaryPeriod,
-      publishedAt: rawJobs.publishedAt,
+      locations: providerVacancies.locations,
+      salaryMin: providerVacancies.salaryMin,
+      salaryMax: providerVacancies.salaryMax,
+      salaryCurrency: providerVacancies.salaryCurrency,
+      salaryPeriod: providerVacancies.salaryPeriod,
+      publishedAt: providerVacancies.publishedAt,
       provider: boards.provider,
     })
-    .from(rawJobs)
-    .innerJoin(boards, eq(rawJobs.boardId, boards.id))
+    .from(providerVacancies)
+    .innerJoin(boards, eq(providerVacancies.boardId, boards.id))
     .innerJoin(companies, eq(boards.companyId, companies.id))
     .where(isOpen)
-    .orderBy(desc(rawJobs.publishedAt), asc(rawJobs.id))
+    .orderBy(desc(providerVacancies.publishedAt), asc(providerVacancies.id))
     .limit(VACANCIES_PAGE_SIZE)
     .offset((page - 1) * VACANCIES_PAGE_SIZE);
 });
@@ -57,7 +57,7 @@ const countOpenVacancies = Effect.fn('countOpenVacancies')(function* () {
   const db = yield* Db;
   const [totals] = yield* db
     .select({ total: count() })
-    .from(rawJobs)
+    .from(providerVacancies)
     .where(isOpen);
   return totals?.total ?? 0;
 });

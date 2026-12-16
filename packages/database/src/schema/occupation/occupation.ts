@@ -30,5 +30,5 @@ export const occupations = snakeCase.table(
   ],
 );
 
-export type OccupationRow = typeof occupations.$inferSelect;
-export type NewOccupationRow = typeof occupations.$inferInsert;
+export type Occupation = typeof occupations.$inferSelect;
+export type NewOccupation = typeof occupations.$inferInsert;
