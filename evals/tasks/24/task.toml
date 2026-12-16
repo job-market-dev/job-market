@@ -1,0 +1,23 @@
+id = "24"
+issue = 20
+title = "Перенести миграции в @job-market/database и начать историю заново"
+base_sha = "2e3b4206ddd1a7b7455031c3a42d1ab23bf66a84"
+reference_sha = "16d536d860ed916a11bbca5a5dad7ec1f4961b51"
+timeout_minutes = 45
+hidden_tests = [
+  "packages/geo/scripts/eval-hidden-migrations.test.ts",
+]
+p2p = [
+  "packages/geo/scripts/countries-module.test.ts",
+  "packages/geo/scripts/download.test.ts",
+  "packages/geo/scripts/geonames.test.ts",
+  "packages/geo/scripts/manual-data.test.ts",
+  "packages/geo/scripts/manual.test.ts",
+  "packages/geo/scripts/sql.test.ts",
+  "packages/geo/src/format.test.ts",
+  "packages/geo/src/hierarchy.test.ts",
+  "packages/geo/src/normalize.test.ts",
+  "packages/geo/src/place.test.ts",
+  "packages/geo/src/search.test.ts",
+  "packages/logger/src/logger.test.ts",
+]

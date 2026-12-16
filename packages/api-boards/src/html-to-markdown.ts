@@ -7,6 +7,10 @@ const turndown = new TurndownService({
   codeBlockStyle: 'fenced',
 });
 
+export function htmlToMarkdown(html: string): string {
+  return turndown.turndown(html);
+}
+
 export function escapedHtmlToMarkdown(escapedHtml: string): string {
-  return turndown.turndown(decodeHTML(escapedHtml));
+  return htmlToMarkdown(decodeHTML(escapedHtml));
 }

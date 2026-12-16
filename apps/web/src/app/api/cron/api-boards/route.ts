@@ -1,5 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
-
 import {
   BoardFetcher,
   RawJobExtractor,
@@ -10,6 +8,7 @@ import { Db } from '@job-market/database';
 import { Effect, Layer } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
+import { hasCronSecret } from '../cron-secret.ts';
 
 export const maxDuration = 300;
 
@@ -18,20 +17,10 @@ const cronRuntime = runtimeFor(
 );
 
 const runCron = Effect.fn('runCron')(function* () {
-  const { boards, fetched, inserted } = yield* runBoardPipeline();
+  const { boards, failedBoards, fetched, inserted } = yield* runBoardPipeline();
   const parsing = yield* runRawJobParsing();
-  return { boards, fetched, inserted, parsing };
+  return { boards, failedBoards, fetched, inserted, parsing };
 });
-
-function hasCronSecret(request: Request): boolean {
-  const secret = process.env['CRON_SECRET'];
-  if (secret === undefined || secret === '') return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const received = Buffer.from(request.headers.get('authorization') ?? '');
-  return (
-    received.length === expected.length && timingSafeEqual(received, expected)
-  );
-}
 
 export async function GET(request: Request): Promise<Response> {
   if (!hasCronSecret(request))

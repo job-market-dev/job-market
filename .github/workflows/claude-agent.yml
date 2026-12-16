@@ -1,11 +1,7 @@
 name: Claude agent
 
 on:
-  schedule:
-    - cron: "7-59/15 12-23,0-2 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["Claude review", "CI"]
     types: [completed]
@@ -13,13 +9,12 @@ on:
 env:
   PROJECT_OWNER: ${{ github.repository_owner }}
   PROJECT_NUMBER: 1
-  MAX_ACTIVE: 2
   MAX_FIX_ROUNDS: 5
   BRANCH_PREFIX: claude/issue-
 
 jobs:
   pick:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     concurrency:
       group: claude-agent-pick
@@ -39,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          picked=$(.github/scripts/board.sh pick "$MAX_ACTIVE")
+          picked=$(.github/scripts/board.sh pick)
           echo "issues=$picked" >> "$GITHUB_OUTPUT"
 
   implement:

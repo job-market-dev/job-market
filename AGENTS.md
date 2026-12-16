@@ -4,24 +4,26 @@
 
 ## Перед коммитом
 
-- **`pnpm check`** — формат, линтер, типы с диагностиками Effect, направление зависимостей между пакетами, неиспользуемый код (knip) и запрещённые шаблоны Effect (ast-grep). Ошибку чини, а не отключай.
+- **`pnpm check`** — формат, линтер, типы с диагностиками Effect, направление зависимостей между пакетами, неиспользуемый код (knip), запрещённые шаблоны Effect (ast-grep) и сверку `docs/architecture` с кодом (`pnpm docs:check`). Ошибку чини, а не отключай.
 - **`pnpm test`** — тесты. Тестам на базе нужна тестовая база: `pnpm db:up && pnpm db:migrate:test` из корня.
 - **Поменял схему базы — `pnpm db:generate`.**
+- **Поменял схему базы или зависимости пакетов — `pnpm docs:generate`:** `docs/architecture/database.md` и карта пакетов в `map.md` собираются из кода, а `pnpm check` падает, если они разошлись.
 - **Пакет может зависеть только от пакетов ниже себя:** `tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration` ← `app` (`apps/web`). Тег пакета — в его `turbo.json`.
 
 ## Задача
 
 - **Делай только то, что написано в задаче.** Кажется, что нужен ещё случай (повтор, проверка, лог, обработка ошибки)? Не делай его, а сделай самый простой вариант и запиши в описании PR в «Открытые вопросы»: вопрос и что ты выбрал. Поведение, которого нет в задаче, никто не утверждал.
-- **Сигнатуры и код в issue, `docs/plans` и `docs/architecture` — набросок.** Код пишется по этому файлу. Набросок расходится с правилами — прав этот файл, а отступление назови в описании PR.
+- **Сигнатуры и код в issue — набросок.** Код пишется по этому файлу. Набросок расходится с правилами — прав этот файл, а отступление назови в описании PR.
 - **Процесс — в инструкциях `.claude/skills/`:** открыть PR — `open-pr`, ответить на ревью — `answer-review`, завести issue — `create-issue`, создать пакет — `new-package`.
 
 ## Код
 
-- **В коде нет комментариев** — ни `//`, ни `/** */`. Что делает код, говорят имена функций, типов и переменных. Почему так сделано (правило предметной области, эджкейс) — в `AGENTS.md` пакета, замысел будущей работы — в `docs/plans`. Исключение — директивы инструментов: `// oxlint-disable-next-line <правило> -- <причина>`.
+- **В коде нет комментариев** — ни `//`, ни `/** */`. Что делает код, говорят имена функций, типов и переменных. Почему так сделано (правило предметной области, эджкейс) — в `AGENTS.md` пакета, замысел будущей работы — в issue. Исключение — директивы инструментов: `// oxlint-disable-next-line <правило> -- <причина>`.
 - **Правишь файл со старыми комментариями — удали их все.** Если комментарий хранит знание, которого больше нигде нет, сначала перенеси его в `AGENTS.md` пакета или в имя.
 - **Одинаковый код — одна функция.** Нашёл рядом почти такой же код — вызови его или вынеси общее: две копии разойдутся при первой правке.
 - **Правила для агентов пишутся только в `AGENTS.md`; `CLAUDE.md` в репозитории не создаём никогда.** Claude Code сам читает `AGENTS.md` корня и каталога, где работает, но только пока нигде выше нет `CLAUDE.md`: один такой файл отключает все вложенные `AGENTS.md`.
-- **`AGENTS.md` пакета — только правила, причины и ловушки, которых не видно из кода; пересказа кода там нет.** Поменялось правило пакета — поправь его `AGENTS.md` в том же изменении; поменялся только код — документ не трогай. Как писать — [`docs/package-agents-template.md`](docs/package-agents-template.md).
+- **Поменял поведение фичи — в том же изменении поправь её страницу в `docs/architecture/features`:** сценарий, данные, правила, список файлов. Новая страница, роут или крон — новая страница фичи. Форма страницы — [`docs/architecture/AGENTS.md`](docs/architecture/AGENTS.md).
+- **`AGENTS.md` пакета — только правила, причины и ловушки, которых не видно из кода; пересказа кода там нет.** Поменялось правило пакета — поправь его `AGENTS.md` в том же изменении; поменялся только код — документ не трогай. Как писать — [`docs/agents-workflow/package-agents-template.md`](docs/agents-workflow/package-agents-template.md).
 
 ## Effect
 
@@ -127,7 +129,7 @@ const run = await runEffect(cronRuntime, runBoardPipeline(), {
 ```ts
 return yield* loadRawJob(rawJobId).pipe(
   Effect.flatMap((rawJob) =>
-    extractor.extract(rawJob).pipe(Effect.flatMap((answer) => saveRawJobVacancy(rawJob, answer))),
+    extractor.extract(rawJob).pipe(Effect.flatMap((answer) => saveVacancyAndLinkRawJob(rawJob, answer))),
   ),
 );
 ```
@@ -137,7 +139,7 @@ return yield* loadRawJob(rawJobId).pipe(
 ```ts
 const rawJob = yield* loadRawJob(rawJobId);
 const answer = yield* extractor.extract(rawJob);
-return yield* saveRawJobVacancy(rawJob, answer);
+return yield* saveVacancyAndLinkRawJob(rawJob, answer);
 ```
 
 **Плоский `pipe` — можно,** если каждый шаг берёт только результат предыдущего: `client.get(url).pipe(Effect.flatMap(...), Effect.map(...), Effect.timeout(...))`. Вложенный `flatMap`/`andThen` ловит `pnpm check`.
@@ -178,7 +180,7 @@ const answer = yield* extractor.extract(rawJob);
 **Ловишь одну ошибку — `catchTag`:**
 
 ```ts
-return yield* saveRawJobVacancy(rawJob, answer).pipe(
+return yield* saveVacancyAndLinkRawJob(rawJob, answer).pipe(
   Effect.as<RawJobOutcome>('done'),
   Effect.catchTag('RawJobAlreadyParsed', () => Effect.succeed<RawJobOutcome>('skipped')),
 );
@@ -219,7 +221,7 @@ const recordExtractionFailure = Effect.fn('recordExtractionFailure')(function* (
 });
 
 const saveAndLinkVacancy = Effect.fn('saveAndLinkVacancy')(function* (rawJob, answer) {
-  return yield* saveRawJobVacancy(rawJob, answer);
+  return yield* saveVacancyAndLinkRawJob(rawJob, answer);
 });
 
 const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob) {
@@ -242,7 +244,7 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
     return yield* answer.failure;
   }
 
-  return yield* saveRawJobVacancy(rawJob, answer.success);
+  return yield* saveVacancyAndLinkRawJob(rawJob, answer.success);
 });
 ```
 
@@ -260,3 +262,4 @@ const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
 - **Перед тестом спроси: упадёт ли он, если ошибёмся мы, а библиотека работает как задокументировано?** Если упасть он может только при поломке библиотеки — тест не нужен.
 - **Не пишем тесты на то, что гарантирует не наш код:** что Postgres соблюдает `CHECK`, `UNIQUE`, `FOREIGN KEY`, `NOT NULL`, выбирает индекс, стеммит слова; что drizzle генерирует SQL по схеме (это сверяет CI); что `Schema` валидирует, `Effect.retry` повторяет, логгер выводит уровни.
 - **Общие утилиты тестов пакета — в его файлах `*.test-utils.ts`.**
+- **Тест, который пишет в базу, работает в откатываемой транзакции и сам базу не чистит.** Весь тест — один эффект внутри `runInRolledBackTransaction` из `src/db.test-utils.ts` пакета: всё, что он записал, откатится, даже если тест упал, а соседние файлы тестов его строк не увидят. Ручные `delete` после теста забывают про упавший тест, новую таблицу или id и оставляют мусор, который ломает следующие прогоны.
