@@ -64,6 +64,7 @@ load_board() {
               number: .content.number,
               open: (.content.state == "OPEN"),
               status: ((.status.name // "") | ascii_downcase),
+              blocked: ([.content.labels.nodes[].name] | index("blocked") != null),
               epic: ((.content.issueType.name // "" | ascii_downcase) == "epic"
                 or ([.content.labels.nodes[].name] | index("epic") != null))
             }
@@ -100,6 +101,10 @@ pick() {
   fi
   picked='[]'
   for n in $(jq -r '[.issues[] | select(.open and (.epic | not) and .status == "ready")] | sort_by(.number) | .[].number' <<<"$board"); do
+    if jq -e --argjson n "$n" '.issues[] | select(.number == $n) | .blocked' <<<"$board" >/dev/null; then
+      echo "#$n ждёт ответа человека (метка blocked) — пропускаю" >&2
+      continue
+    fi
     blockers=$(open_blockers "$n")
     if [ -n "$blockers" ]; then
       echo "#$n ждёт открытые задачи $blockers — пропускаю" >&2
