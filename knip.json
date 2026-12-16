@@ -17,6 +17,15 @@
       "entry": [
         "src/**/*.test.ts"
       ]
+    },
+    "evals": {
+      "entry": [
+        "src/**/*.ts",
+        "src/report/page/app.js"
+      ],
+      "ignoreDependencies": [
+        "diff2html"
+      ]
     }
   },
   "ignore": [
