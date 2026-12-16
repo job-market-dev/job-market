@@ -84,5 +84,5 @@ export const vacancyLocations = snakeCase.table(
   ],
 );
 
-export type VacancyLocationRow = typeof vacancyLocations.$inferSelect;
-export type NewVacancyLocationRow = typeof vacancyLocations.$inferInsert;
+export type VacancyLocation = typeof vacancyLocations.$inferSelect;
+export type NewVacancyLocation = typeof vacancyLocations.$inferInsert;

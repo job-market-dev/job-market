@@ -6,11 +6,11 @@ import { vacancies } from './vacancy.ts';
 export const vacancyDescriptions = [
   describeTable(vacancies, {
     table:
-      'Вакансия, извлечённая из строки источника. Ссылку держит строка источника (`api_boards.raw_jobs.vacancy_id`), а вакансия знает только вид источника; ссылка, дата и название источника скопированы сюда, чтобы лента и поиск читали одну таблицу. Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.',
+      'Вакансия, извлечённая из строки источника. Ссылку держит строка источника (`api_boards.provider_vacancies.vacancy_id`), а вакансия знает только вид источника; ссылка, дата и название источника скопированы сюда, чтобы лента и поиск читали одну таблицу. Статус не хранится: открыта — `closed_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.',
     columns: {
       id: 'Id вакансии.',
       source:
-        'Вид источника: `api` — строка `api_boards.raw_jobs` с этим `vacancy_id`.',
+        'Вид источника: `api` — строка `api_boards.provider_vacancies` с этим `vacancy_id`.',
       sourceUrl: 'Ссылка на вакансию в источнике.',
       sourceName: 'Название источника: для доски — `api_boards.boards.name`.',
       postedAt: 'Первая публикация в источнике.',
@@ -53,7 +53,7 @@ export const vacancyDescriptions = [
       salaryMin: 'Нижняя граница базовой вилки, как в источнике.',
       salaryMax: 'Верхняя граница базовой вилки, как в источнике.',
       salaryCurrency:
-        'Валюта вилки: из текста — код ISO 4217 заглавными, от провайдера — как в `api_boards.raw_jobs.salary_currency`, без проверки.',
+        'Валюта вилки: из текста — код ISO 4217 заглавными, от провайдера — как в `api_boards.provider_vacancies.salary_currency`, без проверки.',
       salaryPeriod: 'Период вилки: `hour`, `day`, `week`, `month`, `year`.',
       salaryGross: '`true` — до налогов, `false` — на руки; NULL — не сказано.',
       salarySource:
