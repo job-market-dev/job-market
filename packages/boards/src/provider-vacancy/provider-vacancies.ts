@@ -1,9 +1,10 @@
 import { Db, boards, companies, providerVacancies } from '@job-market/database';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, notInArray, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 
 import { ProviderVacancyAlreadyParsed } from './provider-vacancy.ts';
 import type {
+  ClosedProviderVacancies,
   NewProviderVacancy,
   ProviderVacancyToParse,
   UpsertedProviderVacancies,
@@ -13,6 +14,7 @@ const NOTHING_UPSERTED: UpsertedProviderVacancies = {
   inserted: 0,
   changed: 0,
   pending: [],
+  reopenedVacancyIds: [],
 };
 
 const CONTENT_CHANGED = sql`${providerVacancies.contentHash} <> excluded.content_hash`;
@@ -33,15 +35,20 @@ const UPDATED_ON_CONFLICT = {
   contentHash: sql`excluded.content_hash`,
   status: sql`CASE WHEN ${CONTENT_CHANGED} THEN 'pending' ELSE ${providerVacancies.status} END`,
   lastError: sql`CASE WHEN ${CONTENT_CHANGED} THEN NULL ELSE ${providerVacancies.lastError} END`,
+  closedAt: null,
   updatedAt: sql`now()`,
 };
+
+const PREVIOUS = sql`(SELECT previous FROM api_boards.provider_vacancies AS previous WHERE previous.id = provider_vacancies.id)`;
 
 const UPSERTED_COLUMNS = {
   id: providerVacancies.id,
   status: providerVacancies.status,
   contentHash: providerVacancies.contentHash,
+  vacancyId: providerVacancies.vacancyId,
   inserted: sql<boolean>`xmax = 0`,
-  changed: sql<boolean>`xmax <> 0 AND (SELECT previous.content_hash FROM api_boards.provider_vacancies AS previous WHERE previous.id = provider_vacancies.id) <> provider_vacancies.content_hash`,
+  changed: sql<boolean>`xmax <> 0 AND (${PREVIOUS}).content_hash <> provider_vacancies.content_hash`,
+  reopened: sql<boolean>`xmax <> 0 AND (${PREVIOUS}).closed_at IS NOT NULL`,
 };
 
 const TO_PARSE_COLUMNS = {
@@ -60,10 +67,48 @@ const TO_PARSE_COLUMNS = {
   content: providerVacancies.content,
   publishedAt: providerVacancies.publishedAt,
   expiresAt: providerVacancies.expiresAt,
+  closedAt: providerVacancies.closedAt,
   boardName: boards.name,
   companyId: boards.companyId,
   companyName: companies.name,
 };
+
+type UpsertedRow = {
+  readonly id: string;
+  readonly status: string;
+  readonly contentHash: string;
+  readonly vacancyId: string | null;
+  readonly inserted: boolean;
+  readonly changed: boolean;
+  readonly reopened: boolean;
+};
+
+function upsertedOf(rows: readonly UpsertedRow[]): UpsertedProviderVacancies {
+  return {
+    inserted: rows.filter((row) => row.inserted).length,
+    changed: rows.filter((row) => row.changed).length,
+    pending: rows
+      .filter((row) => row.status === 'pending')
+      .map((row) => ({ id: row.id, contentHash: row.contentHash })),
+    reopenedVacancyIds: rows.flatMap((row) =>
+      row.reopened && row.vacancyId !== null ? [row.vacancyId] : [],
+    ),
+  };
+}
+
+const PARSE_FINISHED = {
+  attempts: sql`${providerVacancies.attempts} + 1`,
+  processedAt: sql`now()`,
+  updatedAt: sql`now()`,
+};
+
+function pendingWithHash(providerVacancyId: string, contentHash: string) {
+  return and(
+    eq(providerVacancies.id, providerVacancyId),
+    eq(providerVacancies.status, 'pending'),
+    eq(providerVacancies.contentHash, contentHash),
+  );
+}
 
 export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
   '@job-market/boards/ProviderVacancies',
@@ -90,15 +135,31 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
             set: UPDATED_ON_CONFLICT,
           })
           .returning(UPSERTED_COLUMNS);
-        const upserted: UpsertedProviderVacancies = {
-          inserted: rows.filter((row) => row.inserted).length,
-          changed: rows.filter((row) => row.changed).length,
-          pending: rows
-            .filter((row) => row.status === 'pending')
-            .map((row) => ({ id: row.id, contentHash: row.contentHash })),
-        };
-        return upserted;
+        return upsertedOf(rows);
       });
+
+      const closeMissing = Effect.fn('ProviderVacancies.closeMissing')(
+        function* (boardId: string, externalIds: readonly string[]) {
+          const rows = yield* db
+            .update(providerVacancies)
+            .set({ closedAt: sql`now()`, updatedAt: sql`now()` })
+            .where(
+              and(
+                eq(providerVacancies.boardId, boardId),
+                isNull(providerVacancies.closedAt),
+                notInArray(providerVacancies.externalId, [...externalIds]),
+              ),
+            )
+            .returning({ vacancyId: providerVacancies.vacancyId });
+          const closed: ClosedProviderVacancies = {
+            closed: rows.length,
+            vacancyIds: rows.flatMap((row) =>
+              row.vacancyId === null ? [] : [row.vacancyId],
+            ),
+          };
+          return closed;
+        },
+      );
 
       const load = Effect.fn('ProviderVacancies.load')(function* (
         providerVacancyId: string,
@@ -119,20 +180,8 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
       ) {
         const linked = yield* db
           .update(providerVacancies)
-          .set({
-            vacancyId,
-            status: 'done',
-            attempts: sql`${providerVacancies.attempts} + 1`,
-            processedAt: sql`now()`,
-            updatedAt: sql`now()`,
-          })
-          .where(
-            and(
-              eq(providerVacancies.id, providerVacancyId),
-              eq(providerVacancies.status, 'pending'),
-              eq(providerVacancies.contentHash, contentHash),
-            ),
-          )
+          .set({ ...PARSE_FINISHED, vacancyId, status: 'done' })
+          .where(pendingWithHash(providerVacancyId, contentHash))
           .returning({ id: providerVacancies.id });
         if (linked.length === 0)
           return yield* new ProviderVacancyAlreadyParsed({ providerVacancyId });
@@ -146,24 +195,16 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
         const marked = yield* db
           .update(providerVacancies)
           .set({
+            ...PARSE_FINISHED,
             status: 'failed',
             lastError: error.message,
-            attempts: sql`${providerVacancies.attempts} + 1`,
-            processedAt: sql`now()`,
-            updatedAt: sql`now()`,
           })
-          .where(
-            and(
-              eq(providerVacancies.id, providerVacancyId),
-              eq(providerVacancies.status, 'pending'),
-              eq(providerVacancies.contentHash, contentHash),
-            ),
-          )
+          .where(pendingWithHash(providerVacancyId, contentHash))
           .returning({ id: providerVacancies.id });
         return marked.length > 0;
       });
 
-      return { upsert, load, link, markFailed };
+      return { upsert, closeMissing, load, link, markFailed };
     }),
   },
 ) {

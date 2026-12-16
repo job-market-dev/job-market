@@ -24,10 +24,10 @@ sequenceDiagram
   P->>+RJ: load(providerVacancyId)
   RJ->>+D: SELECT provider_vacancies, boards, companies WHERE id
   D-->>-RJ: строка, доска и компания
-  RJ-->>-P: ProviderVacancy с vacancyId и contentHash
-  alt строки нет или она не pending
+  RJ-->>-P: ProviderVacancy с vacancyId, contentHash и closedAt
+  alt строки нет, она не pending или закрыта
     P-->>R: skipped
-  else строка pending
+  else строка pending и открыта
     P->>+V: loadOccupationLeaves()
     V->>+D: SELECT occupations
     D-->>-V: дерево профессий
@@ -124,7 +124,7 @@ sequenceDiagram
 
 - **Одно сообщение — одна строка.** В сообщении только `{ providerVacancyId }`: строку парсер читает сам через `ProviderVacancies.load`, поэтому в очереди нет копии данных, которая могла устареть. Сколько строк разбирается одновременно, решает очередь, а не код.
 - **Сбой одной вакансии и общий сбой различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` касаются только этой строки (`failsOnlyThisProviderVacancy`): `ProviderVacancies.markFailed`, ответ 200, повтора нет. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы — ответ 500: строка остаётся `pending`, и очередь доставит сообщение снова.
-- **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет или она не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` с тем же `content_hash`, что был при `load`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор, два одновременных сообщения или разбор устаревшей версии не создают вторую вакансию и не затирают новую версию. `markFailed` тоже сверяет хеш.
+- **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет, она не `pending` или закрыта (`closed_at`: вакансия пропала с доски) — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` с тем же `content_hash`, что был при `load`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор, два одновременных сообщения или разбор устаревшей версии не создают вторую вакансию и не затирают новую версию. `markFailed` тоже сверяет хеш.
 - **Переразбор обновляет ту же вакансию.** Строка с `vacancy_id` пишет вакансию с этим id (`INSERT … ON CONFLICT (id) DO UPDATE`), её места и навыки заменяются целиком; id, `created_at`, `closed_at` и `duplicate_of_id` не меняются. Упавший переразбор оставляет вакансию последней удачной версией: строка с `vacancy_id` может быть `pending` и `failed`.
 - **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `ProviderVacancies.link` идут внутри одной `Db.transaction` в `Parser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
 - **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе. Вилка в USD — по последнему курсу на день записи (UTC) или раньше; нет курса, периода или зарплаты — `salary_month_*_usd` пустые, пересчёта при смене курса нет.

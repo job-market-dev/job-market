@@ -325,4 +325,39 @@ describe('Parser.parse', () => {
       }),
     );
   });
+
+  test('С9. Закрытая неразобранная не разбирается', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId, companyId } = yield* createBoardWithVacancies([]);
+        yield* pollBoard(boardId, [
+          greenhouseJob(1, 'Engineer'),
+          greenhouseJob(2, 'Designer'),
+        ]);
+
+        const { sent } = yield* pollBoard(boardId, [
+          greenhouseJob(1, 'Engineer'),
+        ]);
+        const [open, gone] = yield* providerVacanciesOf(boardId);
+        assert.ok(open !== undefined && gone !== undefined);
+        let modelCalls = 0;
+        const report = yield* parse(gone.id, () => {
+          modelCalls += 1;
+          return Effect.succeed(modelAnswer());
+        });
+
+        const [, row] = yield* providerVacanciesOf(boardId);
+        assert.ok(row?.closedAt instanceof Date);
+        assert.equal(row.status, 'pending');
+        assert.equal(row.vacancyId, null);
+        assert.deepEqual(
+          sent.map((message) => message.providerVacancyId),
+          [open.id],
+        );
+        assert.equal(report, 'skipped');
+        assert.equal(modelCalls, 0);
+        assert.deepEqual(yield* vacanciesOfCompany(companyId), []);
+      }),
+    );
+  });
 });

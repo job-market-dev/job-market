@@ -3,15 +3,16 @@ import { readFile } from 'node:fs/promises';
 import { describe, test } from 'node:test';
 
 import type { Board } from '@job-market/database';
+import { Vacancies } from '@job-market/vacancies';
 import { Effect, Layer } from 'effect';
 
-import { Queue } from '../../parser/queue.ts';
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import {
   greenhouseJob,
   greenhouseResponding,
   pollBoard,
+  recordingQueue,
   runFetcher,
 } from '../../spec/poll.test-utils.ts';
 import {
@@ -43,17 +44,15 @@ const AIRBNB: Board = {
 };
 
 describe('Fetcher.run', () => {
-  test('writes the vacancies of the board and queues every row still pending', async () => {
-    const upserted: { boardId: string; externalIds: string[] }[] = [];
-    const sent: string[] = [];
+  test('writes the vacancies of the board, closes the missing ones and queues every row still pending', async () => {
+    const calls: string[] = [];
     const providerVacancies = Layer.succeed(
       ProviderVacancies,
       ProviderVacancies.of({
         upsert: (boardId, jobs) => {
-          upserted.push({
-            boardId,
-            externalIds: jobs.map((job) => job.externalId),
-          });
+          calls.push(
+            `upsert ${boardId} ${jobs.map((job) => job.externalId).join()}`,
+          );
           return Effect.succeed({
             inserted: 1,
             changed: 1,
@@ -61,35 +60,71 @@ describe('Fetcher.run', () => {
               { id: 'new', contentHash: 'hash-new' },
               { id: 'old', contentHash: 'hash-old' },
             ],
+            reopenedVacancyIds: ['returned-vacancy'],
           });
+        },
+        closeMissing: (boardId, externalIds) => {
+          calls.push(`closeMissing ${boardId} ${externalIds.join()}`);
+          return Effect.succeed({ closed: 2, vacancyIds: ['gone-vacancy'] });
         },
         load: () => Effect.die('not used'),
         link: () => Effect.die('not used'),
         markFailed: () => Effect.die('not used'),
       }),
     );
-    const queue = Layer.succeed(
-      Queue,
-      Queue.of({
-        send: (providerVacancyId, contentHash) =>
+    const vacancies = Layer.succeed(
+      Vacancies,
+      Vacancies.of({
+        loadOccupationLeaves: () => Effect.die('not used'),
+        locatePlaces: () => Effect.die('not used'),
+        save: () => Effect.die('not used'),
+        close: (vacancyIds, reason) =>
           Effect.sync(() => {
-            sent.push(`${providerVacancyId}:${contentHash}`);
+            calls.push(`close ${vacancyIds.join()} ${reason}`);
+          }),
+        reopen: (vacancyIds) =>
+          Effect.sync(() => {
+            calls.push(`reopen ${vacancyIds.join()}`);
           }),
       }),
     );
+    const { queue, sent } = recordingQueue();
 
-    const fetch = await Effect.runPromise(
-      runFetcher(
-        AIRBNB,
-        Layer.mergeAll(greenhouseResponding(fixture), providerVacancies, queue),
-      ),
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const fetch = yield* runFetcher(
+          AIRBNB,
+          Layer.mergeAll(
+            greenhouseResponding(fixture),
+            providerVacancies,
+            vacancies,
+            queue,
+          ),
+        );
+
+        assert.deepEqual(calls, [
+          `upsert ${AIRBNB.id} 8365363,8360382,8467045`,
+          `closeMissing ${AIRBNB.id} 8365363,8360382,8467045`,
+          'close gone-vacancy gone',
+          'reopen returned-vacancy',
+        ]);
+        assert.deepEqual(
+          sent.map((message) => message.providerVacancyId).toSorted(),
+          ['new', 'old'],
+        );
+        assert.deepEqual(
+          sent.map((message) => message.contentHash).toSorted(),
+          ['hash-new', 'hash-old'],
+        );
+        assert.deepEqual(fetch, {
+          fetched: 3,
+          inserted: 1,
+          changed: 1,
+          closed: 2,
+          queued: 2,
+        });
+      }),
     );
-
-    assert.deepEqual(upserted, [
-      { boardId: AIRBNB.id, externalIds: ['8365363', '8360382', '8467045'] },
-    ]);
-    assert.deepEqual(sent.toSorted(), ['new:hash-new', 'old:hash-old']);
-    assert.deepEqual(fetch, { fetched: 3, inserted: 1, changed: 1, queued: 2 });
   });
 
   test('С3. Без изменений — без разбора', async () => {
@@ -114,6 +149,7 @@ describe('Fetcher.run', () => {
           fetched: 1,
           inserted: 0,
           changed: 0,
+          closed: 0,
           queued: 0,
         });
       }),
@@ -148,6 +184,7 @@ describe('Fetcher.run', () => {
           fetched: 1,
           inserted: 0,
           changed: 1,
+          closed: 0,
           queued: 1,
         });
       }),

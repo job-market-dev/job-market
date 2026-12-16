@@ -51,7 +51,10 @@ export class Parser extends Context.Service<Parser>()(
       ) {
         const providerVacancy =
           yield* providerVacancies.load(providerVacancyId);
-        if (providerVacancy?.status !== 'pending')
+        if (
+          providerVacancy?.status !== 'pending' ||
+          providerVacancy.closedAt !== null
+        )
           return 'skipped' satisfies ParseReport;
 
         const occupationLeaves = yield* vacancies.loadOccupationLeaves();

@@ -100,13 +100,13 @@ flowchart LR
       Scheduler["<b>Scheduler</b><br/><small>run</small>"]
     end
     subgraph fetcher["fetcher/"]
-      Fetcher["<b>Fetcher</b><br/><small>run · PROVIDERS: greenhouse, ashby</small>"]
+      Fetcher["<b>Fetcher</b><br/><small>run · транзакция опроса · PROVIDERS: greenhouse, ashby</small>"]
     end
     subgraph board["board/"]
       Boards["<b>Boards</b><br/><small>claimDue</small>"]
     end
     subgraph providerVacancy["provider-vacancy/"]
-      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · load · link · markFailed</small>"]
+      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · closeMissing · load · link · markFailed</small>"]
     end
     subgraph parser["parser/"]
       Parser["<b>Parser</b><br/><small>parse</small>"]
@@ -116,7 +116,7 @@ flowchart LR
   end
 
   subgraph vacancies["@job-market/vacancies · domain"]
-    Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · locatePlaces · save</small>"]
+    Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · locatePlaces · save · close · reopen</small>"]
     refreshCurrencyRates["refreshCurrencyRates"]
     CurrencyRateFetcher["<b>CurrencyRateFetcher</b><br/><small>fetchUsdRates</small>"]
   end
@@ -151,6 +151,7 @@ flowchart LR
   Fetcher --> greenhouse
   Fetcher --> ashby
   Fetcher --> ProviderVacancies
+  Fetcher -->|"close, reopen"| Vacancies
   Fetcher --> Queue
   Queue -.->|"реализация"| queueLayer
   queueLayer --> queues
@@ -177,6 +178,7 @@ flowchart LR
   runGeoQuery --> Db
   Boards --> Db
   ProviderVacancies --> Db
+  Fetcher -->|"транзакция"| Db
   Parser -->|"транзакция"| Db
   Vacancies -->|"save: INSERT vacancy_skills"| Db
   refreshCurrencyRates --> Db
@@ -196,14 +198,14 @@ flowchart LR
 | `providerVacancyQueueLayer` | `apps/web` | Реализация тега `Queue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue` с ключом идемпотентности `id:content_hash`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
-| `Scheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `Fetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых и изменённых. |
-| `Fetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id и хеш всех строк доски, которые ещё `pending`, кладёт в `Queue`. |
+| `Scheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `Fetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых, изменённых и закрытых. |
+| `Fetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`; в одной транзакции пишет их `ProviderVacancies.upsert`, закрывает пропавшие `ProviderVacancies.closeMissing` и `Vacancies.close`, открывает вернувшиеся `Vacancies.reopen`; после неё кладёт в `Queue` id и хеш строк доски, которые ещё `pending`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
-| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых и изменённых строк, id и хеш всех строк доски, которые ещё `pending`; `load(id)`, `link(id, vacancyId, contentHash)`, `markFailed(id, contentHash, error)`. |
+| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых и изменённых строк, id и хеш строк, которые ещё `pending`, вакансии вернувшихся строк; `closeMissing(boardId, externalIds)` → число закрытых строк и их вакансии; `load(id)`, `link(id, vacancyId, contentHash)`, `markFailed(id, contentHash, error)`. |
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии и навыки моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId, contentHash)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy, vacancyId)` — новая вакансия или обновление той же, с зарплатой в USD, локациями и навыками. |
+| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy, vacancyId)` — новая вакансия или обновление той же, с зарплатой в USD, локациями и навыками; `close(vacancyIds, reason)`, `reopen(vacancyIds)` — закрыть и открыть вакансии, закрытые с причиной `gone`. |
 | `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |

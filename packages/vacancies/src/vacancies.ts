@@ -6,7 +6,7 @@ import {
 } from '@job-market/database';
 import { resolvePlaces } from '@job-market/geo/server';
 import { eq, sql } from 'drizzle-orm';
-import { Context, DateTime, Effect, Layer } from 'effect';
+import { Context, DateTime, Effect, flow, Layer } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
 import { vacancyColumnsOf } from './new-vacancy.ts';
@@ -15,6 +15,7 @@ import {
   loadOccupationLeaves,
   resolveOccupation,
 } from './occupation-catalog.ts';
+import { closeVacancies, reopenGoneVacancies } from './vacancy-closing.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
@@ -105,7 +106,13 @@ export class Vacancies extends Context.Service<Vacancies>()(
         return row.id;
       }, withDb);
 
-      return { loadOccupationLeaves: loadLeaves, locatePlaces, save };
+      return {
+        loadOccupationLeaves: loadLeaves,
+        locatePlaces,
+        save,
+        close: flow(closeVacancies, withDb),
+        reopen: flow(reopenGoneVacancies, withDb),
+      };
     }),
   },
 ) {

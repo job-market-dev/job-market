@@ -39,6 +39,7 @@ export function providerVacancyToParse(
     content: 'We pay $180,000 – $220,000 per year.',
     publishedAt: new Date('2026-12-01T10:00:00Z'),
     expiresAt: new Date('2027-01-31T00:00:00Z'),
+    closedAt: null,
     boardName: 'Airbnb',
     companyId: '00000000-0000-4000-8000-0000000000c0',
     companyName: 'Airbnb',
@@ -270,3 +271,26 @@ export const vacancyMatchesSearch = Effect.fn('vacancyMatchesSearch')(
     return found.length === 1;
   },
 );
+
+export const vacancyClosingOf = Effect.fn('vacancyClosingOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  const [vacancy] = yield* db
+    .select({
+      closedAt: vacancies.closedAt,
+      closedReason: vacancies.closedReason,
+    })
+    .from(vacancies)
+    .where(eq(vacancies.id, vacancyId));
+  assert.ok(vacancy !== undefined);
+  return vacancy;
+});
+
+export const updateVacancy = Effect.fn('updateVacancy')(function* (
+  vacancyId: string,
+  fields: Partial<typeof vacancies.$inferInsert>,
+) {
+  const db = yield* Db;
+  yield* db.update(vacancies).set(fields).where(eq(vacancies.id, vacancyId));
+});

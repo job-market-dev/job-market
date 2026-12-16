@@ -29,6 +29,7 @@ export async function GET(request: Request): Promise<Response> {
       fetched,
       inserted,
       changed,
+      closed,
       queued,
     }) => ({
       boards,
@@ -36,6 +37,7 @@ export async function GET(request: Request): Promise<Response> {
       fetched,
       inserted,
       changed,
+      closed,
       queued,
     }),
   });

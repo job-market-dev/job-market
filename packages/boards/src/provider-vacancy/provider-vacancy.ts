@@ -69,6 +69,7 @@ export type ProviderVacancyToParse = Pick<
   | 'content'
   | 'publishedAt'
   | 'expiresAt'
+  | 'closedAt'
 > & {
   readonly boardName: string;
   readonly companyId: string;
@@ -84,6 +85,12 @@ export type UpsertedProviderVacancies = {
   readonly inserted: number;
   readonly changed: number;
   readonly pending: readonly PendingProviderVacancy[];
+  readonly reopenedVacancyIds: readonly string[];
+};
+
+export type ClosedProviderVacancies = {
+  readonly closed: number;
+  readonly vacancyIds: readonly string[];
 };
 
 export class ProviderVacancyAlreadyParsed extends Schema.TaggedError<ProviderVacancyAlreadyParsed>()(

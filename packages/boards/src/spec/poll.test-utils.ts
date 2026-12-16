@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 import { Db, boards } from '@job-market/database';
 import type { Board } from '@job-market/database';
+import { Vacancies } from '@job-market/vacancies';
 import { eq } from 'drizzle-orm';
 import { Effect, Layer } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
@@ -42,7 +43,7 @@ export function greenhouseJob(
   };
 }
 
-export function greenhouseResponding(body: string) {
+export function greenhouseResponding(body: string, status = 200) {
   return Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request) =>
@@ -50,6 +51,7 @@ export function greenhouseResponding(body: string) {
         HttpClientResponse.fromWeb(
           request,
           new Response(body, {
+            status,
             headers: { 'content-type': 'application/json' },
           }),
         ),
@@ -58,10 +60,24 @@ export function greenhouseResponding(body: string) {
   );
 }
 
+export function recordingQueue() {
+  const sent: SentMessage[] = [];
+  const queue = Layer.succeed(
+    Queue,
+    Queue.of({
+      send: (providerVacancyId, contentHash) =>
+        Effect.sync(() => {
+          sent.push({ providerVacancyId, contentHash });
+        }),
+    }),
+  );
+  return { queue, sent };
+}
+
 export function runFetcher<R>(
   board: Board,
   dependencies: Layer.Layer<
-    HttpClient.HttpClient | ProviderVacancies | Queue,
+    HttpClient.HttpClient | ProviderVacancies | Vacancies | Queue,
     never,
     R
   >,
@@ -77,24 +93,26 @@ export const pollBoard = Effect.fn('pollBoard')(function* (
   boardId: string,
   jobs: readonly GreenhouseJobJson[],
 ) {
+  return yield* pollBoardResponding(
+    boardId,
+    greenhouseResponding(JSON.stringify({ jobs })),
+  );
+});
+
+export const pollBoardResponding = Effect.fn('pollBoardResponding')(function* (
+  boardId: string,
+  provider: Layer.Layer<HttpClient.HttpClient>,
+) {
   const db = yield* Db;
   const [board] = yield* db.select().from(boards).where(eq(boards.id, boardId));
   assert.ok(board !== undefined);
-  const sent: SentMessage[] = [];
-  const queue = Layer.succeed(
-    Queue,
-    Queue.of({
-      send: (providerVacancyId, contentHash) =>
-        Effect.sync(() => {
-          sent.push({ providerVacancyId, contentHash });
-        }),
-    }),
-  );
+  const { queue, sent } = recordingQueue();
   const fetch = yield* runFetcher(
     board,
     Layer.mergeAll(
-      greenhouseResponding(JSON.stringify({ jobs })),
+      provider,
       ProviderVacancies.layerWithoutDependencies,
+      Vacancies.layerWithoutDependencies,
       queue,
     ),
   );
