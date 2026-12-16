@@ -1,0 +1,130 @@
+name: Фича
+description: Целая фича одним PR — 3–5 этапов, примерно 1 000–2 500 строк. План со схемами проверяет человек и переносит issue в Ready.
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Как заполнять и как выглядит готовая фича — skill `.claude/skills/create-issue` и образец `feature-example.md` рядом с ним.
+        Задача слишком большая, если в ней больше 5 этапов, больше одной новой группы таблиц, на карте меняется больше двух точек входа, остался вопрос «агент решит по ходу» или результат нельзя проверить руками за 10 минут. Мелочи и баги — шаблон «Задача для агента».
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем
+      description: 2–3 предложения — что получит пользователь. Ссылка на обсуждение и дизайн. Станет первым абзацем страницы фичи.
+    validations:
+      required: true
+  - type: textarea
+    id: scenarios
+    attributes:
+      label: Сценарии
+      description: Только то, что видно снаружи. На каждый сценарий — тест, его имя начинается с номера («С1. …»).
+      value: |
+        - **С1. Название.** Дано: … Делаю: … Вижу: …
+    validations:
+      required: true
+  - type: textarea
+    id: schemas
+    attributes:
+      label: Что меняется на схемах
+      description: |
+        Черновик документации «как станет». В PR агент переносит его в docs/architecture без цветов: карту — в map.md, блок фичи — в features/<фича>.md, таблицы — через pnpm docs:generate.
+        Карта — только затронутые блоки и соседи, имена как в map.md. Сценарий фичи — sequenceDiagram «станет» целиком по правилам docs/architecture/AGENTS.md, сообщения до ~70 символов, без «;». Фича, у которой меняются только правила, — свой блок со строкой «Схема не меняется».
+      value: |
+        Цвета: 🟩 новое, 🟨 меняется, 🟥 убирается. Жирная стрелка — новая связь, пунктир — убирается. Имена блоков — как в `docs/architecture/map.md`.
+
+        #### Карта
+
+        ```mermaid
+        flowchart LR
+          a["блок"] ==> b["новый блок"]
+          a -.->|"убирается"| c["старый блок"]
+          classDef added fill:#d1fae5,stroke:#059669
+          classDef changed fill:#fef3c7,stroke:#d97706
+          classDef removed fill:#fee2e2,stroke:#dc2626,stroke-dasharray: 4 3
+          class b added
+          class a changed
+          class c removed
+        ```
+
+        #### Фича «Название» — `features/<фича>.md` 🟨
+
+        ```mermaid
+        ---
+        config:
+          sequence:
+            useMaxWidth: false
+        ---
+        sequenceDiagram
+          participant U as Пользователь
+          participant P as page /…
+          rect rgb(209, 250, 229)
+            U->>+P: новый шаг
+            P-->>-U: ответ
+          end
+        ```
+
+        Убирается: …
+
+        Правила:
+
+        - 🟩 **Правило одной фразой.** Почему так.
+
+        #### Данные
+
+        | Таблица | Как | Изменение |
+        | --- | --- | --- |
+        | `таблица` | читает | 🟩 … |
+    validations:
+      required: true
+  - type: textarea
+    id: stages
+    attributes:
+      label: Этапы
+      description: 3–5 этапов. Этап — коммит «Этап N: …», после него pnpm check и pnpm test зелёные.
+      value: |
+        1. **Название.** Что делается. Сценарии: С1. Схемы: какие части.
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Решения
+      description: Что решено и почему, но не попадает в документацию (библиотека, компонент). Что агент выбирает сам; новый сервис или таблица вне плана — только через «Отклонения от плана» в PR.
+    validations:
+      required: false
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Вне задачи
+      description: Что не делать в этом PR, если это неочевидно.
+    validations:
+      required: false
+  - type: textarea
+    id: manual-check
+    attributes:
+      label: Как проверить руками
+      description: 3–6 шагов на превью PR, до 10 минут.
+      value: |
+        На превью PR, до 10 минут:
+
+        1. 
+    validations:
+      required: true
+  - type: textarea
+    id: after-merge
+    attributes:
+      label: После мержа
+      description: Разовые шаги человека после мержа — скрипт пересчёта, переменная окружения. Агент повторяет их в описании PR.
+    validations:
+      required: false
+  - type: textarea
+    id: done
+    attributes:
+      label: Критерии готовности
+      value: |
+        - [ ] Каждый сценарий — тест, его имя начинается с номера: `С1. …`.
+        - [ ] `docs/architecture` совпадает с «Что меняется на схемах» без цветов; каждое расхождение — в разделе PR «Отклонения от плана».
+        - [ ] После каждого этапа `pnpm check` и `pnpm test` зелёные.
+    validations:
+      required: true

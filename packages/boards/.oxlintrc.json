@@ -20,7 +20,7 @@
           },
           {
             "name": "@effect/sql-pg",
-            "message": "Пул базы один: Db из @job-market/database (AGENTS.md, раздел Effect)."
+            "message": "Пул базы один: Db из @job-market/database (AGENTS.md, «Архитектура»)."
           }
         ]
       }
