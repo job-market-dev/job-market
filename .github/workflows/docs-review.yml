@@ -75,8 +75,14 @@ jobs:
 
       - name: Model skipped
         if: steps.affected.outputs.skip == 'false' && steps.review.outputs.structured_output == ''
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
         run: |
-          echo "::warning::Модель не запустилась: claude-code-action не работает, пока docs-review.yml в PR отличается от main. Проверка заработает после мержа."
+          if git diff --quiet "$BASE"...HEAD -- .github/workflows/docs-review.yml; then
+            echo "::error::Модель не вернула ответ, страницы не проверены"
+            exit 1
+          fi
+          echo "::warning::Модель не запустилась: claude-code-action не работает, пока docs-review.yml в PR отличается от main. Страницы не проверены, проверка заработает после мержа."
 
       - name: Verdict
         if: steps.affected.outputs.skip == 'false' && steps.review.outputs.structured_output != ''
