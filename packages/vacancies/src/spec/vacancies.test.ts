@@ -77,12 +77,40 @@ describe('Vacancies.list', () => {
           .where(eq(vacancies.id, duplicateId));
         yield* TestClock.setTime(Date.parse('2026-12-10T00:00:00Z'));
 
-        const page = yield* vacancyService.list(1);
+        const page = yield* vacancyService.list({ posted: [] }, 1);
 
         assert.equal(page.total, 1);
         assert.deepEqual(
           page.vacancies.map(({ id }) => id),
           [openId],
+        );
+      }).pipe(
+        Effect.provide(Vacancies.layerWithoutDependencies),
+        Effect.provide(TestClock.layer()),
+      ),
+    );
+  });
+
+  test('С3. Фильтр даты', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        const todayId = yield* vacancyService.save({
+          ...newVacancy,
+          postedAt: new Date('2026-12-10T08:00:00Z'),
+        });
+        yield* vacancyService.save({
+          ...newVacancy,
+          postedAt: new Date('2026-11-30T08:00:00Z'),
+        });
+        yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
+
+        const page = yield* vacancyService.list({ posted: ['7d'] }, 1);
+
+        assert.equal(page.total, 1);
+        assert.deepEqual(
+          page.vacancies.map(({ id }) => id),
+          [todayId],
         );
       }).pipe(
         Effect.provide(Vacancies.layerWithoutDependencies),

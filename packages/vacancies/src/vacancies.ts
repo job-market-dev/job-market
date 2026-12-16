@@ -12,6 +12,7 @@ import {
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
 import { loadLiveVacancyPage } from './vacancy-page.ts';
+import type { VacancyFilters } from './vacancy-page.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
 
@@ -78,8 +79,11 @@ export class Vacancies extends Context.Service<Vacancies>()(
         return row.id;
       }, withDb);
 
-      const list = Effect.fn('Vacancies.list')(function* (page: number) {
-        return yield* loadLiveVacancyPage(page);
+      const list = Effect.fn('Vacancies.list')(function* (
+        filters: VacancyFilters,
+        page: number,
+      ) {
+        return yield* loadLiveVacancyPage(filters, page);
       }, withDb);
 
       return { loadOccupationLeaves: loadLeaves, locatePlaces, save, list };

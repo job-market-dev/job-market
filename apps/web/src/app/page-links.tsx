@@ -4,6 +4,8 @@ import { Pagination } from '@mantine/core';
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 
+import { pageHref } from './page-href.ts';
+
 type PageLinksProps = Readonly<{
   page: number;
   total: number;
@@ -14,11 +16,7 @@ type Control = 'first' | 'previous' | 'next' | 'last';
 
 export function PageLinks({ page, total, query }: PageLinksProps): ReactNode {
   const href = useCallback(
-    (target: number): string => {
-      const search = new URLSearchParams(query);
-      if (target > 1) search.set('page', String(target));
-      return `?${search.toString()}`;
-    },
+    (target: number): string => pageHref(query, target),
     [query],
   );
   const itemProps = useCallback(

@@ -1,11 +1,13 @@
 import { VACANCY_PAGE_SIZE, Vacancies } from '@job-market/vacancies';
-import type { ListedVacancy } from '@job-market/vacancies';
+import type { ListedVacancy, VacancyFilters } from '@job-market/vacancies';
 import {
   Alert,
   Anchor,
   Badge,
   Button,
   Card,
+  Grid,
+  GridCol,
   Group,
   Stack,
   Text,
@@ -17,6 +19,9 @@ import type { ReactNode } from 'react';
 
 import { runEffect, runtimeFor } from '../../runtime.ts';
 import { PageLinks } from '../page-links.tsx';
+import { parseFilters, serializeFilters } from './vacancy-filters-url.ts';
+import type { SearchParams } from './vacancy-filters-url.ts';
+import { FilterColumn, FilterPills } from './vacancy-filters.tsx';
 import {
   cardFactsOf,
   exactDate,
@@ -31,13 +36,15 @@ export const dynamic = 'force-dynamic';
 
 const vacanciesRuntime = runtimeFor(Vacancies.layer);
 
-type SearchValue = string | readonly string[] | undefined;
+const FILTERS_SPAN = { base: 12, md: 3 };
+
+const RESULTS_SPAN = { base: 12, md: 9 };
 
 type VacanciesPageProps = Readonly<{
-  searchParams: Promise<Readonly<Record<string, SearchValue>>>;
+  searchParams: Promise<SearchParams>;
 }>;
 
-function readPage(value: SearchValue): number {
+function readPage(value: SearchParams[string]): number {
   const page = typeof value === 'string' ? Number(value) : 1;
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
@@ -159,35 +166,50 @@ function VacanciesContent({
   total,
   page,
   now,
+  filters,
 }: Readonly<{
   vacancies: readonly ListedVacancy[];
   total: number;
   page: number;
   now: Date;
+  filters: VacancyFilters;
 }>): ReactNode {
-  if (total === 0) return <Text c="dimmed">Вакансий пока нет</Text>;
+  if (total === 0) {
+    return (
+      <>
+        <FilterPills filters={filters} />
+        <Text c="dimmed">Вакансий не найдено</Text>
+      </>
+    );
+  }
   const pages = Math.ceil(total / VACANCY_PAGE_SIZE);
   return (
     <>
       <Text>{foundVacancies(total)}</Text>
+      <FilterPills filters={filters} />
       {vacancies.length === 0 ? (
         <Text c="dimmed">На этой странице вакансий нет</Text>
       ) : (
         <VacancyCards vacancies={vacancies} now={now} />
       )}
       {pages > 1 || page > pages ? (
-        <PageLinks page={Math.min(page, pages)} total={pages} query="" />
+        <PageLinks
+          page={Math.min(page, pages)}
+          total={pages}
+          query={serializeFilters(filters)}
+        />
       ) : null}
     </>
   );
 }
 
 const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
+  filters: VacancyFilters,
   page: number,
 ) {
   const vacancies = yield* Vacancies;
   return yield* Effect.all(
-    { vacancyPage: vacancies.list(page), now: DateTime.nowAsDate },
+    { vacancyPage: vacancies.list(filters, page), now: DateTime.nowAsDate },
     { concurrency: 'unbounded' },
   );
 });
@@ -195,28 +217,44 @@ const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
 export default async function VacanciesPage({
   searchParams,
 }: VacanciesPageProps): Promise<ReactNode> {
-  const page = readPage((await searchParams)['page']);
-  const result = await runEffect(vacanciesRuntime, loadVacanciesPage(page), {
-    module: 'vacancies',
-    name: 'Vacancies page',
-    annotations: { page },
-  });
+  const search = await searchParams;
+  const page = readPage(search['page']);
+  const filters = parseFilters(search);
+  const result = await runEffect(
+    vacanciesRuntime,
+    loadVacanciesPage(filters, page),
+    {
+      module: 'vacancies',
+      name: 'Vacancies page',
+      annotations: { page },
+    },
+  );
 
   return (
     <Stack gap="lg">
       <Title order={1}>Вакансии</Title>
-      {result instanceof Error ? (
-        <Alert color="red" title="Ошибка" role="alert">
-          Не удалось загрузить вакансии
-        </Alert>
-      ) : (
-        <VacanciesContent
-          vacancies={result.vacancyPage.vacancies}
-          total={result.vacancyPage.total}
-          page={page}
-          now={result.now}
-        />
-      )}
+      <Grid gap="xl">
+        <GridCol span={FILTERS_SPAN}>
+          <FilterColumn filters={filters} />
+        </GridCol>
+        <GridCol span={RESULTS_SPAN}>
+          <Stack gap="lg">
+            {result instanceof Error ? (
+              <Alert color="red" title="Ошибка" role="alert">
+                Не удалось загрузить вакансии
+              </Alert>
+            ) : (
+              <VacanciesContent
+                vacancies={result.vacancyPage.vacancies}
+                total={result.vacancyPage.total}
+                page={page}
+                now={result.now}
+                filters={filters}
+              />
+            )}
+          </Stack>
+        </GridCol>
+      </Grid>
     </Stack>
   );
 }

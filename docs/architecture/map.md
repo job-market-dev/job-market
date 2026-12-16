@@ -84,7 +84,8 @@ flowchart LR
   queues("Vercel Queues<br/><small>топик parse-provider-vacancy</small>")
 
   subgraph web["apps/web · app"]
-    pageVacancies["page /vacancies"]
+    pageVacancies["page /vacancies<br/><small>колонка фильтров, плашки</small>"]
+    filtersUrl["vacancy-filters-url<br/><small>адрес ⇄ фильтры, без базы</small>"]
     pageGeo["page /geo<br/><small>и страницы стран, регионов, городов</small>"]
     runGeoQuery["runGeoQuery"]
     routeBoards["route cron/api-boards"]
@@ -171,6 +172,7 @@ flowchart LR
   pageGeo --> runGeoQuery
   runGeoQuery --> searchPlaces
 
+  pageVacancies --> filtersUrl
   pageVacancies -->|"list"| Vacancies
   runGeoQuery --> Db
   Boards --> Db
@@ -185,7 +187,8 @@ flowchart LR
 
 | Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
-| `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу, данные берёт из `Vacancies.list`. |
+| `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу: колонка фильтров, плашки выбранных фильтров, данные берёт из `Vacancies.list`. |
+| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и чистые функции без базы: `parseFilters` (адрес → фильтры, неизвестное отброшено), `serializeFilters` (фильтры → адрес без `page`). |
 | `page /geo`, `page /geo/countries/[code]`, `page /geo/regions/[code]`, `page /geo/cities/[id]` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `Scheduler.run`. |
@@ -200,7 +203,7 @@ flowchart LR
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями, `list(page)` — страница живых вакансий и их общее число. |
+| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями, `list(фильтры, page)` — страница живых вакансий под фильтрами и их общее число. |
 | `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |

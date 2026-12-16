@@ -1,9 +1,34 @@
 import { Db, companies, vacancies } from '@job-market/database';
 import type { Vacancy } from '@job-market/database';
-import { and, asc, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { DateTime, Effect } from 'effect';
 
 export const VACANCY_PAGE_SIZE = 20;
+
+export type PostedPeriod = '1d' | '3d' | '7d' | '30d';
+
+export type VacancyFilters = {
+  readonly posted: readonly PostedPeriod[];
+};
+
+const POSTED_DAYS: Readonly<Record<PostedPeriod, number>> = {
+  '1d': 1,
+  '3d': 3,
+  '7d': 7,
+  '30d': 30,
+};
 
 export type ListedVacancy = Pick<
   Vacancy,
@@ -59,15 +84,29 @@ const listedColumns = {
   summary: vacancies.summary,
 };
 
+function postedSince(
+  [period]: VacancyFilters['posted'],
+  now: DateTime.Utc,
+): SQL | undefined {
+  if (period === undefined) return undefined;
+  const since = DateTime.subtract(now, { days: POSTED_DAYS[period] });
+  return gte(vacancies.postedAt, DateTime.toDate(since));
+}
+
 export const loadLiveVacancyPage = Effect.fn('loadLiveVacancyPage')(function* (
+  filters: VacancyFilters,
   page: number,
 ) {
   const db = yield* Db;
-  const now = yield* DateTime.nowAsDate;
-  const isLive = and(
+  const now = yield* DateTime.now;
+  const isListed = and(
     isNull(vacancies.closedAt),
     isNull(vacancies.duplicateOfId),
-    or(isNull(vacancies.expiresAt), gt(vacancies.expiresAt, now)),
+    or(
+      isNull(vacancies.expiresAt),
+      gt(vacancies.expiresAt, DateTime.toDate(now)),
+    ),
+    postedSince(filters.posted, now),
   );
   const [listed, [totals]] = yield* Effect.all(
     [
@@ -75,11 +114,11 @@ export const loadLiveVacancyPage = Effect.fn('loadLiveVacancyPage')(function* (
         .select(listedColumns)
         .from(vacancies)
         .leftJoin(companies, eq(vacancies.companyId, companies.id))
-        .where(isLive)
+        .where(isListed)
         .orderBy(desc(vacancies.postedAt), asc(vacancies.id))
         .limit(VACANCY_PAGE_SIZE)
         .offset((page - 1) * VACANCY_PAGE_SIZE),
-      db.select({ total: count() }).from(vacancies).where(isLive),
+      db.select({ total: count() }).from(vacancies).where(isListed),
     ],
     { concurrency: 'unbounded' },
   );

@@ -4,6 +4,7 @@ import type {
   WorkHours,
   Workplace,
 } from '@job-market/database/values';
+import type { PostedPeriod } from '@job-market/vacancies';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'Стажёр',
@@ -40,3 +41,10 @@ export const PERKS = [
 ] as const;
 
 export const AGENCY_LABEL = 'Агентство';
+
+export const POSTED_LABELS: Readonly<Record<PostedPeriod, string>> = {
+  '1d': 'За сутки',
+  '3d': 'За 3 дня',
+  '7d': 'За неделю',
+  '30d': 'За месяц',
+};
