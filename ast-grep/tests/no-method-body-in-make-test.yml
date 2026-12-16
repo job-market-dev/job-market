@@ -1,0 +1,8 @@
+id: no-method-body-in-make
+valid:
+  - "export class Vacancies extends Context.Service<Vacancies>()('V', { make: Effect.all({ list, facets }) }) {}"
+  - "export class Vacancies extends Context.Service<Vacancies>()('V', { make: Effect.gen(function* () { return { list: yield* list, save }; }) }) {}"
+  - "export const list = Effect.gen(function* () { const db = yield* Db; return Effect.fn('Vacancies.list')(function* () { return 1; }); });"
+invalid:
+  - "export class Vacancies extends Context.Service<Vacancies>()('V', { make: Effect.gen(function* () { const save = Effect.fn('Vacancies.save')(function* () { return 1; }); return { save }; }) }) {}"
+  - "export class Vacancies extends Context.Service<Vacancies>()('V', { make: Effect.gen(function* () { return { list: (filters) => load(filters) }; }) }) {}"

@@ -14,10 +14,14 @@ describe('traceReach', () => {
     assert.deepEqual(reach.entryPoints, [PAGE]);
   });
 
-  test('files of an entry point stop at shared code', () => {
+  test('files of an entry point stop at shared code and follow shorthand properties', () => {
     assert.deepEqual(
       [...reach.filesOf(PAGE)].toSorted(),
-      ['apps/web/src/app/jobs/page.tsx', 'apps/web/src/list-jobs.ts'],
+      [
+        'apps/web/src/app/jobs/page.tsx',
+        'apps/web/src/count-jobs.ts',
+        'apps/web/src/list-jobs.ts',
+      ],
     );
   });
 
