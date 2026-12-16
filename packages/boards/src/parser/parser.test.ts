@@ -15,8 +15,8 @@ import {
   vacanciesOfCompany,
 } from '../provider-vacancy.test-utils.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
+import { Parser } from './parser.ts';
 import { ProviderVacancyExtractor } from './provider-vacancy-extractor.ts';
-import { ProviderVacancyParser } from './provider-vacancy-parser.ts';
 
 type Extract = Parameters<typeof ProviderVacancyExtractor.of>[0]['extract'];
 
@@ -26,7 +26,7 @@ const tables = Layer.mergeAll(
 );
 
 function parse(providerVacancyId: string, extract: Extract) {
-  const parser = ProviderVacancyParser.layerWithoutDependencies.pipe(
+  const parser = Parser.layerWithoutDependencies.pipe(
     Layer.provide([
       tables,
       Layer.succeed(
@@ -35,9 +35,9 @@ function parse(providerVacancyId: string, extract: Extract) {
       ),
     ]),
   );
-  return ProviderVacancyParser.use((service) =>
-    service.parse(providerVacancyId),
-  ).pipe(Effect.provide(parser));
+  return Parser.use((service) => service.parse(providerVacancyId)).pipe(
+    Effect.provide(parser),
+  );
 }
 
 function aiError(reason: AiError.AiError['reason']) {
@@ -51,7 +51,7 @@ const answerNotBySchema = aiError(
   }),
 );
 
-describe('ProviderVacancyParser.parse', () => {
+describe('Parser.parse', () => {
   test('writes a vacancy for a pending row and links the row to it', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {

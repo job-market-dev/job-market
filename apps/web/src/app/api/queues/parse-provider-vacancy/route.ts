@@ -1,4 +1,4 @@
-import { ProviderVacancyParser } from '@job-market/boards';
+import { Parser } from '@job-market/boards';
 import { handleCallback } from '@vercel/queue';
 import { Effect, Schema } from 'effect';
 
@@ -10,13 +10,13 @@ const ParseProviderVacancyMessage = Schema.Struct({
   providerVacancyId: Schema.String,
 });
 
-const queueRuntime = runtimeFor(ProviderVacancyParser.layer);
+const queueRuntime = runtimeFor(Parser.layer);
 
 const parseMessage = Effect.fn('parseMessage')(function* (message: unknown) {
   const { providerVacancyId } = yield* Schema.decodeUnknownEffect(
     ParseProviderVacancyMessage,
   )(message);
-  const parser = yield* ProviderVacancyParser;
+  const parser = yield* Parser;
   return yield* parser.parse(providerVacancyId);
 });
 

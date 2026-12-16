@@ -1,6 +1,6 @@
 # Разбор вакансий моделью
 
-Превращает новую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. [Опрос досок](board-polling.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `ProviderVacancyParser.parse`.
+Превращает новую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. [Опрос досок](board-polling.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `Parser.parse`.
 
 ## Сценарий
 
@@ -13,7 +13,7 @@ config:
 sequenceDiagram
   participant Q as Vercel Queues
   participant R as route queues/parse-provider-vacancy
-  participant P as ProviderVacancyParser
+  participant P as Parser
   participant RJ as ProviderVacancies
   participant V as Vacancies
   participant X as ProviderVacancyExtractor
@@ -42,7 +42,7 @@ sequenceDiagram
       D-->>-V: места справочника
       V-->>-P: места вакансии
       P->>P: vacancyDraftOf, поля строки поверх ответа модели
-      Note over P,D: одна транзакция, открывает ProviderVacancyParser
+      Note over P,D: одна транзакция, открывает Parser
       P->>+V: save(черновик)
       V->>+D: SELECT occupations, currency_rates, INSERT vacancies, vacancy_locations
       D-->>-V: id вакансии
@@ -96,16 +96,16 @@ sequenceDiagram
 - **Одно сообщение — одна строка.** В сообщении только `{ providerVacancyId }`: строку парсер читает сам через `ProviderVacancies.load`, поэтому в очереди нет копии данных, которая могла устареть. Сколько строк разбирается одновременно, решает очередь, а не код.
 - **Сбой одной вакансии и общий сбой различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` касаются только этой строки (`failsOnlyThisProviderVacancy`): `ProviderVacancies.markFailed`, ответ 200, повтора нет. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы — ответ 500: строка остаётся `pending`, и очередь доставит сообщение снова.
 - **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет или она не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор или два одновременных сообщения не создают вторую вакансию.
-- **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `ProviderVacancies.link` идут внутри одной `Db.transaction` в `ProviderVacancyParser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
+- **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `ProviderVacancies.link` идут внутри одной `Db.transaction` в `Parser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
 - **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе.
 - **Профессия — лист дерева или `root`.** Модель выбирает id из листьев в системном промпте; `null`, не лист, архивный или неизвестный id при записи становятся `root`.
 - **Вилка в USD — по последнему курсу на день записи (UTC) или раньше.** Нет курса, периода или зарплаты — `salary_month_*_usd` пустые; пересчёта при смене курса нет.
 
 ## Код
 
-- `apps/web/src/app/api/queues/parse-provider-vacancy/route.ts` — точка входа: `handleCallback` из `@vercel/queue`, `ProviderVacancyParser.parse`.
+- `apps/web/src/app/api/queues/parse-provider-vacancy/route.ts` — точка входа: `handleCallback` из `@vercel/queue`, `Parser.parse`.
 - `apps/web/vercel.json` — подписка роута на топик `parse-provider-vacancy` (`experimentalTriggers`), повтор через 60 с.
-- `packages/boards/src/parser/provider-vacancy-parser.ts` — сервис `ProviderVacancyParser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
+- `packages/boards/src/parser/parser.ts` — сервис `Parser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
 - `packages/boards/src/parser/provider-vacancy-extractor.ts` — сервис `ProviderVacancyExtractor`: модель через AI Gateway, таймаут.
 - `packages/boards/src/parser/provider-vacancy-prompt.ts` — системный промпт и текст вакансии для модели.
 - `packages/boards/src/parser/vacancy-draft.ts` — черновик вакансии из строки и ответа модели, выбор зарплаты.

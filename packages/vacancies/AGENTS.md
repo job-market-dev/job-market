@@ -71,7 +71,7 @@
 ## Зависимости
 
 - Использует: `@job-market/database` (`vacancies`, `vacancy_locations`, `occupations`, `currencyRates`, `Db`, значения перечислений), `@job-market/geo` (`resolvePlaces` из `./server`); внешние: `effect` (`Schema`, `HttpClient`), `drizzle-orm` (запросы, `search_vector`), fawazahmed0/currency-api (курсы).
-- Используют: `@job-market/boards` (`VacancyFields` в схеме ответа модели, `normalizeSalary`, сервис `Vacancies` в `ProviderVacancyParser`), `apps/web` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов).
+- Используют: `@job-market/boards` (`VacancyFields` в схеме ответа модели, `normalizeSalary`, сервис `Vacancies` в `Parser`), `apps/web` (`refreshCurrencyRates` и `CurrencyRateFetcher.layer` в кроне курсов).
 
 ## Команды
 

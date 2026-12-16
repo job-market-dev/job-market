@@ -109,7 +109,7 @@ flowchart LR
       ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · load · link · markFailed</small>"]
     end
     subgraph parser["parser/"]
-      ProviderVacancyParser["<b>ProviderVacancyParser</b><br/><small>parse</small>"]
+      Parser["<b>Parser</b><br/><small>parse</small>"]
       ProviderVacancyExtractor["<b>ProviderVacancyExtractor</b><br/><small>extract</small>"]
       ProviderVacancyQueue["<b>ProviderVacancyQueue</b><br/><small>send · только тег</small>"]
     end
@@ -155,11 +155,11 @@ flowchart LR
   ProviderVacancyQueue -.->|"реализация"| queueLayer
   queueLayer --> queues
 
-  routeParse --> ProviderVacancyParser
-  ProviderVacancyParser --> ProviderVacancies
-  ProviderVacancyParser --> ProviderVacancyExtractor
+  routeParse --> Parser
+  Parser --> ProviderVacancies
+  Parser --> ProviderVacancyExtractor
   ProviderVacancyExtractor --> gateway
-  ProviderVacancyParser --> Vacancies
+  Parser --> Vacancies
   Vacancies --> resolvePlaces
 
   routeRates --> refreshCurrencyRates
@@ -177,7 +177,7 @@ flowchart LR
   runGeoQuery --> Db
   Boards --> Db
   ProviderVacancies --> Db
-  ProviderVacancyParser -->|"транзакция"| Db
+  Parser -->|"транзакция"| Db
   Vacancies --> Db
   refreshCurrencyRates --> Db
   resolvePlaces --> Db
@@ -192,7 +192,7 @@ flowchart LR
 | `loadVacancyPage` | `apps/web` | Читает страницу открытых вакансий и их общее число. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `BoardScheduler.run`. |
-| `route queues/parse-provider-vacancy` | `apps/web` | Потребитель очереди `parse-provider-vacancy`: на сообщение `{ providerVacancyId }` зовёт `ProviderVacancyParser.parse`. |
+| `route queues/parse-provider-vacancy` | `apps/web` | Потребитель очереди `parse-provider-vacancy`: на сообщение `{ providerVacancyId }` зовёт `Parser.parse`. |
 | `providerVacancyQueueLayer` | `apps/web` | Реализация тега `ProviderVacancyQueue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
@@ -200,7 +200,7 @@ flowchart LR
 | `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id всех строк доски, которые ещё `pending`, кладёт в `ProviderVacancyQueue`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
 | `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых строк и id всех строк доски, которые ещё `pending`, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
-| `ProviderVacancyParser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
+| `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `ProviderVacancyExtractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
 | `ProviderVacancyQueue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
 | `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(черновик)` с зарплатой в USD и локациями. |

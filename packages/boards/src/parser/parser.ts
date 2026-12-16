@@ -21,8 +21,8 @@ function failsOnlyThisProviderVacancy(
   );
 }
 
-export class ProviderVacancyParser extends Context.Service<ProviderVacancyParser>()(
-  '@job-market/boards/ProviderVacancyParser',
+export class Parser extends Context.Service<Parser>()(
+  '@job-market/boards/Parser',
   {
     make: Effect.gen(function* () {
       const db = yield* Db;
@@ -30,14 +30,15 @@ export class ProviderVacancyParser extends Context.Service<ProviderVacancyParser
       const vacancies = yield* Vacancies;
       const extractor = yield* ProviderVacancyExtractor;
 
-      const saveAndLink = Effect.fn('ProviderVacancyParser.saveAndLink')(
-        function* (providerVacancyId: string, draft: VacancyDraft) {
-          const vacancyId = yield* vacancies.save(draft);
-          yield* providerVacancies.link(providerVacancyId, vacancyId);
-        },
-      );
+      const saveAndLink = Effect.fn('Parser.saveAndLink')(function* (
+        providerVacancyId: string,
+        draft: VacancyDraft,
+      ) {
+        const vacancyId = yield* vacancies.save(draft);
+        yield* providerVacancies.link(providerVacancyId, vacancyId);
+      });
 
-      const parse = Effect.fn('ProviderVacancyParser.parse')(function* (
+      const parse = Effect.fn('Parser.parse')(function* (
         providerVacancyId: string,
       ) {
         const providerVacancy =

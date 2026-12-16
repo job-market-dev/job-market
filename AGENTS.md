@@ -51,7 +51,7 @@
 
 **Сервис вызывает только то, что получил через `yield*` в своём `make`.** Импортирует он только контракты: типы, схемы, ошибки и теги других сервисов, но не их функции и не их запросы.
 
-**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `ProviderVacancies` — к `provider_vacancies`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`BoardScheduler`, `BoardFetcher`, `ProviderVacancyParser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `ProviderVacancies.link`), потому что только он знает, какие записи должны пройти вместе.
+**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `ProviderVacancies` — к `provider_vacancies`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`BoardScheduler`, `BoardFetcher`, `Parser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `ProviderVacancies.link`), потому что только он знает, какие записи должны пройти вместе.
 
 **Сервис и его тип лежат в своей папке пакета.** Папка — сервис сценария (`scheduler/`, `fetcher/`, `parser/`) или сущность (`board/`, `provider-vacancy/`) с сервисом таблицы и её контрактами; тесты лежат рядом.
 
