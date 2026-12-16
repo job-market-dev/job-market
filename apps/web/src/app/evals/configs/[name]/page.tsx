@@ -27,7 +27,7 @@ import { Effect } from 'effect';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { findEvalConfig, type EvalConfig } from '../../evals-configs.ts';
+import { EvalConfigs, type EvalConfig } from '../../evals-configs.ts';
 import { SOURCE_LABEL } from '../../evals-forms.ts';
 import { runEvals } from '../../evals-runtime.ts';
 import { LoadError, formatDate } from '../../evals-ui.tsx';
@@ -40,10 +40,11 @@ type ConfigPageProps = Readonly<{ params: Promise<{ name: string }> }>;
 const loadConfigWithParent = Effect.fn('loadConfigWithParent')(function* (
   name: string,
 ) {
-  const config = yield* findEvalConfig(name);
+  const evalConfigs = yield* EvalConfigs;
+  const config = yield* evalConfigs.byName(name);
   if (config?.basedOn === undefined || config.basedOn === null)
     return { config, parent: undefined };
-  const parent = yield* findEvalConfig(config.basedOn);
+  const parent = yield* evalConfigs.byName(config.basedOn);
   return { config, parent };
 });
 

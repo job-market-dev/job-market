@@ -1,7 +1,7 @@
 import { TRIAL_LIMIT } from '@job-market/evals/config-rules';
 import { Effect, Schema } from 'effect';
 
-import { loadEvalConfigsByName, workflowConfigOf } from './evals-configs.ts';
+import { EvalConfigs, workflowConfigOf } from './evals-configs.ts';
 import { EvalsGitHub } from './evals-github.ts';
 import { EVALS_WORKFLOW } from './evals-links.ts';
 
@@ -57,7 +57,8 @@ export const launchEvalRun = Effect.fn('launchEvalRun')(function* (
       reason:
         'Сейчас идёт другой прогон. Новый можно запустить, когда он закончится или его остановят.',
     });
-  const configs = yield* loadEvalConfigsByName(launch.configs);
+  const evalConfigs = yield* EvalConfigs;
+  const configs = yield* evalConfigs.byNames(launch.configs);
   if (configs.length !== launch.configs.length)
     return yield* new EvalLaunchRefused({
       reason: 'Какого-то из выбранных конфигов нет в базе.',

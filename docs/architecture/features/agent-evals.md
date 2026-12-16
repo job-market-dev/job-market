@@ -16,6 +16,7 @@ sequenceDiagram
   participant A as server action launchRun
   participant S as server action saveConfig
   participant C as server action cancelRun
+  participant E as EvalConfigs
   participant DB as Db
   participant G as GitHub API
   participant W as GitHub Actions evals.yml
@@ -33,8 +34,10 @@ sequenceDiagram
       alt идёт другой прогон
         A-->>U: отказ с причиной
       else прогонов нет
-        A->>DB: SELECT eval_configs по именам (loadEvalConfigsByName)
-        DB-->>A: конфиги с промптами
+        A->>+E: EvalConfigs.byNames(names)
+        E->>DB: SELECT eval_configs WHERE name IN names
+        DB-->>E: строки конфигов
+        E-->>-A: конфиги с промптами
         alt какого-то конфига нет в базе
           A-->>U: отказ «конфига нет в базе»
         else все конфиги есть
@@ -48,12 +51,15 @@ sequenceDiagram
     alt поля неверные (configFromForm)
       S-->>U: ошибка в форме
     else поля верные
-      S->>DB: INSERT eval_configs (insertEvalConfig)
+      S->>E: EvalConfigs.insert(config)
+      E->>DB: INSERT eval_configs
       alt запись не прошла
-        DB-->>S: ошибка
+        DB-->>E: SqlError
+        E-->>S: SqlError
         S-->>U: ошибка в форме
       else записано
-        DB-->>S: строка конфига
+        DB-->>E: строка записана
+        E-->>S: готово
         S-->>U: переход на страницу конфига
       end
     end
@@ -93,7 +99,8 @@ sequenceDiagram
 ## Код
 
 - `apps/web/src/proxy.ts` — пароль на `/evals`.
-- `apps/web/src/app/evals` — страницы раздела, server actions и запросы к GitHub и базе.
+- `apps/web/src/app/evals` — страницы раздела, server actions и запросы к GitHub.
+- `apps/web/src/app/evals/evals-configs.ts` — сервис `EvalConfigs` таблицы `eval_configs`.
 - `packages/database/src/schema/eval-config` — таблица `eval_configs`.
 - `.github/workflows/evals.yml` — прогон: план, попытки, отчёт.
 - `evals/src/config.ts`, `evals/src/plan.ts` — конфиги из запроса и лимит попыток.

@@ -1,16 +1,17 @@
 import { Effect } from 'effect';
 
-import { listEvalConfigs } from '../../evals-configs.ts';
+import { EvalConfigs } from '../../evals-configs.ts';
 import { loadEvalRun } from '../../evals-runs.ts';
 import { loadEvalTasks } from '../../evals-tasks.ts';
 import type { TaskInfo } from './run-tasks.tsx';
 
 export const loadRunPage = Effect.fn('loadRunPage')(function* (id: number) {
+  const evalConfigs = yield* EvalConfigs;
   const { run, tasks, configs } = yield* Effect.all(
     {
       run: loadEvalRun(id),
       tasks: loadEvalTasks(),
-      configs: listEvalConfigs(),
+      configs: evalConfigs.list(),
     },
     { concurrency: 'unbounded' },
   );

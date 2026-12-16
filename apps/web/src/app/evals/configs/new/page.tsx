@@ -1,7 +1,8 @@
 import { Anchor, Breadcrumbs, Stack, Text, Title } from '@mantine/core';
+import { Effect } from 'effect';
 import type { ReactNode } from 'react';
 
-import { findEvalConfig, type EvalConfig } from '../../evals-configs.ts';
+import { EvalConfigs, type EvalConfig } from '../../evals-configs.ts';
 import { runEvals } from '../../evals-runtime.ts';
 import { LoadError } from '../../evals-ui.tsx';
 import { ConfigForm, type ConfigDraft } from './config-form.tsx';
@@ -31,12 +32,19 @@ function draftOf(config: EvalConfig): ConfigDraft {
   };
 }
 
+const loadSourceConfig = Effect.fn('loadSourceConfig')(function* (
+  name: string,
+) {
+  const evalConfigs = yield* EvalConfigs;
+  return yield* evalConfigs.byName(name);
+});
+
 export default async function NewEvalConfigPage({
   searchParams,
 }: NewConfigPageProps): Promise<ReactNode> {
   const from = (await searchParams)['from'];
   const source = typeof from === 'string' ? from : DEFAULT_SOURCE;
-  const config = await runEvals(findEvalConfig(source), 'New eval config', {
+  const config = await runEvals(loadSourceConfig(source), 'New eval config', {
     from: source,
   });
   return (

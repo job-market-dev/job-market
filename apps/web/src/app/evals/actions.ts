@@ -1,10 +1,11 @@
 'use server';
 
+import type { NewEvalConfig } from '@job-market/database';
 import { Effect } from 'effect';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { insertEvalConfig } from './evals-configs.ts';
+import { EvalConfigs } from './evals-configs.ts';
 import { configFromForm, launchFromForm } from './evals-forms.ts';
 import { cancelEvalRun, launchEvalRun } from './evals-launch.ts';
 import { runEvals } from './evals-runtime.ts';
@@ -39,13 +40,18 @@ export async function launchRun(
   redirect('/evals');
 }
 
+const insertConfig = Effect.fn('saveConfig')(function* (config: NewEvalConfig) {
+  const evalConfigs = yield* EvalConfigs;
+  yield* evalConfigs.insert(config);
+});
+
 export async function saveConfig(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   const config = configFromForm(formData);
   if (typeof config === 'string') return { error: config };
-  const result = await runEvals(insertEvalConfig(config), 'Save eval config', {
+  const result = await runEvals(insertConfig(config), 'Save eval config', {
     name: config.name,
   });
   if (result instanceof Error)

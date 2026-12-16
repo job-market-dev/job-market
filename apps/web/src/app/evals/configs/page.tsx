@@ -9,9 +9,10 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import { Effect } from 'effect';
 import type { ReactNode } from 'react';
 
-import { listEvalConfigs } from '../evals-configs.ts';
+import { EvalConfigs } from '../evals-configs.ts';
 import { runEvals } from '../evals-runtime.ts';
 import { LoadError, formatDate } from '../evals-ui.tsx';
 import { ConfigBadges } from './config-badges.tsx';
@@ -20,8 +21,13 @@ export const dynamic = 'force-dynamic';
 
 const CARD_COLUMNS = { base: 1, sm: 2 };
 
+const loadConfigs = Effect.fn('loadConfigs')(function* () {
+  const evalConfigs = yield* EvalConfigs;
+  return yield* evalConfigs.list();
+});
+
 export default async function EvalConfigsPage(): Promise<ReactNode> {
-  const configs = await runEvals(listEvalConfigs(), 'Eval configs');
+  const configs = await runEvals(loadConfigs(), 'Eval configs');
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-start">
