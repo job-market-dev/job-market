@@ -49,7 +49,11 @@ sequenceDiagram
       M-->>X: нет ответа или ответ не по схеме
       X-->>J: TimeoutError или AiError
       J->>D: UPDATE raw_jobs SET failed WHERE pending
-      D-->>J: 1 строка, итог failed
+      alt строка ещё pending
+        D-->>J: 1 строка, итог failed
+      else строку уже взяли
+        D-->>J: 0 строк, итог skipped
+      end
     else модель недоступна
       M-->>X: ошибка сети или доступа
       X-->>J: AiError
