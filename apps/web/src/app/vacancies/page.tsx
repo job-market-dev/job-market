@@ -214,14 +214,14 @@ const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
   page: number,
 ) {
   const vacancies = yield* Vacancies;
-  const now = yield* DateTime.now;
   const { vacancyPage, facets } = yield* Effect.all(
     {
-      vacancyPage: vacancies.list(filters, page, now),
-      facets: vacancies.facets(filters, now),
+      vacancyPage: vacancies.list(filters, page),
+      facets: vacancies.facets(filters),
     },
     { concurrency: 'unbounded' },
   );
+  const now = yield* DateTime.now;
   return { vacancyPage, facets, now: DateTime.toDate(now) };
 });
 

@@ -75,25 +75,6 @@ function filterSqlOf<Value extends string>(
   };
 }
 
-function everyFilterSqlOf<Value extends string>(
-  values: readonly Value[],
-  selected: readonly Value[],
-  conditionOf: (value: Value) => SQL,
-): FilterSql {
-  return {
-    selected: and(...selected.map((value) => conditionOf(value))),
-    valueConditions: values.map((value) => [
-      value,
-      and(
-        conditionOf(value),
-        ...selected
-          .filter((other) => other !== value)
-          .map((other) => conditionOf(other)),
-      ) ?? conditionOf(value),
-    ]),
-  };
-}
-
 function extraConditionOf(flag: ExtraFlag): SQL {
   switch (flag) {
     case 'relocation': {
@@ -152,7 +133,7 @@ function filterSqlsOf(filters: VacancyFilters, now: DateTime.Utc): FilterSqls {
         DateTime.toDate(DateTime.subtract(now, { days: POSTED_DAYS[period] })),
       ),
     ),
-    extra: everyFilterSqlOf(EXTRA_FLAGS, filters.extra, extraConditionOf),
+    extra: filterSqlOf(EXTRA_FLAGS, filters.extra, extraConditionOf),
   };
 }
 

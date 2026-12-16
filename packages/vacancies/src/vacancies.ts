@@ -82,16 +82,14 @@ export class Vacancies extends Context.Service<Vacancies>()(
       const list = Effect.fn('Vacancies.list')(function* (
         filters: VacancyFilters,
         page: number,
-        now: DateTime.Utc,
       ) {
-        return yield* loadLiveVacancyPage(filters, page, now);
+        return yield* loadLiveVacancyPage(filters, page, yield* DateTime.now);
       }, withDb);
 
       const facets = Effect.fn('Vacancies.facets')(function* (
         filters: VacancyFilters,
-        now: DateTime.Utc,
       ) {
-        return yield* loadVacancyFacets(filters, now);
+        return yield* loadVacancyFacets(filters, yield* DateTime.now);
       }, withDb);
 
       return {

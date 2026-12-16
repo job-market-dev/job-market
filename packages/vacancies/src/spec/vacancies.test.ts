@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { Db, companies, vacancies } from '@job-market/database';
 import { eq, sql } from 'drizzle-orm';
-import { DateTime, Effect } from 'effect';
+import { Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { Vacancies } from '../vacancies.ts';
@@ -46,8 +46,7 @@ const saveGradesAndWorkplaces = Effect.fn('saveGradesAndWorkplaces')(
 
 const listedIds = Effect.fn('listedIds')(function* (filters: VacancyFilters) {
   const vacancyService = yield* Vacancies;
-  const now = yield* DateTime.now;
-  const page = yield* vacancyService.list(filters, 1, now);
+  const page = yield* vacancyService.list(filters, 1);
   return page.vacancies.map(({ id }) => id);
 });
 
@@ -146,9 +145,7 @@ describe('Vacancies.list', () => {
           .set({ duplicateOfId: openId })
           .where(eq(vacancies.id, duplicateId));
         yield* TestClock.setTime(Date.parse('2026-12-10T00:00:00Z'));
-        const now = yield* DateTime.now;
-
-        const page = yield* vacancyService.list(noFilters, 1, now);
+        const page = yield* vacancyService.list(noFilters, 1);
 
         assert.equal(page.total, 1);
         assert.deepEqual(
@@ -175,12 +172,9 @@ describe('Vacancies.list', () => {
           postedAt: new Date('2026-11-30T08:00:00Z'),
         });
         yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
-        const now = yield* DateTime.now;
-
         const page = yield* vacancyService.list(
           { ...noFilters, posted: ['7d'] },
           1,
-          now,
         );
 
         assert.equal(page.total, 1);
@@ -295,18 +289,15 @@ describe('Vacancies.facets', () => {
           expiresAt: new Date('2026-12-10T10:00:00Z'),
         });
         yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
-        const now = yield* DateTime.now;
-
         const page = yield* vacancyService.list(
           { ...noFilters, posted: ['1d'] },
           1,
-          now,
         );
-        const selected = yield* vacancyService.facets(
-          { ...noFilters, posted: ['1d'] },
-          now,
-        );
-        const unselected = yield* vacancyService.facets(noFilters, now);
+        const selected = yield* vacancyService.facets({
+          ...noFilters,
+          posted: ['1d'],
+        });
+        const unselected = yield* vacancyService.facets(noFilters);
 
         assert.equal(page.total, 1);
         assert.deepEqual(selected.posted, {
@@ -328,12 +319,10 @@ describe('Vacancies.facets', () => {
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
         yield* saveGradesAndWorkplaces();
-        const now = yield* DateTime.now;
-
-        const facets = yield* vacancyService.facets(
-          { ...noFilters, grade: ['junior'] },
-          now,
-        );
+        const facets = yield* vacancyService.facets({
+          ...noFilters,
+          grade: ['junior'],
+        });
 
         assert.equal(facets.grade['junior'], 1);
         assert.equal(facets.grade['middle'], 1);
@@ -357,8 +346,6 @@ describe('Vacancies: «Дополнительно» и компания', () => 
           relocation: null,
           hiringParty: 'unknown',
         });
-        const now = yield* DateTime.now;
-
         const byRelocation = yield* listedIds({
           ...noFilters,
           extra: ['relocation'],
@@ -371,22 +358,25 @@ describe('Vacancies: «Дополнительно» и компания', () => 
           ...noFilters,
           extra: ['relocation', 'no_agency'],
         });
-        const facets = yield* vacancyService.facets(
-          { ...noFilters, extra: ['relocation'] },
-          now,
-        );
+        const facets = yield* vacancyService.facets({
+          ...noFilters,
+          extra: ['relocation'],
+        });
 
         assert.deepEqual(byRelocation, [relocationId]);
         assert.deepEqual(
           withoutAgencies.toSorted(),
           [relocationId, unknownPartyId].toSorted(),
         );
-        assert.deepEqual(both, [relocationId]);
+        assert.deepEqual(
+          both.toSorted(),
+          [relocationId, unknownPartyId].toSorted(),
+        );
         assert.deepEqual(facets.extra, {
           relocation: 1,
           visa: 0,
           equity: 0,
-          no_agency: 1,
+          no_agency: 2,
         });
       }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
     );
@@ -397,9 +387,7 @@ describe('Vacancies: «Дополнительно» и компания', () => 
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
         const { companyId, companyIds } = yield* saveCompanyOnTwoBoards();
-        const now = yield* DateTime.now;
-
-        const facets = yield* vacancyService.facets(noFilters, now);
+        const facets = yield* vacancyService.facets(noFilters);
         const ids = yield* listedIds({ ...noFilters, company: [companyId] });
 
         assert.deepEqual(facets.companies, [
@@ -417,15 +405,12 @@ describe('Vacancies: «Дополнительно» и компания', () => 
         const vacancyService = yield* Vacancies;
         const { companyIds, otherId } = yield* saveCompanyOnTwoBoards();
         const goneCompanyId = yield* insertCompany('Gone');
-        const now = yield* DateTime.now;
-
         const unknown = yield* vacancyService.list(
           {
             ...noFilters,
             company: ['00000000-0000-4000-8000-000000000000', goneCompanyId],
           },
           1,
-          now,
         );
 
         assert.deepEqual(

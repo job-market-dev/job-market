@@ -187,7 +187,7 @@ flowchart LR
 
 | Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
-| `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу: колонка фильтров с числами у значений, плашки выбранных фильтров; данные берёт из `Vacancies.list` и `Vacancies.facets` с одним «сейчас» на запрос. |
+| `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу: колонка фильтров с числами у значений, плашки выбранных фильтров; данные берёт из `Vacancies.list` и `Vacancies.facets`. |
 | `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и чистые функции без базы: `parseFilters` (адрес → фильтры, неизвестное отброшено), `serializeFilters` (фильтры → адрес без `page`). |
 | `page /geo`, `page /geo/countries/[code]`, `page /geo/regions/[code]`, `page /geo/cities/[id]` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
@@ -203,7 +203,7 @@ flowchart LR
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями, `list(фильтры, page, сейчас)` — страница живых вакансий под фильтрами и их общее число, `facets(фильтры, сейчас)` — число живых вакансий у каждого значения каждого фильтра и список компаний с живыми вакансиями. |
+| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями, `list(фильтры, page)` — страница живых вакансий под фильтрами и их общее число, `facets(фильтры)` — число живых вакансий у каждого значения каждого фильтра и список компаний с живыми вакансиями. |
 | `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |
