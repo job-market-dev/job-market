@@ -147,5 +147,4 @@
 | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `pnpm --filter @job-market/web dev`                            | поднимает базу из `compose.yaml`, применяет миграции и запускает `next dev` |
 | `pnpm --filter @job-market/web db:migrate` (`db:migrate:test`) | применяет миграции к базе из `.env.local` (`.env.test`)                     |
-
-Тестов нет.
+| `pnpm --filter @job-market/web test`                           | тесты `src/**/spec/*.test.ts`; базе они не нужны                            |

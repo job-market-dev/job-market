@@ -4,7 +4,8 @@
     "apps/web": {
       "entry": [
         "scripts/*.ts",
-        "src/theme.ts"
+        "src/theme.ts",
+        "src/**/spec/*.test.ts"
       ]
     },
     "packages/geo": {
