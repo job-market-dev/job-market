@@ -39,9 +39,9 @@ body:
         flowchart LR
           a["блок"] ==> b["новый блок"]
           a -.->|"убирается"| c["старый блок"]
-          classDef added fill:#d1fae5,stroke:#059669
-          classDef changed fill:#fef3c7,stroke:#d97706
-          classDef removed fill:#fee2e2,stroke:#dc2626,stroke-dasharray: 4 3
+          classDef added fill:#d1fae5,stroke:#059669,color:#111827
+          classDef changed fill:#fef3c7,stroke:#d97706,color:#111827
+          classDef removed fill:#fee2e2,stroke:#dc2626,color:#111827,stroke-dasharray: 4 3
           class b added
           class a changed
           class c removed
@@ -58,7 +58,7 @@ body:
         sequenceDiagram
           participant U as Пользователь
           participant P as page /…
-          rect rgb(209, 250, 229)
+          rect rgba(16, 185, 129, 0.2)
             U->>+P: новый шаг
             P-->>-U: ответ
           end
