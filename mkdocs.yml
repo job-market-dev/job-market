@@ -33,7 +33,6 @@ theme:
   language: ru
   features:
     - navigation.sections
-    - navigation.indexes
     - navigation.top
     - search.highlight
     - content.code.copy
