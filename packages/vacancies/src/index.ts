@@ -14,8 +14,10 @@ export { normalizeSalary } from './normalize-salary.ts';
 export { Vacancies } from './vacancies.ts';
 export { VACANCY_PAGE_SIZE } from './vacancy-page.ts';
 export type {
+  FilterCounts,
   ListedVacancy,
   PostedPeriod,
+  VacancyFacets,
   VacancyFilters,
 } from './vacancy-page.ts';
 export type { NewVacancy } from './new-vacancy.ts';

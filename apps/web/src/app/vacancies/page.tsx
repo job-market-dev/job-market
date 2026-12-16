@@ -208,10 +208,15 @@ const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
   page: number,
 ) {
   const vacancies = yield* Vacancies;
-  return yield* Effect.all(
-    { vacancyPage: vacancies.list(filters, page), now: DateTime.nowAsDate },
+  const now = yield* DateTime.now;
+  const { vacancyPage, facets } = yield* Effect.all(
+    {
+      vacancyPage: vacancies.list(filters, page, now),
+      facets: vacancies.facets(filters, now),
+    },
     { concurrency: 'unbounded' },
   );
+  return { vacancyPage, facets, now: DateTime.toDate(now) };
 });
 
 export default async function VacanciesPage({
@@ -235,7 +240,10 @@ export default async function VacanciesPage({
       <Title order={1}>Вакансии</Title>
       <Grid gap="xl">
         <GridCol span={FILTERS_SPAN}>
-          <FilterColumn filters={filters} />
+          <FilterColumn
+            filters={filters}
+            facets={result instanceof Error ? undefined : result.facets}
+          />
         </GridCol>
         <GridCol span={RESULTS_SPAN}>
           <Stack gap="lg">

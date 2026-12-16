@@ -1,22 +1,25 @@
 'use client';
 
-import type { VacancyFilters } from '@job-market/vacancies';
-import { Button, Group, Pill, Radio, Stack } from '@mantine/core';
+import type { VacancyFacets, VacancyFilters } from '@job-market/vacancies';
+import { Button, Group, Pill, Radio, Stack, Text } from '@mantine/core';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import {
   VACANCY_FILTERS,
+  countedOptionsOf,
   filterPillsOf,
   serializeFilters,
   withFilter,
 } from './vacancy-filters-url.ts';
-import type { FilterPill } from './vacancy-filters-url.ts';
+import type { CountedOption, FilterPill } from './vacancy-filters-url.ts';
 
 type FiltersProps = Readonly<{ filters: VacancyFilters }>;
 
 type FilterEntry = (typeof VACANCY_FILTERS)[number];
+
+type FacetsProps = Readonly<{ facets: VacancyFacets | undefined }>;
 
 function useOpenQuery(): (query: string) => void {
   const router = useRouter();
@@ -28,10 +31,31 @@ function useOpenQuery(): (query: string) => void {
   );
 }
 
+function CountedRadio({
+  option: { value, label, count, disabled },
+}: Readonly<{ option: CountedOption }>): ReactNode {
+  const countLabel = useMemo(
+    () =>
+      count === undefined ? (
+        label
+      ) : (
+        <Group gap="xs" wrap="nowrap">
+          <Text size="sm">{label}</Text>
+          <Text size="xs" c="dimmed">
+            {count.toLocaleString('ru')}
+          </Text>
+        </Group>
+      ),
+    [label, count],
+  );
+  return <Radio value={value} disabled={disabled} label={countLabel} />;
+}
+
 function FilterRadios({
   filters,
+  facets,
   entry,
-}: Readonly<{ filters: VacancyFilters; entry: FilterEntry }>): ReactNode {
+}: FiltersProps & FacetsProps & Readonly<{ entry: FilterEntry }>): ReactNode {
   const openQuery = useOpenQuery();
   const { param, title, anyLabel, options } = entry;
   const select = useCallback(
@@ -52,19 +76,29 @@ function FilterRadios({
     >
       <Stack gap="xs" mt="xs">
         <Radio value="" label={anyLabel} />
-        {options.map(({ value, label }) => (
-          <Radio key={value} value={value} label={label} />
-        ))}
+        {countedOptionsOf(options, filters[param], facets?.[param]).map(
+          (option) => (
+            <CountedRadio key={option.value} option={option} />
+          ),
+        )}
       </Stack>
     </Radio.Group>
   );
 }
 
-export function FilterColumn({ filters }: FiltersProps): ReactNode {
+export function FilterColumn({
+  filters,
+  facets,
+}: FiltersProps & FacetsProps): ReactNode {
   return (
     <Stack gap="lg">
       {VACANCY_FILTERS.map((entry) => (
-        <FilterRadios key={entry.param} filters={filters} entry={entry} />
+        <FilterRadios
+          key={entry.param}
+          filters={filters}
+          facets={facets}
+          entry={entry}
+        />
       ))}
     </Stack>
   );

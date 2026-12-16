@@ -1,4 +1,8 @@
-import type { PostedPeriod, VacancyFilters } from '@job-market/vacancies';
+import type {
+  FilterCounts,
+  PostedPeriod,
+  VacancyFilters,
+} from '@job-market/vacancies';
 
 import { POSTED_LABELS } from './vacancy-labels.ts';
 
@@ -19,6 +23,11 @@ type FilterEntry<Param extends FilterParam> = {
 type SearchValue = string | readonly string[] | undefined;
 
 export type SearchParams = Readonly<Record<string, SearchValue>>;
+
+export type CountedOption = FilterOption<string> & {
+  readonly count: number | undefined;
+  readonly disabled: boolean;
+};
 
 export type FilterPill = {
   readonly key: string;
@@ -111,5 +120,21 @@ export function filterPillsOf(filters: VacancyFilters): readonly FilterPill[] {
           ),
         ),
       }));
+  });
+}
+
+export function countedOptionsOf(
+  options: readonly FilterOption<string>[],
+  selected: readonly string[],
+  counts?: FilterCounts,
+): readonly CountedOption[] {
+  return options.map(({ value, label }) => {
+    const count = counts === undefined ? undefined : (counts[value] ?? 0);
+    return {
+      value,
+      label,
+      count,
+      disabled: count === 0 && !selected.includes(value),
+    };
   });
 }

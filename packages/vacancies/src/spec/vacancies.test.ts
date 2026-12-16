@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { Db, vacancies } from '@job-market/database';
 import { eq, sql } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { Vacancies } from '../vacancies.ts';
@@ -76,8 +76,9 @@ describe('Vacancies.list', () => {
           .set({ duplicateOfId: openId })
           .where(eq(vacancies.id, duplicateId));
         yield* TestClock.setTime(Date.parse('2026-12-10T00:00:00Z'));
+        const now = yield* DateTime.now;
 
-        const page = yield* vacancyService.list({ posted: [] }, 1);
+        const page = yield* vacancyService.list({ posted: [] }, 1, now);
 
         assert.equal(page.total, 1);
         assert.deepEqual(
@@ -104,14 +105,56 @@ describe('Vacancies.list', () => {
           postedAt: new Date('2026-11-30T08:00:00Z'),
         });
         yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
+        const now = yield* DateTime.now;
 
-        const page = yield* vacancyService.list({ posted: ['7d'] }, 1);
+        const page = yield* vacancyService.list({ posted: ['7d'] }, 1, now);
 
         assert.equal(page.total, 1);
         assert.deepEqual(
           page.vacancies.map(({ id }) => id),
           [todayId],
         );
+      }).pipe(
+        Effect.provide(Vacancies.layerWithoutDependencies),
+        Effect.provide(TestClock.layer()),
+      ),
+    );
+  });
+});
+
+describe('Vacancies.facets', () => {
+  test('С5. Число у значения не зависит от своего фильтра', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        yield* vacancyService.save({
+          ...newVacancy,
+          postedAt: new Date('2026-12-10T08:00:00Z'),
+        });
+        yield* vacancyService.save({
+          ...newVacancy,
+          postedAt: new Date('2026-11-30T08:00:00Z'),
+        });
+        yield* vacancyService.save({
+          ...newVacancy,
+          postedAt: new Date('2026-12-10T09:00:00Z'),
+          expiresAt: new Date('2026-12-10T10:00:00Z'),
+        });
+        yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
+        const now = yield* DateTime.now;
+
+        const page = yield* vacancyService.list({ posted: ['1d'] }, 1, now);
+        const selected = yield* vacancyService.facets({ posted: ['1d'] }, now);
+        const unselected = yield* vacancyService.facets({ posted: [] }, now);
+
+        assert.equal(page.total, 1);
+        assert.deepEqual(selected.posted, {
+          '1d': 1,
+          '3d': 1,
+          '7d': 1,
+          '30d': 2,
+        });
+        assert.deepEqual(selected, unselected);
       }).pipe(
         Effect.provide(Vacancies.layerWithoutDependencies),
         Effect.provide(TestClock.layer()),

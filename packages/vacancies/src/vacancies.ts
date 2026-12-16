@@ -11,7 +11,7 @@ import {
 } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
-import { loadLiveVacancyPage } from './vacancy-page.ts';
+import { loadLiveVacancyPage, loadVacancyFacets } from './vacancy-page.ts';
 import type { VacancyFilters } from './vacancy-page.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
@@ -82,11 +82,25 @@ export class Vacancies extends Context.Service<Vacancies>()(
       const list = Effect.fn('Vacancies.list')(function* (
         filters: VacancyFilters,
         page: number,
+        now: DateTime.Utc,
       ) {
-        return yield* loadLiveVacancyPage(filters, page);
+        return yield* loadLiveVacancyPage(filters, page, now);
       }, withDb);
 
-      return { loadOccupationLeaves: loadLeaves, locatePlaces, save, list };
+      const facets = Effect.fn('Vacancies.facets')(function* (
+        filters: VacancyFilters,
+        now: DateTime.Utc,
+      ) {
+        return yield* loadVacancyFacets(filters, now);
+      }, withDb);
+
+      return {
+        loadOccupationLeaves: loadLeaves,
+        locatePlaces,
+        save,
+        list,
+        facets,
+      };
     }),
   },
 ) {
