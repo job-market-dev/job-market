@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Db, vacancies } from '@job-market/database';
+import { Db, companies, vacancies } from '@job-market/database';
 import { eq, sql } from 'drizzle-orm';
 import { DateTime, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -17,7 +17,9 @@ const noFilters: VacancyFilters = {
   anywhere: [],
   hours: [],
   contract: [],
+  company: [],
   posted: [],
+  extra: [],
 };
 
 const saveWithFields = Effect.fn('saveWithFields')(function* (
@@ -48,6 +50,35 @@ const listedIds = Effect.fn('listedIds')(function* (filters: VacancyFilters) {
   const page = yield* vacancyService.list(filters, 1, now);
   return page.vacancies.map(({ id }) => id);
 });
+
+const insertCompany = Effect.fn('insertCompany')(function* (name: string) {
+  const db = yield* Db;
+  const [company] = yield* db
+    .insert(companies)
+    .values({ name })
+    .returning({ id: companies.id });
+  assert.ok(company !== undefined);
+  return company.id;
+});
+
+const saveCompanyOnTwoBoards = Effect.fn('saveCompanyOnTwoBoards')(
+  function* () {
+    const vacancyService = yield* Vacancies;
+    const companyId = yield* insertCompany('Quokkasoft');
+    const greenhouseId = yield* vacancyService.save({
+      ...newVacancy,
+      companyId,
+      sourceName: 'Greenhouse',
+    });
+    const ashbyId = yield* vacancyService.save({
+      ...newVacancy,
+      companyId,
+      sourceName: 'Ashby',
+    });
+    const otherId = yield* vacancyService.save(newVacancy);
+    return { companyId, companyIds: [greenhouseId, ashbyId], otherId };
+  },
+);
 
 const matchesWeighted = Effect.fn('matchesWeighted')(function* (
   vacancyId: string,
@@ -307,6 +338,100 @@ describe('Vacancies.facets', () => {
         assert.equal(facets.grade['junior'], 1);
         assert.equal(facets.grade['middle'], 1);
         assert.deepEqual(facets.workplace, { remote: 1, hybrid: 0, onsite: 0 });
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+    );
+  });
+});
+
+describe('Vacancies: «Дополнительно» и компания', () => {
+  test('С9. Дополнительно', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        const relocationId = yield* saveWithFields({
+          relocation: true,
+          hiringParty: 'employer',
+        });
+        yield* saveWithFields({ relocation: false, hiringParty: 'agency' });
+        const unknownPartyId = yield* saveWithFields({
+          relocation: null,
+          hiringParty: 'unknown',
+        });
+        const now = yield* DateTime.now;
+
+        const byRelocation = yield* listedIds({
+          ...noFilters,
+          extra: ['relocation'],
+        });
+        const withoutAgencies = yield* listedIds({
+          ...noFilters,
+          extra: ['no_agency'],
+        });
+        const both = yield* listedIds({
+          ...noFilters,
+          extra: ['relocation', 'no_agency'],
+        });
+        const facets = yield* vacancyService.facets(
+          { ...noFilters, extra: ['relocation'] },
+          now,
+        );
+
+        assert.deepEqual(byRelocation, [relocationId]);
+        assert.deepEqual(
+          withoutAgencies.toSorted(),
+          [relocationId, unknownPartyId].toSorted(),
+        );
+        assert.deepEqual(both, [relocationId]);
+        assert.deepEqual(facets.extra, {
+          relocation: 1,
+          visa: 0,
+          equity: 0,
+          no_agency: 1,
+        });
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+    );
+  });
+
+  test('С10. Компания', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        const { companyId, companyIds } = yield* saveCompanyOnTwoBoards();
+        const now = yield* DateTime.now;
+
+        const facets = yield* vacancyService.facets(noFilters, now);
+        const ids = yield* listedIds({ ...noFilters, company: [companyId] });
+
+        assert.deepEqual(facets.companies, [
+          { id: companyId, name: 'Quokkasoft' },
+        ]);
+        assert.deepEqual(facets.company, { [companyId]: 2 });
+        assert.deepEqual(ids.toSorted(), companyIds.toSorted());
+      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+    );
+  });
+
+  test('С12. Мусор в адресе: неверный id компании — как без фильтра', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        const { companyIds, otherId } = yield* saveCompanyOnTwoBoards();
+        const goneCompanyId = yield* insertCompany('Gone');
+        const now = yield* DateTime.now;
+
+        const unknown = yield* vacancyService.list(
+          {
+            ...noFilters,
+            company: ['00000000-0000-4000-8000-000000000000', goneCompanyId],
+          },
+          1,
+          now,
+        );
+
+        assert.deepEqual(
+          unknown.vacancies.map(({ id }) => id).toSorted(),
+          [...companyIds, otherId].toSorted(),
+        );
       }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
     );
   });

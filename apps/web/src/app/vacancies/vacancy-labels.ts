@@ -4,7 +4,12 @@ import type {
   WorkHours,
   Workplace,
 } from '@job-market/database/values';
-import type { AnywhereFlag, Grade, PostedPeriod } from '@job-market/vacancies';
+import type {
+  AnywhereFlag,
+  ExtraFlag,
+  Grade,
+  PostedPeriod,
+} from '@job-market/vacancies';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'Стажёр',
@@ -43,10 +48,17 @@ export const CONTRACT_TYPE_LABELS: Readonly<Record<ContractType, string>> = {
   temporary: 'Срочный найм',
 };
 
+export const EXTRA_LABELS: Readonly<Record<ExtraFlag, string>> = {
+  relocation: 'Релокация',
+  visa: 'Виза',
+  equity: 'Опционы',
+  no_agency: 'Без кадровых агентств',
+};
+
 export const PERKS = [
-  { field: 'relocation', label: 'Релокация' },
-  { field: 'visaSponsorship', label: 'Виза' },
-  { field: 'equity', label: 'Опционы' },
+  { field: 'relocation', label: EXTRA_LABELS.relocation },
+  { field: 'visaSponsorship', label: EXTRA_LABELS.visa },
+  { field: 'equity', label: EXTRA_LABELS.equity },
 ] as const;
 
 export const AGENCY_LABEL = 'Агентство';

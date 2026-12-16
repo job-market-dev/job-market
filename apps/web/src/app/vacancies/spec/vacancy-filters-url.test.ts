@@ -8,10 +8,15 @@ import {
   filterPillsOf,
   parseFilters,
   serializeFilters,
+  vacancyFiltersOf,
   withFilter,
 } from '../vacancy-filters-url.ts';
 
 const noFilters = parseFilters({});
+
+const companyId = '00000000-0000-4000-8000-0000000000c0';
+
+const companies = [{ id: companyId, name: 'Quokkasoft' }];
 
 function optionsOf(param: string): (typeof VACANCY_FILTERS)[number]['options'] {
   return VACANCY_FILTERS.find((entry) => entry.param === param)?.options ?? [];
@@ -94,18 +99,23 @@ describe('vacancy-filters-url', () => {
   });
 
   test('С11. Плашки и сброс', () => {
-    const filters = parseFilters(searchOf('?posted=7d&grade=senior&page=3'));
-    const pills = filterPillsOf(filters);
+    const filters = parseFilters(
+      searchOf(`?posted=7d&grade=senior&company=${companyId}&page=3`),
+    );
+    const pills = filterPillsOf(filters, companies);
     const gradePill = pills.find(({ label }) => label === 'Senior');
     const afterGrade = parseFilters(searchOf(gradePill?.query ?? ''));
-    const [datePill] = filterPillsOf(afterGrade);
 
     assert.deepEqual(
       pills.map(({ label }) => label),
-      ['Senior', 'За неделю'],
+      ['Senior', 'Quokkasoft', 'За неделю'],
     );
-    assert.equal(gradePill?.query, 'posted=7d');
-    assert.equal(datePill?.query, '');
+    assert.equal(gradePill?.query, `company=${companyId}&posted=7d`);
+    assert.deepEqual(afterGrade, {
+      ...noFilters,
+      company: [companyId],
+      posted: ['7d'],
+    });
     assert.equal(serializeFilters(noFilters), '');
   });
 
@@ -133,6 +143,40 @@ describe('vacancy-filters-url', () => {
 
     assert.deepEqual(filters, noFilters);
     assert.equal(serializeFilters(filters), '');
+  });
+
+  test('С9. Дополнительно', () => {
+    const relocation = serializeFilters(
+      withFilter(noFilters, 'extra', ['relocation']),
+    );
+    const withoutAgencies = parseFilters({ extra: 'no_agency' });
+
+    assert.equal(relocation, 'extra=relocation');
+    assert.deepEqual(
+      filterPillsOf(parseFilters(searchOf(relocation))).map(
+        ({ label }) => label,
+      ),
+      ['Релокация'],
+    );
+    assert.deepEqual(
+      filterPillsOf(withoutAgencies).map(({ label }) => label),
+      ['Без кадровых агентств'],
+    );
+  });
+
+  test('С10. Компания', () => {
+    const options =
+      vacancyFiltersOf(companies).find(({ param }) => param === 'company')
+        ?.options ?? [];
+    const query = serializeFilters(
+      withFilter(noFilters, 'company', [companyId]),
+    );
+
+    assert.deepEqual(countedOptionsOf(options, [], { [companyId]: 2 }), [
+      { value: companyId, label: 'Quokkasoft', count: 2, disabled: false },
+    ]);
+    assert.equal(query, `company=${companyId}`);
+    assert.deepEqual(parseFilters(searchOf(query)).company, [companyId]);
   });
 
   test('С13. Переключатель страниц хранит фильтры', () => {

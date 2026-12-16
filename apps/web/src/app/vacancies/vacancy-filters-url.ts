@@ -6,15 +6,19 @@ import {
 } from '@job-market/database/values';
 import type {
   AnywhereFlag,
+  CompanyOption,
+  ExtraFlag,
   FilterCounts,
   Grade,
   PostedPeriod,
   VacancyFilters,
 } from '@job-market/vacancies';
+import { Schema } from 'effect';
 
 import {
   ANYWHERE_LABELS,
   CONTRACT_TYPE_LABELS,
+  EXTRA_LABELS,
   GRADE_LABELS,
   POSTED_LABELS,
   WORKPLACE_LABELS,
@@ -65,6 +69,15 @@ const GRADES = [...SENIORITIES, 'unknown'] as const satisfies readonly Grade[];
 
 const ANYWHERE_FLAGS = ['1'] as const satisfies readonly AnywhereFlag[];
 
+const EXTRA_FLAGS = [
+  'relocation',
+  'visa',
+  'equity',
+  'no_agency',
+] as const satisfies readonly ExtraFlag[];
+
+const isCompanyId = Schema.is(Schema.String.check(Schema.isGUID()));
+
 const MANY: FilterChoice = { kind: 'many' };
 
 function optionsOf<Value extends string>(
@@ -105,15 +118,52 @@ const FILTERS: { readonly [Param in FilterParam]: FilterEntry<Param> } = {
     choice: MANY,
     options: optionsOf(CONTRACT_TYPES, CONTRACT_TYPE_LABELS),
   },
+  company: {
+    param: 'company',
+    title: 'Компания',
+    choice: MANY,
+    options: [],
+  },
   posted: {
     param: 'posted',
     title: 'Опубликована',
     choice: { kind: 'one', anyLabel: 'За всё время' },
     options: optionsOf(POSTED_PERIODS, POSTED_LABELS),
   },
+  extra: {
+    param: 'extra',
+    title: 'Дополнительно',
+    choice: MANY,
+    options: optionsOf(EXTRA_FLAGS, EXTRA_LABELS),
+  },
 };
 
 export const VACANCY_FILTERS = Object.values(FILTERS);
+
+export function vacancyFiltersOf(
+  companies: readonly CompanyOption[],
+): typeof VACANCY_FILTERS {
+  return VACANCY_FILTERS.map((entry) =>
+    entry.param === 'company'
+      ? {
+          ...entry,
+          options: companies.map(({ id, name }) => ({
+            value: id,
+            label: name,
+          })),
+        }
+      : entry,
+  );
+}
+
+function searchWords(search: SearchParams, param: string): ReadonlySet<string> {
+  const raw = search[param];
+  return new Set(
+    (typeof raw === 'string' ? [raw] : (raw ?? [])).flatMap((value) =>
+      value.split(','),
+    ),
+  );
+}
 
 function selectedValues<Value extends string>(
   {
@@ -127,12 +177,7 @@ function selectedValues<Value extends string>(
   },
   search: SearchParams,
 ): readonly Value[] {
-  const raw = search[param];
-  const words = new Set(
-    (typeof raw === 'string' ? [raw] : (raw ?? [])).flatMap((value) =>
-      value.split(','),
-    ),
-  );
+  const words = searchWords(search, param);
   const selected = options.flatMap(({ value }) =>
     words.has(value) ? [value] : [],
   );
@@ -146,7 +191,11 @@ export function parseFilters(search: SearchParams): VacancyFilters {
     anywhere: selectedValues(FILTERS.anywhere, search),
     hours: selectedValues(FILTERS.hours, search),
     contract: selectedValues(FILTERS.contract, search),
+    company: [...searchWords(search, 'company')].filter((word) =>
+      isCompanyId(word),
+    ),
     posted: selectedValues(FILTERS.posted, search),
+    extra: selectedValues(FILTERS.extra, search),
   };
 }
 
@@ -169,8 +218,11 @@ export function withFilter(
   return parseFilters({ ...filters, [param]: values });
 }
 
-export function filterPillsOf(filters: VacancyFilters): readonly FilterPill[] {
-  return VACANCY_FILTERS.flatMap(({ param, options }) => {
+export function filterPillsOf(
+  filters: VacancyFilters,
+  companies: readonly CompanyOption[] = [],
+): readonly FilterPill[] {
+  return vacancyFiltersOf(companies).flatMap(({ param, options }) => {
     const selected: readonly string[] = filters[param];
     return options
       .filter(({ value }) => selected.includes(value))

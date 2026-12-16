@@ -1,6 +1,10 @@
 'use client';
 
-import type { VacancyFacets, VacancyFilters } from '@job-market/vacancies';
+import type {
+  CompanyOption,
+  VacancyFacets,
+  VacancyFilters,
+} from '@job-market/vacancies';
 import {
   Button,
   Checkbox,
@@ -15,17 +19,17 @@ import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import {
-  VACANCY_FILTERS,
   countedOptionsOf,
   filterPillsOf,
   serializeFilters,
+  vacancyFiltersOf,
   withFilter,
 } from './vacancy-filters-url.ts';
 import type { CountedOption, FilterPill } from './vacancy-filters-url.ts';
 
 type FiltersProps = Readonly<{ filters: VacancyFilters }>;
 
-type FilterEntry = (typeof VACANCY_FILTERS)[number];
+type FilterEntry = ReturnType<typeof vacancyFiltersOf>[number];
 
 type FacetsProps = Readonly<{ facets: VacancyFacets | undefined }>;
 
@@ -147,8 +151,8 @@ export function FilterColumn({
 }: FiltersProps & FacetsProps): ReactNode {
   return (
     <Stack gap="lg">
-      {VACANCY_FILTERS.map((entry) =>
-        entry.choice.kind === 'one' ? (
+      {vacancyFiltersOf(facets?.companies ?? []).map((entry) =>
+        entry.options.length === 0 ? null : entry.choice.kind === 'one' ? (
           <FilterRadios
             key={entry.param}
             filters={filters}
@@ -181,12 +185,16 @@ function RemovablePill({ pill }: Readonly<{ pill: FilterPill }>): ReactNode {
   );
 }
 
-export function FilterPills({ filters }: FiltersProps): ReactNode {
+export function FilterPills({
+  filters,
+  companies,
+}: FiltersProps &
+  Readonly<{ companies: readonly CompanyOption[] }>): ReactNode {
   const openQuery = useOpenQuery();
   const reset = useCallback(() => {
     openQuery('');
   }, [openQuery]);
-  const pills = filterPillsOf(filters);
+  const pills = filterPillsOf(filters, companies);
   if (pills.length === 0) return null;
   return (
     <Group gap="xs">

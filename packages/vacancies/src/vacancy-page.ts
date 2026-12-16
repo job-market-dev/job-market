@@ -22,7 +22,9 @@ import {
   eq,
   gt,
   gte,
+  inArray,
   isNull,
+  ne,
   or,
   sql,
 } from 'drizzle-orm';
@@ -42,13 +44,24 @@ export type AnywhereFlag = '1';
 
 const ANYWHERE_FLAGS: readonly AnywhereFlag[] = ['1'];
 
+export type ExtraFlag = 'relocation' | 'visa' | 'equity' | 'no_agency';
+
+const EXTRA_FLAGS: readonly ExtraFlag[] = [
+  'relocation',
+  'visa',
+  'equity',
+  'no_agency',
+];
+
 export type VacancyFilters = {
   readonly grade: readonly Grade[];
   readonly workplace: readonly Workplace[];
   readonly anywhere: readonly AnywhereFlag[];
   readonly hours: readonly WorkHours[];
   readonly contract: readonly ContractType[];
+  readonly company: readonly string[];
   readonly posted: readonly PostedPeriod[];
+  readonly extra: readonly ExtraFlag[];
 };
 
 type FilterParam = keyof VacancyFilters;
@@ -60,6 +73,17 @@ type FilterSql = {
 
 type FilterSqls = { readonly [Param in FilterParam]: FilterSql };
 
+function liveVacancyOf(now: DateTime.Utc): SQL | undefined {
+  return and(
+    isNull(vacancies.closedAt),
+    isNull(vacancies.duplicateOfId),
+    or(
+      isNull(vacancies.expiresAt),
+      gt(vacancies.expiresAt, DateTime.toDate(now)),
+    ),
+  );
+}
+
 function filterSqlOf<Value extends string>(
   values: readonly Value[],
   selected: readonly Value[],
@@ -68,6 +92,57 @@ function filterSqlOf<Value extends string>(
   return {
     selected: or(...selected.map((value) => conditionOf(value))),
     valueConditions: values.map((value) => [value, conditionOf(value)]),
+  };
+}
+
+function everyFilterSqlOf<Value extends string>(
+  values: readonly Value[],
+  selected: readonly Value[],
+  conditionOf: (value: Value) => SQL,
+): FilterSql {
+  return {
+    selected: and(...selected.map((value) => conditionOf(value))),
+    valueConditions: values.map((value) => [
+      value,
+      and(
+        conditionOf(value),
+        ...selected
+          .filter((other) => other !== value)
+          .map((other) => conditionOf(other)),
+      ) ?? conditionOf(value),
+    ]),
+  };
+}
+
+function extraConditionOf(flag: ExtraFlag): SQL {
+  switch (flag) {
+    case 'relocation': {
+      return eq(vacancies.relocation, true);
+    }
+    case 'visa': {
+      return eq(vacancies.visaSponsorship, true);
+    }
+    case 'equity': {
+      return eq(vacancies.equity, true);
+    }
+    case 'no_agency': {
+      return ne(vacancies.hiringParty, 'agency');
+    }
+  }
+}
+
+function companySqlOf(
+  companyIds: readonly string[],
+  now: DateTime.Utc,
+): FilterSql {
+  if (companyIds.length === 0)
+    return { selected: undefined, valueConditions: [] };
+  return {
+    selected: or(
+      inArray(vacancies.companyId, companyIds),
+      sql`not exists (select 1 from ${vacancies} where ${and(liveVacancyOf(now), inArray(vacancies.companyId, companyIds))})`,
+    ),
+    valueConditions: [],
   };
 }
 
@@ -90,24 +165,15 @@ function filterSqlsOf(filters: VacancyFilters, now: DateTime.Utc): FilterSqls {
     contract: filterSqlOf(CONTRACT_TYPES, filters.contract, (contract) =>
       arrayContains(vacancies.contractTypes, [contract]),
     ),
+    company: companySqlOf(filters.company, now),
     posted: filterSqlOf(POSTED_PERIODS, filters.posted, (period) =>
       gte(
         vacancies.postedAt,
         DateTime.toDate(DateTime.subtract(now, { days: POSTED_DAYS[period] })),
       ),
     ),
+    extra: everyFilterSqlOf(EXTRA_FLAGS, filters.extra, extraConditionOf),
   };
-}
-
-function liveVacancyOf(now: DateTime.Utc): SQL | undefined {
-  return and(
-    isNull(vacancies.closedAt),
-    isNull(vacancies.duplicateOfId),
-    or(
-      isNull(vacancies.expiresAt),
-      gt(vacancies.expiresAt, DateTime.toDate(now)),
-    ),
-  );
 }
 
 export const VACANCY_PAGE_SIZE = 20;
@@ -201,9 +267,11 @@ export const loadLiveVacancyPage = Effect.fn('loadLiveVacancyPage')(function* (
 
 export type FilterCounts = { readonly [value: string]: number };
 
+export type CompanyOption = { readonly id: string; readonly name: string };
+
 export type VacancyFacets = {
   readonly [Param in keyof VacancyFilters]: FilterCounts;
-};
+} & { readonly companies: readonly CompanyOption[] };
 
 const countValues = Effect.fn('countValues')(function* (
   where: SQL | undefined,
@@ -227,25 +295,59 @@ const countValues = Effect.fn('countValues')(function* (
   return filterCounts;
 });
 
+const countCompanies = Effect.fn('countCompanies')(function* (
+  live: SQL | undefined,
+  otherFilters: SQL | undefined,
+) {
+  const db = yield* Db;
+  return yield* db
+    .select({
+      id: companies.id,
+      name: companies.name,
+      vacancyCount:
+        sql<number>`count(*) filter (where ${otherFilters ?? sql`true`})`.mapWith(
+          Number,
+        ),
+    })
+    .from(vacancies)
+    .innerJoin(companies, eq(vacancies.companyId, companies.id))
+    .where(live)
+    .groupBy(companies.id)
+    .orderBy(asc(companies.name), asc(companies.id));
+});
+
 export const loadVacancyFacets = Effect.fn('loadVacancyFacets')(function* (
   filters: VacancyFilters,
   now: DateTime.Utc,
 ) {
   const filterSqls = filterSqlsOf(filters, now);
   const live = liveVacancyOf(now);
-  const facets: VacancyFacets = yield* Effect.all(
-    Record.map(filterSqls, ({ valueConditions }, param) =>
-      countValues(
-        and(
-          live,
-          ...Object.entries(filterSqls).map(([otherParam, { selected }]) =>
-            otherParam === param ? undefined : selected,
-          ),
-        ),
-        valueConditions,
+  const otherFiltersOf = (param: FilterParam): SQL | undefined =>
+    and(
+      ...Object.entries(filterSqls).map(([otherParam, { selected }]) =>
+        otherParam === param ? undefined : selected,
       ),
-    ),
+    );
+  const { counts, companyCounts } = yield* Effect.all(
+    {
+      counts: Effect.all(
+        Record.map(
+          Record.remove(filterSqls, 'company'),
+          ({ valueConditions }, param) =>
+            countValues(and(live, otherFiltersOf(param)), valueConditions),
+        ),
+        { concurrency: 'unbounded' },
+      ),
+      companyCounts: countCompanies(live, otherFiltersOf('company')),
+    },
     { concurrency: 'unbounded' },
   );
+  const facets: VacancyFacets = {
+    ...counts,
+    company: Object.fromEntries(
+      companyCounts.map(({ id, vacancyCount }) => [id, vacancyCount]),
+    ),
+    companies: companyCounts.map(({ id, name }) => ({ id, name })),
+  };
   return facets;
 });

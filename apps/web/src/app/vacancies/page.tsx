@@ -1,5 +1,9 @@
 import { VACANCY_PAGE_SIZE, Vacancies } from '@job-market/vacancies';
-import type { ListedVacancy, VacancyFilters } from '@job-market/vacancies';
+import type {
+  CompanyOption,
+  ListedVacancy,
+  VacancyFilters,
+} from '@job-market/vacancies';
 import {
   Alert,
   Anchor,
@@ -167,17 +171,19 @@ function VacanciesContent({
   page,
   now,
   filters,
+  companies,
 }: Readonly<{
   vacancies: readonly ListedVacancy[];
   total: number;
   page: number;
   now: Date;
   filters: VacancyFilters;
+  companies: readonly CompanyOption[];
 }>): ReactNode {
   if (total === 0) {
     return (
       <>
-        <FilterPills filters={filters} />
+        <FilterPills filters={filters} companies={companies} />
         <Text c="dimmed">Вакансий не найдено</Text>
       </>
     );
@@ -186,7 +192,7 @@ function VacanciesContent({
   return (
     <>
       <Text>{foundVacancies(total)}</Text>
-      <FilterPills filters={filters} />
+      <FilterPills filters={filters} companies={companies} />
       {vacancies.length === 0 ? (
         <Text c="dimmed">На этой странице вакансий нет</Text>
       ) : (
@@ -258,6 +264,7 @@ export default async function VacanciesPage({
                 page={page}
                 now={result.now}
                 filters={filters}
+                companies={result.facets.companies}
               />
             )}
           </Stack>
