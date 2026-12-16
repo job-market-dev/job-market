@@ -14,6 +14,7 @@ import {
 import { ROOT } from '../paths.ts';
 
 const EVIDENCE_FILE = 'scripts/docs/spec/fixtures/evidence.txt';
+const REPEATED_FILE = 'scripts/docs/spec/fixtures/repeated.txt';
 
 const PAGE = [
   '# Вакансии',
@@ -73,19 +74,35 @@ describe('reviewItemsOf', () => {
 
 describe('locateQuote', () => {
   test('finds the lines of a quote ignoring indentation', () => {
-    assert.deepEqual(locateQuote(ROOT, { file: EVIDENCE_FILE, quote: '  two\nthree' }), {
-      file: EVIDENCE_FILE,
-      from: 2,
-      to: 3,
-    });
+    assert.deepEqual(locateQuote(ROOT, { file: EVIDENCE_FILE, quote: '  two\nthree' }), [
+      { file: EVIDENCE_FILE, from: 2, to: 3 },
+    ]);
   });
 
   test('a part of a line is enough', () => {
-    assert.deepEqual(locateQuote(ROOT, { file: EVIDENCE_FILE, quote: 'hre' }), {
-      file: EVIDENCE_FILE,
-      from: 3,
-      to: 3,
-    });
+    assert.deepEqual(locateQuote(ROOT, { file: EVIDENCE_FILE, quote: 'hre' }), [
+      { file: EVIDENCE_FILE, from: 3, to: 3 },
+    ]);
+  });
+
+  test('every occurrence of a quote is found', () => {
+    assert.deepEqual(locateQuote(ROOT, { file: REPEATED_FILE, quote: 'foo();' }), [
+      { file: REPEATED_FILE, from: 1, to: 1 },
+      { file: REPEATED_FILE, from: 3, to: 3 },
+    ]);
+  });
+
+  test('a blank line inside a quote matches a blank line of the file', () => {
+    assert.deepEqual(locateQuote(ROOT, { file: REPEATED_FILE, quote: '\nfoo();\n\nbar();\n' }), [
+      { file: REPEATED_FILE, from: 3, to: 5 },
+    ]);
+  });
+
+  test('a blank line inside a quote does not match a non-blank line', () => {
+    assert.match(
+      String(locateQuote(ROOT, { file: REPEATED_FILE, quote: 'foo();\n\nfoo();' })),
+      /нет цитаты «foo\(\);»/u,
+    );
   });
 
   test('quote that is not in the file is an error', () => {
@@ -222,6 +239,25 @@ describe('findingsOf', () => {
     assert.deepEqual(
       findings({ items: [{ id: item.id, verdict: 'неверно', evidence: [two], note: 'не так' }] }),
       [['debt', `неверно: не так (${EVIDENCE_FILE}:2)`]],
+    );
+  });
+
+  test('«неверно» blocks when the PR changed any occurrence of the quote', () => {
+    assert.deepEqual(
+      findings(
+        {
+          items: [
+            {
+              id: item.id,
+              verdict: 'неверно',
+              evidence: [{ file: REPEATED_FILE, quote: 'foo();' }],
+              note: 'не так',
+            },
+          ],
+        },
+        new Map([[REPEATED_FILE, new Set([3])]]),
+      ),
+      [['blocking', `неверно: не так (${REPEATED_FILE}:1, ${REPEATED_FILE}:3)`]],
     );
   });
 

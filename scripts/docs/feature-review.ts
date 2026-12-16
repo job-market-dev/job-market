@@ -107,30 +107,47 @@ function normalized(line: string): string {
   return line.trim().replaceAll(/\s+/gu, ' ');
 }
 
+function trimmedQuote(quote: string): readonly string[] {
+  const lines = quote.split('\n').map(normalized);
+  const first = lines.findIndex((line) => line !== '');
+  if (first === -1) return [];
+  const last = lines.findLastIndex((line) => line !== '');
+  return lines.slice(first, last + 1);
+}
+
+function matchesAt(
+  lines: readonly string[],
+  wanted: readonly string[],
+  start: number,
+): boolean {
+  return wanted.every((line, offset) => {
+    const fileLine = lines[start + offset];
+    if (fileLine === undefined) return false;
+    return line === '' ? fileLine === '' : fileLine.includes(line);
+  });
+}
+
 export function locateQuote(
   root: string,
   evidence: Evidence,
-): Located | string {
+): readonly Located[] | string {
   const { file, quote } = evidence;
   if (file.startsWith('docs/')) {
     return `цитата из ${file} — это документация, а не код`;
   }
   if (!existsSync(join(root, file))) return `файла ${file} нет`;
-  const wanted = quote
-    .split('\n')
-    .map(normalized)
-    .filter((line) => line !== '');
+  const wanted = trimmedQuote(quote);
   if (wanted.length === 0) return `пустая цитата из ${file}`;
   const lines = readFileSync(join(root, file), 'utf8')
     .split('\n')
     .map(normalized);
-  const start = lines.findIndex((_, index) =>
-    wanted.every((line, offset) =>
-      (lines[index + offset] ?? '').includes(line),
-    ),
+  const places = lines.flatMap((_, index) =>
+    matchesAt(lines, wanted, index)
+      ? [{ file, from: index + 1, to: index + wanted.length }]
+      : [],
   );
-  if (start === -1) return `в ${file} нет цитаты «${wanted[0] ?? ''}»`;
-  return { file, from: start + 1, to: start + wanted.length };
+  if (places.length === 0) return `в ${file} нет цитаты «${wanted[0] ?? ''}»`;
+  return places;
 }
 
 export function changedLinesOf(diff: string): ChangedLines {
@@ -177,9 +194,26 @@ function locateAll(
 ): { readonly places: readonly Located[]; readonly errors: readonly string[] } {
   const results = evidence.map((quote) => locateQuote(root, quote));
   return {
-    places: results.filter((result) => typeof result !== 'string'),
+    places: results.flatMap((result) =>
+      typeof result === 'string' ? [] : result,
+    ),
     errors: results.filter((result) => typeof result === 'string'),
   };
+}
+
+function touchesAny(
+  changed: ChangedLines,
+  places: readonly Located[],
+): boolean {
+  return places.some((place) => touches(changed, place));
+}
+
+function refsSuffix(
+  places: readonly Located[],
+  errors: readonly string[],
+): string {
+  const refs = [...places.map(refOf), ...errors].join(', ');
+  return refs === '' ? '' : ` (${refs})`;
 }
 
 export function pendingIds(
@@ -211,12 +245,11 @@ function itemFindings(
   if (verdict.verdict === 'неверно') {
     const fromPr =
       (changed.get(item.page)?.has(item.line) ?? false) ||
-      places.some((place) => touches(changed, place));
-    const refs = [...places.map(refOf), ...errors].join(', ');
+      touchesAny(changed, places);
     return [
       finding(
         fromPr ? 'blocking' : 'debt',
-        `неверно: ${verdict.note ?? 'без объяснения'}${refs === '' ? '' : ` (${refs})`}`,
+        `неверно: ${verdict.note ?? 'без объяснения'}${refsSuffix(places, errors)}`,
       ),
     ];
   }
@@ -245,15 +278,12 @@ export function findingsOf(
     .flatMap((answer) => answer.missing ?? [])
     .map((gap): Finding => {
       const { places, errors } = locateAll(root, gap.evidence);
-      const refs = [...places.map(refOf), ...errors].join(', ');
       return {
-        level: places.some((place) => touches(changed, place))
-          ? 'blocking'
-          : 'debt',
+        level: touchesAny(changed, places) ? 'blocking' : 'debt',
         page: gap.page,
         line: 1,
         label: gap.page,
-        message: `нет на странице: ${gap.note}${refs === '' ? '' : ` (${refs})`}`,
+        message: `нет на странице: ${gap.note}${refsSuffix(places, errors)}`,
       };
     });
   return [...fromItems, ...fromMissing];
