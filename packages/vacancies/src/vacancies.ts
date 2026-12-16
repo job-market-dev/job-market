@@ -1,16 +1,19 @@
-import { Db, vacancies, vacancyLocations } from '@job-market/database';
+import {
+  Db,
+  vacancies,
+  vacancyLocations,
+  vacancySkills,
+} from '@job-market/database';
 import { resolvePlaces } from '@job-market/geo/server';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
-import { vacancyFingerprint } from './fingerprint.ts';
-import { searchVectorOf } from './new-vacancy.ts';
+import { vacancyColumnsOf } from './new-vacancy.ts';
 import type { NewVacancy } from './new-vacancy.ts';
 import {
   loadOccupationLeaves,
   resolveOccupation,
 } from './occupation-catalog.ts';
-import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
@@ -56,51 +59,9 @@ export class Vacancies extends Context.Service<Vacancies>()(
           currency === null || currency === 'USD'
             ? undefined
             : yield* latestUsdRate(currency, today);
-        const monthUsd = salaryMonthUsd(fields.salary, storedUsdRate);
         const [row] = yield* db
           .insert(vacancies)
-          .values({
-            source: newVacancy.source,
-            sourceUrl: newVacancy.sourceUrl,
-            sourceName: newVacancy.sourceName,
-            postedAt: newVacancy.postedAt,
-            expiresAt: newVacancy.expiresAt,
-            companyId: newVacancy.companyId,
-            language: fields.language,
-            fingerprint: vacancyFingerprint(fields),
-            title: fields.title,
-            occupationId,
-            suggestedOccupation: fields.suggestedOccupation,
-            seniorities: [...fields.seniorities],
-            experienceYearsMin: fields.experienceYearsMin,
-            company: fields.company,
-            companyUrl: fields.companyUrl,
-            hiringParty: fields.hiringParty,
-            workplace: fields.workplace,
-            isRemoteFromAnywhere: newVacancy.places.isRemoteFromAnywhere,
-            locations: [...newVacancy.places.raws],
-            workHours: [...fields.workHours],
-            contractTypes: [...fields.contractTypes],
-            salaryMin: fields.salary?.min ?? null,
-            salaryMax: fields.salary?.max ?? null,
-            salaryCurrency: fields.salary?.currency ?? null,
-            salaryPeriod: fields.salary?.period ?? null,
-            salaryGross: fields.salary?.gross ?? null,
-            salaryRaw: fields.salary?.raw ?? null,
-            salaryMonthMinUsd: monthUsd.min,
-            salaryMonthMaxUsd: monthUsd.max,
-            salarySource: newVacancy.salarySource,
-            equity: fields.equity,
-            languages: fields.languages,
-            relocation: fields.relocation,
-            visaSponsorship: fields.visaSponsorship,
-            apply: fields.apply,
-            summary: fields.summary,
-            responsibilities: [...fields.responsibilities],
-            requirements: [...fields.requirements],
-            benefits: [...fields.benefits],
-            searchVector: searchVectorOf(newVacancy),
-          })
+          .values(vacancyColumnsOf(newVacancy, occupationId, storedUsdRate))
           .returning({ id: vacancies.id });
         if (row === undefined)
           return yield* Effect.die('INSERT вакансии не вернул строку');
@@ -113,6 +74,15 @@ export class Vacancies extends Context.Service<Vacancies>()(
                 Object.assign({ vacancyId: row.id }, location),
               ),
             );
+        if (fields.skills.length > 0)
+          yield* db.insert(vacancySkills).values(
+            fields.skills.map((skill, position) => ({
+              vacancyId: row.id,
+              position,
+              raw: skill.raw,
+              required: skill.required,
+            })),
+          );
         return row.id;
       }, withDb);
 

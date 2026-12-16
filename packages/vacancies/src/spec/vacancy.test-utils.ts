@@ -34,5 +34,6 @@ export const newVacancy: NewVacancy = {
     responsibilities: ['Run the observability stack'],
     requirements: [],
     benefits: ['Paid sabbatical'],
+    skills: [{ raw: 'Terraform', required: true }],
   },
 };

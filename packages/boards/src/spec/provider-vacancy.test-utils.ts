@@ -7,10 +7,11 @@ import {
   companies,
   providerVacancies,
   vacancies,
+  vacancySkills,
 } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
 import type { LocatedPlaces } from '@job-market/vacancies';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import type { ModelVacancyFields } from '../parser/extractor.ts';
@@ -82,6 +83,7 @@ export function modelAnswer(
     responsibilities: ['Build payment flows'],
     requirements: ['5+ years of backend experience'],
     benefits: ['Stock options'],
+    skills: [],
     ...overrides,
   };
 }
@@ -215,3 +217,35 @@ export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
     .from(vacancies)
     .where(eq(vacancies.companyId, companyId));
 });
+
+export const vacancySkillsOf = Effect.fn('vacancySkillsOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  return yield* db
+    .select({
+      position: vacancySkills.position,
+      raw: vacancySkills.raw,
+      required: vacancySkills.required,
+      skillId: vacancySkills.skillId,
+    })
+    .from(vacancySkills)
+    .where(eq(vacancySkills.vacancyId, vacancyId))
+    .orderBy(vacancySkills.position);
+});
+
+export const vacancyMatchesSearch = Effect.fn('vacancyMatchesSearch')(
+  function* (vacancyId: string, word: string) {
+    const db = yield* Db;
+    const found = yield* db
+      .select({ id: vacancies.id })
+      .from(vacancies)
+      .where(
+        and(
+          eq(vacancies.id, vacancyId),
+          sql`${vacancies.searchVector} @@ plainto_tsquery('english', ${word})`,
+        ),
+      );
+    return found.length === 1;
+  },
+);

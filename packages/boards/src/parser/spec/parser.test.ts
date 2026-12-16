@@ -14,6 +14,8 @@ import {
   providerVacanciesOf,
   updateProviderVacancy,
   vacanciesOfCompany,
+  vacancyMatchesSearch,
+  vacancySkillsOf,
 } from '../../spec/provider-vacancy.test-utils.ts';
 import { Extractor } from '../extractor.ts';
 import { Parser } from '../parser.ts';
@@ -92,6 +94,38 @@ describe('Parser.parse', () => {
         assert.deepEqual(vacancy.locations, ['Berlin, Germany']);
         assert.equal(vacancy.isRemoteFromAnywhere, false);
         assert.equal(vacancy.duplicateOfId, null);
+      }),
+    );
+  });
+
+  test('С1. Навыки', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId, companyId } = yield* createBoardWithVacancies([
+          'Engineer',
+        ]);
+        const [pending] = yield* providerVacanciesOf(boardId);
+        assert.ok(pending !== undefined);
+
+        const report = yield* parse(pending.id, () =>
+          Effect.succeed(
+            modelAnswer({
+              skills: [
+                { raw: 'TypeScript', required: true },
+                { raw: 'Kafka', required: false },
+              ],
+            }),
+          ),
+        );
+
+        const [vacancy] = yield* vacanciesOfCompany(companyId);
+        assert.ok(vacancy !== undefined);
+        assert.equal(report, 'done');
+        assert.deepEqual(yield* vacancySkillsOf(vacancy.id), [
+          { position: 0, raw: 'TypeScript', required: true, skillId: null },
+          { position: 1, raw: 'Kafka', required: false, skillId: null },
+        ]);
+        assert.equal(yield* vacancyMatchesSearch(vacancy.id, 'kafka'), true);
       }),
     );
   });

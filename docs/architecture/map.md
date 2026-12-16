@@ -75,7 +75,7 @@ flowchart TD
 
 ## Сервисы и точки входа
 
-Блоки внутри пакетов и вызовы между ними; стрелка — «вызывает», скруглённые блоки снаружи — внешние системы. Жирное имя — сервис (`Context.Service`), под ним его методы. Сервис зовёт только то, что получил через `yield*` в своём `make`, а запросы к таблице есть только у сервиса этой таблицы: `Boards` — у `boards`, `ProviderVacancies` — у `provider_vacancies`, `Vacancies` — у `vacancies` и `vacancy_locations`. Подпапки `@job-market/boards` — по одной на сервис или сущность.
+Блоки внутри пакетов и вызовы между ними; стрелка — «вызывает», скруглённые блоки снаружи — внешние системы. Жирное имя — сервис (`Context.Service`), под ним его методы. Сервис зовёт только то, что получил через `yield*` в своём `make`, а запросы к таблице есть только у сервиса этой таблицы: `Boards` — у `boards`, `ProviderVacancies` — у `provider_vacancies`, `Vacancies` — у `vacancies`, `vacancy_locations` и `vacancy_skills`. Подпапки `@job-market/boards` — по одной на сервис или сущность.
 
 ```mermaid
 flowchart LR
@@ -110,7 +110,7 @@ flowchart LR
     end
     subgraph parser["parser/"]
       Parser["<b>Parser</b><br/><small>parse</small>"]
-      Extractor["<b>Extractor</b><br/><small>extract</small>"]
+      Extractor["<b>Extractor</b><br/><small>extract · навыки</small>"]
       Queue["<b>Queue</b><br/><small>send · только тег</small>"]
     end
   end
@@ -178,7 +178,7 @@ flowchart LR
   Boards --> Db
   ProviderVacancies --> Db
   Parser -->|"транзакция"| Db
-  Vacancies --> Db
+  Vacancies -->|"save: INSERT vacancy_skills"| Db
   refreshCurrencyRates --> Db
   resolvePlaces --> Db
   searchPlaces --> Db
@@ -201,9 +201,9 @@ flowchart LR
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
 | `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых строк и id всех строк доски, которые ещё `pending`, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
-| `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
+| `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии и навыки моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями. |
+| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD, локациями и навыками. |
 | `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |

@@ -95,6 +95,15 @@ export const PlaceWords = Schema.Struct({
   ),
 });
 
+const VacancySkill = Schema.Struct({
+  raw: Schema.String.pipe(
+    describe('Навык словами текста: «TypeScript», «Kafka», «SQL»'),
+  ),
+  required: Schema.Boolean.pipe(
+    describe('true — обязателен, false — «будет плюсом»'),
+  ),
+});
+
 const experienceYearsMin = Schema.Int.check(
   Schema.makeFilter(
     (years: number) => years >= 0 && years <= MAX_EXPERIENCE_YEARS,
@@ -206,4 +215,9 @@ export const VacancyFields = Schema.Struct({
   responsibilities: listItems('Что делать на роли'),
   requirements: listItems('Что нужно уметь и знать'),
   benefits: listItems('Что дают: условия, бонусы'),
+  skills: Schema.Array(VacancySkill).pipe(
+    describe(
+      'Навыки и технологии из текста по порядку; навыков в тексте нет — пустой список',
+    ),
+  ),
 });

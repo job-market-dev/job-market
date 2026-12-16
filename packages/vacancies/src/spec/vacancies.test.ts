@@ -24,7 +24,7 @@ const matchesWeighted = Effect.fn('matchesWeighted')(function* (
 });
 
 describe('Vacancies.save', () => {
-  test('weights the title A, the company B, the extracted sections C and the source description D', async () => {
+  test('weights the title A, the company and skills B, the extracted sections C and the source description D', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
@@ -35,6 +35,8 @@ describe('Vacancies.save', () => {
             'platform:A',
             'quokkasoft:B',
             'quokkasoft:A',
+            'terraform:B',
+            'terraform:A',
             'observability:C',
             'sabbatical:C',
             'kubernetes:D',
@@ -44,7 +46,17 @@ describe('Vacancies.save', () => {
           { concurrency: 1 },
         );
 
-        assert.deepEqual(matches, [true, true, false, true, true, true, false]);
+        assert.deepEqual(matches, [
+          true,
+          true,
+          false,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+        ]);
       }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
     );
   });

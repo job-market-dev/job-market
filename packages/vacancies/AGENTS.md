@@ -1,6 +1,6 @@
 # `@job-market/vacancies`
 
-Контракт полей вакансии, её запись в `vacancies` с местами и вилкой в USD, курсы валют. Как это работает — [разбор вакансии](../../docs/architecture/features/vacancy-parsing.md) и [курсы валют](../../docs/architecture/features/currency-rates.md).
+Контракт полей вакансии, её запись в `vacancies` с местами, навыками и вилкой в USD, курсы валют. Как это работает — [разбор вакансии](../../docs/architecture/features/vacancy-parsing.md) и [курсы валют](../../docs/architecture/features/currency-rates.md).
 
 ## Границы
 
