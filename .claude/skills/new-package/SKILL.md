@@ -11,7 +11,7 @@ description: Как создать новый пакет в packages/ этого
   - `.oxlintrc.json` подключает `@job-market/oxlint-config` через `extends`.
   - `oxfmt.config.ts` реэкспортирует `baseConfig` из `@job-market/oxfmt-config`.
   - `turbo.json` — тег слоя (`tooling`, `infra`, `domain`, `pipeline`, `orchestration`): пакет зависит только от слоёв ниже себя.
-  - `AGENTS.md` — по шаблону [`docs/package-agents-template.md`](../../../docs/package-agents-template.md).
+  - `AGENTS.md` — по шаблону [`docs/agents-workflow/package-agents-template.md`](../../../docs/agents-workflow/package-agents-template.md).
 - **Скрипты:** `check-types` (`effect-tsgo tsc --noEmit` для пакета с Effect), `lint`, `format`, `format:check`; `lint:fix` и `test`, если нужны.
 - **Тесты на базе берут окружение из `.env.test` пакета:** скрипт `test` запускается с `--env-file=.env.test`, файл лежит в git. В нём только адрес локальной тестовой базы `postgres://job_market:job_market@localhost:5433/job_market_test`, без секретов. На файлы `apps/web` пакет не ссылается: от приложения не зависит никто. Пакету без тестов на базе `--env-file` не нужен.
 - **Снятые ответы внешних сервисов — в `fixtures/`, исключены из oxfmt** в `oxfmt.config.ts` пакета: форматирование изменило бы ответ, который проверяет тест.

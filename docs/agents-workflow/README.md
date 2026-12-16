@@ -2,6 +2,8 @@
 
 Как задача проходит путь от обсуждения до мержа и что на каждом шаге делают люди и боты в GitHub Actions. Документ для человека и для того, кто правит workflow. Агенты его не читают: правила кода — корневой `AGENTS.md`, шаги процесса — инструкции в `.claude/skills/` (`open-pr`, `answer-review`, `create-issue`, `new-package`), что блокирует ревью — `.github/review-checklist.md`.
 
+В этой папке ещё [шаблон `AGENTS.md` пакета](package-agents-template.md): как описывать пакет для агентов.
+
 ## Issue и доска
 
 Issue заводит агент по просьбе человека (`.claude/skills/create-issue`) и кладёт на доску [Job Market](https://github.com/orgs/job-market-dev/projects/1) в Backlog. Человек проверяет текст и сам переносит карточку в Ready: только после этого агент по задачам её берёт.
