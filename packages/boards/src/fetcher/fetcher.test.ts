@@ -8,7 +8,7 @@ import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { ProviderVacancyQueue } from '../parser/provider-vacancy-queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
-import { BoardFetcher } from './board-fetcher.ts';
+import { Fetcher } from './fetcher.ts';
 
 const fixture = await readFile(
   new URL('../../fixtures/greenhouse-airbnb-jobs.json', import.meta.url),
@@ -46,7 +46,7 @@ const greenhouse = Layer.succeed(
   ),
 );
 
-describe('BoardFetcher.run', () => {
+describe('Fetcher.run', () => {
   test('writes the vacancies of the board and queues every row still pending', async () => {
     const upserted: { boardId: string; externalIds: string[] }[] = [];
     const sent: string[] = [];
@@ -76,9 +76,9 @@ describe('BoardFetcher.run', () => {
     );
 
     const fetch = await Effect.runPromise(
-      BoardFetcher.use((fetcher) => fetcher.run(AIRBNB)).pipe(
+      Fetcher.use((fetcher) => fetcher.run(AIRBNB)).pipe(
         Effect.provide(
-          BoardFetcher.layerWithoutDependencies.pipe(
+          Fetcher.layerWithoutDependencies.pipe(
             Layer.provide([greenhouse, providerVacancies, queue]),
           ),
         ),

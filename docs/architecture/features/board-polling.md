@@ -1,6 +1,6 @@
 # Опрос досок вакансий
 
-Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/api-boards`, а тот — только `BoardScheduler.run`: планировщик берёт доски компаний, которым пора, и отдаёт каждую `BoardFetcher`. Фетчер забирает все открытые вакансии доски из API Greenhouse или Ashby, сохраняет их в `api_boards.provider_vacancies` и кладёт в очередь id строк доски, которые ещё ждут [разбора моделью](vacancy-parsing.md).
+Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/api-boards`, а тот — только `BoardScheduler.run`: планировщик берёт доски компаний, которым пора, и отдаёт каждую `Fetcher`. Фетчер забирает все открытые вакансии доски из API Greenhouse или Ashby, сохраняет их в `api_boards.provider_vacancies` и кладёт в очередь id строк доски, которые ещё ждут [разбора моделью](vacancy-parsing.md).
 
 ## Сценарий
 
@@ -15,7 +15,7 @@ sequenceDiagram
   participant R as route cron/api-boards
   participant S as BoardScheduler
   participant B as Boards
-  participant F as BoardFetcher
+  participant F as Fetcher
   participant P as Greenhouse или Ashby API
   participant RJ as ProviderVacancies
   participant Q as ProviderVacancyQueue
@@ -84,7 +84,7 @@ sequenceDiagram
 - `apps/web/vercel.json` — расписание крона.
 - `packages/boards/src/scheduler/` — сервис `BoardScheduler`: выбор досок, опрос волной, итоги и логи.
 - `packages/boards/src/board/` — сервис `Boards` (`claimDue`).
-- `packages/boards/src/fetcher/` — сервис `BoardFetcher`, реестр `PROVIDERS`, Greenhouse, Ashby, общий запрос к провайдеру, HTML в Markdown, `BoardFetchError`.
+- `packages/boards/src/fetcher/` — сервис `Fetcher`, реестр `PROVIDERS`, Greenhouse, Ashby, общий запрос к провайдеру, HTML в Markdown, `BoardFetchError`.
 - `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies` (`upsert`), `NewProviderVacancy`, `contentHashOf`.
 - `packages/database/migrations/20261216034059_provider_vacancies/` — переименование `raw_jobs` в `provider_vacancies` с данными.
 - `packages/boards/src/parser/provider-vacancy-queue.ts` — тег `ProviderVacancyQueue`.

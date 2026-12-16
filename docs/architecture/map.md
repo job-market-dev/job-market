@@ -100,7 +100,7 @@ flowchart LR
       BoardScheduler["<b>BoardScheduler</b><br/><small>run</small>"]
     end
     subgraph fetcher["fetcher/"]
-      BoardFetcher["<b>BoardFetcher</b><br/><small>run · PROVIDERS: greenhouse, ashby</small>"]
+      Fetcher["<b>Fetcher</b><br/><small>run · PROVIDERS: greenhouse, ashby</small>"]
     end
     subgraph board["board/"]
       Boards["<b>Boards</b><br/><small>claimDue</small>"]
@@ -147,11 +147,11 @@ flowchart LR
 
   routeBoards --> BoardScheduler
   BoardScheduler --> Boards
-  BoardScheduler --> BoardFetcher
-  BoardFetcher --> greenhouse
-  BoardFetcher --> ashby
-  BoardFetcher --> ProviderVacancies
-  BoardFetcher --> ProviderVacancyQueue
+  BoardScheduler --> Fetcher
+  Fetcher --> greenhouse
+  Fetcher --> ashby
+  Fetcher --> ProviderVacancies
+  Fetcher --> ProviderVacancyQueue
   ProviderVacancyQueue -.->|"реализация"| queueLayer
   queueLayer --> queues
 
@@ -196,8 +196,8 @@ flowchart LR
 | `providerVacancyQueueLayer` | `apps/web` | Реализация тега `ProviderVacancyQueue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
-| `BoardScheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `BoardFetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых. |
-| `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id всех строк доски, которые ещё `pending`, кладёт в `ProviderVacancyQueue`. |
+| `BoardScheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `Fetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых. |
+| `Fetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id всех строк доски, которые ещё `pending`, кладёт в `ProviderVacancyQueue`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
 | `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых строк и id всех строк доски, которые ещё `pending`, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |

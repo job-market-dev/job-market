@@ -6,7 +6,7 @@ import { Effect, Layer } from 'effect';
 import { Boards } from '../board/boards.ts';
 import { runInRolledBackTransaction } from '../db.test-utils.ts';
 import { BoardFetchError } from '../fetcher/board-fetch-error.ts';
-import { BoardFetcher } from '../fetcher/board-fetcher.ts';
+import { Fetcher } from '../fetcher/fetcher.ts';
 import { nextRunAtOf } from '../provider-vacancy.test-utils.ts';
 import {
   NOW,
@@ -18,8 +18,8 @@ import { BoardScheduler } from './board-scheduler.ts';
 
 function schedulerWithFetcher(failingUrls: ReadonlySet<string>) {
   const fetcher = Layer.succeed(
-    BoardFetcher,
-    BoardFetcher.of({
+    Fetcher,
+    Fetcher.of({
       run: (board) =>
         failingUrls.has(board.url)
           ? Effect.fail(

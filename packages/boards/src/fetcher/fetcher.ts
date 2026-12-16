@@ -14,15 +14,15 @@ export type BoardFetch = {
   readonly queued: number;
 };
 
-export class BoardFetcher extends Context.Service<BoardFetcher>()(
-  '@job-market/boards/BoardFetcher',
+export class Fetcher extends Context.Service<Fetcher>()(
+  '@job-market/boards/Fetcher',
   {
     make: Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       const providerVacancies = yield* ProviderVacancies;
       const queue = yield* ProviderVacancyQueue;
 
-      const run = Effect.fn('BoardFetcher.run')(function* (board: Board) {
+      const run = Effect.fn('Fetcher.run')(function* (board: Board) {
         const vacancies = yield* fetchBoardVacancies(board).pipe(
           Effect.provideService(HttpClient.HttpClient, client),
         );

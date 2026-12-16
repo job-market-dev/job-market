@@ -16,7 +16,7 @@ description: Как отвечать на замечания ревью Claude �
 
 Пример возражения:
 
-> Пустой ответ доски уже обработан: `packages/boards/src/provider-vacancy/provider-vacancies.ts`, `if (jobs.length === 0) return NOTHING_UPSERTED`. Пустой список до запроса к базе не доходит, отдельная проверка в `BoardFetcher` не нужна.
+> Пустой ответ доски уже обработан: `packages/boards/src/provider-vacancy/provider-vacancies.ts`, `if (jobs.length === 0) return NOTHING_UPSERTED`. Пустой список до запроса к базе не доходит, отдельная проверка в `Fetcher` не нужна.
 
 ## Спор
 

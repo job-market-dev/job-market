@@ -2,8 +2,8 @@ import type { Board } from '@job-market/database';
 import { Cause, Clock, Context, Effect, Layer } from 'effect';
 
 import { Boards } from '../board/boards.ts';
-import { BoardFetcher } from '../fetcher/board-fetcher.ts';
-import type { BoardFetch } from '../fetcher/board-fetcher.ts';
+import { Fetcher } from '../fetcher/fetcher.ts';
+import type { BoardFetch } from '../fetcher/fetcher.ts';
 
 const BOARDS_PER_RUN = 5;
 const POLL_CONCURRENCY = 5;
@@ -29,7 +29,7 @@ export class BoardScheduler extends Context.Service<BoardScheduler>()(
   {
     make: Effect.gen(function* () {
       const boards = yield* Boards;
-      const fetcher = yield* BoardFetcher;
+      const fetcher = yield* Fetcher;
 
       const poll = Effect.fn('BoardScheduler.poll')(function* (board: Board) {
         const startedAt = yield* Clock.currentTimeMillis;
@@ -91,6 +91,6 @@ export class BoardScheduler extends Context.Service<BoardScheduler>()(
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
 
   static readonly layer = this.layerWithoutDependencies.pipe(
-    Layer.provide([Boards.layer, BoardFetcher.layer]),
+    Layer.provide([Boards.layer, Fetcher.layer]),
   );
 }
