@@ -73,10 +73,14 @@ jobs:
             --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*)"
             --json-schema '{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"verdict":{"type":"string","enum":["верно","неверно"]},"evidence":{"type":"array","items":{"type":"string"}},"note":{"type":"string"}},"required":["id","verdict","evidence"]}},"missing":{"type":"array","items":{"type":"object","properties":{"page":{"type":"string"},"note":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}}},"required":["page","note","evidence"]}}},"required":["items","missing"]}'
 
+      - name: Model skipped
+        if: steps.affected.outputs.skip == 'false' && steps.review.outputs.structured_output == ''
+        run: echo "::warning::Модель не запустилась: claude-code-action не работает, пока docs-review.yml в PR отличается от main. Проверка заработает после мержа."
+
       - name: Verdict
-        if: steps.affected.outputs.skip == 'false'
+        if: steps.affected.outputs.skip == 'false' && steps.review.outputs.structured_output != ''
         env:
           OUTPUT: ${{ steps.review.outputs.structured_output }}
         run: |
-          printf '%s' "${OUTPUT:-{\}}" > "$RUNNER_TEMP/verdict.json"
+          printf '%s' "$OUTPUT" > "$RUNNER_TEMP/verdict.json"
           node scripts/docs/review-verdict.ts --items "$RUNNER_TEMP/review-items.json" --verdict "$RUNNER_TEMP/verdict.json"
