@@ -335,7 +335,7 @@ const DIFF_LINES: { kind: ' ' | '+' | '-'; text: string }[] = [
   { kind: ' ', text: '});' },
 ];
 
-function DiffBlock({ title, lines }: { title: string; lines: typeof DIFF_LINES }) {
+function DiffBlock({ title, lines, wrap = false, mark }: { title: string; lines: typeof DIFF_LINES; wrap?: boolean; mark?: Set<string> }) {
   return (
     <Paper withBorder radius="md">
       <Group px="sm" py={6} bg="gray.0" justify="space-between">
@@ -352,11 +352,22 @@ function DiffBlock({ title, lines }: { title: string; lines: typeof DIFF_LINES }
             key={i}
             px="sm"
             ff="monospace"
-            fz="xs"
+            fz={wrap ? 'sm' : 'xs'}
             bg={l.kind === '+' ? 'green.0' : l.kind === '-' ? 'red.0' : undefined}
-            style={{ whiteSpace: 'pre' }}
+            style={{
+              whiteSpace: wrap ? 'pre-wrap' : 'pre',
+              display: wrap ? 'flex' : undefined,
+              boxShadow: mark && l.kind !== ' ' && !mark.has(l.text) ? 'inset 4px 0 0 var(--mantine-color-orange-6)' : undefined,
+            }}
           >
-            {l.kind} {l.text}
+            {wrap ? (
+              <>
+                <span style={{ flex: '0 0 1.5em', userSelect: 'none' }}>{l.kind}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>{l.text}</span>
+              </>
+            ) : (
+              `${l.kind} ${l.text}`
+            )}
           </Box>
         ))}
       </ScrollArea>
@@ -582,51 +593,152 @@ function TrialScreen({
   );
 }
 
+const RETRY_LINES: typeof DIFF_LINES = [
+  ...DIFF_LINES.slice(0, -1),
+  { kind: '+', text: "  ).pipe(Effect.retry(Schedule.exponential('1 second')));" },
+  DIFF_LINES[DIFF_LINES.length - 1]!,
+];
+
+const NO_FILTER_LINES: typeof DIFF_LINES = [
+  ...DIFF_LINES.slice(0, 3),
+  { kind: '+', text: '  return yield* db.select().from(apiBoards).limit(100);' },
+  DIFF_LINES[DIFF_LINES.length - 1]!,
+];
+
+const PIPELINE_LINES: typeof DIFF_LINES = [
+  { kind: ' ', text: "export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* () {" },
+  { kind: ' ', text: '  const boards = yield* selectDueBoards();' },
+  { kind: '+', text: '  const now = yield* DateTime.now;' },
+  { kind: ' ', text: '  for (const board of boards) {' },
+  { kind: ' ', text: '    yield* fetchBoard(board);' },
+  { kind: '+', text: '    yield* markBoardPolled(board.id, DateTime.add(now, { minutes: board.intervalMinutes }));' },
+  { kind: ' ', text: '  }' },
+  { kind: ' ', text: '});' },
+];
+
+type Solution = { key: string; name: string; trial: Trial | null; files: Record<string, typeof DIFF_LINES> };
+
+function solutionOf(t: Trial | null): Solution {
+  if (!t)
+    return {
+      key: 'ref',
+      name: 'Эталон (смерженный PR)',
+      trial: null,
+      files: { 'due-boards.ts': DIFF_LINES, 'pipeline.ts': PIPELINE_LINES },
+    };
+  const fails = checksOf(t).filter((c) => !c.ok).map((c) => c.id);
+  const due = fails.includes('hidden') ? NO_FILTER_LINES : fails.includes('J2') ? RETRY_LINES : DIFF_LINES;
+  const files: Record<string, typeof DIFF_LINES> = { 'due-boards.ts': due };
+  if (!fails.includes('J1')) files['pipeline.ts'] = PIPELINE_LINES;
+  return { key: keyOf(t), name: `${t.config} · повтор ${t.repeat}`, trial: t, files };
+}
+
+function SolutionColumn({ s, other, file }: { s: Solution; other: Solution; file: string }) {
+  const lines = s.files[file];
+  const mark = new Set((other.files[file] ?? []).map((l) => l.text));
+  return (
+    <Paper withBorder p="md" radius="md" bg={s.trial ? undefined : 'gray.0'}>
+      <Group justify="space-between" mb={4} wrap="nowrap">
+        <Text fw={700}>{s.name}</Text>
+        {s.trial ? verdictBadge(s.trial) : <Badge color="gray">эталон</Badge>}
+      </Group>
+      <Text size="sm" mb="sm" c={s.trial && s.trial.verdict !== 'passed' ? 'red.8' : 'dimmed'}>
+        {!s.trial
+          ? 'Так задачу решил человек. С ним сравнивает судья.'
+          : s.trial.verdict === 'passed'
+            ? 'Все условия выполнены.'
+            : `Причина: ${checksOf(s.trial).filter((c) => !c.ok).map((c) => c.short).join(', ')}.`}
+      </Text>
+      {lines ? (
+        <DiffBlock title={file} lines={lines} wrap mark={mark} />
+      ) : (
+        <Paper withBorder p="md" radius="md">
+          <Text size="sm" c="dimmed">
+            Этот файл решение не меняло.
+          </Text>
+        </Paper>
+      )}
+    </Paper>
+  );
+}
+
 function CompareScreen({ run, keys, backToRun }: { run: Run; keys: string[]; backToRun: () => void }) {
   const trials = keys.map((k) => run.trials.find((t) => keyOf(t) === k)).filter((t): t is Trial => !!t);
+  const solutions = [solutionOf(null), ...trials.map(solutionOf)];
+  const firstFailed = trials.find((t) => t.verdict === 'failed') ?? trials[0];
+  const [left, setLeft] = useState('ref');
+  const [right, setRight] = useState(firstFailed ? keyOf(firstFailed) : 'ref');
+  const l = solutions.find((x) => x.key === left)!;
+  const r = solutions.find((x) => x.key === right)!;
+  const files = [...new Set([...Object.keys(l.files), ...Object.keys(r.files)])];
+  const [file, setFile] = useState(files[0]!);
+  const shownFile = files.includes(file) ? file : files[0]!;
   return (
     <Stack>
       <Breadcrumbs>
         <Anchor onClick={backToRun}>{run.id}</Anchor>
-        <Text>Сравнение</Text>
+        <Text>Сравнение решений</Text>
       </Breadcrumbs>
-      <Title order={2}>Сравнение решений: {taskTitle(trials[0]?.task ?? '')}</Title>
-      <SimpleGrid cols={trials.length + 1}>
-        <Paper withBorder p="sm" radius="md" bg="gray.0">
-          <Text fw={600}>эталон</Text>
-          <Text size="xs" c="dimmed">
-            смерженный PR
-          </Text>
-          <Box mt="sm">
-            <DiffBlock title="due-boards.ts" lines={DIFF_LINES.filter((l) => l.kind !== '-')} />
-          </Box>
-        </Paper>
-        {trials.map((t) => (
-          <Paper key={keyOf(t)} withBorder p="sm" radius="md">
-            <Group justify="space-between">
-              <Text fw={600}>
-                {t.config} · {t.repeat}
-              </Text>
-              {verdictBadge(t)}
-            </Group>
-            <Text size="xs" c="dimmed">
-              тесты {t.hidden.passed}/{t.hidden.total} · J5 {t.judge.J5} · ${t.cost}
-            </Text>
-            <Text size="xs" mt={4}>
-              {t.verdict === 'passed' ? 'Все условия выполнены.' : `Причина: ${checksOf(t).filter((c) => !c.ok).map((c) => c.short).join(', ')}.`}
-            </Text>
-            <Box mt="sm">
-              <DiffBlock
-                title="due-boards.ts"
-                lines={t.verdict === 'passed' ? DIFF_LINES.filter((l) => l.kind !== '-') : DIFF_LINES.slice(0, 5)}
-              />
-            </Box>
-          </Paper>
-        ))}
-      </SimpleGrid>
-      <Text size="xs" c="dimmed">
-        Колонки прокручиваются вместе, одинаковые файлы стоят на одной высоте. Можно выбрать до 4 попыток.
+      <div>
+        <Title order={2}>Сравнение решений</Title>
+        <Text c="dimmed">{taskTitle(trials[0]?.task ?? '')}</Text>
+      </div>
+      <Text size="sm">
+        Выбери, что поставить слева и что справа. Обычно слева эталон, справа попытка, которую разбираешь. У каждого решения
+        показано, что оно поменяло в коде: зелёным добавленные строки, красным удалённые.
       </Text>
+      <Table withTableBorder highlightOnHover>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Решение</Table.Th>
+            <Table.Th w={130}>Итог</Table.Th>
+            <Table.Th>Почему</Table.Th>
+            <Table.Th>Тесты</Table.Th>
+            <Table.Th>J5</Table.Th>
+            <Table.Th>Цена</Table.Th>
+            <Table.Th ta="center">Слева</Table.Th>
+            <Table.Th ta="center">Справа</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {solutions.map((s) => (
+            <Table.Tr key={s.key} bg={s.key === left || s.key === right ? 'blue.0' : undefined}>
+              <Table.Td fw={600}>{s.name}</Table.Td>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>{s.trial ? verdictBadge(s.trial) : '—'}</Table.Td>
+              <Table.Td>
+                <Text size="xs">
+                  {s.trial && s.trial.verdict === 'failed'
+                    ? checksOf(s.trial).filter((c) => !c.ok).map((c) => c.short).join(', ')
+                    : ''}
+                </Text>
+              </Table.Td>
+              <Table.Td>{s.trial ? `${s.trial.hidden.passed} из ${s.trial.hidden.total}` : ''}</Table.Td>
+              <Table.Td>{s.trial ? s.trial.judge.J5 : ''}</Table.Td>
+              <Table.Td>{s.trial ? `$${s.trial.cost}` : ''}</Table.Td>
+              <Table.Td ta="center">
+                <Checkbox radius="xl" checked={left === s.key} onChange={() => setLeft(s.key)} aria-label="Слева" style={{ display: 'inline-block' }} />
+              </Table.Td>
+              <Table.Td ta="center">
+                <Checkbox radius="xl" checked={right === s.key} onChange={() => setRight(s.key)} aria-label="Справа" style={{ display: 'inline-block' }} />
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      <Group>
+        <Text size="sm">Файл:</Text>
+        <SegmentedControl value={shownFile} onChange={setFile} data={files} />
+        <Group gap={6}>
+          <Box w={4} h={18} bg="orange.6" />
+          <Text size="sm" c="dimmed">
+            строки, которые есть только в одном из двух решений, — главное, на что смотреть
+          </Text>
+        </Group>
+      </Group>
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <SolutionColumn s={l} other={r} file={shownFile} />
+        <SolutionColumn s={r} other={l} file={shownFile} />
+      </SimpleGrid>
     </Stack>
   );
 }

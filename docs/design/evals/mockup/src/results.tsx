@@ -324,16 +324,7 @@ export function RunScreen({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   };
 
-  const compareTask = (task: string) => {
-    const picked: string[] = [];
-    for (const c of ordered) {
-      const list = taskTrials(task, c).filter(isDone);
-      const failed = list.find((t) => t.verdict === 'failed');
-      const passed = list.find((t) => t.verdict === 'passed');
-      for (const t of [passed, failed]) if (t) picked.push(keyOf(t));
-    }
-    compare(picked.slice(0, 4));
-  };
+  const compareTask = (task: string) => compare(ordered.flatMap((c) => taskTrials(task, c).filter(isDone).map(keyOf)));
 
   return (
     <Stack gap="lg">
