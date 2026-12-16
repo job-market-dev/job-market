@@ -11,8 +11,11 @@ import {
 } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
-import type { VacancyFilters } from './vacancy-page.ts';
-import { loadLiveVacancyPage, loadVacancyFacets } from './vacancy-page.ts';
+import type { VacancyFilters } from './vacancy-list-queries.ts';
+import {
+  loadLiveVacancyPage,
+  loadVacancyFacets,
+} from './vacancy-list-queries.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
 

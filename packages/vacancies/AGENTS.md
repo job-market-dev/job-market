@@ -7,7 +7,7 @@
 - **Модель пакет не зовёт:** он только задаёт `VacancyFields`, а промпт и вызов — у экстрактора домена (`@job-market/boards`).
 - **`Vacancies.save` не открывает транзакцию.** Связь строки источника с вакансией — запрос вызывающего, и он оборачивает всё в свою `Db.transaction`.
 - **Запросы к `occupations` и `currency_rates` — функции модуля, а не сервисы этих таблиц:** их зовут только `Vacancies` и крон курсов. Исключение из корневого правила.
-- **Запросы `Vacancies.list` и `Vacancies.facets` к `vacancies` и `companies` — функции модуля `vacancy-page.ts`, их зовёт только `Vacancies`:** с ними `make` не проходит `max-lines-per-function`. Исключение из корневого правила.
+- **Запросы `Vacancies.list` и `Vacancies.facets` к `vacancies` и `companies` — функции модуля `vacancy-list-queries.ts`, их зовёт только `Vacancies`:** с ними `make` не проходит `max-lines-per-function`. Исключение из корневого правила.
 - **Вход `./filters` (`vacancy-filters.ts`) не ходит в базу и импортирует только `@job-market/database/values`:** значения и типы фильтров из него берёт клиентский код `apps/web`.
 
 ## Инварианты
