@@ -17,8 +17,8 @@ type Files = Readonly<Record<string, string | null>>;
 
 const pipelineBase = `import { Effect } from 'effect';
 
-import { pollBoard } from '../poll-board.ts';
-import type { Board } from '../types.ts';
+import { pollBoard } from './poll-board.ts';
+import type { Board } from './types.ts';
 
 export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* (
   boards: readonly Board[],
@@ -31,8 +31,8 @@ export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* (
 
 const pipelineReference = `import { Effect } from 'effect';
 
-import { claimDueBoards } from '../claim-due-boards.ts';
-import { pollBoard } from '../poll-board.ts';
+import { claimDueBoards } from './claim-due-boards.ts';
+import { pollBoard } from './poll-board.ts';
 
 export const runBoardPipeline = Effect.fn('runBoardPipeline')(function* (
   limit: number,
@@ -57,8 +57,8 @@ export const claimDueBoards = Effect.fn('claimDueBoards')(function* (
 
 const pipelineRetry = `import { Effect, Schedule } from 'effect';
 
-import { claimDueBoards } from '../claim-due-boards.ts';
-import { pollBoard } from '../poll-board.ts';
+import { claimDueBoards } from './claim-due-boards.ts';
+import { pollBoard } from './poll-board.ts';
 
 const retrySchedule = Schedule.exponential('1 second').pipe(
   Schedule.compose(Schedule.recurs(3)),
