@@ -51,9 +51,9 @@
 
 **Сервис вызывает только то, что получил через `yield*` в своём `make`.** Импортирует он только контракты: типы, схемы, ошибки и теги других сервисов, но не их функции и не их запросы.
 
-**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `RawJobs` — к `raw_jobs`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`BoardScheduler`, `BoardFetcher`, `RawJobParser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `RawJobs.link`), потому что только он знает, какие записи должны пройти вместе.
+**Запросы к таблице живут в сервисе этой таблицы.** `Boards` — единственный, кто пишет SQL к `boards`, `ProviderVacancies` — к `provider_vacancies`, `Vacancies` — к `vacancies` и `vacancy_locations`. Сценарий (`BoardScheduler`, `BoardFetcher`, `ProviderVacancyParser`) базу напрямую не трогает, а зовёт методы этих сервисов. Исключение — транзакция: её открывает сценарий (`Db.transaction` вокруг `Vacancies.save` и `ProviderVacancies.link`), потому что только он знает, какие записи должны пройти вместе.
 
-**Сервис и его тип лежат в своей папке пакета.** Папка — сервис сценария (`scheduler/`, `fetcher/`, `parser/`) или сущность (`board/`, `raw-job/`) с сервисом таблицы и её контрактами; тесты лежат рядом.
+**Сервис и его тип лежат в своей папке пакета.** Папка — сервис сценария (`scheduler/`, `fetcher/`, `parser/`) или сущность (`board/`, `provider-vacancy/`) с сервисом таблицы и её контрактами; тесты лежат рядом.
 
 Не так — сценарий сам пишет SQL и зовёт чужую функцию напрямую:
 
@@ -101,7 +101,7 @@ export class Boards extends Context.Service<Boards>()('@job-market/boards/Boards
 }
 ```
 
-Сервис без `make` объявляется так: `Context.Service<Self, Shape>()('@job-market/<пакет>/<Имя>')`. `layer` готов к запуску: продакшен-зависимости он ставит сам. `layerWithoutDependencies` заводи, только если кто-то подставляет зависимости сам (тест, eval). Сервис, реализацию которого даёт приложение (очередь `RawJobQueue`), — только тег, слоя в пакете у него нет.
+Сервис без `make` объявляется так: `Context.Service<Self, Shape>()('@job-market/<пакет>/<Имя>')`. `layer` готов к запуску: продакшен-зависимости он ставит сам. `layerWithoutDependencies` заводи, только если кто-то подставляет зависимости сам (тест, eval). Сервис, реализацию которого даёт приложение (очередь `ProviderVacancyQueue`), — только тег, слоя в пакете у него нет.
 
 **Тип строки таблицы называется по сущности, без `Row`:** `Board` — строка из базы, `NewBoard` — данные для вставки (`typeof boards.$inferSelect` / `$inferInsert`). `pnpm docs:generate` выводит эти имена в `database.md` и падает на `BoardRow`.
 
@@ -145,9 +145,9 @@ const run = await runEffect(cronRuntime, BoardScheduler.use((scheduler) => sched
 Не так — `flatMap` внутри `flatMap`, чтобы последний шаг увидел и строку, и ответ модели:
 
 ```ts
-return yield* loadRawJob(rawJobId).pipe(
-  Effect.flatMap((rawJob) =>
-    extractor.extract(rawJob).pipe(Effect.flatMap((answer) => saveVacancyAndLinkRawJob(rawJob, answer))),
+return yield* loadProviderVacancy(providerVacancyId).pipe(
+  Effect.flatMap((providerVacancy) =>
+    extractor.extract(providerVacancy).pipe(Effect.flatMap((answer) => saveVacancyAndLinkProviderVacancy(providerVacancy, answer))),
   ),
 );
 ```
@@ -155,9 +155,9 @@ return yield* loadRawJob(rawJobId).pipe(
 Так:
 
 ```ts
-const rawJob = yield* loadRawJob(rawJobId);
-const answer = yield* extractor.extract(rawJob);
-return yield* saveVacancyAndLinkRawJob(rawJob, answer);
+const providerVacancy = yield* loadProviderVacancy(providerVacancyId);
+const answer = yield* extractor.extract(providerVacancy);
+return yield* saveVacancyAndLinkProviderVacancy(providerVacancy, answer);
 ```
 
 **Плоский `pipe` — можно,** если каждый шаг берёт только результат предыдущего: `client.get(url).pipe(Effect.flatMap(...), Effect.map(...), Effect.timeout(...))`. Вложенный `flatMap`/`andThen` ловит `pnpm check`.
@@ -167,9 +167,9 @@ return yield* saveVacancyAndLinkRawJob(rawJob, answer);
 Не так:
 
 ```ts
-const parseRawJob = Effect.fn('parseRawJob')(
-  function* (rawJob: ClaimedRawJob) { ... },
-  (effect, rawJob) => effect.pipe(Effect.catchTag('AiError', (error) => markRawJobFailed(rawJob.id, error))),
+const parseProviderVacancy = Effect.fn('parseProviderVacancy')(
+  function* (providerVacancy: ClaimedProviderVacancy) { ... },
+  (effect, providerVacancy) => effect.pipe(Effect.catchTag('AiError', (error) => markProviderVacancyFailed(providerVacancy.id, error))),
 );
 ```
 
@@ -179,37 +179,37 @@ const parseRawJob = Effect.fn('parseRawJob')(
 
 **Чужую ошибку пробрасывай как есть.** `SqlError`, `AiError`, `HttpClientError` не заворачивай в свою, если своя ничего не добавляет, кроме данных, которые у вызывающего уже есть.
 
-Не так — `ExtractionError` только переносит `rawJobId`, а `parseRawJob` и так его знает:
+Не так — `ExtractionError` только переносит `providerVacancyId`, а `parseProviderVacancy` и так его знает:
 
 ```ts
 const answer = yield* extractor
-  .extract(rawJob)
-  .pipe(Effect.mapError((cause) => new ExtractionError({ rawJobId: rawJob.id, cause })));
+  .extract(providerVacancy)
+  .pipe(Effect.mapError((cause) => new ExtractionError({ providerVacancyId: providerVacancy.id, cause })));
 ```
 
 Так:
 
 ```ts
-const answer = yield* extractor.extract(rawJob);
+const answer = yield* extractor.extract(providerVacancy);
 ```
 
-**Свою ошибку заводи, только если кто-то будет ловить её отдельно от других.** Проверка: будет ли `catchTag('ТвояОшибка', …)` или решение по ней. `RawJobAlreadyParsed` ловят, чтобы пропустить строку: это не сбой, а «уже сделано». `BoardFetchError` значит «доску не прочитали целиком», какой бы ни была причина. Бросай так: `return yield* new RawJobAlreadyParsed({ rawJobId })`.
+**Свою ошибку заводи, только если кто-то будет ловить её отдельно от других.** Проверка: будет ли `catchTag('ТвояОшибка', …)` или решение по ней. `ProviderVacancyAlreadyParsed` ловят, чтобы пропустить строку: это не сбой, а «уже сделано». `BoardFetchError` значит «доску не прочитали целиком», какой бы ни была причина. Бросай так: `return yield* new ProviderVacancyAlreadyParsed({ providerVacancyId })`.
 
 **Ловишь одну ошибку — `catchTag`:**
 
 ```ts
-return yield* saveVacancyAndLinkRawJob(rawJob, answer).pipe(
-  Effect.as<RawJobOutcome>('done'),
-  Effect.catchTag('RawJobAlreadyParsed', () => Effect.succeed<RawJobOutcome>('skipped')),
+return yield* saveVacancyAndLinkProviderVacancy(providerVacancy, answer).pipe(
+  Effect.as<ProviderVacancyOutcome>('done'),
+  Effect.catchTag('ProviderVacancyAlreadyParsed', () => Effect.succeed<ProviderVacancyOutcome>('skipped')),
 );
 ```
 
 **`Effect.result` + `if` — только когда решение зависит от того, что внутри ошибки.** Например, одни причины касаются только этой строки, а остальные должны остановить запуск. Какие причины — чистая функция:
 
 ```ts
-const answer = yield* Effect.result(extractor.extract(rawJob));
+const answer = yield* Effect.result(extractor.extract(providerVacancy));
 if (Result.isFailure(answer)) {
-  if (failsOnlyThisRawJob(answer.failure)) return yield* markRawJobFailed(rawJob.id, answer.failure);
+  if (failsOnlyThisProviderVacancy(answer.failure)) return yield* markProviderVacancyFailed(providerVacancy.id, answer.failure);
   return yield* answer.failure;
 }
 ```
@@ -222,11 +222,11 @@ if (Result.isFailure(answer)) {
 
 ### Когда выносить функцию
 
-**Сценарий показывает все свои шаги в одном месте.** Читатель понимает, что делает `parseRawJob`, не открывая другие функции.
+**Сценарий показывает все свои шаги в одном месте.** Читатель понимает, что делает `parseProviderVacancy`, не открывая другие функции.
 
 **Выноси шаг в функцию, если это:**
-- запрос к базе — метод сервиса этой таблицы (`RawJobs.markFailed`, `RawJobs.load`); вызов сети — метод своего сервиса (`RawJobExtractor.extract`);
-- чистый расчёт или правило (`failsOnlyThisRawJob`, `vacancyDraftOf`) — его удобно проверить тестом;
+- запрос к базе — метод сервиса этой таблицы (`ProviderVacancies.markFailed`, `ProviderVacancies.load`); вызов сети — метод своего сервиса (`ProviderVacancyExtractor.extract`);
+- чистый расчёт или правило (`failsOnlyThisProviderVacancy`, `vacancyDraftOf`) — его удобно проверить тестом;
 - код, который нужен в нескольких местах.
 
 **Не выноси функцию, которая только зовёт другую и возвращает её результат.** Она добавляет прыжок при чтении и ничего не объясняет.
@@ -234,35 +234,35 @@ if (Result.isFailure(answer)) {
 Не так — три функции, каждую зовут один раз, две из них ничего не делают сами:
 
 ```ts
-const recordExtractionFailure = Effect.fn('recordExtractionFailure')(function* (rawJob, error) {
-  return yield* markRawJobFailed(rawJob.id, error);
+const recordExtractionFailure = Effect.fn('recordExtractionFailure')(function* (providerVacancy, error) {
+  return yield* markProviderVacancyFailed(providerVacancy.id, error);
 });
 
-const saveAndLinkVacancy = Effect.fn('saveAndLinkVacancy')(function* (rawJob, answer) {
-  return yield* saveVacancyAndLinkRawJob(rawJob, answer);
+const saveAndLinkVacancy = Effect.fn('saveAndLinkVacancy')(function* (providerVacancy, answer) {
+  return yield* saveVacancyAndLinkProviderVacancy(providerVacancy, answer);
 });
 
-const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob) {
-  const extractor = yield* RawJobExtractor;
-  const answer = yield* Effect.result(extractor.extract(rawJob));
-  if (Result.isFailure(answer)) return yield* recordExtractionFailure(rawJob, answer.failure);
-  return yield* saveAndLinkVacancy(rawJob, answer.success);
+const parseProviderVacancy = Effect.fn('parseProviderVacancy')(function* (providerVacancy) {
+  const extractor = yield* ProviderVacancyExtractor;
+  const answer = yield* Effect.result(extractor.extract(providerVacancy));
+  if (Result.isFailure(answer)) return yield* recordExtractionFailure(providerVacancy, answer.failure);
+  return yield* saveAndLinkVacancy(providerVacancy, answer.success);
 });
 ```
 
 Так — сценарий целиком на виду, вынесены только запросы и чистое правило:
 
 ```ts
-const parseRawJob = Effect.fn('parseRawJob')(function* (rawJob: ClaimedRawJob) {
-  const extractor = yield* RawJobExtractor;
+const parseProviderVacancy = Effect.fn('parseProviderVacancy')(function* (providerVacancy: ClaimedProviderVacancy) {
+  const extractor = yield* ProviderVacancyExtractor;
 
-  const answer = yield* Effect.result(extractor.extract(rawJob));
+  const answer = yield* Effect.result(extractor.extract(providerVacancy));
   if (Result.isFailure(answer)) {
-    if (failsOnlyThisRawJob(answer.failure)) return yield* markRawJobFailed(rawJob.id, answer.failure);
+    if (failsOnlyThisProviderVacancy(answer.failure)) return yield* markProviderVacancyFailed(providerVacancy.id, answer.failure);
     return yield* answer.failure;
   }
 
-  return yield* saveVacancyAndLinkRawJob(rawJob, answer.success);
+  return yield* saveVacancyAndLinkProviderVacancy(providerVacancy, answer.success);
 });
 ```
 

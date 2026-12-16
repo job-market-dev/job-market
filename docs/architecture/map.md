@@ -29,8 +29,8 @@ flowchart LR
   system -->|"запрашивает вакансии досок"| ashby
   system -->|"текст вакансии, ответ — поля вакансии"| gateway
   system -->|"запрашивает курсы к USD"| rates
-  system -->|"кладёт id новой вакансии в parse-raw-job"| queues
-  queues -->|"POST /api/queues/parse-raw-job на сообщение"| system
+  system -->|"кладёт id новой вакансии в parse-provider-vacancy"| queues
+  queues -->|"POST /api/queues/parse-provider-vacancy на сообщение"| system
   system -->|"запускает workflow claude-agent"| github
   dev -->|"задачи, ревью и слияние PR"| github
 ```
@@ -75,13 +75,13 @@ flowchart TD
 
 ## Сервисы и точки входа
 
-Блоки внутри пакетов и вызовы между ними; стрелка — «вызывает», скруглённые блоки снаружи — внешние системы. Жирное имя — сервис (`Context.Service`), под ним его методы. Сервис зовёт только то, что получил через `yield*` в своём `make`, а запросы к таблице есть только у сервиса этой таблицы: `Boards` — у `boards`, `RawJobs` — у `raw_jobs`, `Vacancies` — у `vacancies` и `vacancy_locations`. Подпапки `@job-market/boards` — по одной на сервис или сущность.
+Блоки внутри пакетов и вызовы между ними; стрелка — «вызывает», скруглённые блоки снаружи — внешние системы. Жирное имя — сервис (`Context.Service`), под ним его методы. Сервис зовёт только то, что получил через `yield*` в своём `make`, а запросы к таблице есть только у сервиса этой таблицы: `Boards` — у `boards`, `ProviderVacancies` — у `provider_vacancies`, `Vacancies` — у `vacancies` и `vacancy_locations`. Подпапки `@job-market/boards` — по одной на сервис или сущность.
 
 ```mermaid
 flowchart LR
   user(["Пользователь сайта"])
   cron("Vercel Cron")
-  queues("Vercel Queues<br/><small>топик parse-raw-job</small>")
+  queues("Vercel Queues<br/><small>топик parse-provider-vacancy</small>")
 
   subgraph web["apps/web · app"]
     pageVacancies["page /vacancies"]
@@ -89,10 +89,10 @@ flowchart LR
     loadVacancyPage["loadVacancyPage"]
     runGeoQuery["runGeoQuery"]
     routeBoards["route cron/api-boards"]
-    routeParse["route queues/parse-raw-job"]
+    routeParse["route queues/parse-provider-vacancy"]
     routeRates["route cron/currency-rates"]
     routeAgent["route cron/claude-agent"]
-    queueLayer["RawJobQueue.layer<br/><small>send в Vercel Queues</small>"]
+    queueLayer["ProviderVacancyQueue.layer<br/><small>send в Vercel Queues</small>"]
   end
 
   subgraph boards["@job-market/boards · pipeline"]
@@ -105,13 +105,13 @@ flowchart LR
     subgraph board["board/"]
       Boards["<b>Boards</b><br/><small>claimDue</small>"]
     end
-    subgraph rawJob["raw-job/"]
-      RawJobs["<b>RawJobs</b><br/><small>upsert · load · link · markFailed</small>"]
+    subgraph providerVacancy["provider-vacancy/"]
+      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · load · link · markFailed</small>"]
     end
     subgraph parser["parser/"]
-      RawJobParser["<b>RawJobParser</b><br/><small>parse</small>"]
-      RawJobExtractor["<b>RawJobExtractor</b><br/><small>extract</small>"]
-      RawJobQueue["<b>RawJobQueue</b><br/><small>send · только тег</small>"]
+      ProviderVacancyParser["<b>ProviderVacancyParser</b><br/><small>parse</small>"]
+      ProviderVacancyExtractor["<b>ProviderVacancyExtractor</b><br/><small>extract</small>"]
+      ProviderVacancyQueue["<b>ProviderVacancyQueue</b><br/><small>send · только тег</small>"]
     end
   end
 
@@ -150,16 +150,16 @@ flowchart LR
   BoardScheduler --> BoardFetcher
   BoardFetcher --> greenhouse
   BoardFetcher --> ashby
-  BoardFetcher --> RawJobs
-  BoardFetcher --> RawJobQueue
-  RawJobQueue -.->|"реализация"| queueLayer
+  BoardFetcher --> ProviderVacancies
+  BoardFetcher --> ProviderVacancyQueue
+  ProviderVacancyQueue -.->|"реализация"| queueLayer
   queueLayer --> queues
 
-  routeParse --> RawJobParser
-  RawJobParser --> RawJobs
-  RawJobParser --> RawJobExtractor
-  RawJobExtractor --> gateway
-  RawJobParser --> Vacancies
+  routeParse --> ProviderVacancyParser
+  ProviderVacancyParser --> ProviderVacancies
+  ProviderVacancyParser --> ProviderVacancyExtractor
+  ProviderVacancyExtractor --> gateway
+  ProviderVacancyParser --> Vacancies
   Vacancies --> resolvePlaces
 
   routeRates --> refreshCurrencyRates
@@ -176,8 +176,8 @@ flowchart LR
   loadVacancyPage --> Db
   runGeoQuery --> Db
   Boards --> Db
-  RawJobs --> Db
-  RawJobParser -->|"транзакция"| Db
+  ProviderVacancies --> Db
+  ProviderVacancyParser -->|"транзакция"| Db
   Vacancies --> Db
   refreshCurrencyRates --> Db
   resolvePlaces --> Db
@@ -192,17 +192,17 @@ flowchart LR
 | `loadVacancyPage` | `apps/web` | Читает страницу открытых вакансий и их общее число. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `BoardScheduler.run`. |
-| `route queues/parse-raw-job` | `apps/web` | Потребитель очереди `parse-raw-job`: на сообщение `{ rawJobId }` зовёт `RawJobParser.parse`. |
-| `RawJobQueue.layer` | `apps/web` | Реализация тега `RawJobQueue`: `send('parse-raw-job', { rawJobId })` из `@vercel/queue`. |
+| `route queues/parse-provider-vacancy` | `apps/web` | Потребитель очереди `parse-provider-vacancy`: на сообщение `{ providerVacancyId }` зовёт `ProviderVacancyParser.parse`. |
+| `ProviderVacancyQueue.layer` | `apps/web` | Реализация тега `ProviderVacancyQueue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
 | `BoardScheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `BoardFetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых. |
-| `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `RawJobs.upsert`, id новых строк кладёт в `RawJobQueue`. |
+| `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id новых строк кладёт в `ProviderVacancyQueue`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
-| `RawJobs` | `@job-market/boards` · `raw-job/` | Сервис таблицы `raw_jobs`: `upsert(boardId, jobs)` → id новых строк, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
-| `RawJobParser` | `@job-market/boards` · `parser/` | `parse(rawJobId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
-| `RawJobExtractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
-| `RawJobQueue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(rawJobId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
+| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → id новых строк, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
+| `ProviderVacancyParser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
+| `ProviderVacancyExtractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
+| `ProviderVacancyQueue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
 | `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(черновик)` с зарплатой в USD и локациями. |
 | `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |

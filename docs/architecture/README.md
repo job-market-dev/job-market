@@ -9,8 +9,8 @@
 
 | Фича | Кто запускает | Что делает |
 | --- | --- | --- |
-| [Опрос досок вакансий](features/board-polling.md) | Vercel Cron, каждые 15 минут | Забирает вакансии с досок Greenhouse и Ashby в `raw_jobs`, новые кладёт в очередь разбора. |
-| [Разбор вакансий моделью](features/vacancy-parsing.md) | Vercel Queues, на каждую новую строку `raw_jobs` | Превращает строку `raw_jobs` в вакансию `vacancies`. |
+| [Опрос досок вакансий](features/board-polling.md) | Vercel Cron, каждые 15 минут | Забирает вакансии с досок Greenhouse и Ashby в `provider_vacancies`, новые кладёт в очередь разбора. |
+| [Разбор вакансий моделью](features/vacancy-parsing.md) | Vercel Queues, на каждую новую строку `provider_vacancies` | Превращает строку `provider_vacancies` в вакансию `vacancies`. |
 | [Курсы валют](features/currency-rates.md) | Vercel Cron, раз в день | Загружает курсы валют к доллару в `currency_rates`. |
 | [Список вакансий](features/vacancy-list.md) | пользователь, страница `/vacancies` | Показывает открытые вакансии, новые сверху. |
 | [Гео-справочник](features/geo-directory.md) | пользователь, страницы `/geo` | Показывает страны, регионы найма, города и поиск места. |
