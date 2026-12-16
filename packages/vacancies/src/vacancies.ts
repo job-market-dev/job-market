@@ -3,7 +3,7 @@ import { resolvePlaces } from '@job-market/geo/server';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
-import { searchVectorOf, vacancyRowOf } from './new-vacancy.ts';
+import { searchVectorOf, newVacancyOf } from './new-vacancy.ts';
 import type { NewVacancy } from './new-vacancy.ts';
 import {
   loadOccupationLeaves,
@@ -11,8 +11,8 @@ import {
 } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
-import { loadLiveVacancyPage, loadVacancyFacets } from './vacancy-page.ts';
 import type { VacancyFilters } from './vacancy-page.ts';
+import { loadLiveVacancyPage, loadVacancyFacets } from './vacancy-page.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
 
@@ -61,7 +61,7 @@ export class Vacancies extends Context.Service<Vacancies>()(
         const [row] = yield* db
           .insert(vacancies)
           .values({
-            ...vacancyRowOf(newVacancy, occupationId, monthUsd),
+            ...newVacancyOf(newVacancy, occupationId, monthUsd),
             searchVector: searchVectorOf(newVacancy),
           })
           .returning({ id: vacancies.id });

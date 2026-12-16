@@ -2,15 +2,8 @@ import { Db, companies, vacancies } from '@job-market/database';
 import type { Vacancy } from '@job-market/database';
 import {
   CONTRACT_TYPES,
-  SENIORITIES,
   WORKPLACES,
   WORK_HOURS,
-} from '@job-market/database/values';
-import type {
-  ContractType,
-  Seniority,
-  WorkHours,
-  Workplace,
 } from '@job-market/database/values';
 import type { SQL } from 'drizzle-orm';
 import {
@@ -30,38 +23,25 @@ import {
 } from 'drizzle-orm';
 import { DateTime, Effect, Record } from 'effect';
 
-const POSTED_DAYS = { '1d': 1, '3d': 3, '7d': 7, '30d': 30 } as const;
+import {
+  ANYWHERE_FLAGS,
+  EXTRA_FLAGS,
+  GRADES,
+  POSTED_PERIODS,
+} from './vacancy-filters.ts';
+import type {
+  ExtraFlag,
+  PostedPeriod,
+  VacancyFilters,
+} from './vacancy-filters.ts';
 
-export type PostedPeriod = keyof typeof POSTED_DAYS;
+export type { VacancyFilters };
 
-const POSTED_PERIODS: readonly PostedPeriod[] = ['1d', '3d', '7d', '30d'];
-
-export type Grade = Seniority | 'unknown';
-
-const GRADES: readonly Grade[] = [...SENIORITIES, 'unknown'];
-
-export type AnywhereFlag = '1';
-
-const ANYWHERE_FLAGS: readonly AnywhereFlag[] = ['1'];
-
-export type ExtraFlag = 'relocation' | 'visa' | 'equity' | 'no_agency';
-
-const EXTRA_FLAGS: readonly ExtraFlag[] = [
-  'relocation',
-  'visa',
-  'equity',
-  'no_agency',
-];
-
-export type VacancyFilters = {
-  readonly grade: readonly Grade[];
-  readonly workplace: readonly Workplace[];
-  readonly anywhere: readonly AnywhereFlag[];
-  readonly hours: readonly WorkHours[];
-  readonly contract: readonly ContractType[];
-  readonly company: readonly string[];
-  readonly posted: readonly PostedPeriod[];
-  readonly extra: readonly ExtraFlag[];
+const POSTED_DAYS: { readonly [Period in PostedPeriod]: number } = {
+  '1d': 1,
+  '3d': 3,
+  '7d': 7,
+  '30d': 30,
 };
 
 type FilterParam = keyof VacancyFilters;

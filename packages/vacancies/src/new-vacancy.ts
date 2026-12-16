@@ -1,4 +1,4 @@
-import type { NewVacancy as NewVacancyRow } from '@job-market/database';
+import type * as database from '@job-market/database';
 import type { SalarySource, VacancySource } from '@job-market/database/values';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
@@ -46,11 +46,11 @@ export function searchVectorOf(newVacancy: NewVacancy): SQL {
   );
 }
 
-export function vacancyRowOf(
+export function newVacancyOf(
   newVacancy: NewVacancy,
   occupationId: string,
   monthUsd: SalaryMonthUsd,
-): Omit<NewVacancyRow, 'searchVector'> {
+): Omit<database.NewVacancy, 'searchVector'> {
   const { fields } = newVacancy;
   return {
     source: newVacancy.source,

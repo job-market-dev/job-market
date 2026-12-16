@@ -7,7 +7,7 @@ import { DateTime, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { Vacancies } from '../vacancies.ts';
-import type { VacancyFilters } from '../vacancy-page.ts';
+import type { VacancyFilters } from '../vacancy-filters.ts';
 import { runInRolledBackTransaction } from './db.test-utils.ts';
 import { newVacancy } from './vacancy.test-utils.ts';
 

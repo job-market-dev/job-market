@@ -9,7 +9,7 @@ import type {
   ExtraFlag,
   Grade,
   PostedPeriod,
-} from '@job-market/vacancies';
+} from '@job-market/vacancies/filters';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'Стажёр',

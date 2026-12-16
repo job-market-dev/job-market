@@ -1,18 +1,16 @@
 import {
   CONTRACT_TYPES,
-  SENIORITIES,
   WORKPLACES,
   WORK_HOURS,
 } from '@job-market/database/values';
-import type {
-  AnywhereFlag,
-  CompanyOption,
-  ExtraFlag,
-  FilterCounts,
-  Grade,
-  PostedPeriod,
-  VacancyFilters,
-} from '@job-market/vacancies';
+import type { CompanyOption, FilterCounts } from '@job-market/vacancies';
+import {
+  ANYWHERE_FLAGS,
+  EXTRA_FLAGS,
+  GRADES,
+  POSTED_PERIODS,
+} from '@job-market/vacancies/filters';
+import type { VacancyFilters } from '@job-market/vacancies/filters';
 import { Schema } from 'effect';
 
 import {
@@ -57,24 +55,6 @@ export type FilterPill = {
   readonly label: string;
   readonly query: string;
 };
-
-const POSTED_PERIODS = [
-  '1d',
-  '3d',
-  '7d',
-  '30d',
-] as const satisfies readonly PostedPeriod[];
-
-const GRADES = [...SENIORITIES, 'unknown'] as const satisfies readonly Grade[];
-
-const ANYWHERE_FLAGS = ['1'] as const satisfies readonly AnywhereFlag[];
-
-const EXTRA_FLAGS = [
-  'relocation',
-  'visa',
-  'equity',
-  'no_agency',
-] as const satisfies readonly ExtraFlag[];
 
 const isCompanyId = Schema.is(Schema.String.check(Schema.isGUID()));
 
@@ -198,6 +178,8 @@ export function parseFilters(search: SearchParams): VacancyFilters {
     extra: selectedValues(FILTERS.extra, search),
   };
 }
+
+export const NO_FILTERS = parseFilters({});
 
 export function serializeFilters(filters: VacancyFilters): string {
   return VACANCY_FILTERS.flatMap(({ param }) => {

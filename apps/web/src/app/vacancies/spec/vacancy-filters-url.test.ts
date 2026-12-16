@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import { pageHref } from '../../page-href.ts';
 import {
+  NO_FILTERS,
   VACANCY_FILTERS,
   countedOptionsOf,
   filterPillsOf,
@@ -11,8 +12,6 @@ import {
   vacancyFiltersOf,
   withFilter,
 } from '../vacancy-filters-url.ts';
-
-const noFilters = parseFilters({});
 
 const companyId = '00000000-0000-4000-8000-0000000000c0';
 
@@ -28,11 +27,11 @@ function searchOf(href: string): Record<string, string> {
 
 describe('vacancy-filters-url', () => {
   test('С3. Фильтр даты', () => {
-    const query = serializeFilters(withFilter(noFilters, 'posted', ['7d']));
+    const query = serializeFilters(withFilter(NO_FILTERS, 'posted', ['7d']));
     const filters = parseFilters(searchOf(query));
 
     assert.equal(query, 'posted=7d');
-    assert.deepEqual(filters, { ...noFilters, posted: ['7d'] });
+    assert.deepEqual(filters, { ...NO_FILTERS, posted: ['7d'] });
     assert.deepEqual(
       filterPillsOf(filters).map(({ label }) => label),
       ['За неделю'],
@@ -112,17 +111,17 @@ describe('vacancy-filters-url', () => {
     );
     assert.equal(gradePill?.query, `company=${companyId}&posted=7d`);
     assert.deepEqual(afterGrade, {
-      ...noFilters,
+      ...NO_FILTERS,
       company: [companyId],
       posted: ['7d'],
     });
-    assert.equal(serializeFilters(noFilters), '');
+    assert.equal(serializeFilters(NO_FILTERS), '');
   });
 
   test('С4. Внутри фильтра «или», между фильтрами «и»', () => {
     const query = serializeFilters(
       withFilter(
-        withFilter(noFilters, 'grade', ['middle', 'junior']),
+        withFilter(NO_FILTERS, 'grade', ['middle', 'junior']),
         'workplace',
         ['remote'],
       ),
@@ -130,7 +129,7 @@ describe('vacancy-filters-url', () => {
 
     assert.equal(query, 'grade=junior,middle&workplace=remote');
     assert.deepEqual(parseFilters(searchOf(query)), {
-      ...noFilters,
+      ...NO_FILTERS,
       grade: ['junior', 'middle'],
       workplace: ['remote'],
     });
@@ -141,13 +140,13 @@ describe('vacancy-filters-url', () => {
       searchOf('?posted=xyz&grade=boss&company=123&extra=foo'),
     );
 
-    assert.deepEqual(filters, noFilters);
+    assert.deepEqual(filters, NO_FILTERS);
     assert.equal(serializeFilters(filters), '');
   });
 
   test('С9. Дополнительно', () => {
     const relocation = serializeFilters(
-      withFilter(noFilters, 'extra', ['relocation']),
+      withFilter(NO_FILTERS, 'extra', ['relocation']),
     );
     const withoutAgencies = parseFilters({ extra: 'no_agency' });
 
@@ -169,7 +168,7 @@ describe('vacancy-filters-url', () => {
       vacancyFiltersOf(companies).find(({ param }) => param === 'company')
         ?.options ?? [];
     const query = serializeFilters(
-      withFilter(noFilters, 'company', [companyId]),
+      withFilter(NO_FILTERS, 'company', [companyId]),
     );
 
     assert.deepEqual(countedOptionsOf(options, [], { [companyId]: 2 }), [

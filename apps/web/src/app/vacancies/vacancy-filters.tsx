@@ -19,6 +19,7 @@ import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import {
+  NO_FILTERS,
   countedOptionsOf,
   filterPillsOf,
   serializeFilters,
@@ -192,7 +193,7 @@ export function FilterPills({
   Readonly<{ companies: readonly CompanyOption[] }>): ReactNode {
   const openQuery = useOpenQuery();
   const reset = useCallback(() => {
-    openQuery('');
+    openQuery(serializeFilters(NO_FILTERS));
   }, [openQuery]);
   const pills = filterPillsOf(filters, companies);
   if (pills.length === 0) return null;
