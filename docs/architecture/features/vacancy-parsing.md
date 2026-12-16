@@ -41,9 +41,9 @@ sequenceDiagram
       V->>+D: SELECT geo_aliases, geo_cities, geo_regions
       D-->>-V: места справочника
       V-->>-P: места вакансии
-      P->>P: vacancyDraftOf, поля строки поверх ответа модели
+      P->>P: newVacancyOf, поля строки поверх ответа модели
       Note over P,D: одна транзакция, открывает Parser
-      P->>+V: save(черновик)
+      P->>+V: save(NewVacancy)
       V->>+D: SELECT occupations, currency_rates, INSERT vacancies, vacancy_locations
       D-->>-V: id вакансии
       V-->>-P: id вакансии
@@ -108,7 +108,7 @@ sequenceDiagram
 - `packages/boards/src/parser/parser.ts` — сервис `Parser`: разбор одной строки, транзакция, правило сбоя одной строки, `ParseReport`.
 - `packages/boards/src/parser/provider-vacancy-extractor.ts` — сервис `ProviderVacancyExtractor`: модель через AI Gateway, таймаут.
 - `packages/boards/src/parser/provider-vacancy-prompt.ts` — системный промпт и текст вакансии для модели.
-- `packages/boards/src/parser/vacancy-draft.ts` — черновик вакансии из строки и ответа модели, выбор зарплаты.
+- `packages/boards/src/parser/new-vacancy.ts` — `newVacancyOf`: `NewVacancy` из строки и ответа модели, выбор зарплаты.
 - `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies`: `load`, `link`, `markFailed`, `ProviderVacancyAlreadyParsed`.
 - `packages/vacancies/src/vacancies.ts` — сервис `Vacancies`: `loadOccupationLeaves`, `locatePlaces`, `save`.
 - `packages/vacancies/src/vacancy-fields.ts` — схема полей вакансии для модели.

@@ -1,6 +1,6 @@
-import type { VacancyDraft } from './vacancy-draft.ts';
+import type { NewVacancy } from './new-vacancy.ts';
 
-export const vacancyDraft: VacancyDraft = {
+export const newVacancy: NewVacancy = {
   source: 'api',
   sourceUrl: 'https://careers.example.com/1',
   sourceName: 'Example board',

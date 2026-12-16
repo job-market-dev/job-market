@@ -3,7 +3,7 @@ import { TestClock } from 'effect/testing';
 
 import { createBoardWithVacancies } from './provider-vacancy.test-utils.ts';
 import { contentHashOf } from './provider-vacancy/provider-vacancy.ts';
-import type { BoardProviderVacancy } from './provider-vacancy/provider-vacancy.ts';
+import type { NewProviderVacancy } from './provider-vacancy/provider-vacancy.ts';
 
 export const NOW = new Date('2000-01-01T00:00:00Z');
 
@@ -30,7 +30,7 @@ export function createDueBoard(
 export function boardVacancy(
   externalId: string,
   title: string,
-): typeof BoardProviderVacancy.Type {
+): typeof NewProviderVacancy.Type {
   const fields = {
     url: `https://careers.example.com/${externalId}`,
     title,

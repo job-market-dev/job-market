@@ -1,9 +1,5 @@
 import { normalizeSalary } from '@job-market/vacancies';
-import type {
-  LocatedPlaces,
-  Salary,
-  VacancyDraft,
-} from '@job-market/vacancies';
+import type { LocatedPlaces, Salary, NewVacancy } from '@job-market/vacancies';
 
 import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
 import type { ModelVacancyFields } from './provider-vacancy-extractor.ts';
@@ -29,7 +25,7 @@ function providerSalaryOf(
 function salaryOf(
   providerVacancy: ProviderVacancyToParse,
   answer: ModelAnswer,
-): Pick<VacancyDraft, 'salarySource'> & {
+): Pick<NewVacancy, 'salarySource'> & {
   readonly salary: SalaryFields | null;
 } {
   const providerSalary = providerSalaryOf(providerVacancy);
@@ -42,11 +38,11 @@ function salaryOf(
   return { salary: null, salarySource: null };
 }
 
-export function vacancyDraftOf(
+export function newVacancyOf(
   providerVacancy: ProviderVacancyToParse,
   answer: ModelAnswer,
   places: LocatedPlaces,
-): VacancyDraft {
+): NewVacancy {
   const { salary, salarySource } = salaryOf(providerVacancy, answer);
   return {
     source: 'api',

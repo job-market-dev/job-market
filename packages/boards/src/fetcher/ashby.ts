@@ -2,7 +2,7 @@ import type { SalaryPeriod, Workplace } from '@job-market/database/values';
 import { Effect, Schema } from 'effect';
 
 import {
-  BoardProviderVacancy,
+  NewProviderVacancy,
   contentHashOf,
 } from '../provider-vacancy/provider-vacancy.ts';
 import { BoardFetchError } from './board-fetch-error.ts';
@@ -54,7 +54,7 @@ const AshbyJob = Schema.Struct({
 });
 
 type AshbySalary = Pick<
-  typeof BoardProviderVacancy.Type,
+  typeof NewProviderVacancy.Type,
   'salaryMin' | 'salaryMax' | 'salaryCurrency' | 'salaryPeriod'
 >;
 
@@ -82,10 +82,10 @@ function ashbySalaryOf(job: typeof AshbyJob.Type): AshbySalary {
   };
 }
 
-function toBoardProviderVacancy(
+function toNewProviderVacancy(
   job: typeof AshbyJob.Type,
   raw: Readonly<Record<string, unknown>>,
-): typeof BoardProviderVacancy.Type | undefined {
+): typeof NewProviderVacancy.Type | undefined {
   if (!job.isListed) return undefined;
   const fields = {
     url: job.jobUrl,
@@ -113,8 +113,8 @@ const AshbyJobsResponse = Schema.Struct({
   jobs: Schema.Array(
     providerVacancySchema(
       AshbyJob,
-      Schema.UndefinedOr(BoardProviderVacancy),
-      toBoardProviderVacancy,
+      Schema.UndefinedOr(NewProviderVacancy),
+      toNewProviderVacancy,
     ),
   ),
 });

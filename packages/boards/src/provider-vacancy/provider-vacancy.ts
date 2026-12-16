@@ -5,7 +5,7 @@ import type { ProviderVacancy } from '@job-market/database';
 import { createSelectSchema } from 'drizzle-orm/effect-schema';
 import { Schema, Struct } from 'effect';
 
-export const BoardProviderVacancy = createSelectSchema(
+export const NewProviderVacancy = createSelectSchema(
   providerVacancies,
 ).mapFields(
   Struct.pick([
@@ -27,7 +27,7 @@ export const BoardProviderVacancy = createSelectSchema(
 );
 
 type HashedFields = Omit<
-  typeof BoardProviderVacancy.Type,
+  typeof NewProviderVacancy.Type,
   'externalId' | 'raw' | 'contentHash'
 >;
 

@@ -4,7 +4,7 @@ import { Context, Effect, Layer } from 'effect';
 
 import { ProviderVacancyAlreadyParsed } from './provider-vacancy.ts';
 import type {
-  BoardProviderVacancy,
+  NewProviderVacancy,
   ProviderVacancyToParse,
   UpsertedProviderVacancies,
 } from './provider-vacancy.ts';
@@ -58,7 +58,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
 
       const upsert = Effect.fn('ProviderVacancies.upsert')(function* (
         boardId: string,
-        jobs: readonly (typeof BoardProviderVacancy.Type)[],
+        jobs: readonly (typeof NewProviderVacancy.Type)[],
       ) {
         if (jobs.length === 0) return NOTHING_UPSERTED;
         const rows = yield* db

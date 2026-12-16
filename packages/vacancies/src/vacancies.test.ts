@@ -7,7 +7,7 @@ import { Effect } from 'effect';
 
 import { runInRolledBackTransaction } from './db.test-utils.ts';
 import { Vacancies } from './vacancies.ts';
-import { vacancyDraft } from './vacancy.test-utils.ts';
+import { newVacancy } from './vacancy.test-utils.ts';
 
 const matchesWeighted = Effect.fn('matchesWeighted')(function* (
   vacancyId: string,
@@ -28,7 +28,7 @@ describe('Vacancies.save', () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
-        const vacancyId = yield* vacancyService.save(vacancyDraft);
+        const vacancyId = yield* vacancyService.save(newVacancy);
 
         const matches = yield* Effect.forEach(
           [

@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 import { runInRolledBackTransaction } from './db.test-utils.ts';
 import { Vacancies } from './vacancies.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
-import { vacancyDraft } from './vacancy.test-utils.ts';
+import { newVacancy } from './vacancy.test-utils.ts';
 
 const BERLIN = 2_950_159;
 
@@ -63,9 +63,9 @@ const saveWithPlaces = Effect.fn('saveWithPlaces')(function* (
   const vacancyService = yield* Vacancies;
   const located = yield* vacancyService.locatePlaces(places);
   return yield* vacancyService.save({
-    ...vacancyDraft,
+    ...newVacancy,
     places: located,
-    fields: { ...vacancyDraft.fields, places },
+    fields: { ...newVacancy.fields, places },
   });
 });
 

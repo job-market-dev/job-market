@@ -4,13 +4,13 @@ import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
+import { searchVectorOf } from './new-vacancy.ts';
+import type { NewVacancy } from './new-vacancy.ts';
 import {
   loadOccupationLeaves,
   resolveOccupation,
 } from './occupation-catalog.ts';
 import { salaryMonthUsd } from './salary-month-usd.ts';
-import { searchVectorOf } from './vacancy-draft.ts';
-import type { VacancyDraft } from './vacancy-draft.ts';
 import type { PlaceWords } from './vacancy-fields.ts';
 import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
 import type { NamedPlace } from './vacancy-places.ts';
@@ -45,8 +45,10 @@ export class Vacancies extends Context.Service<Vacancies>()(
         return locatedPlacesOf(named, resolved);
       }, withDb);
 
-      const save = Effect.fn('Vacancies.save')(function* (draft: VacancyDraft) {
-        const { fields } = draft;
+      const save = Effect.fn('Vacancies.save')(function* (
+        newVacancy: NewVacancy,
+      ) {
+        const { fields } = newVacancy;
         const occupationId = yield* resolveOccupation(fields.occupationId);
         const currency = fields.salary?.currency ?? null;
         const today = DateTime.formatIsoDateUtc(yield* DateTime.now);
@@ -58,12 +60,12 @@ export class Vacancies extends Context.Service<Vacancies>()(
         const [row] = yield* db
           .insert(vacancies)
           .values({
-            source: draft.source,
-            sourceUrl: draft.sourceUrl,
-            sourceName: draft.sourceName,
-            postedAt: draft.postedAt,
-            expiresAt: draft.expiresAt,
-            companyId: draft.companyId,
+            source: newVacancy.source,
+            sourceUrl: newVacancy.sourceUrl,
+            sourceName: newVacancy.sourceName,
+            postedAt: newVacancy.postedAt,
+            expiresAt: newVacancy.expiresAt,
+            companyId: newVacancy.companyId,
             language: fields.language,
             fingerprint: vacancyFingerprint(fields),
             title: fields.title,
@@ -75,8 +77,8 @@ export class Vacancies extends Context.Service<Vacancies>()(
             companyUrl: fields.companyUrl,
             hiringParty: fields.hiringParty,
             workplace: fields.workplace,
-            isRemoteFromAnywhere: draft.places.isRemoteFromAnywhere,
-            locations: [...draft.places.raws],
+            isRemoteFromAnywhere: newVacancy.places.isRemoteFromAnywhere,
+            locations: [...newVacancy.places.raws],
             workHours: [...fields.workHours],
             contractTypes: [...fields.contractTypes],
             salaryMin: fields.salary?.min ?? null,
@@ -87,7 +89,7 @@ export class Vacancies extends Context.Service<Vacancies>()(
             salaryRaw: fields.salary?.raw ?? null,
             salaryMonthMinUsd: monthUsd.min,
             salaryMonthMaxUsd: monthUsd.max,
-            salarySource: draft.salarySource,
+            salarySource: newVacancy.salarySource,
             equity: fields.equity,
             languages: fields.languages,
             relocation: fields.relocation,
@@ -97,12 +99,12 @@ export class Vacancies extends Context.Service<Vacancies>()(
             responsibilities: [...fields.responsibilities],
             requirements: [...fields.requirements],
             benefits: [...fields.benefits],
-            searchVector: searchVectorOf(draft),
+            searchVector: searchVectorOf(newVacancy),
           })
           .returning({ id: vacancies.id });
         if (row === undefined)
           return yield* Effect.die('INSERT вакансии не вернул строку');
-        const { locations } = draft.places;
+        const { locations } = newVacancy.places;
         if (locations.length > 0)
           yield* db
             .insert(vacancyLocations)

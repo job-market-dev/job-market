@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 
 import {
-  BoardProviderVacancy,
+  NewProviderVacancy,
   contentHashOf,
 } from '../provider-vacancy/provider-vacancy.ts';
 import { BoardFetchError } from './board-fetch-error.ts';
@@ -27,10 +27,10 @@ const GreenhouseJob = Schema.Struct({
   offices: Schema.Array(Schema.Struct({ name: Schema.String })),
 });
 
-function toBoardProviderVacancy(
+function toNewProviderVacancy(
   job: typeof GreenhouseJob.Type,
   raw: Readonly<Record<string, unknown>>,
-): typeof BoardProviderVacancy.Type {
+): typeof NewProviderVacancy.Type {
   const fields = {
     url: job.absolute_url,
     title: job.title,
@@ -56,8 +56,8 @@ const GreenhouseJobsResponse = Schema.Struct({
   jobs: Schema.Array(
     providerVacancySchema(
       GreenhouseJob,
-      BoardProviderVacancy,
-      toBoardProviderVacancy,
+      NewProviderVacancy,
+      toNewProviderVacancy,
     ),
   ),
 });

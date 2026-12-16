@@ -7,7 +7,7 @@ import { Effect, Exit, Fiber, Layer, Option, Schema } from 'effect';
 import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
-import type { BoardProviderVacancy } from '../provider-vacancy/provider-vacancy.ts';
+import type { NewProviderVacancy } from '../provider-vacancy/provider-vacancy.ts';
 import { BoardFetchError } from './board-fetch-error.ts';
 import { fetchBoardVacancies } from './providers.ts';
 
@@ -49,7 +49,7 @@ function fetchJobs(
   board: BoardAddress,
   client: Layer.Layer<HttpClient.HttpClient>,
 ): Promise<
-  Exit.Exit<readonly (typeof BoardProviderVacancy.Type)[], BoardFetchError>
+  Exit.Exit<readonly (typeof NewProviderVacancy.Type)[], BoardFetchError>
 > {
   return Effect.runPromiseExit(
     fetchBoardVacancies(board).pipe(Effect.provide(client)),

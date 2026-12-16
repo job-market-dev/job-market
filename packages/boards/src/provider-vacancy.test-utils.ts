@@ -13,8 +13,8 @@ import type { LocatedPlaces } from '@job-market/vacancies';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
+import { newVacancyOf } from './parser/new-vacancy.ts';
 import type { ModelVacancyFields } from './parser/provider-vacancy-extractor.ts';
-import { vacancyDraftOf } from './parser/vacancy-draft.ts';
 import { ProviderVacancies } from './provider-vacancy/provider-vacancies.ts';
 import type { ProviderVacancyToParse } from './provider-vacancy/provider-vacancy.ts';
 
@@ -149,7 +149,7 @@ export const extractLinkedByParallelRun = Effect.fn(
   return (providerVacancy: ProviderVacancyToParse) =>
     Effect.gen(function* () {
       const vacancyId = yield* vacancyService.save(
-        vacancyDraftOf(providerVacancy, modelAnswer(), noPlaces),
+        newVacancyOf(providerVacancy, modelAnswer(), noPlaces),
       );
       yield* providerVacancyService.link(providerVacancy.id, vacancyId);
       return modelAnswer();

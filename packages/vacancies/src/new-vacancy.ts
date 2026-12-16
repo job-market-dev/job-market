@@ -5,7 +5,7 @@ import type { SQL } from 'drizzle-orm';
 import type { VacancyFields } from './vacancy-fields.ts';
 import type { LocatedPlaces } from './vacancy-places.ts';
 
-export type VacancyDraft = {
+export type NewVacancy = {
   readonly source: VacancySource;
   readonly sourceUrl: string;
   readonly sourceName: string;
@@ -24,8 +24,8 @@ function weightedText(text: string, weight: SearchWeight): SQL {
   return sql`setweight(to_tsvector('russian'::regconfig, ${text}::text) || to_tsvector('english'::regconfig, ${text}::text), ${sql.raw(`'${weight}'`)})`;
 }
 
-export function searchVectorOf(draft: VacancyDraft): SQL {
-  const { fields } = draft;
+export function searchVectorOf(newVacancy: NewVacancy): SQL {
+  const { fields } = newVacancy;
   const described = [
     fields.summary,
     ...fields.responsibilities,
@@ -37,7 +37,7 @@ export function searchVectorOf(draft: VacancyDraft): SQL {
       weightedText(fields.title, 'A'),
       weightedText(fields.company ?? '', 'B'),
       weightedText(described, 'C'),
-      weightedText(draft.sourceDescription, 'D'),
+      weightedText(newVacancy.sourceDescription, 'D'),
     ],
     sql` || `,
   );

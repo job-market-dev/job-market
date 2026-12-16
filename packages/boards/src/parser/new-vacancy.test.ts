@@ -6,30 +6,30 @@ import {
   modelAnswer,
   noPlaces,
 } from '../provider-vacancy.test-utils.ts';
-import { vacancyDraftOf } from './vacancy-draft.ts';
+import { newVacancyOf } from './new-vacancy.ts';
 
-describe('vacancyDraftOf', () => {
+describe('newVacancyOf', () => {
   test('takes the source, the title and the company from the provider vacancy, not from the model', () => {
     const providerVacancy = providerVacancyToParse();
 
-    const draft = vacancyDraftOf(providerVacancy, modelAnswer(), noPlaces);
+    const newVacancy = newVacancyOf(providerVacancy, modelAnswer(), noPlaces);
 
-    assert.equal(draft.source, 'api');
-    assert.equal(draft.sourceUrl, providerVacancy.url);
-    assert.equal(draft.sourceName, 'Airbnb');
-    assert.equal(draft.postedAt, providerVacancy.publishedAt);
-    assert.equal(draft.expiresAt, providerVacancy.expiresAt);
-    assert.equal(draft.companyId, providerVacancy.companyId);
-    assert.equal(draft.places, noPlaces);
-    assert.equal(draft.sourceDescription, providerVacancy.content);
-    assert.equal(draft.fields.title, providerVacancy.title);
-    assert.equal(draft.fields.company, 'Airbnb');
-    assert.equal(draft.fields.language, 'en');
+    assert.equal(newVacancy.source, 'api');
+    assert.equal(newVacancy.sourceUrl, providerVacancy.url);
+    assert.equal(newVacancy.sourceName, 'Airbnb');
+    assert.equal(newVacancy.postedAt, providerVacancy.publishedAt);
+    assert.equal(newVacancy.expiresAt, providerVacancy.expiresAt);
+    assert.equal(newVacancy.companyId, providerVacancy.companyId);
+    assert.equal(newVacancy.places, noPlaces);
+    assert.equal(newVacancy.sourceDescription, providerVacancy.content);
+    assert.equal(newVacancy.fields.title, providerVacancy.title);
+    assert.equal(newVacancy.fields.company, 'Airbnb');
+    assert.equal(newVacancy.fields.language, 'en');
   });
 
   test('a workplace from the provider wins over the model', () => {
     assert.equal(
-      vacancyDraftOf(
+      newVacancyOf(
         providerVacancyToParse({ workplace: 'onsite' }),
         modelAnswer(),
         noPlaces,
@@ -37,14 +37,14 @@ describe('vacancyDraftOf', () => {
       'onsite',
     );
     assert.equal(
-      vacancyDraftOf(providerVacancyToParse(), modelAnswer(), noPlaces).fields
+      newVacancyOf(providerVacancyToParse(), modelAnswer(), noPlaces).fields
         .workplace,
       'remote',
     );
   });
 
   test('a salary from the provider goes as is with the source provider', () => {
-    const draft = vacancyDraftOf(
+    const newVacancy = newVacancyOf(
       providerVacancyToParse({
         salaryMin: 150_000,
         salaryMax: null,
@@ -55,8 +55,8 @@ describe('vacancyDraftOf', () => {
       noPlaces,
     );
 
-    assert.equal(draft.salarySource, 'provider');
-    assert.deepEqual(draft.fields.salary, {
+    assert.equal(newVacancy.salarySource, 'provider');
+    assert.deepEqual(newVacancy.fields.salary, {
       min: 150_000,
       max: null,
       currency: 'USD',
@@ -67,14 +67,14 @@ describe('vacancyDraftOf', () => {
   });
 
   test('a salary of the model is normalized and has the source text', () => {
-    const draft = vacancyDraftOf(
+    const newVacancy = newVacancyOf(
       providerVacancyToParse(),
       modelAnswer(),
       noPlaces,
     );
 
-    assert.equal(draft.salarySource, 'text');
-    assert.equal(draft.fields.salary?.currency, 'USD');
+    assert.equal(newVacancy.salarySource, 'text');
+    assert.equal(newVacancy.fields.salary?.currency, 'USD');
   });
 
   test('no salary or a nonsense salary of the model leaves the salary and its source empty', () => {
@@ -89,13 +89,13 @@ describe('vacancyDraftOf', () => {
         gross: null,
       },
     ]) {
-      const draft = vacancyDraftOf(
+      const newVacancy = newVacancyOf(
         providerVacancyToParse(),
         modelAnswer({ salary }),
         noPlaces,
       );
-      assert.equal(draft.fields.salary, null);
-      assert.equal(draft.salarySource, null);
+      assert.equal(newVacancy.fields.salary, null);
+      assert.equal(newVacancy.salarySource, null);
     }
   });
 });

@@ -1,4 +1,4 @@
-import type { NewVacancyLocation } from '@job-market/database';
+import type { vacancyLocations } from '@job-market/database';
 import type { ResolvedPlace } from '@job-market/geo/server';
 import { Schema } from 'effect';
 
@@ -8,10 +8,13 @@ export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', {
   cause: Schema.Defect(),
 }) {}
 
-type DraftVacancyLocation = Omit<NewVacancyLocation, 'vacancyId'>;
+type NewVacancyLocation = Omit<
+  typeof vacancyLocations.$inferInsert,
+  'vacancyId'
+>;
 
 export type LocatedPlaces = {
-  readonly locations: readonly DraftVacancyLocation[];
+  readonly locations: readonly NewVacancyLocation[];
   readonly isRemoteFromAnywhere: boolean;
   readonly raws: readonly string[];
 };
@@ -24,7 +27,7 @@ export type NamedPlace = {
 function locationOf(
   { words, position }: NamedPlace,
   resolved: ResolvedPlace,
-): DraftVacancyLocation | undefined {
+): NewVacancyLocation | undefined {
   const located = {
     position,
     role: words.remote ? 'hiring' : 'office',
@@ -54,7 +57,7 @@ export function locatedPlacesOf(
   named: readonly NamedPlace[],
   resolved: readonly ResolvedPlace[],
 ): LocatedPlaces {
-  const locations: DraftVacancyLocation[] = [];
+  const locations: NewVacancyLocation[] = [];
   let isRemoteFromAnywhere = false;
   for (const [index, place] of named.entries()) {
     const result = resolved[index];

@@ -85,6 +85,6 @@ sequenceDiagram
 - `packages/boards/src/scheduler/` — сервис `BoardScheduler`: выбор досок, опрос волной, итоги и логи.
 - `packages/boards/src/board/` — сервис `Boards` (`claimDue`).
 - `packages/boards/src/fetcher/` — сервис `BoardFetcher`, реестр `PROVIDERS`, Greenhouse, Ashby, общий запрос к провайдеру, HTML в Markdown, `BoardFetchError`.
-- `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies` (`upsert`), `BoardProviderVacancy`, `contentHashOf`.
+- `packages/boards/src/provider-vacancy/` — сервис `ProviderVacancies` (`upsert`), `NewProviderVacancy`, `contentHashOf`.
 - `packages/database/migrations/20261216034059_provider_vacancies/` — переименование `raw_jobs` в `provider_vacancies` с данными.
 - `packages/boards/src/parser/provider-vacancy-queue.ts` — тег `ProviderVacancyQueue`.

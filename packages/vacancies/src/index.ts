@@ -12,7 +12,7 @@ export {
 } from './vacancy-fields.ts';
 export { normalizeSalary } from './normalize-salary.ts';
 export { Vacancies } from './vacancies.ts';
-export type { VacancyDraft } from './vacancy-draft.ts';
+export type { NewVacancy } from './new-vacancy.ts';
 export { GeoError } from './vacancy-places.ts';
 export type { LocatedPlaces } from './vacancy-places.ts';
 export type { OccupationLeaf } from './occupation-catalog.ts';
