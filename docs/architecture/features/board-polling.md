@@ -80,7 +80,7 @@ sequenceDiagram
 
 - `apps/web/src/app/api/cron/api-boards/route.ts` — точка входа: проверка `CRON_SECRET`, `BoardScheduler.run`.
 - `apps/web/src/app/api/cron/cron-secret.ts` — проверка заголовка `Authorization`.
-- `apps/web/src/provider-vacancy-queue.ts` — `ProviderVacancyQueue.layer`: `send` в Vercel Queues.
+- `apps/web/src/provider-vacancy-queue.ts` — `providerVacancyQueueLayer`: `send` в Vercel Queues.
 - `apps/web/vercel.json` — расписание крона.
 - `packages/boards/src/scheduler/` — сервис `BoardScheduler`: выбор досок, опрос волной, итоги и логи.
 - `packages/boards/src/board/` — сервис `Boards` (`claimDue`).

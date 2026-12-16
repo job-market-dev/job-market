@@ -92,7 +92,7 @@ flowchart LR
     routeParse["route queues/parse-provider-vacancy"]
     routeRates["route cron/currency-rates"]
     routeAgent["route cron/claude-agent"]
-    queueLayer["ProviderVacancyQueue.layer<br/><small>send в Vercel Queues</small>"]
+    queueLayer["providerVacancyQueueLayer<br/><small>send в Vercel Queues</small>"]
   end
 
   subgraph boards["@job-market/boards · pipeline"]
@@ -193,13 +193,13 @@ flowchart LR
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `BoardScheduler.run`. |
 | `route queues/parse-provider-vacancy` | `apps/web` | Потребитель очереди `parse-provider-vacancy`: на сообщение `{ providerVacancyId }` зовёт `ProviderVacancyParser.parse`. |
-| `ProviderVacancyQueue.layer` | `apps/web` | Реализация тега `ProviderVacancyQueue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue`. |
+| `providerVacancyQueueLayer` | `apps/web` | Реализация тега `ProviderVacancyQueue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
 | `BoardScheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `BoardFetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых. |
-| `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id новых строк кладёт в `ProviderVacancyQueue`. |
+| `BoardFetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id всех строк доски, которые ещё `pending`, кладёт в `ProviderVacancyQueue`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблицы `boards`: `claimDue(limit)` → `Board[]`. |
-| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → id новых строк, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
+| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых строк и id всех строк доски, которые ещё `pending`, `load(id)`, `link(id, vacancyId)`, `markFailed(id, error)`. |
 | `ProviderVacancyParser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `ProviderVacancyExtractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
 | `ProviderVacancyQueue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
