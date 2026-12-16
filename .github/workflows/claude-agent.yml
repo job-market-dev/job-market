@@ -45,7 +45,7 @@ jobs:
       matrix:
         issue: ${{ fromJSON(needs.pick.outputs.issues) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     concurrency:
       group: claude-agent-issue-${{ matrix.issue }}
       cancel-in-progress: false
@@ -93,20 +93,30 @@ jobs:
             ISSUE: ${{ matrix.issue }}
             BRANCH: ${{ env.BRANCH_PREFIX }}${{ matrix.issue }}
 
-            Ты агент-разработчик в этом репозитории. Человек утвердил issue #${{ matrix.issue }}, твоя работа — открыть по нему pull request, готовый к ревью. Пиши по-русски.
+            Ты агент-разработчик в этом репозитории. Человек утвердил issue #${{ matrix.issue }}, твоя работа — довести его до pull request, готового к ревью. Пиши по-русски.
 
-            1. Прочитай issue: `gh api repos/${{ github.repository }}/issues/${{ matrix.issue }}` и комментарии к нему. Разделы «Задача», «Источник», «Критерии готовности», «Вне задачи» — это твоё задание. Ссылки из «Источника» открой, если они доступны.
-            2. Прочитай корневой AGENTS.md и AGENTS.md пакетов, которые будешь менять. Это обязательные правила, по ним тебя будет ревьюить другой Claude.
-            3. Если по issue нельзя понять, что сделать, или задача требует решения человека, ничего не пушь и верни status "blocked" с причиной. Частный вопрос, на который issue не отвечает, и расхождение issue с AGENTS.md решай по разделу «Задача» корневого AGENTS.md.
-            4. Создай ветку `${{ env.BRANCH_PREFIX }}${{ matrix.issue }}` от main (если она уже есть на origin, продолжи её). Сделай задачу целиком, не больше неё.
-            5. Прогони проверки из раздела «Перед коммитом» AGENTS.md: `pnpm check`, `pnpm test` (тестовая база уже поднята, перед тестами `pnpm db:migrate:test`), при правке схемы БД `pnpm db:generate`. Исправь то, что сломал.
-            6. Закоммить и запушь ветку. Открой PR в main через `gh pr create --base main --head ${{ env.BRANCH_PREFIX }}${{ matrix.issue }}`, не черновиком. Описание — по `.claude/skills/open-pr/SKILL.md`: «## Задача» с критериями готовности из issue списком с отметками и строкой `Closes #${{ matrix.issue }}`, при необходимости «## Открытые вопросы».
-            7. Не ставь и не снимай метки, не мержи.
+            1. Прочитай issue: `gh api repos/${{ github.repository }}/issues/${{ matrix.issue }}` и комментарии к нему. Это твоё задание, ссылки из него открой, если они доступны. Есть раздел «Этапы» — это задача-фича, работай по ней пунктами ниже. Нет — мелкая задача: сделай её целиком одним коммитом и открой PR сразу не черновиком.
+            2. Прочитай `.claude/skills/open-pr/SKILL.md`, корневой AGENTS.md и AGENTS.md пакетов, которые будешь менять. Это обязательные правила, по ним тебя будет ревьюить другой Claude.
+            3. Разведка. Пошли подагента (инструмент Agent) прочитать код и страницы `docs/architecture` (`map.md`, `features/*.md`), которых касается задача, и вернуть короткую выжимку: какие файлы, сервисы, таблицы и тесты затронуты. Код в своём контексте читай только тот, который меняешь. Код подагенты не пишут: пишешь ты один.
+            4. Если по issue нельзя понять, что сделать, или задача требует решения человека, ничего не пушь и верни status "blocked" с причиной.
+            5. Создай ветку `${{ env.BRANCH_PREFIX }}${{ matrix.issue }}` от main. Если она уже есть на origin, продолжи её: этапы, у которых есть коммит «Этап N: …», уже сделаны.
+            6. Делай этапы по порядку. Для каждого этапа:
+               - сделай то, что в нём написано, и тесты на его сценарии: каждый сценарий — тест, имя теста начинается с номера сценария («С1. …»);
+               - поправь `docs/architecture` (`map.md`, `features/*.md`) так, как этап меняет схемы из раздела «Что меняется на схемах», без цветов; `database.md` и карта пакетов собираются командой из «Проверки» корневого AGENTS.md;
+               - прогони проверки из раздела «Проверки» корневого AGENTS.md (тестовая база уже поднята, перед тестами `pnpm db:migrate:test`) и исправь то, что сломал;
+               - закоммить «Этап N: <название из issue>» и запушь ветку;
+               - после этапа 1 открой PR черновиком: `gh pr create --draft --base main --head ${{ env.BRANCH_PREFIX }}${{ matrix.issue }}`, описание по `.claude/skills/open-pr/SKILL.md`, строка `Closes #${{ matrix.issue }}`;
+               - отметь этап в «Ход работ» описания PR (`gh pr edit`). Код разошёлся с планом — допиши в «Отклонения от плана», что и почему.
+            7. Когда все этапы готовы, проверь себя. Пошли свежего подагента сверить `git diff origin/main...HEAD` с issue: каждый сценарий покрыт тестом, код и `docs/architecture` совпадают с «Что меняется на схемах», ничего не тронуто из «Вне задачи», каждое расхождение с планом названо в «Отклонениях от плана». Исправь найденное, прогони проверки, запушь.
+            8. Если в issue есть «После мержа», повтори эти шаги в описании PR. Сними черновик: `gh pr ready`. После этого запустится ревью.
+            9. Застрял на этапе и не можешь продолжить без человека — не выбрасывай работу: готовые этапы уже в ветке, PR остаётся черновиком. Напиши в PR комментарий «Остановился на этапе N, потому что…» и верни status "blocked" с номером PR.
+            10. Не ставь и не снимай метки, не мержи.
 
-            В ответе: status "opened" и номер PR в pr, либо status "blocked" и причина в reason (2–5 предложений для человека).
+            В ответе: status "opened" и номер PR в pr, либо status "blocked", причина в reason (2–5 предложений для человека) и номер PR в pr, если он уже открыт.
           claude_args: |
             --model opus
-            --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,WebFetch,Bash(git:*),Bash(gh:*),Bash(pnpm:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(find:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(jq:*),Bash(mkdir:*),Bash(mv:*),Bash(cp:*),Bash(rm:*)"
+            --effort high
+            --allowedTools "Agent,Read,Write,Edit,MultiEdit,Glob,Grep,WebFetch,Bash(git:*),Bash(gh:*),Bash(pnpm:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(find:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(jq:*),Bash(mkdir:*),Bash(mv:*),Bash(cp:*),Bash(rm:*)"
             --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["opened","blocked"]},"pr":{"type":"integer"},"reason":{"type":"string"}},"required":["status"]}'
 
       - name: Report
@@ -138,7 +148,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'claude/')
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     concurrency:
       group: claude-pr-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch }}
       cancel-in-progress: false
@@ -259,6 +269,7 @@ jobs:
             - "blocked" — остались только треды «Нужно решение человека» или ты не можешь продолжить; причина в reason (2–5 предложений для человека).
           claude_args: |
             --model opus
+            --effort high
             --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,WebFetch,Bash(git:*),Bash(gh:*),Bash(pnpm:*),Bash(node:*),Bash(ls:*),Bash(cat:*),Bash(find:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(jq:*),Bash(mkdir:*),Bash(mv:*),Bash(cp:*),Bash(rm:*)"
             --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["pushed","disputed","blocked"]},"reason":{"type":"string"}},"required":["status"]}'
 
