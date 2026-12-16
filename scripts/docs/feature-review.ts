@@ -17,20 +17,50 @@ export type AffectedFeature = {
   readonly files: readonly string[];
 };
 
+export type Evidence = {
+  readonly file: string;
+  readonly quote: string;
+};
+
 export type Verdict = {
   readonly id: string;
   readonly verdict: 'верно' | 'неверно';
-  readonly evidence: readonly string[];
+  readonly evidence: readonly Evidence[];
   readonly note?: string;
 };
 
-export type Problem = {
-  readonly item: ReviewItem;
+type Missing = {
+  readonly page: string;
+  readonly note: string;
+  readonly evidence: readonly Evidence[];
+};
+
+export type Answer = {
+  readonly items?: readonly Verdict[];
+  readonly missing?: readonly Missing[];
+};
+
+export type ChangedLines = ReadonlyMap<string, ReadonlySet<number>>;
+
+export type FindingLevel = 'blocking' | 'debt' | 'warning';
+
+export type Finding = {
+  readonly level: FindingLevel;
+  readonly page: string;
+  readonly line: number;
+  readonly label: string;
   readonly message: string;
 };
 
+type Located = {
+  readonly file: string;
+  readonly from: number;
+  readonly to: number;
+};
+
+export const UNVERIFIED = 'модель не проверила пункт';
+
 const SCENARIO_STEP = /^(alt|else|opt|loop|par|and|critical|break|Note)\b/u;
-const EVIDENCE = /^([^:]+):(\d+)(?:-(\d+))?$/u;
 
 function isItem(section: string, line: string, inDiagram: boolean): boolean {
   const text = line.trim();
@@ -73,52 +103,158 @@ export function reviewItemsOf(
   return items;
 }
 
-export function evidenceError(
-  root: string,
-  evidence: string,
-): string | undefined {
-  const match = EVIDENCE.exec(evidence);
-  const [, path = '', from = '0', to = from] = match ?? [];
-  if (match === null) return `ссылка «${evidence}» не в форме путь:строка`;
-  if (path.startsWith('docs/')) {
-    return `ссылка ${evidence} ведёт в документацию, а не в код`;
-  }
-  if (!existsSync(join(root, path))) return `файла ${path} нет`;
-  const length = readFileSync(join(root, path), 'utf8').split('\n').length;
-  if (Number(from) < 1 || Number(to) < Number(from) || Number(to) > length) {
-    return `в ${path} нет строк ${from}–${to}, в файле ${length}`;
-  }
-  return undefined;
+function normalized(line: string): string {
+  return line.trim().replaceAll(/\s+/gu, ' ');
 }
 
-export function problemsOf(
+export function locateQuote(
   root: string,
+  evidence: Evidence,
+): Located | string {
+  const { file, quote } = evidence;
+  if (file.startsWith('docs/')) {
+    return `цитата из ${file} — это документация, а не код`;
+  }
+  if (!existsSync(join(root, file))) return `файла ${file} нет`;
+  const wanted = quote
+    .split('\n')
+    .map(normalized)
+    .filter((line) => line !== '');
+  if (wanted.length === 0) return `пустая цитата из ${file}`;
+  const lines = readFileSync(join(root, file), 'utf8')
+    .split('\n')
+    .map(normalized);
+  const start = lines.findIndex((_, index) =>
+    wanted.every((line, offset) =>
+      (lines[index + offset] ?? '').includes(line),
+    ),
+  );
+  if (start === -1) return `в ${file} нет цитаты «${wanted[0] ?? ''}»`;
+  return { file, from: start + 1, to: start + wanted.length };
+}
+
+export function changedLinesOf(diff: string): ChangedLines {
+  const changed = new Map<string, Set<number>>();
+  let lines: Set<number> | undefined;
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('+++ ')) {
+      const path = line.slice(4);
+      lines = path === '/dev/null' ? undefined : new Set<number>();
+      if (lines !== undefined) changed.set(path.replace(/^b\//u, ''), lines);
+      continue;
+    }
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/u.exec(line);
+    if (hunk === null || lines === undefined) continue;
+    const from = Number(hunk[1]);
+    const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
+    if (count === 0) {
+      lines.add(from);
+      lines.add(from + 1);
+    }
+    for (let number = from; number < from + count; number++) lines.add(number);
+  }
+  return changed;
+}
+
+function touches(changed: ChangedLines, place: Located): boolean {
+  const lines = changed.get(place.file);
+  if (lines === undefined) return false;
+  for (let line = place.from; line <= place.to; line++) {
+    if (lines.has(line)) return true;
+  }
+  return false;
+}
+
+function refOf(place: Located): string {
+  return place.from === place.to
+    ? `${place.file}:${place.from}`
+    : `${place.file}:${place.from}-${place.to}`;
+}
+
+function locateAll(
+  root: string,
+  evidence: readonly Evidence[],
+): { readonly places: readonly Located[]; readonly errors: readonly string[] } {
+  const results = evidence.map((quote) => locateQuote(root, quote));
+  return {
+    places: results.filter((result) => typeof result !== 'string'),
+    errors: results.filter((result) => typeof result === 'string'),
+  };
+}
+
+export function pendingIds(
   items: readonly ReviewItem[],
   verdicts: readonly Verdict[],
-): readonly Problem[] {
-  return items.flatMap((item): Problem[] => {
-    const found = verdicts.filter((verdict) => verdict.id === item.id);
-    const [verdict] = found;
-    if (verdict === undefined) {
-      return [{ item, message: 'пункт не проверен: нет вердикта' }];
-    }
-    if (found.length > 1) {
-      return [{ item, message: 'у пункта несколько вердиктов' }];
-    }
-    if (verdict.verdict === 'неверно') {
-      return [
-        {
-          item,
-          message: `неверно: ${verdict.note ?? 'без объяснения'} (${verdict.evidence.join(', ')})`,
-        },
-      ];
-    }
-    if (verdict.evidence.length === 0) {
-      return [{ item, message: '«верно» без ссылки на код' }];
-    }
-    return verdict.evidence
-      .map((evidence) => evidenceError(root, evidence))
-      .filter((error) => error !== undefined)
-      .map((error) => ({ item, message: `«верно», но ${error}` }));
+): readonly string[] {
+  const answered = new Set(verdicts.map((verdict) => verdict.id));
+  return items.filter((item) => !answered.has(item.id)).map((item) => item.id);
+}
+
+function itemFindings(
+  root: string,
+  item: ReviewItem,
+  verdict: Verdict | undefined,
+  changed: ChangedLines,
+): readonly Finding[] {
+  const label = `${item.id} (${item.section})`;
+  const finding = (level: FindingLevel, message: string): Finding => ({
+    level,
+    page: item.page,
+    line: item.line,
+    label,
+    message,
   });
+  if (verdict === undefined) {
+    return [finding('blocking', UNVERIFIED)];
+  }
+  const { places, errors } = locateAll(root, verdict.evidence);
+  if (verdict.verdict === 'неверно') {
+    const fromPr =
+      (changed.get(item.page)?.has(item.line) ?? false) ||
+      places.some((place) => touches(changed, place));
+    const refs = [...places.map(refOf), ...errors].join(', ');
+    return [
+      finding(
+        fromPr ? 'blocking' : 'debt',
+        `неверно: ${verdict.note ?? 'без объяснения'}${refs === '' ? '' : ` (${refs})`}`,
+      ),
+    ];
+  }
+  if (verdict.evidence.length === 0) {
+    return [finding('warning', '«верно» без цитаты кода')];
+  }
+  return errors.map((error) => finding('warning', `«верно», но ${error}`));
+}
+
+export function findingsOf(
+  root: string,
+  items: readonly ReviewItem[],
+  answers: readonly Answer[],
+  changed: ChangedLines,
+): readonly Finding[] {
+  const verdicts = answers.flatMap((answer) => answer.items ?? []);
+  const fromItems = items.flatMap((item) =>
+    itemFindings(
+      root,
+      item,
+      verdicts.find((verdict) => verdict.id === item.id),
+      changed,
+    ),
+  );
+  const fromMissing = answers
+    .flatMap((answer) => answer.missing ?? [])
+    .map((gap): Finding => {
+      const { places, errors } = locateAll(root, gap.evidence);
+      const refs = [...places.map(refOf), ...errors].join(', ');
+      return {
+        level: places.some((place) => touches(changed, place))
+          ? 'blocking'
+          : 'debt',
+        page: gap.page,
+        line: 1,
+        label: gap.page,
+        message: `нет на странице: ${gap.note}${refs === '' ? '' : ` (${refs})`}`,
+      };
+    });
+  return [...fromItems, ...fromMissing];
 }
