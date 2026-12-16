@@ -11,6 +11,7 @@ const QUEUE_SEND_CONCURRENCY = 10;
 export type BoardFetch = {
   readonly fetched: number;
   readonly inserted: number;
+  readonly changed: number;
   readonly queued: number;
 };
 
@@ -26,18 +27,20 @@ export class Fetcher extends Context.Service<Fetcher>()(
         const vacancies = yield* fetchBoardVacancies(board).pipe(
           Effect.provideService(HttpClient.HttpClient, client),
         );
-        const { inserted, pendingIds } = yield* providerVacancies.upsert(
+        const { inserted, changed, pending } = yield* providerVacancies.upsert(
           board.id,
           vacancies,
         );
-        yield* Effect.forEach(pendingIds, (id) => queue.send(id), {
-          concurrency: QUEUE_SEND_CONCURRENCY,
-          discard: true,
-        });
+        yield* Effect.forEach(
+          pending,
+          (row) => queue.send(row.id, row.contentHash),
+          { concurrency: QUEUE_SEND_CONCURRENCY, discard: true },
+        );
         const fetch: BoardFetch = {
           fetched: vacancies.length,
           inserted,
-          queued: pendingIds.length,
+          changed,
+          queued: pending.length,
         };
         return fetch;
       });

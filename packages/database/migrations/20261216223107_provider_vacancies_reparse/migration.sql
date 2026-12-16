@@ -1,0 +1,1 @@
+ALTER TABLE "api_boards"."provider_vacancies" DROP CONSTRAINT "provider_vacancies_vacancy_id_check";

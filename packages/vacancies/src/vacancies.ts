@@ -5,6 +5,7 @@ import {
   vacancySkills,
 } from '@job-market/database';
 import { resolvePlaces } from '@job-market/geo/server';
+import { eq, sql } from 'drizzle-orm';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { latestUsdRate } from './currency-rates.ts';
@@ -50,6 +51,7 @@ export class Vacancies extends Context.Service<Vacancies>()(
 
       const save = Effect.fn('Vacancies.save')(function* (
         newVacancy: NewVacancy,
+        vacancyId: string | null,
       ) {
         const { fields } = newVacancy;
         const occupationId = yield* resolveOccupation(fields.occupationId);
@@ -59,12 +61,29 @@ export class Vacancies extends Context.Service<Vacancies>()(
           currency === null || currency === 'USD'
             ? undefined
             : yield* latestUsdRate(currency, today);
+        const columns = vacancyColumnsOf(
+          newVacancy,
+          occupationId,
+          storedUsdRate,
+        );
         const [row] = yield* db
           .insert(vacancies)
-          .values(vacancyColumnsOf(newVacancy, occupationId, storedUsdRate))
+          .values({ ...columns, id: vacancyId ?? undefined })
+          .onConflictDoUpdate({
+            target: vacancies.id,
+            set: { ...columns, updatedAt: sql`now()` },
+          })
           .returning({ id: vacancies.id });
         if (row === undefined)
           return yield* Effect.die('INSERT вакансии не вернул строку');
+        if (vacancyId !== null) {
+          yield* db
+            .delete(vacancyLocations)
+            .where(eq(vacancyLocations.vacancyId, row.id));
+          yield* db
+            .delete(vacancySkills)
+            .where(eq(vacancySkills.vacancyId, row.id));
+        }
         const { locations } = newVacancy.places;
         if (locations.length > 0)
           yield* db

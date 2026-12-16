@@ -62,11 +62,14 @@ const saveWithPlaces = Effect.fn('saveWithPlaces')(function* (
 ) {
   const vacancyService = yield* Vacancies;
   const located = yield* vacancyService.locatePlaces(places);
-  return yield* vacancyService.save({
-    ...newVacancy,
-    places: located,
-    fields: { ...newVacancy.fields, places },
-  });
+  return yield* vacancyService.save(
+    {
+      ...newVacancy,
+      places: located,
+      fields: { ...newVacancy.fields, places },
+    },
+    null,
+  );
 });
 
 const office = { regionCode: null, countryCode: null, cityId: null };

@@ -23,11 +23,19 @@ export async function GET(request: Request): Promise<Response> {
   const run = await runEffect(cronRuntime, runScheduler(), {
     module: 'cron-api-boards',
     name: 'API boards run',
-    summary: ({ boards, failedBoards, fetched, inserted, queued }) => ({
+    summary: ({
       boards,
       failedBoards,
       fetched,
       inserted,
+      changed,
+      queued,
+    }) => ({
+      boards,
+      failedBoards,
+      fetched,
+      inserted,
+      changed,
       queued,
     }),
   });

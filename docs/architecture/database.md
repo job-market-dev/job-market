@@ -573,8 +573,8 @@ erDiagram
 | `raw` | `jsonb` | NOT NULL |  | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. Обновляется на каждом опросе. |
 | `content_hash` | `text` | NOT NULL |  | SHA-256 полей вакансии, кроме `external_id` и `raw`: другой хеш — вакансия у провайдера изменилась. |
 | `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — открыта. Сейчас не пишется: опрос не закрывает пропавшие с доски вакансии, поэтому всегда NULL. |
-| `vacancy_id` **FK** | `uuid` | NULL |  | Вакансия, созданная разбором этой строки. NULL — строка не разобрана или вакансию удалили; удалённая вакансия оставляет строку в `done`, и разбор её заново не берёт. → `vacancies.id`, `ON DELETE SET NULL`. |
-| `status` | `text` | NOT NULL | `'pending'` | Где строка в разборе: `pending`, `done` или `failed`. |
+| `vacancy_id` **FK** | `uuid` | NULL |  | Вакансия, созданная разбором этой строки; переразбор обновляет её же. NULL — строка ещё ни разу не разобрана или вакансию удалили; у строки `pending` или `failed` ссылка остаётся на последнюю удачную версию. → `vacancies.id`, `ON DELETE SET NULL`. |
+| `status` | `text` | NOT NULL | `'pending'` | Где строка в разборе: `pending`, `done` или `failed`. Опрос с другим `content_hash` возвращает строку в `pending`. |
 | `attempts` | `integer` | NOT NULL | `0` | Сколько раз разбор строки заканчивался, удачно или нет. |
 | `processed_at` | `timestamptz` | NULL |  | Когда последний разбор закончился, с любым итогом. |
 | `last_error` | `text` | NULL |  | Ошибка разбора; есть ровно у строки в статусе `failed`. |
@@ -585,7 +585,6 @@ erDiagram
 | --- | --- | --- |
 | UNIQUE `provider_vacancies_vacancy_id_unique` | `(vacancy_id)` | У вакансии один источник; индекс служит и выборке строки по вакансии. |
 | UNIQUE `provider_vacancies_board_id_external_id_unique` | `(board_id, external_id)` | Одна вакансия доски — одна строка; по этому ключу опрос обновляет строку. |
-| CHECK `provider_vacancies_vacancy_id_check` | `"vacancy_id" IS NULL OR "status" = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
 | CHECK `provider_vacancies_status_check` | `"status" IN ('pending', 'done', 'failed')` | Только известные статусы (`PROVIDER_VACANCY_STATUSES`). |
 | CHECK `provider_vacancies_workplace_check` | `"workplace" IN ('remote', 'hybrid', 'onsite')` | Только известные форматы работы (`WORKPLACES`). |
 | CHECK `provider_vacancies_salary_period_check` | `"salary_period" IN ('hour', 'day', 'week', 'month', 'year')` | Только известные периоды вилки (`SALARY_PERIODS`). |

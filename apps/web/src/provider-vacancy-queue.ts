@@ -7,12 +7,15 @@ const PARSE_PROVIDER_VACANCY_TOPIC = 'parse-provider-vacancy';
 export const providerVacancyQueueLayer = Layer.succeed(
   Queue,
   Queue.of({
-    send: Effect.fn('Queue.send')(function* (providerVacancyId: string) {
+    send: Effect.fn('Queue.send')(function* (
+      providerVacancyId: string,
+      contentHash: string,
+    ) {
       yield* Effect.tryPromise(() =>
         send(
           PARSE_PROVIDER_VACANCY_TOPIC,
           { providerVacancyId },
-          { idempotencyKey: providerVacancyId },
+          { idempotencyKey: `${providerVacancyId}:${contentHash}` },
         ),
       );
     }),

@@ -1,6 +1,6 @@
 # Разбор вакансий моделью
 
-Превращает новую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает. [Опрос досок](board-polling.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `Parser.parse`.
+Превращает новую или изменённую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает; изменённая строка обновляет ту же вакансию. [Опрос досок](board-polling.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `Parser.parse`.
 
 ## Сценарий
 
@@ -24,7 +24,7 @@ sequenceDiagram
   P->>+RJ: load(providerVacancyId)
   RJ->>+D: SELECT provider_vacancies, boards, companies WHERE id
   D-->>-RJ: строка, доска и компания
-  RJ-->>-P: ProviderVacancy
+  RJ-->>-P: ProviderVacancy с vacancyId и contentHash
   alt строки нет или она не pending
     P-->>R: skipped
   else строка pending
@@ -43,23 +43,23 @@ sequenceDiagram
       V-->>-P: места вакансии
       P->>P: newVacancyOf, поля строки поверх ответа модели
       Note over P,D: одна транзакция, открывает Parser
-      P->>+V: save(NewVacancy)
-      V->>+D: SELECT occupations, currency_rates, INSERT vacancies, vacancy_locations, vacancy_skills
+      P->>+V: save(NewVacancy, vacancyId строки или null)
+      V->>+D: SELECT occupations, currency_rates, INSERT или UPDATE vacancies, заменить vacancy_locations и vacancy_skills
       D-->>-V: id вакансии
       V-->>-P: id вакансии
-      P->>RJ: link(providerVacancyId, vacancyId)
-      alt строка ещё pending
+      P->>RJ: link(providerVacancyId, vacancyId, contentHash)
+      alt строка pending с тем же хешем
         RJ-->>P: связано, COMMIT
         P-->>R: done
-      else строку уже взяли
+      else строку уже взяли или пришла новая версия
         RJ-->>P: ProviderVacancyAlreadyParsed, ROLLBACK
         P-->>R: skipped
       end
     else таймаут или ответ не по схеме
       M-->>X: нет ответа или ответ не по схеме
       X-->>P: TimeoutError или AiError
-      P->>+RJ: markFailed(providerVacancyId, ошибка)
-      RJ->>+D: UPDATE provider_vacancies SET failed WHERE pending
+      P->>+RJ: markFailed(providerVacancyId, contentHash, ошибка)
+      RJ->>+D: UPDATE provider_vacancies SET failed WHERE pending и тот же хеш
       D-->>-RJ: 0 или 1 строка
       RJ-->>-P: отмечено или нет
       alt строка была pending
@@ -87,12 +87,19 @@ sequenceDiagram
   participant P as Parser
   participant V as Vacancies
   participant D as Db
-  P->>+V: save(NewVacancy с навыками)
-  V->>+D: INSERT vacancies, search_vector с навыками
-  D-->>-V: id вакансии
+  P->>+V: save(NewVacancy с навыками, vacancyId)
+  alt новая вакансия, vacancyId null
+    V->>D: INSERT vacancies, search_vector с навыками
+    D-->>V: id вакансии
+  else переразбор
+    V->>D: INSERT vacancies с id строки ON CONFLICT (id) DO UPDATE, search_vector с навыками
+    D-->>V: тот же id
+    V->>D: DELETE vacancy_locations, vacancy_skills вакансии
+    D-->>V: удалено
+  end
   V->>+D: INSERT vacancy_locations
   D-->>-V: места записаны
-  V->>+D: INSERT vacancy_skills: навык, обязателен
+  V->>+D: INSERT vacancy_skills по порядку ответа, skill_id NULL
   D-->>-V: навыки записаны
   V-->>-P: id вакансии
 ```
@@ -109,15 +116,16 @@ sequenceDiagram
 | [`geo_cities`](../database.md#geo_cities) | читает | Город найденного места. |
 | [`geo_regions`](../database.md#geo_regions) | читает | Отсев архивных регионов. |
 | [`currency_rates`](../database.md#currency_rates) | читает | Курс для `salary_month_*_usd`. |
-| [`vacancies`](../database.md#vacancies) | пишет | Новая вакансия с `source = 'api'`; в `search_vector` — и навыки. |
-| [`vacancy_locations`](../database.md#vacancy_locations) | пишет | Места вакансии, сведённые к справочнику. |
-| [`vacancy_skills`](../database.md#vacancy_skills) | пишет | Навыки вакансии в порядке ответа модели. |
+| [`vacancies`](../database.md#vacancies) | пишет | Новая вакансия с `source = 'api'` или при переразборе — та же строка; в `search_vector` — и навыки. |
+| [`vacancy_locations`](../database.md#vacancy_locations) | пишет | Места вакансии, сведённые к справочнику; при переразборе заменяются. |
+| [`vacancy_skills`](../database.md#vacancy_skills) | пишет | Навыки вакансии в порядке ответа модели; при переразборе заменяются. |
 
 ## Правила
 
 - **Одно сообщение — одна строка.** В сообщении только `{ providerVacancyId }`: строку парсер читает сам через `ProviderVacancies.load`, поэтому в очереди нет копии данных, которая могла устареть. Сколько строк разбирается одновременно, решает очередь, а не код.
 - **Сбой одной вакансии и общий сбой различаются.** Таймаут, `StructuredOutputError`, `InvalidOutputError` и `ContentPolicyError` касаются только этой строки (`failsOnlyThisProviderVacancy`): `ProviderVacancies.markFailed`, ответ 200, повтора нет. Любая другая ошибка модели (ключ, квота, сеть), сбой гео-справочника или базы — ответ 500: строка остаётся `pending`, и очередь доставит сообщение снова.
-- **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет или она не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` без `vacancy_id`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор или два одновременных сообщения не создают вторую вакансию.
+- **Повтор сообщения безопасен.** Опрос шлёт строку, пока она `pending`, поэтому одна строка может прийти несколько раз. Строки нет или она не `pending` — `skipped` без вызова модели; `ProviderVacancies.link` ставит `done` условным `UPDATE` только у строки `pending` с тем же `content_hash`, что был при `load`, иначе `ProviderVacancyAlreadyParsed` откатывает транзакцию. Так повтор, два одновременных сообщения или разбор устаревшей версии не создают вторую вакансию и не затирают новую версию. `markFailed` тоже сверяет хеш.
+- **Переразбор обновляет ту же вакансию.** Строка с `vacancy_id` пишет вакансию с этим id (`INSERT … ON CONFLICT (id) DO UPDATE`), её места и навыки заменяются целиком; id, `created_at`, `closed_at` и `duplicate_of_id` не меняются. Упавший переразбор оставляет вакансию последней удачной версией: строка с `vacancy_id` может быть `pending` и `failed`.
 - **Транзакцию открывает парсер, а не сервисы таблиц.** `Vacancies.save` и `ProviderVacancies.link` идут внутри одной `Db.transaction` в `Parser.parse`: вакансия без связанной строки или строка `done` без вакансии невозможны.
 - **Модель не заполняет то, что известно коду.** Название, компания, ссылка, даты и доска берутся из строки; `workplace` провайдера ставится поверх ответа. Зарплата провайдера (есть хоть одна граница) переносится как есть с `salary_source = 'provider'`, иначе вилка модели проходит `normalizeSalary` и пишется с `'text'` или не пишется вовсе. Вилка в USD — по последнему курсу на день записи (UTC) или раньше; нет курса, периода или зарплаты — `salary_month_*_usd` пустые, пересчёта при смене курса нет.
 - **Навыки — из ответа модели, по порядку.** Модель возвращает `skills: [{ raw, required }]`: навык словами текста и `true` — обязателен, `false` — «будет плюсом»; навыков нет в тексте — пустой список. `vacancy_skills` пишется в порядке ответа, `position` с 0, `skill_id` NULL. Навыки входят в `search_vector` с весом B той же функцией, что название.

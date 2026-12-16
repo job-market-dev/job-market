@@ -5,6 +5,7 @@ import { Cause, Context, Effect, Layer, Result } from 'effect';
 import { AiError } from 'effect/ai';
 
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
+import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
 import { Extractor } from './extractor.ts';
 import { newVacancyOf } from './new-vacancy.ts';
 
@@ -31,11 +32,18 @@ export class Parser extends Context.Service<Parser>()(
       const extractor = yield* Extractor;
 
       const saveAndLink = Effect.fn('Parser.saveAndLink')(function* (
-        providerVacancyId: string,
+        providerVacancy: ProviderVacancyToParse,
         newVacancy: NewVacancy,
       ) {
-        const vacancyId = yield* vacancies.save(newVacancy);
-        yield* providerVacancies.link(providerVacancyId, vacancyId);
+        const vacancyId = yield* vacancies.save(
+          newVacancy,
+          providerVacancy.vacancyId,
+        );
+        yield* providerVacancies.link(
+          providerVacancy.id,
+          vacancyId,
+          providerVacancy.contentHash,
+        );
       });
 
       const parse = Effect.fn('Parser.parse')(function* (
@@ -59,6 +67,7 @@ export class Parser extends Context.Service<Parser>()(
           ).pipe(Effect.annotateLogs({ providerVacancyId }));
           const marked = yield* providerVacancies.markFailed(
             providerVacancyId,
+            providerVacancy.contentHash,
             answer.failure,
           );
           return (marked ? 'failed' : 'skipped') satisfies ParseReport;
@@ -72,7 +81,7 @@ export class Parser extends Context.Service<Parser>()(
         );
 
         return yield* db
-          .transaction(() => saveAndLink(providerVacancyId, newVacancy))
+          .transaction(() => saveAndLink(providerVacancy, newVacancy))
           .pipe(
             Effect.as<ParseReport>('done'),
             Effect.catchTag('ProviderVacancyAlreadyParsed', () =>

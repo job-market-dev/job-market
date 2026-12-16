@@ -28,7 +28,7 @@ describe('Vacancies.save', () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
-        const vacancyId = yield* vacancyService.save(newVacancy);
+        const vacancyId = yield* vacancyService.save(newVacancy, null);
 
         const matches = yield* Effect.forEach(
           [

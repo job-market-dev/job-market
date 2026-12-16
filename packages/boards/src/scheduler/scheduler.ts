@@ -19,6 +19,7 @@ export type SchedulerRun = {
   readonly boards: number;
   readonly fetched: number;
   readonly inserted: number;
+  readonly changed: number;
   readonly queued: number;
   readonly failedBoards: number;
   readonly polls: readonly BoardPoll[];
@@ -77,6 +78,7 @@ export class Scheduler extends Context.Service<Scheduler>()(
             (sum, boardPoll) => sum + boardPoll.inserted,
             0,
           ),
+          changed: polls.reduce((sum, boardPoll) => sum + boardPoll.changed, 0),
           queued: polls.reduce((sum, boardPoll) => sum + boardPoll.queued, 0),
           failedBoards: outcomes.length - polls.length,
           polls,

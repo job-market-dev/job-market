@@ -4,11 +4,21 @@ import { describe, test } from 'node:test';
 
 import type { Board } from '@job-market/database';
 import { Effect, Layer } from 'effect';
-import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { Queue } from '../../parser/queue.ts';
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
-import { Fetcher } from '../fetcher.ts';
+import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
+import {
+  greenhouseJob,
+  greenhouseResponding,
+  pollBoard,
+  runFetcher,
+} from '../../spec/poll.test-utils.ts';
+import {
+  createBoardWithVacancies,
+  providerVacanciesOf,
+  updateProviderVacancy,
+} from '../../spec/provider-vacancy.test-utils.ts';
 
 const fixture = await readFile(
   new URL('../../../fixtures/greenhouse-airbnb-jobs.json', import.meta.url),
@@ -32,20 +42,6 @@ const AIRBNB: Board = {
   updatedAt: new Date('2026-12-01T10:00:00Z'),
 };
 
-const greenhouse = Layer.succeed(
-  HttpClient.HttpClient,
-  HttpClient.make((request) =>
-    Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        new Response(fixture, {
-          headers: { 'content-type': 'application/json' },
-        }),
-      ),
-    ),
-  ),
-);
-
 describe('Fetcher.run', () => {
   test('writes the vacancies of the board and queues every row still pending', async () => {
     const upserted: { boardId: string; externalIds: string[] }[] = [];
@@ -58,7 +54,14 @@ describe('Fetcher.run', () => {
             boardId,
             externalIds: jobs.map((job) => job.externalId),
           });
-          return Effect.succeed({ inserted: 1, pendingIds: ['new', 'old'] });
+          return Effect.succeed({
+            inserted: 1,
+            changed: 1,
+            pending: [
+              { id: 'new', contentHash: 'hash-new' },
+              { id: 'old', contentHash: 'hash-old' },
+            ],
+          });
         },
         load: () => Effect.die('not used'),
         link: () => Effect.die('not used'),
@@ -68,27 +71,86 @@ describe('Fetcher.run', () => {
     const queue = Layer.succeed(
       Queue,
       Queue.of({
-        send: (providerVacancyId) =>
+        send: (providerVacancyId, contentHash) =>
           Effect.sync(() => {
-            sent.push(providerVacancyId);
+            sent.push(`${providerVacancyId}:${contentHash}`);
           }),
       }),
     );
 
     const fetch = await Effect.runPromise(
-      Fetcher.use((fetcher) => fetcher.run(AIRBNB)).pipe(
-        Effect.provide(
-          Fetcher.layerWithoutDependencies.pipe(
-            Layer.provide([greenhouse, providerVacancies, queue]),
-          ),
-        ),
+      runFetcher(
+        AIRBNB,
+        Layer.mergeAll(greenhouseResponding(fixture), providerVacancies, queue),
       ),
     );
 
     assert.deepEqual(upserted, [
       { boardId: AIRBNB.id, externalIds: ['8365363', '8360382', '8467045'] },
     ]);
-    assert.deepEqual(sent.toSorted(), ['new', 'old']);
-    assert.deepEqual(fetch, { fetched: 3, inserted: 1, queued: 2 });
+    assert.deepEqual(sent.toSorted(), ['new:hash-new', 'old:hash-old']);
+    assert.deepEqual(fetch, { fetched: 3, inserted: 1, changed: 1, queued: 2 });
+  });
+
+  test('С3. Без изменений — без разбора', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId } = yield* createBoardWithVacancies([]);
+        yield* pollBoard(boardId, [greenhouseJob(1, 'Engineer')]);
+        const [polled] = yield* providerVacanciesOf(boardId);
+        assert.ok(polled !== undefined);
+        yield* updateProviderVacancy(polled.id, { status: 'done' });
+
+        const { fetch, sent } = yield* pollBoard(boardId, [
+          greenhouseJob(1, 'Engineer'),
+        ]);
+
+        const [row] = yield* providerVacanciesOf(boardId);
+        assert.ok(row !== undefined);
+        assert.equal(row.status, 'done');
+        assert.equal(row.contentHash, polled.contentHash);
+        assert.deepEqual(sent, []);
+        assert.deepEqual(fetch, {
+          fetched: 1,
+          inserted: 0,
+          changed: 0,
+          queued: 0,
+        });
+      }),
+    );
+  });
+
+  test('С4. Упавшая получает второй шанс после правки', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId } = yield* createBoardWithVacancies([]);
+        yield* pollBoard(boardId, [greenhouseJob(1, 'Engineer')]);
+        const [polled] = yield* providerVacanciesOf(boardId);
+        assert.ok(polled !== undefined);
+        yield* updateProviderVacancy(polled.id, {
+          status: 'failed',
+          lastError: 'model timeout',
+        });
+
+        const { fetch, sent } = yield* pollBoard(boardId, [
+          greenhouseJob(1, 'Engineer', 'About Engineer, now remote'),
+        ]);
+
+        const [row] = yield* providerVacanciesOf(boardId);
+        assert.ok(row !== undefined);
+        assert.equal(row.status, 'pending');
+        assert.equal(row.lastError, null);
+        assert.notEqual(row.contentHash, polled.contentHash);
+        assert.deepEqual(sent, [
+          { providerVacancyId: row.id, contentHash: row.contentHash },
+        ]);
+        assert.deepEqual(fetch, {
+          fetched: 1,
+          inserted: 0,
+          changed: 1,
+          queued: 1,
+        });
+      }),
+    );
   });
 });

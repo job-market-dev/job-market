@@ -29,7 +29,7 @@ function schedulerWithFetcher(failingUrls: ReadonlySet<string>) {
                 cause: new Error('offline'),
               }),
             )
-          : Effect.succeed({ fetched: 2, inserted: 1, queued: 1 }),
+          : Effect.succeed({ fetched: 2, inserted: 1, changed: 1, queued: 1 }),
     }),
   );
   return Scheduler.layerWithoutDependencies.pipe(
@@ -61,8 +61,8 @@ describe('Scheduler.run', () => {
           [[healthy.boardId, 2, 1]],
         );
         assert.deepEqual(
-          [run.boards, run.fetched, run.inserted, run.queued],
-          [1, 2, 1, 1],
+          [run.boards, run.fetched, run.inserted, run.changed, run.queued],
+          [1, 2, 1, 1, 1],
         );
         assert.deepEqual(
           yield* nextRunAtOf(failing.boardId),

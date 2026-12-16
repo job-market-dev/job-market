@@ -1,5 +1,5 @@
 import { Db, boards, companies, providerVacancies } from '@job-market/database';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 
 import { ProviderVacancyAlreadyParsed } from './provider-vacancy.ts';
@@ -11,8 +11,11 @@ import type {
 
 const NOTHING_UPSERTED: UpsertedProviderVacancies = {
   inserted: 0,
-  pendingIds: [],
+  changed: 0,
+  pending: [],
 };
+
+const CONTENT_CHANGED = sql`${providerVacancies.contentHash} <> excluded.content_hash`;
 
 const UPDATED_ON_CONFLICT = {
   url: sql`excluded.url`,
@@ -28,12 +31,24 @@ const UPDATED_ON_CONFLICT = {
   expiresAt: sql`excluded.expires_at`,
   raw: sql`excluded.raw`,
   contentHash: sql`excluded.content_hash`,
+  status: sql`CASE WHEN ${CONTENT_CHANGED} THEN 'pending' ELSE ${providerVacancies.status} END`,
+  lastError: sql`CASE WHEN ${CONTENT_CHANGED} THEN NULL ELSE ${providerVacancies.lastError} END`,
   updatedAt: sql`now()`,
+};
+
+const UPSERTED_COLUMNS = {
+  id: providerVacancies.id,
+  status: providerVacancies.status,
+  contentHash: providerVacancies.contentHash,
+  inserted: sql<boolean>`xmax = 0`,
+  changed: sql<boolean>`xmax <> 0 AND (SELECT previous.content_hash FROM api_boards.provider_vacancies AS previous WHERE previous.id = provider_vacancies.id) <> provider_vacancies.content_hash`,
 };
 
 const TO_PARSE_COLUMNS = {
   id: providerVacancies.id,
   status: providerVacancies.status,
+  vacancyId: providerVacancies.vacancyId,
+  contentHash: providerVacancies.contentHash,
   url: providerVacancies.url,
   title: providerVacancies.title,
   locations: providerVacancies.locations,
@@ -74,16 +89,13 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
             target: [providerVacancies.boardId, providerVacancies.externalId],
             set: UPDATED_ON_CONFLICT,
           })
-          .returning({
-            id: providerVacancies.id,
-            status: providerVacancies.status,
-            inserted: sql<boolean>`xmax = 0`,
-          });
+          .returning(UPSERTED_COLUMNS);
         const upserted: UpsertedProviderVacancies = {
           inserted: rows.filter((row) => row.inserted).length,
-          pendingIds: rows
+          changed: rows.filter((row) => row.changed).length,
+          pending: rows
             .filter((row) => row.status === 'pending')
-            .map((row) => row.id),
+            .map((row) => ({ id: row.id, contentHash: row.contentHash })),
         };
         return upserted;
       });
@@ -103,6 +115,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
       const link = Effect.fn('ProviderVacancies.link')(function* (
         providerVacancyId: string,
         vacancyId: string,
+        contentHash: string,
       ) {
         const linked = yield* db
           .update(providerVacancies)
@@ -117,7 +130,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
             and(
               eq(providerVacancies.id, providerVacancyId),
               eq(providerVacancies.status, 'pending'),
-              isNull(providerVacancies.vacancyId),
+              eq(providerVacancies.contentHash, contentHash),
             ),
           )
           .returning({ id: providerVacancies.id });
@@ -127,6 +140,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
 
       const markFailed = Effect.fn('ProviderVacancies.markFailed')(function* (
         providerVacancyId: string,
+        contentHash: string,
         error: Error,
       ) {
         const marked = yield* db
@@ -142,6 +156,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
             and(
               eq(providerVacancies.id, providerVacancyId),
               eq(providerVacancies.status, 'pending'),
+              eq(providerVacancies.contentHash, contentHash),
             ),
           )
           .returning({ id: providerVacancies.id });

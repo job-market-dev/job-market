@@ -7,6 +7,7 @@ import {
   companies,
   providerVacancies,
   vacancies,
+  vacancyLocations,
   vacancySkills,
 } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
@@ -25,6 +26,8 @@ export function providerVacancyToParse(
   return {
     id: '00000000-0000-4000-8000-000000000001',
     status: 'pending',
+    vacancyId: null,
+    contentHash: 'hash-0',
     url: 'https://careers.example.com/1',
     title: 'Senior Software Engineer, Payments',
     locations: ['San Francisco, CA', 'Remote - US'],
@@ -152,8 +155,13 @@ export const extractLinkedByParallelRun = Effect.fn(
     Effect.gen(function* () {
       const vacancyId = yield* vacancyService.save(
         newVacancyOf(providerVacancy, modelAnswer(), noPlaces),
+        providerVacancy.vacancyId,
       );
-      yield* providerVacancyService.link(providerVacancy.id, vacancyId);
+      yield* providerVacancyService.link(
+        providerVacancy.id,
+        vacancyId,
+        providerVacancy.contentHash,
+      );
       return modelAnswer();
     }).pipe(Effect.orDie);
 });
@@ -204,6 +212,7 @@ export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
       source: vacancies.source,
       sourceUrl: vacancies.sourceUrl,
       sourceName: vacancies.sourceName,
+      summary: vacancies.summary,
       postedAt: vacancies.postedAt,
       title: vacancies.title,
       company: vacancies.company,
@@ -217,6 +226,18 @@ export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
     .from(vacancies)
     .where(eq(vacancies.companyId, companyId));
 });
+
+export const vacancyLocationRawsOf = Effect.fn('vacancyLocationRawsOf')(
+  function* (vacancyId: string) {
+    const db = yield* Db;
+    const rows = yield* db
+      .select({ raw: vacancyLocations.raw })
+      .from(vacancyLocations)
+      .where(eq(vacancyLocations.vacancyId, vacancyId))
+      .orderBy(vacancyLocations.position);
+    return rows.map((row) => row.raw);
+  },
+);
 
 export const vacancySkillsOf = Effect.fn('vacancySkillsOf')(function* (
   vacancyId: string,

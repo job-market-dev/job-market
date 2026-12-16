@@ -56,6 +56,8 @@ export type ProviderVacancyToParse = Pick<
   ProviderVacancy,
   | 'id'
   | 'status'
+  | 'vacancyId'
+  | 'contentHash'
   | 'url'
   | 'title'
   | 'locations'
@@ -73,9 +75,15 @@ export type ProviderVacancyToParse = Pick<
   readonly companyName: string;
 };
 
+type PendingProviderVacancy = {
+  readonly id: string;
+  readonly contentHash: string;
+};
+
 export type UpsertedProviderVacancies = {
   readonly inserted: number;
-  readonly pendingIds: readonly string[];
+  readonly changed: number;
+  readonly pending: readonly PendingProviderVacancy[];
 };
 
 export class ProviderVacancyAlreadyParsed extends Schema.TaggedError<ProviderVacancyAlreadyParsed>()(
