@@ -56,62 +56,62 @@
       {
         "object": "Effect",
         "property": "runCallback",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runCallbackWith",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runFork",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runForkWith",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runPromise",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runPromiseExit",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runPromiseExitWith",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runPromiseWith",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runSync",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runSyncExit",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runSyncExitWith",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
         "property": "runSyncWith",
-        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Effect», «Запуск»)."
+        "message": "Эффект запускает только runEffect из apps/web/src/runtime.ts (AGENTS.md, «Архитектура»)."
       },
       {
         "object": "Effect",
@@ -141,7 +141,7 @@
           },
           {
             "name": "@effect/sql-pg",
-            "message": "Пул базы один: Db из @job-market/database (AGENTS.md, раздел Effect)."
+            "message": "Пул базы один: Db из @job-market/database (AGENTS.md, «Архитектура»)."
           },
           {
             "name": "@effect/ai-anthropic",

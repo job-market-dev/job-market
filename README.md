@@ -20,7 +20,7 @@
 | `packages/oxfmt-config`      | общий стиль форматирования oxfmt — [AGENTS.md](packages/oxfmt-config/AGENTS.md) |
 | `evals`                      | заново даёт агенту смерженные задачи с разными настройками и сравнивает его код с эталоном — [README.md](evals/README.md), [AGENTS.md](evals/AGENTS.md) |
 
-Правила кода для всех пакетов (проверки, комментарии, Effect, логирование, тесты) — корневой [AGENTS.md](AGENTS.md); шаги процесса для агентов (открыть PR, ответить на ревью, завести issue, создать пакет) — [.claude/skills](.claude/skills). Как задачи проходят через доску, агентов и ревью — [docs/agents-workflow/README.md](docs/agents-workflow/README.md).
+Правила кода для всех пакетов (проверки, архитектура, комментарии, Effect, логирование, тесты) — корневой [AGENTS.md](AGENTS.md); шаги процесса для агентов (открыть PR, ответить на ревью, завести issue, создать пакет) — [.claude/skills](.claude/skills). Как задачи проходят через доску, агентов и ревью — [docs/agents-workflow/README.md](docs/agents-workflow/README.md).
 
 ## Разработка
 
