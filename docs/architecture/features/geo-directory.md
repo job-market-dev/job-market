@@ -5,6 +5,11 @@
 ## Сценарий
 
 ```mermaid
+---
+config:
+  sequence:
+    useMaxWidth: false
+---
 sequenceDiagram
   participant U as Пользователь
   participant P as page /geo

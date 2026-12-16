@@ -66,14 +66,19 @@ function checkHeadings(
 const MESSAGE =
   /^(\w+)\s*(-->>|->>|--\)|-\)|-->|->|--x|-x)[+-]?\s*(\w+)\s*:(.*)$/;
 
+function withoutFrontmatter(lines: readonly string[]): readonly string[] {
+  if (lines[0]?.trim() !== '---') return lines;
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
+  return end === -1 ? lines : lines.slice(end + 1);
+}
+
 function checkScenario(
   path: string,
   lines: readonly string[],
   errors: string[],
 ): void {
   const start = lines.findIndex((line) => line.trim() === '```mermaid');
-  const firstLine = lines
-    .slice(start + 1)
+  const firstLine = withoutFrontmatter(lines.slice(start + 1))
     .find((line) => line.trim() !== '')
     ?.trim();
   if (start === -1 || firstLine !== 'sequenceDiagram') {

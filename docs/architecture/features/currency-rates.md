@@ -5,6 +5,11 @@
 ## Сценарий
 
 ```mermaid
+---
+config:
+  sequence:
+    useMaxWidth: false
+---
 sequenceDiagram
   participant C as Vercel Cron
   participant R as route cron/currency-rates

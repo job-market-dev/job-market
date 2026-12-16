@@ -5,6 +5,11 @@ Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/
 ## Сценарий
 
 ```mermaid
+---
+config:
+  sequence:
+    useMaxWidth: false
+---
 sequenceDiagram
   participant C as Vercel Cron
   participant R as route cron/api-boards

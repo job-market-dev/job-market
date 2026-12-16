@@ -20,3 +20,6 @@ next-env.d.ts
 
 .pnpm-store/
 .vercel
+
+# сайт документации (zensical build)
+.site/

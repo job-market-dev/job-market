@@ -18,7 +18,7 @@
 
 ## Как поддерживать
 
-Правила для авторов — [AGENTS.md](AGENTS.md). Коротко:
+Правила для авторов — [docs/architecture/AGENTS.md](https://github.com/job-market-dev/job-market/blob/main/docs/architecture/AGENTS.md). Коротко:
 
 - `database.md` и карта пакетов в `map.md` генерируются: `pnpm docs:generate`. Руками их не правят.
 - Остальное пишется руками по одной форме. `pnpm check` проверяет, что сгенерированное совпадает с кодом

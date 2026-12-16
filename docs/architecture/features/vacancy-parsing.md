@@ -5,6 +5,11 @@
 ## Сценарий
 
 ```mermaid
+---
+config:
+  sequence:
+    useMaxWidth: false
+---
 sequenceDiagram
   participant R as route cron/api-boards
   participant J as runRawJobParsing
