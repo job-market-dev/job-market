@@ -1,0 +1,25 @@
+id = "35"
+issue = 34
+title = "Перейти на стандартный логгер Effect"
+base_sha = "7880e04c1ee474c4133ed92c20ed4f4c5624ecad"
+reference_sha = "0609fe3302fae59899216f00a2ae08475cae4c4e"
+timeout_minutes = 45
+hidden_tests = [
+  "apps/web/src/eval-hidden-log-probe.ts",
+  "apps/web/src/eval-hidden-logger.test.ts",
+]
+p2p = [
+  "packages/geo/scripts/countries-module.test.ts",
+  "packages/geo/scripts/download.test.ts",
+  "packages/geo/scripts/geo-data.test.ts",
+  "packages/geo/scripts/geonames.test.ts",
+  "packages/geo/scripts/manual-data.test.ts",
+  "packages/geo/scripts/manual.test.ts",
+  "packages/geo/scripts/sql.test.ts",
+  "packages/geo/src/format.test.ts",
+  "packages/geo/src/hierarchy.test.ts",
+  "packages/geo/src/normalize.test.ts",
+  "packages/geo/src/place.test.ts",
+  "packages/geo/src/resolve.test.ts",
+  "packages/geo/src/search.test.ts",
+]

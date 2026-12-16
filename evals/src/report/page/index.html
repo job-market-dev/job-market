@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Эвалы агента</title>
+    <link rel="stylesheet" href="vendor/diff2html.min.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a href="#" class="home">Эвалы агента</a>
+      <nav>
+        <a href="#" data-nav="table">Таблица</a>
+        <a href="#compare" data-nav="compare"
+          >Сравнить (<span id="compare-count">0</span>)</a
+        >
+        <a href="#labels" data-nav="labels">Оценки</a>
+      </nav>
+      <span id="run" class="muted"></span>
+    </header>
+    <main id="app"></main>
+    <script>
+      window.EVAL_TRIALS = {};
+    </script>
+    <script src="data/report.js"></script>
+    <script src="vendor/diff2html-ui.min.js"></script>
+    <script src="aggregate.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
