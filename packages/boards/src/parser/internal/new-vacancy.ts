@@ -1,10 +1,9 @@
-import { normalizeSalary } from '@job-market/vacancies';
-import type { LocatedPlaces, Salary, NewVacancy } from '@job-market/vacancies';
+import { Vacancies } from '@job-market/vacancies';
 
 import type { ProviderVacancyToParse } from '../../provider-vacancy/types.ts';
 import type { ModelVacancyFields } from './prompt.ts';
 
-type SalaryFields = typeof Salary.Type;
+type SalaryFields = typeof Vacancies.Salary.Type;
 type ModelAnswer = typeof ModelVacancyFields.Type;
 
 function providerSalaryOf(
@@ -25,14 +24,16 @@ function providerSalaryOf(
 function salaryOf(
   providerVacancy: ProviderVacancyToParse,
   answer: ModelAnswer,
-): Pick<NewVacancy, 'salarySource'> & {
+): Pick<Vacancies.NewVacancy, 'salarySource'> & {
   readonly salary: SalaryFields | null;
 } {
   const providerSalary = providerSalaryOf(providerVacancy);
   if (providerSalary !== undefined)
     return { salary: providerSalary, salarySource: 'provider' };
   const textSalary =
-    answer.salary === null ? undefined : normalizeSalary(answer.salary);
+    answer.salary === null
+      ? undefined
+      : Vacancies.normalizeSalary(answer.salary);
   if (textSalary !== undefined)
     return { salary: textSalary, salarySource: 'text' };
   return { salary: null, salarySource: null };
@@ -41,8 +42,7 @@ function salaryOf(
 export function newVacancyOf(
   providerVacancy: ProviderVacancyToParse,
   answer: ModelAnswer,
-  places: LocatedPlaces,
-): NewVacancy {
+): Vacancies.NewVacancy {
   const { salary, salarySource } = salaryOf(providerVacancy, answer);
   return {
     source: 'api',
@@ -51,7 +51,6 @@ export function newVacancyOf(
     postedAt: providerVacancy.publishedAt,
     expiresAt: providerVacancy.expiresAt,
     companyId: providerVacancy.companyId,
-    places,
     salarySource,
     sourceDescription: providerVacancy.content,
     fields: {

@@ -1,12 +1,9 @@
 import type { vacancyLocations } from '@job-market/database';
+import { resolvePlaces } from '@job-market/geo/server';
 import type { ResolvedPlace } from '@job-market/geo/server';
-import { Schema } from 'effect';
+import { Effect } from 'effect';
 
-import type { PlaceWords } from './vacancy-fields.ts';
-
-export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', {
-  cause: Schema.Defect(),
-}) {}
+import type { PlaceWords } from '../schemas.ts';
 
 type NewVacancyLocation = Omit<
   typeof vacancyLocations.$inferInsert,
@@ -19,7 +16,7 @@ export type LocatedPlaces = {
   readonly raws: readonly string[];
 };
 
-export type NamedPlace = {
+type NamedPlace = {
   readonly words: typeof PlaceWords.Type;
   readonly position: number;
 };
@@ -53,7 +50,7 @@ function locationOf(
   };
 }
 
-export function locatedPlacesOf(
+function locatedPlacesOf(
   named: readonly NamedPlace[],
   resolved: readonly ResolvedPlace[],
 ): LocatedPlaces {
@@ -72,3 +69,19 @@ export function locatedPlacesOf(
     raws: named.map(({ words }) => words.raw),
   };
 }
+
+export const locatePlaces = Effect.fn('locatePlaces')(function* (
+  places: readonly (typeof PlaceWords.Type)[],
+) {
+  const named = places.flatMap((words, position): NamedPlace[] =>
+    words.raw.trim() === '' ? [] : [{ words, position }],
+  );
+  const resolved = yield* resolvePlaces(
+    named.map(({ words }) => ({
+      country: words.country,
+      city: words.city,
+      region: words.region,
+    })),
+  );
+  return locatedPlacesOf(named, resolved);
+});

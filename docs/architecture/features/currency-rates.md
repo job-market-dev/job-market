@@ -13,7 +13,7 @@ config:
 sequenceDiagram
   participant C as Vercel Cron
   participant R as route cron/currency-rates
-  participant F as refreshCurrencyRates
+  participant F as CurrencyRates
   participant CF as CurrencyRateFetcher
   participant API as Currency API
   participant DB as Db
@@ -21,7 +21,7 @@ sequenceDiagram
   alt нет или неверный секрет
     R-->>C: 401
   else секрет верный
-    R->>+F: refreshCurrencyRates()
+    R->>+F: refresh()
     F->>CF: fetchUsdRates()
     CF->>API: GET currencies/usd.json, таймаут 30 с
     alt ответ 2xx по схеме
@@ -53,7 +53,7 @@ sequenceDiagram
 - **В таблицу пишется обратный курс.** API отдаёт единиц валюты за 1 USD, а строка хранит USD за единицу валюты — сколько долларов в одной единице.
 - **Берутся только коды из трёх строчных латинских букв с конечным курсом больше нуля.** Длинные тикеры криптовалют не примет `CHECK` таблицы, а трёхбуквенные (`btc`) проходят как валюта; код приводится к верхнему регистру.
 - **Дата строки — поле `date` ответа, а не день запуска.** Повторная загрузка за тот же день обновляет строки по `(date, currency)`, а не добавляет новые.
-- **Сбой не трогает таблицу.** Ответ разбирается `Schema` целиком до записи, запись — один upsert; ответ не 2xx или дольше 30 с — тоже сбой. Вакансии тогда берут последний прежний курс (`latestUsdRate`).
+- **Сбой не трогает таблицу.** Ответ разбирается `Schema` целиком до записи, запись — один upsert; ответ не 2xx или дольше 30 с — тоже сбой. Вакансии тогда берут последний прежний курс (`CurrencyRates.latestUsd`).
 - **Пустой список курсов — не сбой.** В базу запроса нет, роут отвечает 200 с `currencies: 0`.
 - **Старые курсы не удаляются, записанные вилки не пересчитываются.** USD за месяц у вакансии считается один раз при её записи.
 

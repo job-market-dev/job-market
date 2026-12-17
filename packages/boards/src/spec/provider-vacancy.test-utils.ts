@@ -11,7 +11,6 @@ import {
   vacancySkills,
 } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
-import type { LocatedPlaces } from '@job-market/vacancies';
 import { and, eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
@@ -92,12 +91,6 @@ export function modelAnswer(
   };
 }
 
-export const noPlaces: LocatedPlaces = {
-  locations: [],
-  isRemoteFromAnywhere: false,
-  raws: [],
-};
-
 type TestBoardSchedule = {
   readonly enabled?: boolean;
   readonly nextRunAt?: Date;
@@ -150,12 +143,12 @@ export const createBoardWithVacancies = Effect.fn('createBoardWithVacancies')(
 export const extractLinkedByParallelRun = Effect.fn(
   'extractLinkedByParallelRun',
 )(function* () {
-  const vacancyService = yield* Vacancies;
+  const vacancyService = yield* Vacancies.Vacancies;
   const providerVacancyService = yield* ProviderVacancies;
   return (providerVacancy: ProviderVacancyToParse) =>
     Effect.gen(function* () {
       const vacancyId = yield* vacancyService.save(
-        newVacancyOf(providerVacancy, modelAnswer(), noPlaces),
+        newVacancyOf(providerVacancy, modelAnswer()),
         providerVacancy.vacancyId,
       );
       yield* providerVacancyService.link(providerVacancy.id, vacancyId);

@@ -1,6 +1,5 @@
 import { Db } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
-import type { NewVacancy } from '@job-market/vacancies';
 import { Cause, Effect, Result } from 'effect';
 import { AiError } from 'effect/ai';
 
@@ -24,12 +23,12 @@ function failsOnlyThisProviderVacancy(
 export const parse = Effect.gen(function* () {
   const db = yield* Db;
   const providerVacancies = yield* ProviderVacancies;
-  const vacancies = yield* Vacancies;
+  const vacancies = yield* Vacancies.Vacancies;
   const extractor = yield* Extractor;
 
   const saveAndLink = Effect.fn('Parser.saveAndLink')(function* (
     providerVacancy: ProviderVacancyToParse,
-    newVacancy: NewVacancy,
+    newVacancy: Vacancies.NewVacancy,
   ) {
     const linkedVacancyId = yield* providerVacancies.lockToLink(
       providerVacancy.id,
@@ -66,8 +65,7 @@ export const parse = Effect.gen(function* () {
       return (marked ? 'failed' : 'skipped') satisfies ParseReport;
     }
 
-    const places = yield* vacancies.locatePlaces(answer.success.places);
-    const newVacancy = newVacancyOf(providerVacancy, answer.success, places);
+    const newVacancy = newVacancyOf(providerVacancy, answer.success);
 
     return yield* db
       .transaction(() => saveAndLink(providerVacancy, newVacancy))

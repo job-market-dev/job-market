@@ -1,26 +1,11 @@
-import type { vacancies } from '@job-market/database';
-import type { SalarySource, VacancySource } from '@job-market/database/values';
+import type * as database from '@job-market/database';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import type { PgInsertValue } from 'drizzle-orm/pg-core';
 
+import type { NewVacancy } from '../types.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
-import { salaryMonthUsd } from './salary-month-usd.ts';
-import type { VacancyFields } from './vacancy-fields.ts';
-import type { LocatedPlaces } from './vacancy-places.ts';
-
-export type NewVacancy = {
-  readonly source: VacancySource;
-  readonly sourceUrl: string;
-  readonly sourceName: string;
-  readonly postedAt: Date;
-  readonly expiresAt: Date | null;
-  readonly companyId: string | null;
-  readonly places: LocatedPlaces;
-  readonly salarySource: SalarySource | null;
-  readonly sourceDescription: string;
-  readonly fields: typeof VacancyFields.Type;
-};
+import type { LocatedPlaces } from './places.ts';
+import type { SalaryMonthUsd } from './salary.ts';
 
 type SearchWeight = 'A' | 'B' | 'C' | 'D';
 
@@ -28,7 +13,7 @@ function weightedText(text: string, weight: SearchWeight): SQL {
   return sql`setweight(to_tsvector('russian'::regconfig, ${text}::text) || to_tsvector('english'::regconfig, ${text}::text), ${sql.raw(`'${weight}'`)})`;
 }
 
-function searchVectorOf(newVacancy: NewVacancy): SQL {
+export function searchVectorOf(newVacancy: NewVacancy): SQL {
   const { fields } = newVacancy;
   const described = [
     fields.summary,
@@ -48,13 +33,13 @@ function searchVectorOf(newVacancy: NewVacancy): SQL {
   );
 }
 
-export function vacancyColumnsOf(
+export function newVacancyOf(
   newVacancy: NewVacancy,
+  places: LocatedPlaces,
   occupationId: string,
-  storedUsdRate: number | undefined,
-): PgInsertValue<typeof vacancies> {
+  monthUsd: SalaryMonthUsd,
+): Omit<database.NewVacancy, 'searchVector'> {
   const { fields } = newVacancy;
-  const monthUsd = salaryMonthUsd(fields.salary, storedUsdRate);
   return {
     source: newVacancy.source,
     sourceUrl: newVacancy.sourceUrl,
@@ -73,8 +58,8 @@ export function vacancyColumnsOf(
     companyUrl: fields.companyUrl,
     hiringParty: fields.hiringParty,
     workplace: fields.workplace,
-    isRemoteFromAnywhere: newVacancy.places.isRemoteFromAnywhere,
-    locations: [...newVacancy.places.raws],
+    isRemoteFromAnywhere: places.isRemoteFromAnywhere,
+    locations: [...places.raws],
     workHours: [...fields.workHours],
     contractTypes: [...fields.contractTypes],
     salaryMin: fields.salary?.min ?? null,
@@ -95,6 +80,5 @@ export function vacancyColumnsOf(
     responsibilities: [...fields.responsibilities],
     requirements: [...fields.requirements],
     benefits: [...fields.benefits],
-    searchVector: searchVectorOf(newVacancy),
   };
 }

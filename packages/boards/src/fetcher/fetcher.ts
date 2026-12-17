@@ -23,7 +23,7 @@ export class Fetcher extends Context.Service<Fetcher>()(
       FetchHttpClient.layer,
       Db.layer,
       ProviderVacancies.layer,
-      Vacancies.layer,
+      Vacancies.Vacancies.layer,
     ]),
   );
 }

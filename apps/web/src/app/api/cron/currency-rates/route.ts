@@ -1,16 +1,15 @@
-import { Db } from '@job-market/database';
-import {
-  CurrencyRateFetcher,
-  refreshCurrencyRates,
-} from '@job-market/vacancies';
-import { Layer } from 'effect';
+import { Vacancies } from '@job-market/vacancies';
+import { Effect } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
 import { hasCronSecret } from '../cron-secret.ts';
 
-const cronRuntime = runtimeFor(
-  Layer.mergeAll(CurrencyRateFetcher.layer, Db.layer),
-);
+const cronRuntime = runtimeFor(Vacancies.CurrencyRates.layer);
+
+const refreshCurrencyRates = Effect.fn('refreshCurrencyRates')(function* () {
+  const currencyRates = yield* Vacancies.CurrencyRates;
+  return yield* currencyRates.refresh();
+});
 
 export async function GET(request: Request): Promise<Response> {
   if (!hasCronSecret(request))

@@ -8,7 +8,7 @@ import { HttpClient, HttpClientResponse } from 'effect/http';
 import { CurrencyRateFetcher } from '../currency-rate-fetcher.ts';
 
 const fixture = await readFile(
-  new URL('../../fixtures/currency-api-usd.json', import.meta.url),
+  new URL('../../../fixtures/currency-api-usd.json', import.meta.url),
   'utf8',
 );
 

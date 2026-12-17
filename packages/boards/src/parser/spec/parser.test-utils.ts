@@ -1,8 +1,7 @@
-import { Vacancies } from '@job-market/vacancies';
 import { Effect, Layer } from 'effect';
 
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
-import { pollBoard } from '../../spec/poll.test-utils.ts';
+import { pollBoard, testVacancies } from '../../spec/poll.test-utils.ts';
 import type { greenhouseJob } from '../../spec/poll.test-utils.ts';
 import {
   modelAnswer,
@@ -15,7 +14,7 @@ type Extract = Parameters<typeof Extractor.of>[0]['extract'];
 
 export const tables = Layer.mergeAll(
   ProviderVacancies.layerWithoutDependencies,
-  Vacancies.layerWithoutDependencies,
+  testVacancies,
 );
 
 export function parse(providerVacancyId: string, extract: Extract) {

@@ -1,4 +1,8 @@
-import type { NewVacancy } from '../new-vacancy.ts';
+import { Layer } from 'effect';
+
+import { currencyRatesWithoutApi } from '../../spec/currency-rates.test-utils.ts';
+import type { NewVacancy } from '../types.ts';
+import { Vacancies } from '../vacancies.ts';
 
 export const newVacancy: NewVacancy = {
   source: 'api',
@@ -7,7 +11,6 @@ export const newVacancy: NewVacancy = {
   postedAt: new Date('2026-12-01T10:00:00Z'),
   expiresAt: null,
   companyId: null,
-  places: { locations: [], isRemoteFromAnywhere: false, raws: [] },
   salarySource: null,
   sourceDescription: 'We use Kubernetes every day.',
   fields: {
@@ -37,3 +40,7 @@ export const newVacancy: NewVacancy = {
     skills: [{ raw: 'Terraform', required: true }],
   },
 };
+
+export const testVacancies = Vacancies.layerWithoutDependencies.pipe(
+  Layer.provide(currencyRatesWithoutApi),
+);

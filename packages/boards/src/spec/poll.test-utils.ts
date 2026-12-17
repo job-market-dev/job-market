@@ -12,6 +12,21 @@ import type { ModelVacancyFields } from '../parser/internal/prompt.ts';
 import { Queue } from '../parser/queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 
+export const testVacancies = Vacancies.Vacancies.layerWithoutDependencies.pipe(
+  Layer.provide(
+    Vacancies.CurrencyRates.layerWithoutDependencies.pipe(
+      Layer.provide(
+        Layer.succeed(
+          Vacancies.CurrencyRateFetcher,
+          Vacancies.CurrencyRateFetcher.of({
+            fetchUsdRates: () => Effect.die('Тесты не загружают курсы'),
+          }),
+        ),
+      ),
+    ),
+  ),
+);
+
 type GreenhouseJobJson = {
   readonly id: number;
   readonly absolute_url: string;
@@ -77,7 +92,7 @@ export function recordingQueue() {
 export function runFetcher<R>(
   board: Board,
   dependencies: Layer.Layer<
-    HttpClient.HttpClient | ProviderVacancies | Vacancies | Queue,
+    HttpClient.HttpClient | ProviderVacancies | Vacancies.Vacancies | Queue,
     never,
     R
   >,
@@ -109,7 +124,7 @@ export const pollBoardResponding = Effect.fn('pollBoardResponding')(function* (
     Layer.mergeAll(
       provider,
       ProviderVacancies.layerWithoutDependencies,
-      Vacancies.layerWithoutDependencies,
+      testVacancies,
       queue,
     ),
   );

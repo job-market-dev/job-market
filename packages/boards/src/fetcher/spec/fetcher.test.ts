@@ -67,10 +67,11 @@ describe('Fetcher.run', () => {
       }),
     );
     const vacancies = Layer.succeed(
-      Vacancies,
-      Vacancies.of({
+      Vacancies.Vacancies,
+      Vacancies.Vacancies.of({
         loadOccupationLeaves: () => Effect.die('not used'),
-        locatePlaces: () => Effect.die('not used'),
+        list: () => Effect.die('not used'),
+        facets: () => Effect.die('not used'),
         save: () => Effect.die('not used'),
         close: (vacancyIds, reason) =>
           Effect.sync(() => {

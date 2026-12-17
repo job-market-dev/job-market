@@ -2,18 +2,14 @@ import { Db, occupations } from '@job-market/database';
 import type { Occupation } from '@job-market/database';
 import { Effect } from 'effect';
 
+import type { OccupationLeaf } from '../types.ts';
+
 const UNSORTED_OCCUPATION_ID = 'root';
 
 export type OccupationNode = Pick<
   Occupation,
   'id' | 'parentId' | 'name' | 'description' | 'archivedAt'
 >;
-
-export type OccupationLeaf = {
-  readonly id: string;
-  readonly path: readonly string[];
-  readonly description: string;
-};
 
 function leafNodesOf(
   nodes: readonly OccupationNode[],
@@ -61,7 +57,7 @@ export function resolvedOccupationId(
   );
 }
 
-const loadOccupations = Effect.fn('loadOccupations')(function* () {
+export const loadOccupations = Effect.fn('loadOccupations')(function* () {
   const db = yield* Db;
   return yield* db
     .select({
@@ -73,12 +69,6 @@ const loadOccupations = Effect.fn('loadOccupations')(function* () {
     })
     .from(occupations);
 });
-
-export const loadOccupationLeaves = Effect.fn('loadOccupationLeaves')(
-  function* () {
-    return occupationLeavesOf(yield* loadOccupations());
-  },
-);
 
 export const resolveOccupation = Effect.fn('resolveOccupation')(function* (
   occupationId: string | null,

@@ -22,7 +22,7 @@ export class Parser extends Context.Service<Parser>()(
     Layer.provide([
       Db.layer,
       ProviderVacancies.layer,
-      Vacancies.layer,
+      Vacancies.Vacancies.layer,
       Extractor.layer,
     ]),
   );

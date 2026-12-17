@@ -16,7 +16,7 @@ export const run = Effect.gen(function* () {
   const client = yield* HttpClient.HttpClient;
   const db = yield* Db;
   const providerVacancies = yield* ProviderVacancies;
-  const vacancies = yield* Vacancies;
+  const vacancies = yield* Vacancies.Vacancies;
   const queue = yield* Queue;
 
   const record = Effect.fn('Fetcher.record')(function* (

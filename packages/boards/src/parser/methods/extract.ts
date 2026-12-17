@@ -1,4 +1,4 @@
-import type { OccupationLeaf } from '@job-market/vacancies';
+import type { Vacancies } from '@job-market/vacancies';
 import { Duration, Effect } from 'effect';
 import { LanguageModel, Prompt } from 'effect/ai';
 
@@ -15,7 +15,7 @@ export const extract = Effect.gen(function* () {
   const model = yield* LanguageModel.LanguageModel;
   return Effect.fn('Extractor.extract')(function* (
     providerVacancy: ProviderVacancyToParse,
-    occupationLeaves: readonly OccupationLeaf[],
+    occupationLeaves: readonly Vacancies.OccupationLeaf[],
   ) {
     const { value } = yield* model.generateObject({
       objectName: 'vacancy',

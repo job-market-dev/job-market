@@ -4,7 +4,6 @@ import { describe, test } from 'node:test';
 import {
   providerVacancyToParse,
   modelAnswer,
-  noPlaces,
 } from '../../spec/provider-vacancy.test-utils.ts';
 import { newVacancyOf } from '../internal/new-vacancy.ts';
 
@@ -12,7 +11,7 @@ describe('newVacancyOf', () => {
   test('takes the source, the title and the company from the provider vacancy, not from the model', () => {
     const providerVacancy = providerVacancyToParse();
 
-    const newVacancy = newVacancyOf(providerVacancy, modelAnswer(), noPlaces);
+    const newVacancy = newVacancyOf(providerVacancy, modelAnswer());
 
     assert.equal(newVacancy.source, 'api');
     assert.equal(newVacancy.sourceUrl, providerVacancy.url);
@@ -20,7 +19,6 @@ describe('newVacancyOf', () => {
     assert.equal(newVacancy.postedAt, providerVacancy.publishedAt);
     assert.equal(newVacancy.expiresAt, providerVacancy.expiresAt);
     assert.equal(newVacancy.companyId, providerVacancy.companyId);
-    assert.equal(newVacancy.places, noPlaces);
     assert.equal(newVacancy.sourceDescription, providerVacancy.content);
     assert.equal(newVacancy.fields.title, providerVacancy.title);
     assert.equal(newVacancy.fields.company, 'Airbnb');
@@ -32,13 +30,11 @@ describe('newVacancyOf', () => {
       newVacancyOf(
         providerVacancyToParse({ workplace: 'onsite' }),
         modelAnswer(),
-        noPlaces,
       ).fields.workplace,
       'onsite',
     );
     assert.equal(
-      newVacancyOf(providerVacancyToParse(), modelAnswer(), noPlaces).fields
-        .workplace,
+      newVacancyOf(providerVacancyToParse(), modelAnswer()).fields.workplace,
       'remote',
     );
   });
@@ -52,7 +48,6 @@ describe('newVacancyOf', () => {
         salaryPeriod: 'year',
       }),
       modelAnswer(),
-      noPlaces,
     );
 
     assert.equal(newVacancy.salarySource, 'provider');
@@ -67,11 +62,7 @@ describe('newVacancyOf', () => {
   });
 
   test('a salary of the model is normalized and has the source text', () => {
-    const newVacancy = newVacancyOf(
-      providerVacancyToParse(),
-      modelAnswer(),
-      noPlaces,
-    );
+    const newVacancy = newVacancyOf(providerVacancyToParse(), modelAnswer());
 
     assert.equal(newVacancy.salarySource, 'text');
     assert.equal(newVacancy.fields.salary?.currency, 'USD');
@@ -92,7 +83,6 @@ describe('newVacancyOf', () => {
       const newVacancy = newVacancyOf(
         providerVacancyToParse(),
         modelAnswer({ salary }),
-        noPlaces,
       );
       assert.equal(newVacancy.fields.salary, null);
       assert.equal(newVacancy.salarySource, null);
