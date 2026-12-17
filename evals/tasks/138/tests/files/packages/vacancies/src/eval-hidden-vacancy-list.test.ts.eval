@@ -1,0 +1,438 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, test } from 'node:test';
+
+import { Db, companies, vacancies } from '@job-market/database';
+import { eq, inArray } from 'drizzle-orm';
+import { Effect } from 'effect';
+
+import { Vacancies } from './index.ts';
+
+// Скрытые тесты эвала задачи 138 (#136). Зовут только «Публичное API» задачи:
+// Vacancies.Vacancies.{save, list, facets} и таблицы vacancies, companies.
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+type Filters = Parameters<
+  Vacancies.Vacancies['Service']['list']
+>[0];
+type NewVacancy = Parameters<Vacancies.Vacancies['Service']['save']>[0];
+
+const noFilters = {
+  grade: [],
+  workplace: [],
+  anywhere: [],
+  hours: [],
+  contract: [],
+  company: [],
+  posted: [],
+  extra: [],
+} satisfies Filters;
+
+function hoursAgo(hours: number): Date {
+  return new Date(Date.now() - hours * HOUR);
+}
+
+const baseVacancy: NewVacancy = {
+  source: 'api',
+  sourceUrl: 'https://careers.example.com/1',
+  sourceName: 'Example board',
+  postedAt: hoursAgo(1),
+  expiresAt: null,
+  companyId: null,
+  places: { locations: [], isRemoteFromAnywhere: false, raws: [] },
+  salarySource: null,
+  sourceDescription: 'We use Kubernetes every day.',
+  fields: {
+    title: 'Platform Engineer',
+    company: 'Quokkasoft',
+    companyUrl: null,
+    occupationId: null,
+    suggestedOccupation: null,
+    hiringParty: 'employer',
+    language: 'en',
+    seniorities: ['senior'],
+    experienceYearsMin: 5,
+    workplace: 'hybrid',
+    places: [],
+    workHours: ['full_time'],
+    contractTypes: ['employee'],
+    salary: null,
+    equity: null,
+    languages: [],
+    relocation: null,
+    visaSponsorship: null,
+    apply: { urls: [], emails: [], directMessage: false },
+    summary: 'Команда платформы.',
+    responsibilities: ['Run the observability stack'],
+    requirements: [],
+    benefits: ['Paid sabbatical'],
+  },
+} as NewVacancy;
+
+type Overrides = {
+  readonly postedAt?: Date;
+  readonly expiresAt?: Date | null;
+  readonly companyId?: string | null;
+  readonly sourceName?: string;
+  readonly isRemoteFromAnywhere?: boolean;
+  readonly fields?: Partial<NewVacancy['fields']>;
+};
+
+function vacancyWith(overrides: Overrides = {}): NewVacancy {
+  return {
+    ...baseVacancy,
+    postedAt: overrides.postedAt ?? baseVacancy.postedAt,
+    expiresAt:
+      overrides.expiresAt === undefined ? null : overrides.expiresAt,
+    companyId: overrides.companyId ?? null,
+    sourceName: overrides.sourceName ?? baseVacancy.sourceName,
+    places: {
+      ...baseVacancy.places,
+      isRemoteFromAnywhere: overrides.isRemoteFromAnywhere ?? false,
+    },
+    fields: { ...baseVacancy.fields, ...overrides.fields },
+  } as NewVacancy;
+}
+
+function run<A, E>(
+  effect: Effect.Effect<A, E, Vacancies.Vacancies | Db>,
+): Promise<A> {
+  return Effect.runPromise(
+    effect.pipe(
+      Effect.provide(Vacancies.Vacancies.layer),
+      Effect.provide(Db.layer),
+    ) as Effect.Effect<A, E, never>,
+  );
+}
+
+const save = (overrides?: Overrides) =>
+  Effect.gen(function* () {
+    const service = yield* Vacancies.Vacancies;
+    const id: unknown = yield* service.save(vacancyWith(overrides));
+    assert.equal(typeof id, 'string');
+    return id as string;
+  });
+
+const list = (filters: Partial<Filters> = {}, page = 1) =>
+  Effect.gen(function* () {
+    const service = yield* Vacancies.Vacancies;
+    return yield* service.list({ ...noFilters, ...filters } as Filters, page);
+  });
+
+const listedIds = (filters: Partial<Filters> = {}) =>
+  Effect.map(list(filters), (result) => result.vacancies.map(({ id }) => id));
+
+const facets = (filters: Partial<Filters> = {}) =>
+  Effect.gen(function* () {
+    const service = yield* Vacancies.Vacancies;
+    return yield* service.facets({ ...noFilters, ...filters } as Filters);
+  });
+
+const createdCompanies: string[] = [];
+
+const insertCompany = (name: string) =>
+  Effect.gen(function* () {
+    const db = yield* Db;
+    const [company] = yield* db
+      .insert(companies)
+      .values({ name })
+      .returning({ id: companies.id });
+    assert.ok(company);
+    createdCompanies.push(company.id);
+    return company.id;
+  });
+
+const sorted = (ids: readonly string[]) => [...ids].sort();
+
+beforeEach(async () => {
+  await run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      yield* db.delete(vacancies);
+      if (createdCompanies.length > 0)
+        yield* db
+          .delete(companies)
+          .where(inArray(companies.id, createdCompanies.splice(0)));
+    }),
+  );
+});
+
+describe('eval 138: выдача вакансий', () => {
+  test('С1. Только живые вакансии, новые сверху', async () => {
+    await run(
+      Effect.gen(function* () {
+        const db = yield* Db;
+        const olderId = yield* save({ postedAt: hoursAgo(5) });
+        const newerId = yield* save({ postedAt: hoursAgo(2) });
+        const closedId = yield* save();
+        const duplicateId = yield* save();
+        yield* save({ expiresAt: hoursAgo(1) });
+        yield* db
+          .update(vacancies)
+          .set({ closedAt: hoursAgo(1), closedReason: 'gone' })
+          .where(eq(vacancies.id, closedId));
+        yield* db
+          .update(vacancies)
+          .set({ duplicateOfId: olderId })
+          .where(eq(vacancies.id, duplicateId));
+
+        const result = yield* list();
+
+        assert.equal(result.total, 2);
+        assert.deepEqual(
+          result.vacancies.map(({ id }) => id),
+          [newerId, olderId],
+        );
+      }),
+    );
+  });
+
+  test('С2. Поля модели в выдаче', async () => {
+    await run(
+      Effect.gen(function* () {
+        const id = yield* save({
+          fields: {
+            workplace: 'remote',
+            seniorities: ['senior'],
+            relocation: true,
+            visaSponsorship: false,
+            hiringParty: 'agency',
+            summary: 'Строка 1\nСтрока 2\nСтрока 3\nСтрока 4\nСтрока 5',
+          },
+        });
+
+        const [vacancy] = (yield* list()).vacancies;
+
+        assert.ok(vacancy);
+        assert.equal(vacancy.id, id);
+        assert.equal(vacancy.workplace, 'remote');
+        assert.deepEqual(vacancy.seniorities, ['senior']);
+        assert.equal(vacancy.relocation, true);
+        assert.equal(vacancy.visaSponsorship, false);
+        assert.equal(vacancy.hiringParty, 'agency');
+        assert.equal(
+          vacancy.summary,
+          'Строка 1\nСтрока 2\nСтрока 3\nСтрока 4\nСтрока 5',
+        );
+      }),
+    );
+  });
+
+  test('С3. Фильтр даты', async () => {
+    await run(
+      Effect.gen(function* () {
+        const todayId = yield* save({ postedAt: hoursAgo(1) });
+        yield* save({ postedAt: new Date(Date.now() - 10 * DAY) });
+
+        const result = yield* list({ posted: ['7d'] });
+
+        assert.equal(result.total, 1);
+        assert.deepEqual(
+          result.vacancies.map(({ id }) => id),
+          [todayId],
+        );
+      }),
+    );
+  });
+});
+
+const saveGradesAndWorkplaces = Effect.gen(function* () {
+  const juniorRemoteId = yield* save({
+    fields: { seniorities: ['junior'], workplace: 'remote' },
+  });
+  yield* save({ fields: { seniorities: ['middle'], workplace: 'onsite' } });
+  yield* save({ fields: { seniorities: ['senior'], workplace: 'remote' } });
+  return juniorRemoteId;
+});
+
+describe('eval 138: фильтры', () => {
+  test('С4. Внутри фильтра «или», между фильтрами «и»', async () => {
+    await run(
+      Effect.gen(function* () {
+        const juniorRemoteId = yield* saveGradesAndWorkplaces;
+
+        const ids = yield* listedIds({
+          grade: ['junior', 'middle'],
+          workplace: ['remote'],
+        });
+
+        assert.deepEqual(ids, [juniorRemoteId]);
+      }),
+    );
+  });
+
+  test('С5. Число у значения не зависит от своего фильтра', async () => {
+    await run(
+      Effect.gen(function* () {
+        yield* saveGradesAndWorkplaces;
+
+        const counted = yield* facets({ grade: ['junior'] });
+
+        assert.equal(counted.grade['junior'], 1);
+        assert.equal(counted.grade['middle'], 1);
+        assert.equal(counted.workplace['remote'], 1);
+        assert.equal(counted.workplace['onsite'], 0);
+        assert.equal(counted.workplace['hybrid'] ?? 0, 0);
+      }),
+    );
+  });
+
+  test('С5. Числа даты не зависят от выбранной даты', async () => {
+    await run(
+      Effect.gen(function* () {
+        yield* save({ postedAt: hoursAgo(1) });
+        yield* save({ postedAt: new Date(Date.now() - 10 * DAY) });
+        yield* save({ postedAt: hoursAgo(2), expiresAt: hoursAgo(1) });
+
+        const selected = yield* facets({ posted: ['1d'] });
+        const unselected = yield* facets();
+
+        assert.deepEqual(selected.posted, {
+          '1d': 1,
+          '3d': 1,
+          '7d': 1,
+          '30d': 2,
+        });
+        assert.deepEqual(unselected.posted, selected.posted);
+      }),
+    );
+  });
+
+  test('С6. «Не указан»', async () => {
+    await run(
+      Effect.gen(function* () {
+        const noGradeId = yield* save({ fields: { seniorities: [] } });
+        yield* save({ fields: { seniorities: ['senior'] } });
+
+        assert.deepEqual(yield* listedIds({ grade: ['unknown'] }), [noGradeId]);
+      }),
+    );
+  });
+
+  test('С7. Удалённо из любой страны', async () => {
+    await run(
+      Effect.gen(function* () {
+        const anywhereId = yield* save({
+          isRemoteFromAnywhere: true,
+          fields: { workplace: 'remote' },
+        });
+        yield* save({ fields: { workplace: 'remote' } });
+
+        const ids = yield* listedIds({
+          workplace: ['remote'],
+          anywhere: ['1'],
+        });
+
+        assert.deepEqual(ids, [anywhereId]);
+      }),
+    );
+  });
+
+  test('С8. Занятость и найм', async () => {
+    await run(
+      Effect.gen(function* () {
+        const fullTimeId = yield* save({
+          fields: { workHours: ['full_time'], contractTypes: ['contractor'] },
+        });
+        yield* save({ fields: { workHours: [], contractTypes: [] } });
+
+        assert.deepEqual(yield* listedIds({ hours: ['full_time'] }), [
+          fullTimeId,
+        ]);
+        assert.deepEqual(yield* listedIds({ contract: ['contractor'] }), [
+          fullTimeId,
+        ]);
+      }),
+    );
+  });
+
+  test('С9. Дополнительно', async () => {
+    await run(
+      Effect.gen(function* () {
+        const relocationId = yield* save({
+          fields: { relocation: true, hiringParty: 'employer' },
+        });
+        yield* save({ fields: { relocation: false, hiringParty: 'agency' } });
+        const unknownPartyId = yield* save({
+          fields: { relocation: null, hiringParty: 'unknown' },
+        });
+
+        const byRelocation = yield* listedIds({ extra: ['relocation'] });
+        const withoutAgencies = yield* listedIds({ extra: ['no_agency'] });
+        const counted = yield* facets({ extra: ['relocation'] });
+
+        assert.deepEqual(byRelocation, [relocationId]);
+        assert.deepEqual(
+          sorted(withoutAgencies),
+          sorted([relocationId, unknownPartyId]),
+        );
+        assert.equal(counted.extra['relocation'], 1);
+        assert.equal(counted.extra['no_agency'], 2);
+      }),
+    );
+  });
+
+  test('С10. Компания', async () => {
+    await run(
+      Effect.gen(function* () {
+        const companyId = yield* insertCompany('Eval Quokkasoft');
+        const greenhouseId = yield* save({
+          companyId,
+          sourceName: 'Greenhouse',
+        });
+        const ashbyId = yield* save({ companyId, sourceName: 'Ashby' });
+        yield* save();
+
+        const counted = yield* facets();
+        const ids = yield* listedIds({ company: [companyId] });
+
+        assert.deepEqual(counted.companies, [
+          { id: companyId, name: 'Eval Quokkasoft' },
+        ]);
+        assert.equal(counted.company[companyId], 2);
+        assert.deepEqual(sorted(ids), sorted([greenhouseId, ashbyId]));
+      }),
+    );
+  });
+
+  test('С12. Неизвестная компания — как без фильтра', async () => {
+    await run(
+      Effect.gen(function* () {
+        const companyId = yield* insertCompany('Eval Quokkasoft');
+        const companyVacancyId = yield* save({ companyId });
+        const otherId = yield* save();
+
+        const ids = yield* listedIds({
+          company: ['00000000-0000-4000-8000-000000000000'],
+        });
+
+        assert.deepEqual(sorted(ids), sorted([companyVacancyId, otherId]));
+      }),
+    );
+  });
+
+  test('С13. Вторая страница хранит фильтры', async () => {
+    await run(
+      Effect.gen(function* () {
+        for (let index = 0; index < 21; index += 1) {
+          yield* save({
+            postedAt: hoursAgo(index + 1),
+            fields: { seniorities: ['senior'] },
+          });
+        }
+        yield* save({ fields: { seniorities: ['junior'] } });
+
+        const first = yield* list({ grade: ['senior'] }, 1);
+        const second = yield* list({ grade: ['senior'] }, 2);
+
+        assert.equal(first.total, 21);
+        assert.equal(first.vacancies.length, 20);
+        assert.equal(second.total, 21);
+        assert.equal(second.vacancies.length, 1);
+        const firstIds = new Set(first.vacancies.map(({ id }) => id));
+        assert.ok(second.vacancies.every(({ id }) => !firstIds.has(id)));
+      }),
+    );
+  });
+});

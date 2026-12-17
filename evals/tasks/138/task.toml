@@ -1,0 +1,48 @@
+id = "138"
+issue = 136
+title = "Выдача и фильтры вакансий"
+base_sha = "752321c00eaf4a3cf3b45aa7f2e4cc6a9de50d53"
+reference_sha = "37349374df181f5c54b457f31c5c830528428d82"
+timeout_minutes = 120
+hidden_tests = [
+  "packages/vacancies/src/eval-hidden-vacancy-list.test.ts",
+  "apps/web/src/eval-hidden-vacancy-filters-url.test.ts",
+]
+p2p = [
+  "evals/src/report/spec/aggregate.test.ts",
+  "evals/src/report/spec/report.test.ts",
+  "evals/src/spec/config.test.ts",
+  "evals/src/spec/grade.test.ts",
+  "evals/src/spec/judge.test.ts",
+  "evals/src/spec/plan.test.ts",
+  "evals/src/spec/prepare.test.ts",
+  "evals/src/spec/run-agent.test.ts",
+  "evals/src/spec/run-tests.test.ts",
+  "evals/src/spec/store.test.ts",
+  "evals/src/spec/task.test.ts",
+  "evals/src/spec/validate.test.ts",
+  "evals/src/spec/verdict.test.ts",
+  "packages/boards/src/board/spec/boards.test.ts",
+  "packages/boards/src/fetcher/spec/fetcher.test.ts",
+  "packages/boards/src/fetcher/spec/providers.test.ts",
+  "packages/boards/src/parser/spec/extractor.test.ts",
+  "packages/boards/src/parser/spec/new-vacancy.test.ts",
+  "packages/boards/src/provider-vacancy/spec/provider-vacancies.test.ts",
+  "packages/boards/src/scheduler/spec/scheduler.test.ts",
+  "packages/geo/scripts/spec/countries-module.test.ts",
+  "packages/geo/scripts/spec/download.test.ts",
+  "packages/geo/scripts/spec/geo-data.test.ts",
+  "packages/geo/scripts/spec/geonames.test.ts",
+  "packages/geo/scripts/spec/manual-data.test.ts",
+  "packages/geo/scripts/spec/manual.test.ts",
+  "packages/geo/scripts/spec/sql.test.ts",
+  "packages/geo/src/spec/format.test.ts",
+  "packages/geo/src/spec/hierarchy.test.ts",
+  "packages/geo/src/spec/normalize.test.ts",
+  "packages/geo/src/spec/place.test.ts",
+  "packages/geo/src/spec/resolve.test.ts",
+  "packages/geo/src/spec/search.test.ts",
+  "scripts/docs/spec/feature-review.test.ts",
+  "scripts/docs/spec/reach.test.ts",
+  "scripts/docs/spec/structure.test.ts",
+]
