@@ -9,14 +9,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  review:
+  pages:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
-      pull-requests: read
-      id-token: write
+    outputs:
+      pages: ${{ steps.affected.outputs.pages }}
+      skip: ${{ steps.affected.outputs.skip }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,18 +36,57 @@ jobs:
         run: |
           pnpm --silent docs:affected --base "$BASE"
           pnpm --silent docs:affected --base "$BASE" --json > "$RUNNER_TEMP/affected.json"
-          node scripts/docs/review-items.ts --affected "$RUNNER_TEMP/affected.json" --out "$RUNNER_TEMP/review-items.json"
-          if [ "$(jq length "$RUNNER_TEMP/affected.json")" = "0" ]; then
+          node scripts/docs/review-items.ts --affected "$RUNNER_TEMP/affected.json" --out review-items.json
+          if [ "$(jq length review-items.json)" = "0" ]; then
             echo "PR не затрагивает ни одну фичу — проверять нечего" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-          cp "$RUNNER_TEMP/review-items.json" review-items.json
+          echo "pages=$(jq -c '[.[] | {page, name: (.page | split("/") | last | rtrimstr(".md"))}]' review-items.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.affected.outputs.skip == 'false'
+        with:
+          name: review-items
+          path: review-items.json
+
+  review:
+    needs: pages
+    if: needs.pages.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pages.outputs.pages) }}
+    name: review (${{ matrix.name }})
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: review-items
+          path: ${{ runner.temp }}/all
+
+      - name: Page items
+        env:
+          PAGE: ${{ matrix.page }}
+        run: jq --arg page "$PAGE" '[.[] | select(.page == $page)]' "$RUNNER_TEMP/all/review-items.json" > review-items.json
 
       - name: Review
         id: review
-        if: steps.affected.outputs.skip == 'false'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -54,40 +94,151 @@ jobs:
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
+            PAGE: ${{ matrix.page }}
 
-            Ты проверяешь, что страницы фич в docs/architecture/features верны для кода этого PR. Пиши по-русски.
-
-            В `review-items.json` — страницы фич, которые PR затронул: `page` — страница, `changed` — изменённые файлы PR, из-за которых она попала в проверку, `files` — все файлы фичи (программа нашла их по вызовам от точек входа), `items` — пункты страницы: строка описания, каждое сообщение и ветка схемы «Сценарий», строка «Данных», правило, пункт «Кода».
-
-            1. Прочитай `docs/architecture/AGENTS.md` — что значит каждый раздел страницы.
-            2. Для каждой страницы прочитай её целиком и файлы из `files`. Проверь **каждый** пункт по коду, каким он стал после PR, а не только по диффу: страница должна быть верна целиком.
-            3. На каждый пункт верни вердикт по его `id`:
-               - "верно" — код делает то, что написано; в `evidence` — строки кода, которые это показывают, в форме `путь:строка` или `путь:начало-конец` от корня репозитория. Ссылка обязательна: пункт без ссылки считается непроверенным.
-               - "неверно" — код делает другое или такого кода нет; в `note` — что делает код и как поправить страницу, в `evidence` — строки кода.
-               Ссылки только на код и конфиги, не на docs/. Не угадывай: открой файл и найди строку.
-            4. Отдельно в `missing` — то, что код фичи делает, а на странице нет и что по `docs/architecture/AGENTS.md` там должно быть: новый шаг или ветка схемы, таблица, которую фича читает или пишет, правило, которое не видно на схеме. Мелочи реализации сюда не пиши.
-
-            Ничего не меняй в репозитории и не пиши комментарии в PR: итог проверит и опубликует следующий шаг.
-          claude_args: |
+            Прочитай `.github/docs-review-prompt.md` и проверь по нему страницу из `review-items.json`: все её пункты.
+          claude_args: &claude_args |
             --model opus
             --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*)"
-            --json-schema '{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"verdict":{"type":"string","enum":["верно","неверно"]},"evidence":{"type":"array","items":{"type":"string"}},"note":{"type":"string"}},"required":["id","verdict","evidence"]}},"missing":{"type":"array","items":{"type":"object","properties":{"page":{"type":"string"},"note":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}}},"required":["page","note","evidence"]}}},"required":["items","missing"]}'
+            --json-schema '{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"verdict":{"type":"string","enum":["верно","неверно"]},"evidence":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"quote":{"type":"string"}},"required":["file","quote"]}},"note":{"type":"string"}},"required":["id","verdict","evidence"]}},"missing":{"type":"array","items":{"type":"object","properties":{"page":{"type":"string"},"note":{"type":"string"},"evidence":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"quote":{"type":"string"}},"required":["file","quote"]}}},"required":["page","note","evidence"]}}},"required":["items","missing"]}'
+
+      - name: Pending items
+        id: pending
+        if: steps.review.outputs.structured_output != ''
+        env:
+          OUTPUT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/answers"
+          printf '%s' "$OUTPUT" > "$RUNNER_TEMP/answers/${{ matrix.name }}-1.json"
+          ids=$(node scripts/docs/review-pending.ts --items review-items.json --answer "$RUNNER_TEMP/answers/${{ matrix.name }}-1.json")
+          if [ -n "$ids" ]; then
+            echo "Модель не ответила на $(wc -l <<<"$ids") пунктов — переспрашиваю"
+            {
+              echo "ids<<EOF"
+              echo "$ids"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Review pending items
+        id: retry
+        if: steps.pending.outputs.ids != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            PAGE: ${{ matrix.page }}
+
+            Прочитай `.github/docs-review-prompt.md` и проверь по нему страницу из `review-items.json`, но только пункты с этими `id` — на них в прошлый раз ответа не было:
+            ${{ steps.pending.outputs.ids }}
+
+            `missing` в этот раз оставь пустым.
+          claude_args: *claude_args
+
+      - name: Save answers
+        if: steps.review.outputs.structured_output != ''
+        env:
+          RETRY: ${{ steps.retry.outputs.structured_output }}
+        run: |
+          if [ -n "$RETRY" ]; then
+            printf '%s' "$RETRY" > "$RUNNER_TEMP/answers/${{ matrix.name }}-2.json"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: steps.review.outputs.structured_output != ''
+        with:
+          name: answers-${{ matrix.name }}
+          path: ${{ runner.temp }}/answers
 
       - name: Model skipped
-        if: steps.affected.outputs.skip == 'false' && steps.review.outputs.structured_output == ''
+        if: steps.review.outputs.structured_output == ''
         env:
           BASE: origin/${{ github.event.pull_request.base.ref }}
         run: |
           if git diff --quiet "$BASE"...HEAD -- .github/workflows/docs-review.yml; then
-            echo "::error::Модель не вернула ответ, страницы не проверены"
+            echo "::error::Модель не вернула ответ, страница ${{ matrix.page }} не проверена"
             exit 1
           fi
-          echo "::warning::Модель не запустилась: claude-code-action не работает, пока docs-review.yml в PR отличается от main. Страницы не проверены, проверка заработает после мержа."
+          echo "::warning::Модель не запустилась: claude-code-action не работает, пока docs-review.yml в PR отличается от main. Страница не проверена, проверка заработает после мержа."
+
+  verdict:
+    needs: [pages, review]
+    if: ${{ !cancelled() && needs.pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v7
+        if: needs.pages.outputs.skip == 'false'
+        with:
+          name: review-items
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v7
+        if: needs.pages.outputs.skip == 'false'
+        with:
+          pattern: answers-*
+          path: ${{ runner.temp }}/answers
+          merge-multiple: true
 
       - name: Verdict
-        if: steps.affected.outputs.skip == 'false' && steps.review.outputs.structured_output != ''
+        id: verdict
         env:
-          OUTPUT: ${{ steps.review.outputs.structured_output }}
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+          SKIP: ${{ needs.pages.outputs.skip }}
         run: |
-          printf '%s' "$OUTPUT" > "$RUNNER_TEMP/verdict.json"
-          node scripts/docs/review-verdict.ts --items "$RUNNER_TEMP/review-items.json" --verdict "$RUNNER_TEMP/verdict.json"
+          comment="$RUNNER_TEMP/comment.md"
+          if [ "$SKIP" = "true" ]; then
+            printf '<!-- docs-review -->\n## ✅ Docs review: PR не затрагивает ни одну фичу — проверять нечего\n' > "$comment"
+            echo "only_update=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git diff --quiet "$BASE"...HEAD -- .github/workflows/docs-review.yml; then
+            printf '<!-- docs-review -->\n## ⚠️ Docs review: не проверено\n\nPR меняет `docs-review.yml`, а claude-code-action не запускается, пока workflow в PR отличается от main. Проверка заработает после мержа.\n' > "$comment"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/answers"
+          node scripts/docs/review-verdict.ts --items "$RUNNER_TEMP/review-items.json" --answers "$RUNNER_TEMP/answers" --base "$BASE" --comment "$comment" && code=0 || code=$?
+          if [ "$code" = "2" ]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" != "0" ]; then
+            echo "::error::Скрипт итога упал, это сбой проверки, а не расхождение документации"
+            exit "$code"
+          fi
+
+      - name: Comment
+        if: always() && steps.verdict.conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ONLY_UPDATE: ${{ steps.verdict.outputs.only_update }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- docs-review -->"))) | .id' | tail -n1)
+          body=$(jq -n --rawfile body "$RUNNER_TEMP/comment.md" '{body: $body}')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" --input - <<<"$body" >/dev/null
+          elif [ "$ONLY_UPDATE" != "true" ]; then
+            gh api "repos/$REPO/issues/$PR/comments" --input - <<<"$body" >/dev/null
+          fi
+
+      - name: Result
+        if: steps.verdict.outputs.failed == 'true'
+        run: |
+          echo "::error::Docs review: PR разошёлся со страницами фич — список в комментарии к PR"
+          exit 1

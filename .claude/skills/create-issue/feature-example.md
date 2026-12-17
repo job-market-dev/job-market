@@ -39,9 +39,9 @@ flowchart LR
   Parser -->|"save"| Vacancies
   Vacancies ==> normalizeTerms
   Vacancies --> Db
-  classDef added fill:#d1fae5,stroke:#059669
-  classDef changed fill:#fef3c7,stroke:#d97706
-  classDef removed fill:#fee2e2,stroke:#dc2626,stroke-dasharray: 4 3
+  classDef added fill:#d1fae5,stroke:#059669,color:#111827
+  classDef changed fill:#fef3c7,stroke:#d97706,color:#111827
+  classDef removed fill:#fee2e2,stroke:#dc2626,color:#111827,stroke-dasharray: 4 3
   class normalizeTerms added
   class pageVacancies,Vacancies changed
   class loadVacancyPage removed
@@ -62,26 +62,26 @@ sequenceDiagram
   participant N as normalizeTerms
   participant DB as Db
   U->>+P: GET /vacancies?q=c++&sort=relevance&page=N
-  rect rgb(254, 243, 199)
+  rect rgba(245, 158, 11, 0.2)
     P->>P: разобрать q, sort, page, пустой q — без поиска
     P->>+V: Vacancies.search({ q, sort, page })
   end
-  rect rgb(209, 250, 229)
+  rect rgba(16, 185, 129, 0.2)
     V->>+N: normalizeTerms("c++")
     N-->>-V: "cpp"
   end
   par страница
-    rect rgb(254, 243, 199)
+    rect rgba(245, 158, 11, 0.2)
       V->>+DB: SELECT vacancies, companies WHERE живая AND запрос, 20
       DB-->>-V: до 20 вакансий
     end
   and счётчик
-    rect rgb(254, 243, 199)
+    rect rgba(245, 158, 11, 0.2)
       V->>+DB: SELECT count(*) vacancies WHERE то же условие
       DB-->>-V: total
     end
   end
-  rect rgb(209, 250, 229)
+  rect rgba(16, 185, 129, 0.2)
     V->>+DB: слова названий через normalizeTerms и to_tsvector @@ запрос
     DB-->>-V: номера совпавших слов
   end
@@ -158,6 +158,6 @@ sequenceDiagram
 
 ### Критерии готовности
 
-- [ ] Каждый сценарий — тест, его имя начинается с номера: `С5. C++ не путается с C`.
-- [ ] `docs/architecture` совпадает с «Что меняется на схемах» без цветов; каждое расхождение — в разделе PR «Отклонения от плана».
+- [ ] Каждый сценарий — тест (можно на уровне сервиса или чистой функции), его имя начинается с номера: `С5. C++ не путается с C`.
+- [ ] `docs/architecture` совпадает с «Что меняется на схемах» без цветов; каждое расхождение в поведении, правилах, данных или схеме — в разделе PR «Отклонения от плана».
 - [ ] После каждого этапа `pnpm check` и `pnpm test` зелёные.

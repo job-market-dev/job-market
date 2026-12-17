@@ -1,0 +1,87 @@
+name: Issue check
+
+on:
+  issues:
+    types: [opened, edited]
+
+concurrency:
+  group: issue-check-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: >-
+      contains(github.event.issue.body, '### Этапы') &&
+      (github.event.action == 'opened' || github.event.changes.body != null) &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Check
+        id: check
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: ${{ github.event.issue.number }}
+
+            Ты проверяешь задачу-фичу до того, как человек отдаст её агенту. Агент сделает ровно то, что написано, а противоречие в тексте он решит сам и вынесет на ревью «Нужно решение человека». Твоя работа — найти такие места заранее. Пиши по-русски.
+
+            1. Прочитай issue: `gh api repos/${{ github.repository }}/issues/${{ github.event.issue.number }} --jq .body`. Источник — только текст issue, комментарии не учитывай: ответы человека вносят в текст.
+            2. Прочитай, на что issue опирается: дизайн, на который оно ссылается (`docs/design/...`), `docs/architecture/map.md`, страницы фич из «Что меняется на схемах», `docs/architecture/AGENTS.md`, корневой AGENTS.md и AGENTS.md пакетов, которые задача меняет.
+            3. Найди противоречия:
+               - правила и «Решения» issue спорят друг с другом;
+               - «Вижу» сценария не следует из правил или дизайна;
+               - схема «станет» не делает того, чего требует правило issue (нет шага, участника, параметра), или делает то, что правило запрещает;
+               - issue расходится с дизайном или с правилом AGENTS.md и не говорит, что это сознательно;
+               - этап ссылается на сценарий или схему, которых нет, или сценарий не попал ни в один этап.
+            4. Не пиши про стиль, формулировки, улучшения и то, что агент решит сам без смены поведения (имена, раскладка по файлам). Пиши только то, в чём уверен после чтения обоих мест.
+
+            В ответе questions — список противоречий, пустой, если их нет. Каждое — одна строка Markdown для человека: где (раздел и пункт), с чем спорит (коротко, своими словами или цитатой до 15 слов), и вопрос с вариантами ответа. Пример: «Правило 3 ("внутри фильтра — или") спорит с дизайном, раздел "Правила фильтров" ("галка оставляет только true"). Галки "Дополнительно" соединяются через "и" или через "или"?»
+          claude_args: |
+            --model opus
+            --effort high
+            --allowedTools "Read,Grep,Glob,Bash(gh api:*)"
+            --json-schema '{"type":"object","properties":{"questions":{"type":"array","items":{"type":"string"}}},"required":["questions"]}'
+
+      - name: Publish
+        if: steps.check.outputs.structured_output != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          OUTPUT: ${{ steps.check.outputs.structured_output }}
+        run: |
+          count=$(jq '.questions | length' <<<"$OUTPUT")
+          if [ "$count" -gt 0 ]; then
+            list=$(jq -r '.questions | to_entries | map("\(.key + 1). \(.value)") | join("\n")' <<<"$OUTPUT")
+            body=$(printf '<!-- issue-check -->\n🛑 **Вопросы к задаче.** Пока они не сняты, на issue метка `blocked` и агент её не берёт.\n\n%s\n\nОтветь тому, кто заводил issue: он поправит текст, и проверка запустится заново.' "$list")
+          else
+            body=$(printf '<!-- issue-check -->\n✅ **Противоречий не нашёл.**')
+          fi
+
+          previous=$(gh api "repos/$REPO/issues/$ISSUE/comments?per_page=100" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- issue-check -->")))] | last // {}')
+          id=$(jq -r '.id // ""' <<<"$previous")
+          if [ -n "$id" ]; then
+            jq -n --arg body "$body" '{body: $body}' | gh api -X PATCH "repos/$REPO/issues/comments/$id" --input - >/dev/null
+          else
+            jq -n --arg body "$body" '{body: $body}' | gh api "repos/$REPO/issues/$ISSUE/comments" --input - >/dev/null
+          fi
+
+          if [ "$count" -gt 0 ]; then
+            gh api "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=blocked' >/dev/null
+          elif jq -e '(.body // "") | contains("🛑")' <<<"$previous" >/dev/null; then
+            gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/blocked" >/dev/null 2>&1 || true
+          fi

@@ -7,7 +7,7 @@
 - **Модель пакет не зовёт:** он только задаёт `VacancyFields`, а промпт и вызов — у экстрактора домена (`@job-market/boards`).
 - **`Vacancies.save` не открывает транзакцию.** Связь строки источника с вакансией — запрос вызывающего, и он оборачивает всё в свою `Db.transaction`.
 - **Запросы к `occupations` — функции модуля, а не сервис таблицы:** их зовут только методы `Vacancies`. Исключение из корневого правила.
-- **Вход `./client` (`src/client.ts` → `client-api.ts`) не ходит в базу:** в нём только `schemas`, `types`, `errors`, `constants` и `functions` из `vacancy/`, которые импортируют лишь `@job-market/database/values` и типы. Его берёт клиентский код `apps/web`.
+- **Вход `./client` (`src/client.ts` → `client-api.ts`) не ходит в базу:** в нём только `schemas`, `types`, `constants` и `functions` из `vacancy/`, которые импортируют лишь `@job-market/database/values` и типы. Его берёт клиентский код `apps/web`.
 
 ## Инварианты
 
