@@ -1,0 +1,7 @@
+{
+  "name": "@fixture/service-in-client",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  }
+}

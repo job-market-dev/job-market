@@ -1,0 +1,7 @@
+{
+  "name": "@fixture/good",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  }
+}
