@@ -5,7 +5,7 @@ description: Как создать новый пакет в packages/ этого
 
 # Новый пакет
 
-Образец — `packages/geo`.
+Образец кода — `packages/vacancies` и `packages/boards` (шаблон модуля), образец служебного пакета — `packages/geo`.
 
 - **Файлы:** `package.json`, `tsconfig.json`, `.oxlintrc.json`, `oxfmt.config.ts`, `turbo.json`, `AGENTS.md`. `CLAUDE.md` не создаётся (корневой `AGENTS.md`, раздел «Код»).
   - `.oxlintrc.json` подключает `@job-market/oxlint-config` через `extends`.

@@ -22,3 +22,4 @@ export const NewProviderVacancy = createSelectSchema(
     'contentHash',
   ]),
 );
+export type NewProviderVacancy = typeof NewProviderVacancy.Type;

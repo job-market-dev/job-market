@@ -1,7 +1,5 @@
 import type { Salary } from './schemas.ts';
 
-type SalaryFields = typeof Salary.Type;
-
 const CURRENCY_CODE = /^[A-Z]{3}$/u;
 
 function positiveBound(bound: number | null): number | null {
@@ -13,9 +11,7 @@ function blankToNull(text: string | null): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-export function normalizeSalary(
-  salary: SalaryFields,
-): SalaryFields | undefined {
+export function normalizeSalary(salary: Salary): Salary | undefined {
   const min = positiveBound(salary.min);
   const max = positiveBound(salary.max);
   if (min === null && max === null) return undefined;

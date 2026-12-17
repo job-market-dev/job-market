@@ -17,7 +17,7 @@ export type LocatedPlaces = {
 };
 
 type NamedPlace = {
-  readonly words: typeof PlaceWords.Type;
+  readonly words: PlaceWords;
   readonly position: number;
 };
 
@@ -71,7 +71,7 @@ function locatedPlacesOf(
 }
 
 export const locatePlaces = Effect.fn('locatePlaces')(function* (
-  places: readonly (typeof PlaceWords.Type)[],
+  places: readonly PlaceWords[],
 ) {
   const named = places.flatMap((words, position): NamedPlace[] =>
     words.raw.trim() === '' ? [] : [{ words, position }],

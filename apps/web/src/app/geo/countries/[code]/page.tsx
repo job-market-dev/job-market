@@ -22,18 +22,12 @@ import {
   formatNumber,
 } from '../../ui.tsx';
 import { CitiesSection } from './cities-section.tsx';
-
-type SearchValue = string | readonly string[] | undefined;
+import { loadCountrySearch } from './country-url.ts';
 
 type CountryPageProps = Readonly<{
   params: Promise<Readonly<{ code: string }>>;
-  searchParams: Promise<Readonly<Record<string, SearchValue>>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>;
-
-function readPage(value: SearchValue): number {
-  const page = typeof value === 'string' ? Number(value) : 1;
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
 
 function CountryFields({
   code,
@@ -80,13 +74,11 @@ export default async function CountryPage({
   searchParams,
 }: CountryPageProps): Promise<ReactNode> {
   const { code: rawCode } = await params;
-  const search = await searchParams;
   const code = rawCode.toUpperCase();
   if (!isCountryCode(code)) notFound();
-  const page = readPage(search['page']);
-  const name = (
-    typeof search['city'] === 'string' ? search['city'] : ''
-  ).trim();
+  const { page: rawPage, city } = await loadCountrySearch(searchParams);
+  const page = Math.max(rawPage, 1);
+  const name = city.trim();
 
   const details = await runGeoQuery(
     getCountry(code, { page, name }),

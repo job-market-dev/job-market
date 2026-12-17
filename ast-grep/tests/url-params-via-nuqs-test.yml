@@ -1,0 +1,11 @@
+id: url-params-via-nuqs
+valid:
+  - "const { page, ...filters } = await loadVacancySearch(searchParams);"
+  - "const href = serializeSearch('/vacancies', { page: 2 });"
+  - "const [search, setSearch] = useQueryStates(searchParsers, { shallow: false });"
+  - "router.push(href);"
+invalid:
+  - "const query = new URLSearchParams({ city: name }).toString();"
+  - "const params = useSearchParams();"
+  - "const params = await searchParams;"
+  - "router.push(`/vacancies?page=${page}`);"

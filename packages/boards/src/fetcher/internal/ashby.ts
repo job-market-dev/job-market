@@ -52,7 +52,7 @@ const AshbyJob = Schema.Struct({
 });
 
 type AshbySalary = Pick<
-  typeof NewProviderVacancy.Type,
+  NewProviderVacancy,
   'salaryMin' | 'salaryMax' | 'salaryCurrency' | 'salaryPeriod'
 >;
 
@@ -83,7 +83,7 @@ function ashbySalaryOf(job: typeof AshbyJob.Type): AshbySalary {
 function toNewProviderVacancy(
   job: typeof AshbyJob.Type,
   raw: Readonly<Record<string, unknown>>,
-): typeof NewProviderVacancy.Type | undefined {
+): NewProviderVacancy | undefined {
   if (!job.isListed) return undefined;
   const fields = {
     url: job.jobUrl,

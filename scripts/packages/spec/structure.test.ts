@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { importProblems, namespaceOf } from '../structure.ts';
+import {
+  importProblems,
+  namespaceOf,
+  schemaTypeProblems,
+} from '../structure.ts';
 
 const TEMPLATES = new Set(['vacancies', 'provider-feeds']);
 
@@ -43,6 +47,28 @@ describe('importProblems', () => {
         TEMPLATES,
       ),
       [],
+    );
+  });
+});
+
+describe('schemaTypeProblems', () => {
+  test('every exported schema has a type with the same name', () => {
+    assert.deepEqual(
+      schemaTypeProblems(
+        'vacancy/schemas.ts',
+        'export const Salary = Schema.Struct({});\nexport type Salary = typeof Salary.Type;',
+      ),
+      [],
+    );
+  });
+
+  test('a schema without the type is a problem', () => {
+    assert.equal(
+      schemaTypeProblems(
+        'vacancy/schemas.ts',
+        'export const Salary = Schema.Struct({});\nexport const Grade = Schema.String;\nexport type Grade = typeof Grade.Type;',
+      ).length,
+      1,
     );
   });
 });

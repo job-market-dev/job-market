@@ -48,9 +48,7 @@ function respondingWith(
 function fetchJobs(
   board: BoardAddress,
   client: Layer.Layer<HttpClient.HttpClient>,
-): Promise<
-  Exit.Exit<readonly (typeof NewProviderVacancy.Type)[], BoardFetchError>
-> {
+): Promise<Exit.Exit<readonly NewProviderVacancy[], BoardFetchError>> {
   return Effect.runPromiseExit(
     fetchBoardVacancies(board).pipe(Effect.provide(client)),
   );

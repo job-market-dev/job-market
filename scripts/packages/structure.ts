@@ -23,6 +23,8 @@ const CATEGORY_FILES = [
   'functions.ts',
 ] as const;
 const FOLDER_DIRS = new Set(['methods', 'internal', 'spec']);
+const EXPORTED_CONST = /^export const (\w+)\b/gmu;
+const EXPORTED_TYPE = /^export type (\w+)\b/gmu;
 const SERVICE_MARK = 'Context.Service<';
 const EXPORT_FROM = /^export (?:type )?(?:\{[^}]*\}|\*) from '([^']+)';$/gmu;
 const PACKAGE_IMPORT =
@@ -80,6 +82,22 @@ function isServiceFile(path: string): boolean {
   return readFileSync(path, 'utf8').includes(SERVICE_MARK);
 }
 
+export function schemaTypeProblems(
+  file: string,
+  text: string,
+): readonly string[] {
+  const types = new Set(
+    [...text.matchAll(EXPORTED_TYPE)].map((match) => match[1] ?? ''),
+  );
+  return [...text.matchAll(EXPORTED_CONST)]
+    .map((match) => match[1] ?? '')
+    .filter((name) => !types.has(name))
+    .map(
+      (name) =>
+        `${file}: у схемы ${name} нет типа с тем же именем — export type ${name} = typeof ${name}.Type`,
+    );
+}
+
 function folderProblems(src: string, folder: string): readonly string[] {
   const dir = join(src, folder);
   return readdirSync(dir).flatMap((entry) => {
@@ -90,6 +108,11 @@ function folderProblems(src: string, folder: string): readonly string[] {
         : [
             `${folder}/${entry}/ — в папке дела только methods/, internal/, spec/`,
           ];
+    if (entry === 'schemas.ts')
+      return schemaTypeProblems(
+        `${folder}/${entry}`,
+        readFileSync(path, 'utf8'),
+      );
     if ((CATEGORY_FILES as readonly string[]).includes(entry)) return [];
     if (entry.endsWith('.ts') && isServiceFile(path)) return [];
     return [

@@ -41,9 +41,13 @@ const nonEmptyText = Schema.String.check(
 );
 
 export const Seniority = Schema.Literals(SENIORITIES);
+export type Seniority = typeof Seniority.Type;
 export const Workplace = Schema.Literals(WORKPLACES);
+export type Workplace = typeof Workplace.Type;
 export const WorkHours = Schema.Literals(WORK_HOURS);
+export type WorkHours = typeof WorkHours.Type;
 export const ContractType = Schema.Literals(CONTRACT_TYPES);
+export type ContractType = typeof ContractType.Type;
 const HiringParty = Schema.Literals(HIRING_PARTIES);
 const SalaryPeriod = Schema.Literals(SALARY_PERIODS);
 const LanguageLevel = Schema.Literals(LANGUAGE_LEVELS);
@@ -71,6 +75,7 @@ export const Salary = Schema.Struct({
     describe('true — до налогов, false — на руки; null — текст не говорит'),
   ),
 });
+export type Salary = typeof Salary.Type;
 
 export const PlaceWords = Schema.Struct({
   raw: Schema.String.pipe(
@@ -94,6 +99,7 @@ export const PlaceWords = Schema.Struct({
     describe('true — из этого места работают удалённо, false — это офис'),
   ),
 });
+export type PlaceWords = typeof PlaceWords.Type;
 
 const VacancySkill = Schema.Struct({
   raw: Schema.String.pipe(
@@ -221,3 +227,4 @@ export const VacancyFields = Schema.Struct({
     ),
   ),
 });
+export type VacancyFields = typeof VacancyFields.Type;

@@ -28,7 +28,7 @@ const GreenhouseJob = Schema.Struct({
 function toNewProviderVacancy(
   job: typeof GreenhouseJob.Type,
   raw: Readonly<Record<string, unknown>>,
-): typeof NewProviderVacancy.Type {
+): NewProviderVacancy {
   const fields = {
     url: job.absolute_url,
     title: job.title,

@@ -30,7 +30,7 @@ export function createDueBoard(
 export function boardVacancy(
   externalId: string,
   title: string,
-): typeof NewProviderVacancy.Type {
+): NewProviderVacancy {
   const fields = {
     url: `https://careers.example.com/${externalId}`,
     title,

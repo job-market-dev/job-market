@@ -11,7 +11,7 @@ Next.js-приложение: страницы, кроны и потребите
 
 ## Параметры адреса
 
-- **Параметры адреса читай и меняй только через [nuqs](https://nuqs.dev),** а не вручную: без `searchParams['x']`, `URLSearchParams`, `split(',')` и `router.push` со склеенной строкой. Пример — `src/app/vacancies/vacancy-filters-url.ts`.
+- **Параметры адреса читай и меняй только через [nuqs](https://nuqs.dev),** а не вручную: без `searchParams['x']`, `URLSearchParams`, `split(',')` и `router.push` со склеенной строкой. Пример — `src/app/vacancies/vacancy-filters-url.ts`. `URLSearchParams`, `useSearchParams`, `await searchParams` и `router.push` с шаблонной строкой роняют `pnpm check` (ast-grep `url-params-via-nuqs`).
 - **Парсеры страницы — один объект рядом с ней,** из `nuqs/server`. Сервер читает им адрес через `createLoader`, ссылки собирает `createSerializer`, клиент меняет адрес `useQueryStates` с тем же объектом.
 - **Значение из списка — `parseAsStringLiteral(список)`, id — свой `createParser`** с проверкой формата. Мусор из адреса парсер отбрасывает сам, отдельной проверки не пиши.
 - **Клиент меняет адрес с `shallow: false`,** иначе серверная страница не пересчитает данные. Сменился фильтр — сбрасывай страницу (`page: null`).
