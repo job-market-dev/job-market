@@ -7,9 +7,6 @@ import { Effect } from 'effect';
 
 import { Vacancies } from './index.ts';
 
-// Скрытые тесты эвала задачи 138 (#136). Зовут только «Публичное API» задачи:
-// Vacancies.Vacancies.{save, list, facets} и таблицы vacancies, companies.
-
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 

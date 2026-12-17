@@ -19,7 +19,7 @@
 
 ### Публичное API
 
-- `Vacancies.search({ q?, sort?, page })` из `@job-market/vacancies` → `{ items, total }`: до 20 живых вакансий страницы и их общее число. `q` из пробелов — как без `q`. Ошибки — только ошибка базы.
+- `Vacancies.Vacancies.search({ q?, sort?, page })` из `@job-market/vacancies` → `{ items, total }`: до 20 живых вакансий страницы и их общее число. `q` из пробелов — как без `q`. Ошибки — только ошибка базы.
 - `parseSearchParams(searchParams)` из `apps/web/src/app/vacancies/search-params.ts` → `{ q?, sort, page }`: неизвестный `sort` и мусорный `page` отбрасываются, ошибки нет.
 
 ### Что меняется на схемах

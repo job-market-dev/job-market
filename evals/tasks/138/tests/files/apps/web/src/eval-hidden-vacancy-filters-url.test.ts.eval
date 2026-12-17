@@ -6,9 +6,6 @@ import {
   serializeSearch,
 } from './app/vacancies/vacancy-filters-url.ts';
 
-// Скрытые тесты эвала задачи 138 (#136): адрес ⇄ фильтры через
-// loadVacancySearch и serializeSearch из «Публичного API» задачи.
-
 const companyId = '00000000-0000-4000-8000-0000000000c0';
 
 const NO_FILTERS = {
