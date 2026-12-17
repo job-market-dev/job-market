@@ -1,6 +1,7 @@
 import { apiBoardsDescriptions } from './api-boards/api-boards.description.ts';
 import { companyDescriptions } from './company/company.description.ts';
 import { currencyRateDescriptions } from './currency-rate/currency-rate.description.ts';
+import { evalsDescriptions } from './evals/evals.description.ts';
 import { geoDescriptions } from './geo/geo.description.ts';
 import { occupationDescriptions } from './occupation/occupation.description.ts';
 import { skillDescriptions } from './skill/skill.description.ts';
@@ -14,4 +15,5 @@ export const tableDescriptions = [
   ...currencyRateDescriptions,
   ...geoDescriptions,
   ...apiBoardsDescriptions,
+  ...evalsDescriptions,
 ];

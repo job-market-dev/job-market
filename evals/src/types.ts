@@ -51,15 +51,29 @@ export type AgentStatus = 'done' | 'blocked' | 'timeout' | 'error';
 
 export type Verdict = 'passed' | 'failed' | 'error';
 
-export type ConfigSnapshot = {
-  readonly name: string;
-  readonly description: string;
+export type LayerFile = {
+  readonly path: string;
+  readonly content: string | null;
+};
+
+export type ConfigSettings = {
   readonly model: string;
   readonly effort: string | null;
+  readonly prompt: string;
+  readonly append_system_prompt: string | null;
   readonly agents_md_root: Source;
   readonly agents_md_packages: Source;
   readonly skills: Source;
+  readonly skills_disabled: readonly string[];
+  readonly files: readonly LayerFile[];
   readonly allowed_tools: readonly string[];
+  readonly disallowed_tools: readonly string[];
+};
+
+export type ConfigSnapshot = {
+  readonly name: string;
+  readonly description: string;
+  readonly settings: ConfigSettings;
 };
 
 export type TrialResult = {

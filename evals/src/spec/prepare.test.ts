@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { loadConfig } from '../config.ts';
 import { prepareWorkdir } from '../prepare.ts';
+import { configFixture } from './config.test-utils.ts';
 import { repoWithCommit, run, writeFiles } from './git-fixture.test-utils.ts';
 
 describe('prepareWorkdir', () => {
@@ -28,7 +28,7 @@ describe('prepareWorkdir', () => {
     const prepared = prepareWorkdir({
       workdir,
       baseSha: repo.sha,
-      config: loadConfig('current'),
+      config: configFixture('current'),
       repo: repo.dir,
       mainRef: 'HEAD',
     });
@@ -62,7 +62,7 @@ describe('prepareWorkdir', () => {
     prepareWorkdir({
       workdir,
       baseSha: repo.sha,
-      config: loadConfig('bare'),
+      config: configFixture('bare'),
       repo: repo.dir,
       mainRef: 'HEAD',
     });
@@ -70,5 +70,45 @@ describe('prepareWorkdir', () => {
     assert.ok(!existsSync(join(workdir, 'apps/web/AGENTS.md')));
     assert.ok(!existsSync(join(workdir, '.claude/skills')));
     assert.ok(existsSync(join(workdir, 'a.ts')));
+  });
+
+  test('disabled skills go away and own files replace or delete files', () => {
+    const repo = repoWithCommit({
+      'AGENTS.md': 'root\n',
+      'apps/web/AGENTS.md': 'web\n',
+      '.claude/skills/keep/SKILL.md': 'keep\n',
+      '.claude/skills/drop/SKILL.md': 'drop\n',
+    });
+    const workdir = join(mkdtempSync(join(tmpdir(), 'eval-work-')), 'work');
+    const prepared = prepareWorkdir({
+      workdir,
+      baseSha: repo.sha,
+      config: configFixture('current', {
+        agents_md_root: 'base',
+        skills: 'base',
+        skills_disabled: ['drop'],
+        files: [
+          { path: 'apps/web/AGENTS.md', content: null },
+          { path: 'AGENTS.md', content: 'свои правила\n' },
+          { path: '.claude/skills/new/SKILL.md', content: 'new\n' },
+        ],
+      }),
+      repo: repo.dir,
+      mainRef: 'HEAD',
+    });
+    assert.equal(
+      readFileSync(join(workdir, 'AGENTS.md'), 'utf8'),
+      'свои правила\n',
+    );
+    assert.ok(!existsSync(join(workdir, 'apps/web/AGENTS.md')));
+    assert.ok(!existsSync(join(workdir, '.claude/skills/drop')));
+    assert.ok(existsSync(join(workdir, '.claude/skills/keep/SKILL.md')));
+    assert.ok(existsSync(join(workdir, '.claude/skills/new/SKILL.md')));
+    assert.deepEqual([...prepared.layerPaths].toSorted(), [
+      '.claude/skills/drop/SKILL.md',
+      '.claude/skills/new/SKILL.md',
+      'AGENTS.md',
+      'apps/web/AGENTS.md',
+    ]);
   });
 });

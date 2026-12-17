@@ -15,6 +15,7 @@
 | [Список вакансий](features/vacancy-list.md) | пользователь, страница `/vacancies` | Показывает живые вакансии с полями модели, новые сверху. |
 | [Гео-справочник](features/geo-directory.md) | пользователь, страницы `/geo` | Показывает страны, регионы найма, города и поиск места. |
 | [Запуск агента доски](features/board-agent.md) | Vercel Cron | Будит workflow агента доски задач в GitHub. |
+| [Эвалы агента](features/agent-evals.md) | разработчик, страницы `/evals`; GitHub Actions, workflow `evals.yml` | Конфиги агента, запуск прогонов, итоги и дифф каждой попытки с эталоном. |
 | [Исправление PR агентом](features/pr-fix-agent.md) | GitHub Actions, упавшая проверка на PR из ветки `claude/` | Агент правит PR до зелёных проверок, не больше 5 раундов. |
 
 ## Общее
@@ -25,6 +26,7 @@
 - `apps/web/src/runtime.ts` — `runEffect` и `runtimeFor`: запуск эффектов и лог итога.
 - `apps/web/src/app/layout.tsx` — корневой layout и тема Mantine.
 - `apps/web/src/app/page.tsx` — главная: только ссылки на `/geo` и `/vacancies`.
+- `apps/web/src/proxy.ts` — пароль Basic Auth на `/evals` (`EVALS_PASSWORD`); без переменной раздел закрыт.
 
 ## Как поддерживать
 

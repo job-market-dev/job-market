@@ -1,9 +1,30 @@
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { configNames } from './config.ts';
-import { loadTask, taskIds } from './task.ts';
+import { parseConfig } from './config.ts';
+import { isRecord, isStringArray, parseJson } from './json.ts';
+import { repoDir } from './shell.ts';
+import { changedPaths, fileSnapshots, gitReader } from './snapshot.ts';
+import type { FileSnapshot } from './snapshot.ts';
+import { loadTask } from './task.ts';
+import type { Task } from './task.ts';
+import type { ConfigSnapshot } from './types.ts';
+
+export type PlannedTask = {
+  readonly task: string;
+  readonly issue: number;
+  readonly title: string;
+  readonly instruction: string;
+  readonly base_sha: string;
+  readonly reference_sha: string;
+  readonly reference_files: readonly FileSnapshot[];
+};
 
 export const matrixLimit = 256;
 
@@ -21,11 +42,6 @@ export type PlanInput = {
   readonly isValidated: (task: string) => boolean;
 };
 
-export function splitList(value: string, all: readonly string[]): string[] {
-  const items = value.split(/[\s,]+/u).filter(Boolean);
-  return items.length === 1 && items[0] === 'all' ? [...all] : items;
-}
-
 export function planMatrix(input: PlanInput): Combination[] {
   if (!Number.isInteger(input.repeats) || input.repeats < 1)
     throw new Error(
@@ -37,7 +53,7 @@ export function planMatrix(input: PlanInput): Combination[] {
   for (const config of input.configs) {
     if (!input.knownConfigs.includes(config))
       throw new Error(
-        `конфига ${config} нет в evals/configs (есть: ${input.knownConfigs.join(', ')})`,
+        `конфига ${config} нет в прогоне (есть: ${input.knownConfigs.join(', ')})`,
       );
   }
   for (const task of input.tasks) {
@@ -62,10 +78,6 @@ export function planMatrix(input: PlanInput): Combination[] {
   );
 }
 
-export function runId(date: Date, runNumber: string): string {
-  return `${date.toISOString().slice(0, 10)}-${runNumber}`;
-}
-
 function isValidated(task: string): boolean {
   try {
     return loadTask(task).p2p !== null;
@@ -74,32 +86,77 @@ function isValidated(task: string): boolean {
   }
 }
 
+export type RunFile = {
+  readonly id: number;
+  readonly tasks: readonly string[];
+  readonly repeats: number;
+  readonly configs: readonly ConfigSnapshot[];
+};
+
+export function parseRunFile(value: unknown): RunFile {
+  if (
+    !isRecord(value) ||
+    typeof value['id'] !== 'number' ||
+    !isStringArray(value['tasks']) ||
+    typeof value['repeats'] !== 'number' ||
+    !Array.isArray(value['configs'])
+  )
+    throw new Error('файл прогона: нужен { id, tasks, repeats, configs }');
+  return {
+    id: value['id'],
+    tasks: value['tasks'],
+    repeats: value['repeats'],
+    configs: value['configs'].map((config: unknown) => parseConfig(config)),
+  };
+}
+
+export function plannedTask(task: Task, repo: string): PlannedTask {
+  return {
+    task: task.id,
+    issue: task.issue,
+    title: task.title,
+    instruction: task.instruction,
+    base_sha: task.baseSha,
+    reference_sha: task.referenceSha,
+    reference_files: fileSnapshots({
+      read: gitReader(repo),
+      before: task.baseSha,
+      after: task.referenceSha,
+      paths: changedPaths(repo, task.baseSha, task.referenceSha),
+    }),
+  };
+}
+
+function writeJson(path: string, value: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(value, null, 2));
+}
+
 function main(): void {
   const { values } = parseArgs({
     options: {
-      tasks: { type: 'string', default: 'all' },
-      configs: { type: 'string', default: 'all' },
-      repeats: { type: 'string', default: '3' },
-      'run-number': {
-        type: 'string',
-        default: process.env['GITHUB_RUN_NUMBER'] ?? 'local',
-      },
-      expected: { type: 'string' },
+      'run-file': { type: 'string' },
+      out: { type: 'string' },
     },
   });
-  const knownConfigs = configNames();
+  if (values['run-file'] === undefined || values.out === undefined)
+    throw new Error('нужны --run-file и --out');
+  const run = parseRunFile(parseJson(readFileSync(values['run-file'], 'utf8')));
   const matrix = planMatrix({
-    tasks: splitList(values.tasks, taskIds()),
-    configs: splitList(values.configs, knownConfigs),
-    repeats: Number(values.repeats),
-    knownConfigs,
+    tasks: run.tasks,
+    configs: run.configs.map((config) => config.name),
+    repeats: run.repeats,
+    knownConfigs: run.configs.map((config) => config.name),
     isValidated,
   });
-  const id = runId(new Date(), values['run-number']);
-  if (values.expected !== undefined) {
-    mkdirSync(dirname(values.expected), { recursive: true });
-    writeFileSync(values.expected, JSON.stringify(matrix, null, 2));
-  }
+  for (const config of run.configs)
+    writeJson(join(values.out, 'configs', `${config.name}.json`), config);
+  writeJson(
+    join(values.out, 'tasks.json'),
+    run.tasks.map((id) => plannedTask(loadTask(id), repoDir)),
+  );
+  writeJson(join(values.out, 'expected.json'), matrix);
+  const id = String(run.id);
   const output = process.env['GITHUB_OUTPUT'];
   if (output !== undefined)
     appendFileSync(output, `matrix=${JSON.stringify(matrix)}\nrun_id=${id}\n`);

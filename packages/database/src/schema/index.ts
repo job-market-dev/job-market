@@ -7,3 +7,4 @@ export * from './skill/skill.ts';
 export * from './vacancy/vacancy.ts';
 export * from './vacancy/vacancy-location.ts';
 export * from './vacancy/vacancy-skill.ts';
+export * from './evals/evals.ts';

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { planMatrix, runId, splitList } from '../plan.ts';
+import { parseRunFile, planMatrix } from '../plan.ts';
 import type { PlanInput } from '../plan.ts';
+import { configFixture } from './config.test-utils.ts';
 
 const input = (overrides: Partial<PlanInput>): PlanInput => ({
   tasks: ['112', '109'],
@@ -52,13 +53,25 @@ describe('planMatrix', () => {
   });
 });
 
-describe('helpers', () => {
-  test('all expands to every item', () => {
-    assert.deepEqual(splitList('all', ['a', 'b']), ['a', 'b']);
-    assert.deepEqual(splitList('112, 109', ['a']), ['112', '109']);
+describe('parseRunFile', () => {
+  test('the run from the database gives tasks, repeats and config snapshots', () => {
+    const run = parseRunFile({
+      id: 7,
+      tasks: ['138'],
+      repeats: 2,
+      configs: [configFixture('current'), configFixture('bare')],
+    });
+    assert.equal(run.id, 7);
+    assert.deepEqual(
+      run.configs.map((config) => config.settings.agents_md_root),
+      ['main', 'none'],
+    );
   });
 
-  test('run id is the date and the run number', () => {
-    assert.equal(runId(new Date('2026-12-20T10:00:00Z'), '7'), '2026-12-20-7');
+  test('a file without configs is refused', () => {
+    assert.throws(
+      () => parseRunFile({ id: 7, tasks: ['138'], repeats: 1 }),
+      /id, tasks, repeats, configs/u,
+    );
   });
 });
