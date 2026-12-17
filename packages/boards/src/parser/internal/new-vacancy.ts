@@ -36,19 +36,14 @@ function salaryOf(
   return { salary: null, salarySource: null };
 }
 
-function blankToNull(text: string): string | null {
-  const trimmed = text.trim();
-  return trimmed === '' ? null : trimmed;
-}
-
 function placeWordsOf(
   place: ModelAnswer['places'][number],
 ): Vacancies.VacancyFields['places'][number] {
   return {
     ...place,
-    country: blankToNull(place.country),
-    city: blankToNull(place.city),
-    region: blankToNull(place.region),
+    country: Vacancies.blankToNull(place.country),
+    city: Vacancies.blankToNull(place.city),
+    region: Vacancies.blankToNull(place.region),
   };
 }
 

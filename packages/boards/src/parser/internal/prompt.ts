@@ -3,18 +3,13 @@ import { Schema, Struct } from 'effect';
 
 import type { ProviderVacancyToParse } from '../../provider-vacancy/types.ts';
 
-// Anthropic не принимает схему ответа, где больше 16 полей могут быть null
-// (anyOf или массив типов). Поэтому у модели меньше null, чем у VacancyFields:
-// страна, город и регион места — пустая строка, зарплата — всегда объект.
 export const MAX_MODEL_UNION_FIELDS = 16;
 
 const placeText = (description: string) =>
   Schema.String.annotate({ description });
 
-const ModelPlaceWords = Schema.Struct({
-  raw: placeText(
-    'Место дословно как в тексте: «Berlin, Germany», «Remote — EU»',
-  ),
+const ModelPlaceWords = Vacancies.PlaceWords.mapFields((fields) => ({
+  ...fields,
   country: placeText(
     'Страна словами текста: «Germany», «UK»; пустая строка — страны нет',
   ),
@@ -24,17 +19,14 @@ const ModelPlaceWords = Schema.Struct({
   region: placeText(
     'Регион найма словами текста, когда место — регион, а не страна или город: «EU», «Европа», «DACH», «LATAM»; работа из любой страны — «Worldwide». Страну сюда не клади; пустая строка — региона нет',
   ),
-  remote: Schema.Boolean.annotate({
-    description: 'true — из этого места работают удалённо, false — это офис',
-  }),
-});
+}));
 
 export const ModelVacancyFields = Vacancies.VacancyFields.mapFields(
   (fields) => ({
     ...Struct.omit(fields, ['title', 'company']),
-    places: Schema.Array(ModelPlaceWords).annotate({
-      description: 'Места вакансии по порядку: офисы и откуда можно работать',
-    }),
+    places: Schema.Array(ModelPlaceWords).annotate(
+      fields.places.ast.annotations ?? {},
+    ),
     salary: Vacancies.Salary.annotate({
       description:
         'Базовая вилка из текста; зарплаты в тексте нет — все поля null',
