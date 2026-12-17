@@ -154,7 +154,6 @@ function checkP2P(task: Task, context: ValidationContext): Validation {
   const listed = context.exec("git ls-files -- '*.test.ts'", {
     cwd: context.baseDir,
   });
-  // Без --no-renames переложенный тест виден только под новым путём, и старый путь попадает в P2P.
   const diff = context.exec(
     `git diff --no-renames --name-only ${task.baseSha} ${task.referenceSha}`,
     { cwd: context.referenceDir },
