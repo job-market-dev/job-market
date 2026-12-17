@@ -1,6 +1,12 @@
+import { VacancyFields } from '@job-market/vacancies';
 import type { OccupationLeaf } from '@job-market/vacancies';
+import { Struct } from 'effect';
 
 import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
+
+export const ModelVacancyFields = VacancyFields.mapFields(
+  Struct.omit(['title', 'company']),
+);
 
 const OCCUPATION_PATH_SEPARATOR = ' › ';
 

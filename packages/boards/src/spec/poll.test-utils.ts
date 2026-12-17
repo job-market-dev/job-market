@@ -8,7 +8,7 @@ import { Effect, Layer } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { Fetcher } from '../fetcher/fetcher.ts';
-import type { ModelVacancyFields } from '../parser/extractor.ts';
+import type { ModelVacancyFields } from '../parser/prompt.ts';
 import { Queue } from '../parser/queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 
@@ -89,15 +89,12 @@ export function runFetcher<R>(
   );
 }
 
-export const pollBoard = Effect.fn('pollBoard')(function* (
-  boardId: string,
-  jobs: readonly GreenhouseJobJson[],
-) {
-  return yield* pollBoardResponding(
+export function pollBoard(boardId: string, jobs: readonly GreenhouseJobJson[]) {
+  return pollBoardResponding(
     boardId,
     greenhouseResponding(JSON.stringify({ jobs })),
   );
-});
+}
 
 export const pollBoardResponding = Effect.fn('pollBoardResponding')(function* (
   boardId: string,
