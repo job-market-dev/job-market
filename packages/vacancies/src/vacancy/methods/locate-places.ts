@@ -2,7 +2,6 @@ import { Db } from '@job-market/database';
 import { resolvePlaces } from '@job-market/geo/server';
 import { Effect } from 'effect';
 
-import { GeoError } from '../errors.ts';
 import { locatedPlacesOf } from '../internal/places.ts';
 import type { NamedPlace } from '../internal/places.ts';
 import type { PlaceWords } from '../schemas.ts';
@@ -20,7 +19,7 @@ export const locatePlaces = Effect.gen(function* () {
           city: words.city,
           region: words.region,
         })),
-      ).pipe(Effect.mapError((cause) => new GeoError({ cause })));
+      );
       return locatedPlacesOf(named, resolved);
     },
     Effect.provideService(Db, db),

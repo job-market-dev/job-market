@@ -10,7 +10,6 @@ export type {
   AnywhereFlag,
   CompanyOption,
   ExtraFlag,
-  FilterCounts,
   Grade,
   ListedVacancy,
   LocatedPlaces,
@@ -20,7 +19,6 @@ export type {
   VacancyFacets,
   VacancyFilters,
 } from './vacancy/types.ts';
-export { GeoError } from './vacancy/errors.ts';
 export {
   ANYWHERE_FLAGS,
   EXTRA_FLAGS,

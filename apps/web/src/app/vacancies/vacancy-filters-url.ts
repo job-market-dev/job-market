@@ -203,7 +203,7 @@ export function filterPillsOf(
 export function countedOptionsOf(
   options: readonly FilterOption<string>[],
   selected: readonly string[],
-  counts?: Vacancies.FilterCounts,
+  counts?: Vacancies.VacancyFacets['grade'],
 ): readonly CountedOption[] {
   return options.map(({ value, label }) => {
     const count = counts === undefined ? undefined : (counts[value] ?? 0);
