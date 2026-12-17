@@ -6,9 +6,9 @@ import { HttpClient } from 'effect/http';
 
 import { Queue } from '../../parser/queue.ts';
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
-import type { NewProviderVacancy } from '../../provider-vacancy/provider-vacancy.ts';
-import type { BoardFetch } from '../fetcher.ts';
-import { fetchBoardVacancies } from '../providers.ts';
+import type { NewProviderVacancy } from '../../provider-vacancy/schemas.ts';
+import { fetchBoardVacancies } from '../internal/providers.ts';
+import type { BoardFetch } from '../types.ts';
 
 const QUEUE_SEND_CONCURRENCY = 10;
 

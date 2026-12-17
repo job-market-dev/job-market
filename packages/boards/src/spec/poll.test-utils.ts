@@ -8,7 +8,7 @@ import { Effect, Layer } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { Fetcher } from '../fetcher/fetcher.ts';
-import type { ModelVacancyFields } from '../parser/prompt.ts';
+import type { ModelVacancyFields } from '../parser/internal/prompt.ts';
 import { Queue } from '../parser/queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 

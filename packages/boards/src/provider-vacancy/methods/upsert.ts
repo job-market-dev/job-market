@@ -2,10 +2,8 @@ import { Db, providerVacancies } from '@job-market/database';
 import { sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import type {
-  NewProviderVacancy,
-  UpsertedProviderVacancies,
-} from '../provider-vacancy.ts';
+import type { NewProviderVacancy } from '../schemas.ts';
+import type { UpsertedProviderVacancies } from '../types.ts';
 
 const NOTHING_UPSERTED: UpsertedProviderVacancies = {
   inserted: 0,

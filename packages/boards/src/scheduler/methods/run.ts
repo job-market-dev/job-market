@@ -3,7 +3,7 @@ import { Cause, Clock, Effect } from 'effect';
 
 import { Boards } from '../../board/boards.ts';
 import { Fetcher } from '../../fetcher/fetcher.ts';
-import type { BoardPoll, SchedulerRun } from '../scheduler.ts';
+import type { BoardPoll, SchedulerRun } from '../types.ts';
 
 const BOARDS_PER_RUN = 5;
 const POLL_CONCURRENCY = 5;

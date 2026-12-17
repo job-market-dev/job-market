@@ -2,7 +2,7 @@ import { Db, boards, companies, providerVacancies } from '@job-market/database';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import type { ProviderVacancyToParse } from '../provider-vacancy.ts';
+import type { ProviderVacancyToParse } from '../types.ts';
 
 const TO_PARSE_COLUMNS = {
   id: providerVacancies.id,

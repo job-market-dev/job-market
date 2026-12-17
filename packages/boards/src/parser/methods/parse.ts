@@ -5,10 +5,10 @@ import { Cause, Effect, Result } from 'effect';
 import { AiError } from 'effect/ai';
 
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
-import type { ProviderVacancyToParse } from '../../provider-vacancy/provider-vacancy.ts';
+import type { ProviderVacancyToParse } from '../../provider-vacancy/types.ts';
 import { Extractor } from '../extractor.ts';
-import { newVacancyOf } from '../new-vacancy.ts';
-import type { ParseReport } from '../parser.ts';
+import { newVacancyOf } from '../internal/new-vacancy.ts';
+import type { ParseReport } from '../types.ts';
 
 function failsOnlyThisProviderVacancy(
   error: AiError.AiError | Cause.TimeoutError,

@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { Effect, Layer } from 'effect';
 
 import { Boards } from '../../board/boards.ts';
-import { BoardFetchError } from '../../fetcher/board-fetch-error.ts';
+import { BoardFetchError } from '../../fetcher/errors.ts';
 import { Fetcher } from '../../fetcher/fetcher.ts';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import { nextRunAtOf } from '../../spec/provider-vacancy.test-utils.ts';

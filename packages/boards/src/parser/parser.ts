@@ -6,8 +6,6 @@ import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 import { Extractor } from './extractor.ts';
 import { parse } from './methods/parse.ts';
 
-export type ParseReport = 'done' | 'failed' | 'skipped';
-
 export class Parser extends Context.Service<Parser>()(
   '@job-market/boards/Parser',
   {

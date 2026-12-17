@@ -17,7 +17,7 @@ import {
   updateVacancy,
   vacancyClosingOf,
 } from '../../spec/provider-vacancy.test-utils.ts';
-import { BoardFetchError } from '../board-fetch-error.ts';
+import { BoardFetchError } from '../errors.ts';
 
 const MANUALLY_CLOSED_AT = new Date('2026-12-01T10:00:00Z');
 

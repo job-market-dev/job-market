@@ -2,7 +2,7 @@ import { Db, providerVacancies } from '@job-market/database';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import { PARSE_FINISHED } from '../provider-vacancy-sql.ts';
+import { PARSE_FINISHED } from '../internal/provider-vacancy-sql.ts';
 
 export const link = Effect.gen(function* () {
   const db = yield* Db;

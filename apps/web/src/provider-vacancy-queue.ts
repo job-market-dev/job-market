@@ -1,12 +1,12 @@
-import { Queue } from '@job-market/boards';
+import { Boards } from '@job-market/boards';
 import { send } from '@vercel/queue';
 import { Effect, Layer } from 'effect';
 
 const PARSE_PROVIDER_VACANCY_TOPIC = 'parse-provider-vacancy';
 
 export const providerVacancyQueueLayer = Layer.succeed(
-  Queue,
-  Queue.of({
+  Boards.Queue,
+  Boards.Queue.of({
     send: Effect.fn('Queue.send')(function* (
       providerVacancyId: string,
       contentHash: string,

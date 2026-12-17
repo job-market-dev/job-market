@@ -6,7 +6,7 @@ import {
   modelAnswer,
   noPlaces,
 } from '../../spec/provider-vacancy.test-utils.ts';
-import { newVacancyOf } from '../new-vacancy.ts';
+import { newVacancyOf } from '../internal/new-vacancy.ts';
 
 describe('newVacancyOf', () => {
   test('takes the source, the title and the company from the provider vacancy, not from the model', () => {

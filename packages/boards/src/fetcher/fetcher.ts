@@ -6,14 +6,6 @@ import { FetchHttpClient } from 'effect/http';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
 import { run } from './methods/run.ts';
 
-export type BoardFetch = {
-  readonly fetched: number;
-  readonly inserted: number;
-  readonly changed: number;
-  readonly closed: number;
-  readonly queued: number;
-};
-
 export class Fetcher extends Context.Service<Fetcher>()(
   '@job-market/boards/Fetcher',
   {

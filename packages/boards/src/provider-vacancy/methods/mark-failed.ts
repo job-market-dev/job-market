@@ -1,7 +1,10 @@
 import { Db, providerVacancies } from '@job-market/database';
 import { Effect } from 'effect';
 
-import { PARSE_FINISHED, pendingWithHash } from '../provider-vacancy-sql.ts';
+import {
+  PARSE_FINISHED,
+  pendingWithHash,
+} from '../internal/provider-vacancy-sql.ts';
 
 export const markFailed = Effect.gen(function* () {
   const db = yield* Db;

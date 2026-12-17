@@ -2,8 +2,8 @@ import { Db, providerVacancies } from '@job-market/database';
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import { IS_OPEN } from '../provider-vacancy-sql.ts';
-import type { ClosedProviderVacancies } from '../provider-vacancy.ts';
+import { IS_OPEN } from '../internal/provider-vacancy-sql.ts';
+import type { ClosedProviderVacancies } from '../types.ts';
 
 function closedOf(
   rows: readonly { readonly vacancyId: string | null }[],

@@ -2,8 +2,8 @@ import { Db, providerVacancies } from '@job-market/database';
 import { and } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import { IS_OPEN, pendingWithHash } from '../provider-vacancy-sql.ts';
-import { ProviderVacancyAlreadyParsed } from '../provider-vacancy.ts';
+import { ProviderVacancyAlreadyParsed } from '../errors.ts';
+import { IS_OPEN, pendingWithHash } from '../internal/provider-vacancy-sql.ts';
 
 export const lockToLink = Effect.gen(function* () {
   const db = yield* Db;

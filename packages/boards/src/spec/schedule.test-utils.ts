@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { contentHashOf } from '../provider-vacancy/provider-vacancy.ts';
-import type { NewProviderVacancy } from '../provider-vacancy/provider-vacancy.ts';
+import { contentHashOf } from '../provider-vacancy/functions.ts';
+import type { NewProviderVacancy } from '../provider-vacancy/schemas.ts';
 import { createBoardWithVacancies } from './provider-vacancy.test-utils.ts';
 
 export const NOW = new Date('2000-01-01T00:00:00Z');

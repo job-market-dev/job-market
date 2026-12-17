@@ -2,12 +2,12 @@ import type { OccupationLeaf } from '@job-market/vacancies';
 import { Duration, Effect } from 'effect';
 import { LanguageModel, Prompt } from 'effect/ai';
 
-import type { ProviderVacancyToParse } from '../../provider-vacancy/provider-vacancy.ts';
+import type { ProviderVacancyToParse } from '../../provider-vacancy/types.ts';
 import {
   ModelVacancyFields,
   providerVacancyForModel,
   providerVacancyInstructions,
-} from '../prompt.ts';
+} from '../internal/prompt.ts';
 
 const MODEL_CALL_TIMEOUT = Duration.seconds(60);
 
