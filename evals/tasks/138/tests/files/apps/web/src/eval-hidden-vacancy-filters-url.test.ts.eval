@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import {
+  loadVacancySearch,
+  serializeSearch,
+} from './app/vacancies/vacancy-filters-url.ts';
+
+const companyId = '00000000-0000-4000-8000-0000000000c0';
+
+const NO_FILTERS = {
+  grade: [],
+  workplace: [],
+  anywhere: [],
+  hours: [],
+  contract: [],
+  company: [],
+  posted: [],
+  extra: [],
+};
+
+type Search = ReturnType<typeof loadVacancySearch>;
+
+function filtersOf(input: string | URL): Record<string, unknown> {
+  const { page: _page, ...filters } = loadVacancySearch(input) as Search & {
+    page: unknown;
+  };
+  return filters;
+}
+
+const serialize = serializeSearch as (values: Record<string, unknown>) => string;
+
+describe('eval 138: адрес ⇄ фильтры', () => {
+  test('С3. Фильтр даты пишется в адрес как posted=7d', () => {
+    const query = serialize({ posted: ['7d'] });
+
+    assert.equal(query, '?posted=7d');
+    assert.deepEqual(filtersOf(query), { ...NO_FILTERS, posted: ['7d'] });
+  });
+
+  test('С3. У «Опубликована» одно значение', () => {
+    assert.equal((filtersOf('?posted=xyz,7d').posted as string[]).length, 1);
+    assert.deepEqual(filtersOf('?posted=xyz,7d').posted, ['7d']);
+  });
+
+  test('С4. Несколько значений одного фильтра', () => {
+    const query = serialize({
+      grade: ['junior', 'middle'],
+      workplace: ['remote'],
+    });
+
+    assert.deepEqual(filtersOf(query), {
+      ...NO_FILTERS,
+      grade: ['junior', 'middle'],
+      workplace: ['remote'],
+    });
+  });
+
+  test('С10. Компания в адресе — id', () => {
+    const query = serialize({ company: [companyId] });
+
+    assert.equal(query, `?company=${companyId}`);
+    assert.deepEqual(filtersOf(query).company, [companyId]);
+  });
+
+  test('С11. Снятие фильтра и «Сбросить всё» ведут на первую страницу', () => {
+    const search = loadVacancySearch(
+      `?posted=7d&grade=senior&company=${companyId}&page=3`,
+    ) as Record<string, unknown>;
+    assert.equal(search['page'], 3);
+
+    const afterGrade = serialize({ ...search, grade: [], page: null });
+    const reset = serialize({ ...NO_FILTERS, page: null });
+
+    assert.deepEqual(loadVacancySearch(afterGrade), {
+      ...NO_FILTERS,
+      company: [companyId],
+      posted: ['7d'],
+      page: 1,
+    });
+    assert.ok(!afterGrade.includes('page='));
+    assert.equal(reset, '');
+  });
+
+  test('С12. Мусор в адресе', () => {
+    const filters = filtersOf('?posted=xyz&grade=boss&company=123&extra=foo');
+
+    assert.deepEqual(filters, NO_FILTERS);
+    assert.equal(serialize(filters), '');
+  });
+
+  test('С13. Вторая страница хранит фильтры', () => {
+    const query = serialize({ grade: ['senior'], page: 2 });
+
+    assert.deepEqual(
+      loadVacancySearch(new URL(`/vacancies${query}`, 'https://site.test')),
+      { ...NO_FILTERS, grade: ['senior'], page: 2 },
+    );
+    assert.equal(
+      new URLSearchParams(query).get('grade'),
+      'senior',
+    );
+  });
+});

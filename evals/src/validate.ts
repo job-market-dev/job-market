@@ -155,7 +155,7 @@ function checkP2P(task: Task, context: ValidationContext): Validation {
     cwd: context.baseDir,
   });
   const diff = context.exec(
-    `git diff --name-only ${task.baseSha} ${task.referenceSha}`,
+    `git diff --no-renames --name-only ${task.baseSha} ${task.referenceSha}`,
     { cwd: context.referenceDir },
   );
   if (listed.code !== 0 || diff.code !== 0)
