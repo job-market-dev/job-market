@@ -22,8 +22,8 @@ sequenceDiagram
   U->>+P: сохранить конфиг на /evals/configs
   P->>+C: create или update(конфиг)
   C->>+DB: INSERT или UPDATE evals.configs
-  DB-->>-C: имя конфига
-  C-->>-P: готово или ConfigNameTaken
+  DB-->>-C: имя конфига или ни одной строки
+  C-->>-P: готово, ConfigNameTaken (create) или false (update: конфига нет)
   P-->>-U: страница конфига или ошибка у формы
   U->>+P: Запустить на /evals/new
   P->>+C: get(имя) для каждого конфига
@@ -42,21 +42,39 @@ sequenceDiagram
   R->>+DB: UPDATE evals.runs SET running, INSERT evals.run_tasks
   DB-->>-R: план прогона
   R-->>-A: задачи, копии конфигов, повторы
+  A->>+T: queue(id, задача × конфиг × повтор)
+  T->>+DB: INSERT ON CONFLICT DO NOTHING evals.trials
+  DB-->>-T: попытки в очереди
+  T-->>-A: готово
   loop каждая попытка, до 10 сразу
     A->>+T: start, затем record(итог, файлы, лог)
     T->>+DB: INSERT ON CONFLICT evals.trials
     DB-->>-T: строка попытки
     T-->>-A: записано
   end
+  A->>+T: closeUnfinished(id)
+  T->>+DB: UPDATE evals.trials SET done, error WHERE не done
+  DB-->>-T: закрытые попытки
+  T-->>-A: закрыто N
   A->>+R: finish(id, ошибка или null)
-  R->>+DB: UPDATE evals.runs SET finished, закрыть незаконченные попытки
+  R->>+DB: UPDATE evals.runs SET finished или failed
   DB-->>-R: готово
   R-->>-A: готово
   U->>+P: страница прогона или попытки
-  P->>+T: listByRun(id) или get(id попытки)
-  T->>+DB: SELECT evals.trials
-  DB-->>-T: попытки
-  T-->>-P: итоги, файлы до и после
+  opt страница попытки
+    P->>+T: get(id попытки)
+    T->>+DB: SELECT evals.trials WHERE id
+    DB-->>-T: попытка
+    T-->>-P: итог, файлы до и после, id прогона и задача
+  end
+  P->>+R: get(id прогона), на странице попытки ещё task(id прогона, задача)
+  R->>+DB: SELECT evals.runs WHERE id, SELECT evals.run_tasks WHERE run_id, task
+  DB-->>-R: прогон, задача с файлами эталона
+  R-->>-P: копии конфигов, файлы эталона
+  P->>+T: listByRun(id прогона)
+  T->>+DB: SELECT evals.trials WHERE run_id
+  DB-->>-T: попытки прогона
+  T-->>-P: итоги попыток
   P-->>-U: таблица по конфигам, матрица задач, дифф двух версий
 ```
 
