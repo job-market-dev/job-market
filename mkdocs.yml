@@ -22,6 +22,7 @@ nav:
           - Список вакансий: architecture/features/vacancy-list.md
           - Гео-справочник: architecture/features/geo-directory.md
           - Запуск агента доски: architecture/features/board-agent.md
+          - Исправление PR агентом: architecture/features/pr-fix-agent.md
   - Работа агентов:
       - Доска, PR и ревью: agents-workflow/README.md
       - Шаблон AGENTS.md пакета: agents-workflow/package-agents-template.md
