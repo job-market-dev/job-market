@@ -14,19 +14,21 @@ import {
   Stack,
   Text,
 } from '@mantine/core';
-import { useRouter } from 'next/navigation';
-import { useCallback, useMemo } from 'react';
+import { useQueryStates } from 'nuqs';
+import { useCallback, useMemo, useTransition } from 'react';
 import type { ReactNode } from 'react';
 
 import {
-  NO_FILTERS,
   countedOptionsOf,
   filterPillsOf,
-  serializeFilters,
+  searchParsers,
   vacancyFiltersOf,
-  withFilter,
 } from './vacancy-filters-url.ts';
-import type { CountedOption, FilterPill } from './vacancy-filters-url.ts';
+import type {
+  CountedOption,
+  FilterParam,
+  FilterPill,
+} from './vacancy-filters-url.ts';
 
 type FiltersProps = Readonly<{ filters: VacancyFilters }>;
 
@@ -34,13 +36,23 @@ type FilterEntry = ReturnType<typeof vacancyFiltersOf>[number];
 
 type FacetsProps = Readonly<{ facets: VacancyFacets | undefined }>;
 
-function useOpenQuery(): (query: string) => void {
-  const router = useRouter();
+function useSetFilter(): (
+  param: FilterParam | null,
+  values?: readonly string[],
+) => void {
+  const [, startTransition] = useTransition();
+  const [, setSearch] = useQueryStates(searchParsers, {
+    shallow: false,
+    history: 'push',
+    startTransition,
+  });
   return useCallback(
-    (query: string) => {
-      router.push(query === '' ? '/vacancies' : `/vacancies?${query}`);
+    (param, values = []) => {
+      void setSearch(
+        param === null ? null : { [param]: [...values], page: null },
+      );
     },
-    [router],
+    [setSearch],
   );
 }
 
@@ -89,17 +101,13 @@ function FilterRadios({
   entry,
   anyLabel,
 }: FilterProps): ReactNode {
-  const openQuery = useOpenQuery();
+  const setFilter = useSetFilter();
   const { param, title, options } = entry;
   const select = useCallback(
     (value: string) => {
-      openQuery(
-        serializeFilters(
-          withFilter(filters, param, value === '' ? [] : [value]),
-        ),
-      );
+      setFilter(param, value === '' ? [] : [value]);
     },
-    [openQuery, filters, param],
+    [setFilter, param],
   );
   return (
     <Radio.Group
@@ -124,13 +132,13 @@ function FilterCheckboxes({
   facets,
   entry,
 }: FiltersProps & FacetsProps & Readonly<{ entry: FilterEntry }>): ReactNode {
-  const openQuery = useOpenQuery();
+  const setFilter = useSetFilter();
   const { param, title, options } = entry;
   const select = useCallback(
     (values: string[]) => {
-      openQuery(serializeFilters(withFilter(filters, param, values)));
+      setFilter(param, values);
     },
-    [openQuery, filters, param],
+    [setFilter, param],
   );
   const selected = useMemo(() => [...filters[param]], [filters, param]);
   return (
@@ -175,10 +183,10 @@ export function FilterColumn({
 }
 
 function RemovablePill({ pill }: Readonly<{ pill: FilterPill }>): ReactNode {
-  const openQuery = useOpenQuery();
+  const setFilter = useSetFilter();
   const remove = useCallback(() => {
-    openQuery(pill.query);
-  }, [openQuery, pill.query]);
+    setFilter(pill.param, pill.rest);
+  }, [setFilter, pill.param, pill.rest]);
   return (
     <Pill size="md" withRemoveButton onRemove={remove}>
       {pill.label}
@@ -191,10 +199,10 @@ export function FilterPills({
   companies,
 }: FiltersProps &
   Readonly<{ companies: readonly CompanyOption[] }>): ReactNode {
-  const openQuery = useOpenQuery();
+  const setFilter = useSetFilter();
   const reset = useCallback(() => {
-    openQuery(serializeFilters(NO_FILTERS));
-  }, [openQuery]);
+    setFilter(null);
+  }, [setFilter]);
   const pills = filterPillsOf(filters, companies);
   if (pills.length === 0) return null;
   return (
