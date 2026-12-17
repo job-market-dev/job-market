@@ -188,7 +188,7 @@ flowchart LR
 | Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
 | `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу: колонка фильтров с числами у значений, плашки выбранных фильтров; данные берёт из `Vacancies.list` и `Vacancies.facets`. |
-| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и чистые функции без базы: `parseFilters` (адрес → фильтры, неизвестное отброшено), `serializeFilters` (фильтры → адрес без `page`). |
+| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и парсеры адреса nuqs `searchParsers`: `loadVacancySearch` (адрес → фильтры и `page`, неизвестное отброшено), `serializeSearch` (фильтры → адрес). |
 | `page /geo`, `page /geo/countries/[code]`, `page /geo/regions/[code]`, `page /geo/cities/[id]` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `Scheduler.run`. |
