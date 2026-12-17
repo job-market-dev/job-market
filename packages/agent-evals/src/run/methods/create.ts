@@ -9,23 +9,12 @@ import type { NewRun } from '../schemas.ts';
 
 export const create = Effect.gen(function* () {
   const db = yield* Db;
-  return Effect.fn('EvalRuns.create')(function* (run: NewRun) {
-    const trials = trialCount(run);
-    if (trials > TRIAL_LIMIT)
-      return yield* new RunNotAllowed({
-        reason: `В прогоне ${trials} попыток, можно не больше ${TRIAL_LIMIT}`,
-      });
-    return yield* db.transaction(() =>
-      Effect.gen(function* () {
-        yield* db.execute(
-          sql`SELECT pg_advisory_xact_lock(hashtext('evals.runs.create'))`,
-        );
-        return yield* insertIfIdle(run);
-      }),
+  const insertIfIdle = Effect.fn('EvalRuns.insertIfIdle')(function* (
+    run: NewRun,
+  ) {
+    yield* db.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext('evals.runs.create'))`,
     );
-  });
-
-  function* insertIfIdle(run: NewRun) {
     const active = (yield* db
       .select({ id: evalRuns.id })
       .from(evalRuns)
@@ -57,5 +46,14 @@ export const create = Effect.gen(function* () {
     if (created === undefined)
       return yield* Effect.die(new Error('INSERT прогона не вернул id'));
     return created.id;
-  }
+  });
+
+  return Effect.fn('EvalRuns.create')(function* (run: NewRun) {
+    const trials = trialCount(run);
+    if (trials > TRIAL_LIMIT)
+      return yield* new RunNotAllowed({
+        reason: `В прогоне ${trials} попыток, можно не больше ${TRIAL_LIMIT}`,
+      });
+    return yield* db.transaction(() => insertIfIdle(run));
+  });
 });
