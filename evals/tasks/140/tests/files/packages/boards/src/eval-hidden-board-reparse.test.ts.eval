@@ -14,7 +14,6 @@ import { Effect, Layer } from 'effect';
 
 import { Boards } from './index.ts';
 
-
 process.env.AI_GATEWAY_API_KEY ??= 'eval-hidden-test-key';
 
 const BOARD_TOKEN = 'eval-hidden-board';
