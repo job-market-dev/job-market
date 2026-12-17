@@ -7,16 +7,17 @@ import {
   companies,
   providerVacancies,
   vacancies,
+  vacancyLocations,
+  vacancySkills,
 } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
-import type { LocatedPlaces } from '@job-market/vacancies';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import type { ModelVacancyFields } from '../parser/extractor.ts';
-import { newVacancyOf } from '../parser/new-vacancy.ts';
+import { newVacancyOf } from '../parser/internal/new-vacancy.ts';
+import type { ModelVacancyFields } from '../parser/internal/prompt.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
-import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
+import type { ProviderVacancyToParse } from '../provider-vacancy/types.ts';
 
 export function providerVacancyToParse(
   overrides: Partial<ProviderVacancyToParse> = {},
@@ -24,6 +25,8 @@ export function providerVacancyToParse(
   return {
     id: '00000000-0000-4000-8000-000000000001',
     status: 'pending',
+    vacancyId: null,
+    contentHash: 'hash-0',
     url: 'https://careers.example.com/1',
     title: 'Senior Software Engineer, Payments',
     locations: ['San Francisco, CA', 'Remote - US'],
@@ -35,6 +38,7 @@ export function providerVacancyToParse(
     content: 'We pay $180,000 – $220,000 per year.',
     publishedAt: new Date('2026-12-01T10:00:00Z'),
     expiresAt: new Date('2027-01-31T00:00:00Z'),
+    closedAt: null,
     boardName: 'Airbnb',
     companyId: '00000000-0000-4000-8000-0000000000c0',
     companyName: 'Airbnb',
@@ -82,15 +86,10 @@ export function modelAnswer(
     responsibilities: ['Build payment flows'],
     requirements: ['5+ years of backend experience'],
     benefits: ['Stock options'],
+    skills: [],
     ...overrides,
   };
 }
-
-export const noPlaces: LocatedPlaces = {
-  locations: [],
-  isRemoteFromAnywhere: false,
-  raws: [],
-};
 
 type TestBoardSchedule = {
   readonly enabled?: boolean;
@@ -144,12 +143,13 @@ export const createBoardWithVacancies = Effect.fn('createBoardWithVacancies')(
 export const extractLinkedByParallelRun = Effect.fn(
   'extractLinkedByParallelRun',
 )(function* () {
-  const vacancyService = yield* Vacancies;
+  const vacancyService = yield* Vacancies.Vacancies;
   const providerVacancyService = yield* ProviderVacancies;
   return (providerVacancy: ProviderVacancyToParse) =>
     Effect.gen(function* () {
       const vacancyId = yield* vacancyService.save(
-        newVacancyOf(providerVacancy, modelAnswer(), noPlaces),
+        newVacancyOf(providerVacancy, modelAnswer()),
+        providerVacancy.vacancyId,
       );
       yield* providerVacancyService.link(providerVacancy.id, vacancyId);
       return modelAnswer();
@@ -202,6 +202,7 @@ export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
       source: vacancies.source,
       sourceUrl: vacancies.sourceUrl,
       sourceName: vacancies.sourceName,
+      summary: vacancies.summary,
       postedAt: vacancies.postedAt,
       title: vacancies.title,
       company: vacancies.company,
@@ -214,4 +215,71 @@ export const vacanciesOfCompany = Effect.fn('vacanciesOfCompany')(function* (
     })
     .from(vacancies)
     .where(eq(vacancies.companyId, companyId));
+});
+
+export const vacancyLocationRawsOf = Effect.fn('vacancyLocationRawsOf')(
+  function* (vacancyId: string) {
+    const db = yield* Db;
+    const rows = yield* db
+      .select({ raw: vacancyLocations.raw })
+      .from(vacancyLocations)
+      .where(eq(vacancyLocations.vacancyId, vacancyId))
+      .orderBy(vacancyLocations.position);
+    return rows.map((row) => row.raw);
+  },
+);
+
+export const vacancySkillsOf = Effect.fn('vacancySkillsOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  return yield* db
+    .select({
+      position: vacancySkills.position,
+      raw: vacancySkills.raw,
+      required: vacancySkills.required,
+      skillId: vacancySkills.skillId,
+    })
+    .from(vacancySkills)
+    .where(eq(vacancySkills.vacancyId, vacancyId))
+    .orderBy(vacancySkills.position);
+});
+
+export const vacancyMatchesSearch = Effect.fn('vacancyMatchesSearch')(
+  function* (vacancyId: string, word: string) {
+    const db = yield* Db;
+    const found = yield* db
+      .select({ id: vacancies.id })
+      .from(vacancies)
+      .where(
+        and(
+          eq(vacancies.id, vacancyId),
+          sql`${vacancies.searchVector} @@ plainto_tsquery('english', ${word})`,
+        ),
+      );
+    return found.length === 1;
+  },
+);
+
+export const vacancyClosingOf = Effect.fn('vacancyClosingOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  const [vacancy] = yield* db
+    .select({
+      closedAt: vacancies.closedAt,
+      closedReason: vacancies.closedReason,
+    })
+    .from(vacancies)
+    .where(eq(vacancies.id, vacancyId));
+  assert.ok(vacancy !== undefined);
+  return vacancy;
+});
+
+export const updateVacancy = Effect.fn('updateVacancy')(function* (
+  vacancyId: string,
+  fields: Partial<typeof vacancies.$inferInsert>,
+) {
+  const db = yield* Db;
+  yield* db.update(vacancies).set(fields).where(eq(vacancies.id, vacancyId));
 });

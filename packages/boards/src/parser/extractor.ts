@@ -1,23 +1,10 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
-import { VacancyFields } from '@job-market/vacancies';
-import type { OccupationLeaf } from '@job-market/vacancies';
-import { Config, Context, Duration, Effect, Layer, Struct } from 'effect';
-import { LanguageModel, Prompt } from 'effect/ai';
+import { Config, Context, Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
-import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
-import {
-  providerVacancyForModel,
-  providerVacancyInstructions,
-} from './prompt.ts';
-
-const MODEL_CALL_TIMEOUT = Duration.seconds(60);
+import { extract } from './methods/extract.ts';
 
 const EXTRACTOR_MODEL_ID = 'anthropic/claude-haiku-5.5';
-
-export const ModelVacancyFields = VacancyFields.mapFields(
-  Struct.omit(['title', 'company']),
-);
 
 const ExtractorModelLive = AnthropicLanguageModel.layer({
   model: EXTRACTOR_MODEL_ID,
@@ -33,35 +20,9 @@ export class Extractor extends Context.Service<Extractor>()(
   '@job-market/boards/Extractor',
   {
     make: Effect.gen(function* () {
-      const model = yield* LanguageModel.LanguageModel;
-
-      const extract = Effect.fn('Extractor.extract')(function* (
-        providerVacancy: ProviderVacancyToParse,
-        occupationLeaves: readonly OccupationLeaf[],
-      ) {
-        const { value } = yield* model.generateObject({
-          objectName: 'vacancy',
-          schema: ModelVacancyFields,
-          prompt: Prompt.make([
-            {
-              role: 'system',
-              content: providerVacancyInstructions(occupationLeaves),
-            },
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: providerVacancyForModel(providerVacancy),
-                },
-              ],
-            },
-          ]),
-        });
-        return value;
-      }, Effect.timeout(MODEL_CALL_TIMEOUT));
-
-      return { extract };
+      return {
+        extract: yield* extract,
+      };
     }),
   },
 ) {

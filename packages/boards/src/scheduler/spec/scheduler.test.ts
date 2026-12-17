@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { Effect, Layer } from 'effect';
 
 import { Boards } from '../../board/boards.ts';
-import { BoardFetchError } from '../../fetcher/board-fetch-error.ts';
+import { BoardFetchError } from '../../fetcher/errors.ts';
 import { Fetcher } from '../../fetcher/fetcher.ts';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import { nextRunAtOf } from '../../spec/provider-vacancy.test-utils.ts';
@@ -29,7 +29,13 @@ function schedulerWithFetcher(failingUrls: ReadonlySet<string>) {
                 cause: new Error('offline'),
               }),
             )
-          : Effect.succeed({ fetched: 2, inserted: 1, queued: 1 }),
+          : Effect.succeed({
+              fetched: 2,
+              inserted: 1,
+              changed: 1,
+              closed: 1,
+              queued: 1,
+            }),
     }),
   );
   return Scheduler.layerWithoutDependencies.pipe(
@@ -61,8 +67,15 @@ describe('Scheduler.run', () => {
           [[healthy.boardId, 2, 1]],
         );
         assert.deepEqual(
-          [run.boards, run.fetched, run.inserted, run.queued],
-          [1, 2, 1, 1],
+          [
+            run.boards,
+            run.fetched,
+            run.inserted,
+            run.changed,
+            run.closed,
+            run.queued,
+          ],
+          [1, 2, 1, 1, 1, 1],
         );
         assert.deepEqual(
           yield* nextRunAtOf(failing.boardId),

@@ -117,10 +117,6 @@ export const providerVacancies = apiBoards.table(
       table.externalId,
     ),
     check(
-      'provider_vacancies_vacancy_id_check',
-      sql`"vacancy_id" IS NULL OR "status" = 'done'`,
-    ),
-    check(
       'provider_vacancies_status_check',
       sql`"status" IN (${sqlTextList(PROVIDER_VACANCY_STATUSES)})`,
     ),

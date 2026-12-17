@@ -1,9 +1,12 @@
-import { Db } from '@job-market/database';
+import { Vacancies } from '@job-market/vacancies';
 import {
   Alert,
   Anchor,
+  Badge,
   Button,
   Card,
+  Grid,
+  GridCol,
   Group,
   Stack,
   Text,
@@ -15,31 +18,29 @@ import type { ReactNode } from 'react';
 
 import { runEffect, runtimeFor } from '../../runtime.ts';
 import { PageLinks } from '../page-links.tsx';
-import { VACANCIES_PAGE_SIZE, loadVacancyPage } from './vacancies-data.ts';
-import type { VacancyItem } from './vacancies-data.ts';
+import { loadVacancySearch, serializeSearch } from './vacancy-filters-url.ts';
+import { FilterColumn, FilterPills } from './vacancy-filters.tsx';
 import {
+  cardFactsOf,
   exactDate,
   formatSalary,
   foundVacancies,
-  providerName,
   relativeDate,
   webUrl,
 } from './vacancy-format.ts';
+import { AGENCY_LABEL } from './vacancy-labels.ts';
 
 export const dynamic = 'force-dynamic';
 
-const vacanciesRuntime = runtimeFor(Db.layer);
+const vacanciesRuntime = runtimeFor(Vacancies.Vacancies.layer);
 
-type SearchValue = string | readonly string[] | undefined;
+const FILTERS_SPAN = { base: 12, md: 3 };
+
+const RESULTS_SPAN = { base: 12, md: 9 };
 
 type VacanciesPageProps = Readonly<{
-  searchParams: Promise<Readonly<Record<string, SearchValue>>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>;
-
-function readPage(value: SearchValue): number {
-  const page = typeof value === 'string' ? Number(value) : 1;
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
 
 function VacancyTitle({
   title,
@@ -53,17 +54,31 @@ function VacancyTitle({
   );
 }
 
+function Badges({
+  labels,
+  color,
+}: Readonly<{ labels: readonly string[]; color: string }>): ReactNode {
+  return labels.map((label) => (
+    <Badge key={label} variant="light" color={color} tt="none">
+      {label}
+    </Badge>
+  ));
+}
+
 function VacancyCard({
   vacancy,
   now,
-}: Readonly<{ vacancy: VacancyItem; now: Date }>): ReactNode {
-  const href = webUrl(vacancy.url);
+}: Readonly<{ vacancy: Vacancies.ListedVacancy; now: Date }>): ReactNode {
+  const href = webUrl(vacancy.sourceUrl);
   const salary = formatSalary({
     min: vacancy.salaryMin,
     max: vacancy.salaryMax,
     currency: vacancy.salaryCurrency,
     period: vacancy.salaryPeriod,
   });
+  const facts = cardFactsOf(vacancy);
+  const tagCount =
+    facts.grades.length + facts.employment.length + facts.perks.length;
   return (
     <Card withBorder padding="lg" radius="md">
       <Stack gap="xs">
@@ -75,21 +90,40 @@ function VacancyCard({
         ) : (
           <Text fw={600}>{salary}</Text>
         )}
-        <Text>{vacancy.company}</Text>
-        {vacancy.locations.length === 0 ? null : (
+        {vacancy.company === null && !facts.agency ? null : (
+          <Group gap="xs">
+            {vacancy.company === null ? null : <Text>{vacancy.company}</Text>}
+            {facts.agency ? (
+              <Badge size="xs" variant="outline" color="gray" tt="none">
+                {AGENCY_LABEL}
+              </Badge>
+            ) : null}
+          </Group>
+        )}
+        {facts.place === undefined ? null : (
           <Text size="sm" c="dimmed">
-            {vacancy.locations.join(', ')}
+            {facts.place}
           </Text>
         )}
+        {tagCount === 0 ? null : (
+          <Group gap="xs">
+            <Badges labels={facts.grades} color="blue" />
+            <Badges labels={facts.employment} color="gray" />
+            <Badges labels={facts.perks} color="teal" />
+          </Group>
+        )}
+        <Text size="sm" lineClamp={2}>
+          {vacancy.summary}
+        </Text>
         <Group justify="space-between" align="center">
           <Text size="sm" c="dimmed">
-            <Tooltip label={exactDate(vacancy.publishedAt)}>
+            <Tooltip label={exactDate(vacancy.postedAt)}>
               <Text span inherit>
-                {relativeDate(vacancy.publishedAt, now)}
+                {relativeDate(vacancy.postedAt, now)}
               </Text>
             </Tooltip>
             {' · '}
-            {providerName(vacancy.provider)}
+            {vacancy.sourceName}
           </Text>
           {href === undefined ? null : (
             <Button
@@ -110,7 +144,10 @@ function VacancyCard({
 function VacancyCards({
   vacancies,
   now,
-}: Readonly<{ vacancies: readonly VacancyItem[]; now: Date }>): ReactNode {
+}: Readonly<{
+  vacancies: readonly Vacancies.ListedVacancy[];
+  now: Date;
+}>): ReactNode {
   return (
     <Stack gap="md">
       {vacancies.map((vacancy) => (
@@ -125,57 +162,104 @@ function VacanciesContent({
   total,
   page,
   now,
+  filters,
+  query,
+  companies,
 }: Readonly<{
-  vacancies: readonly VacancyItem[];
+  vacancies: readonly Vacancies.ListedVacancy[];
   total: number;
   page: number;
   now: Date;
+  filters: Vacancies.VacancyFilters;
+  query: string;
+  companies: readonly Vacancies.CompanyOption[];
 }>): ReactNode {
-  if (total === 0) return <Text c="dimmed">Вакансий пока нет</Text>;
-  const pages = Math.ceil(total / VACANCIES_PAGE_SIZE);
+  if (total === 0) {
+    return (
+      <>
+        <FilterPills filters={filters} companies={companies} />
+        <Text c="dimmed">Вакансий не найдено</Text>
+      </>
+    );
+  }
+  const pages = Math.ceil(total / Vacancies.VACANCY_PAGE_SIZE);
   return (
     <>
       <Text>{foundVacancies(total)}</Text>
+      <FilterPills filters={filters} companies={companies} />
       {vacancies.length === 0 ? (
         <Text c="dimmed">На этой странице вакансий нет</Text>
       ) : (
         <VacancyCards vacancies={vacancies} now={now} />
       )}
       {pages > 1 || page > pages ? (
-        <PageLinks page={Math.min(page, pages)} total={pages} query="" />
+        <PageLinks page={Math.min(page, pages)} total={pages} query={query} />
       ) : null}
     </>
   );
 }
 
+const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
+  filters: Vacancies.VacancyFilters,
+  page: number,
+) {
+  const vacancies = yield* Vacancies.Vacancies;
+  const { vacancyPage, facets } = yield* Effect.all(
+    {
+      vacancyPage: vacancies.list(filters, page),
+      facets: vacancies.facets(filters),
+    },
+    { concurrency: 'unbounded' },
+  );
+  const now = yield* DateTime.now;
+  return { vacancyPage, facets, now: DateTime.toDate(now) };
+});
+
 export default async function VacanciesPage({
   searchParams,
 }: VacanciesPageProps): Promise<ReactNode> {
-  const page = readPage((await searchParams)['page']);
+  const { page: rawPage, ...filters } = await loadVacancySearch(searchParams);
+  const page = Math.max(rawPage, 1);
   const result = await runEffect(
     vacanciesRuntime,
-    Effect.all(
-      { vacancyPage: loadVacancyPage(page), now: DateTime.nowAsDate },
-      { concurrency: 'unbounded' },
-    ),
-    { module: 'vacancies', name: 'Vacancies page', annotations: { page } },
+    loadVacanciesPage(filters, page),
+    {
+      module: 'vacancies',
+      name: 'Vacancies page',
+      annotations: { page },
+    },
   );
 
   return (
     <Stack gap="lg">
       <Title order={1}>Вакансии</Title>
-      {result instanceof Error ? (
-        <Alert color="red" title="Ошибка" role="alert">
-          Не удалось загрузить вакансии
-        </Alert>
-      ) : (
-        <VacanciesContent
-          vacancies={result.vacancyPage.vacancies}
-          total={result.vacancyPage.total}
-          page={page}
-          now={result.now}
-        />
-      )}
+      <Grid gap="xl">
+        <GridCol span={FILTERS_SPAN}>
+          <FilterColumn
+            filters={filters}
+            facets={result instanceof Error ? undefined : result.facets}
+          />
+        </GridCol>
+        <GridCol span={RESULTS_SPAN}>
+          <Stack gap="lg">
+            {result instanceof Error ? (
+              <Alert color="red" title="Ошибка" role="alert">
+                Не удалось загрузить вакансии
+              </Alert>
+            ) : (
+              <VacanciesContent
+                vacancies={result.vacancyPage.vacancies}
+                total={result.vacancyPage.total}
+                page={page}
+                now={result.now}
+                filters={filters}
+                query={serializeSearch(filters).slice(1)}
+                companies={result.facets.companies}
+              />
+            )}
+          </Stack>
+        </GridCol>
+      </Grid>
     </Stack>
   );
 }

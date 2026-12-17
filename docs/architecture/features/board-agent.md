@@ -27,13 +27,21 @@ sequenceDiagram
       GH-->>-R: 204
       R-->>-C: 200 и dispatched true
       GH-)A: запуск workflow Claude agent
-      A->>+GH: pick, перенести issue из Ready без блокеров и метки blocked в In progress
-      GH-->>-A: взятые issue
-      loop каждая взятая issue, параллельно
-        A->>+GH: implement, агент пушит ветку и открывает PR
-        GH-->>-A: номер PR или причина отказа
-        A->>+GH: issue в Review или с причиной в Backlog
-        GH-->>-A: колонка доски обновлена
+      A->>GH: pick, перенести issue из Ready без блокеров и метки blocked в In progress
+      alt на доске нет колонки Ready или In progress
+        GH-->>A: пустой список и предупреждение
+      else колонки есть
+        GH-->>A: взятые issue
+        loop каждая взятая issue, параллельно
+          A->>+GH: implement, агент пушит ветку и открывает PR
+          GH-->>-A: номер PR или причина отказа
+          A->>GH: issue в Review или с причиной в Backlog
+          alt нет колонки или карточки issue на доске
+            GH-->>A: предупреждение, карточка не перенесена
+          else
+            GH-->>A: колонка доски обновлена
+          end
+        end
       end
     end
   end
@@ -57,5 +65,5 @@ sequenceDiagram
 
 - `apps/web/src/app/api/cron/claude-agent/route.ts` — точка входа: проверка секрета и `workflow_dispatch`.
 - `apps/web/vercel.json` — расписание крона, `7,22,37,52 * * * *`.
-- `.github/workflows/claude-agent.yml` — workflow «Claude agent»: задачи `pick` и `implement`.
+- `.github/workflows/claude-agent.yml` — workflow «Claude agent»: задачи `pick`, `implement` и `fix`; `fix` описан на странице [Исправление PR агентом](pr-fix-agent.md).
 - `.github/scripts/board.sh` — чтение доски и перенос карточек.

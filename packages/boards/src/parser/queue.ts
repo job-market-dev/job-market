@@ -6,6 +6,7 @@ export class Queue extends Context.Service<
   {
     readonly send: (
       providerVacancyId: string,
+      contentHash: string,
     ) => Effect.Effect<void, Cause.UnknownError>;
   }
 >()('@job-market/boards/Queue') {}

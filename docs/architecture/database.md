@@ -221,7 +221,7 @@ erDiagram
 | `source_name` | `text` | NOT NULL |  | Название источника: для доски — `api_boards.boards.name`. |
 | `posted_at` | `timestamptz` | NOT NULL |  | Первая публикация в источнике. |
 | `expires_at` | `timestamptz` | NULL |  | Срок приёма откликов из источника. |
-| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — не закрыта. Сейчас не пишется: вакансии не закрываются. |
+| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — не закрыта. Сейчас пишет только опрос досок: пропавшую с доски закрывает с причиной `gone`, вернувшуюся открывает. |
 | `closed_reason` | `text` | NULL |  | Почему закрылась: `gone` — пропала из источника, `source_closed` — источник отдал её закрытой, `expired` — прошёл `expires_at`, `manual` — закрыли руками. |
 | `language` | `char(2)` | NOT NULL |  | Язык текста вакансии, ISO 639-1; определяет модель. |
 | `requisition_id` | `text` | NULL |  | Id заявки на найм у работодателя, если источник его отдаёт. Сейчас не пишется. |
@@ -259,7 +259,7 @@ erDiagram
 | `responsibilities` | `text[]` | NOT NULL | `'{}'::text[]` | Обязанности пунктами, на языке вакансии. |
 | `requirements` | `text[]` | NOT NULL | `'{}'::text[]` | Требования пунктами, на языке вакансии. |
 | `benefits` | `text[]` | NOT NULL | `'{}'::text[]` | Условия и бонусы пунктами, на языке вакансии. |
-| `search_vector` | `tsvector` | NOT NULL |  | Полнотекстовый поиск по словарям `russian` и `english`: вес A — название, B — компания, C — `summary`, обязанности, требования и условия, D — описание из строки источника. Строит код при записи. |
+| `search_vector` | `tsvector` | NOT NULL |  | Полнотекстовый поиск по словарям `russian` и `english`: вес A — название, B — компания и навыки, C — `summary`, обязанности, требования и условия, D — описание из строки источника. Строит код при записи. |
 | `created_at` | `timestamptz` | NOT NULL | `now()` | Когда вакансию извлекли. |
 | `updated_at` | `timestamptz` | NOT NULL | `now()` | Когда строку меняли последний раз. |
 
@@ -290,7 +290,7 @@ erDiagram
 
 ### vacancy_skills
 
-Навык вакансии: как в тексте и, если узнан, ссылка на справочник `skills`. Сейчас таблицу ничто не пишет: разбор навыки не извлекает.
+Навык вакансии: как в тексте и, если узнан, ссылка на справочник `skills`. Пишет разбор вакансии в порядке ответа модели; `skill_id` пока NULL.
 
 Тип строки — `VacancySkill`, новой строки для вставки — `NewVacancySkill` (`@job-market/database`).
 
@@ -572,9 +572,9 @@ erDiagram
 | `expires_at` | `timestamptz` | NULL |  | Срок приёма откликов, если провайдер его даёт; идёт в `vacancies.expires_at`. |
 | `raw` | `jsonb` | NOT NULL |  | Ответ API по вакансии как есть: переразбор без запроса к провайдеру. Обновляется на каждом опросе. |
 | `content_hash` | `text` | NOT NULL |  | SHA-256 полей вакансии, кроме `external_id` и `raw`: другой хеш — вакансия у провайдера изменилась. |
-| `closed_at` | `timestamptz` | NULL |  | Когда вакансия закрылась; NULL — открыта. Сейчас не пишется: опрос не закрывает пропавшие с доски вакансии, поэтому всегда NULL. |
-| `vacancy_id` **FK** | `uuid` | NULL |  | Вакансия, созданная разбором этой строки. NULL — строка не разобрана или вакансию удалили; удалённая вакансия оставляет строку в `done`, и разбор её заново не берёт. → `vacancies.id`, `ON DELETE SET NULL`. |
-| `status` | `text` | NOT NULL | `'pending'` | Где строка в разборе: `pending`, `done` или `failed`. |
+| `closed_at` | `timestamptz` | NULL |  | Когда вакансия пропала с доски; NULL — открыта. Ставит опрос, когда вакансии нет в полном списке доски, и снимает, когда она вернулась. |
+| `vacancy_id` **FK** | `uuid` | NULL |  | Вакансия, созданная разбором этой строки; переразбор обновляет её же. NULL — строка ещё ни разу не разобрана или вакансию удалили; у строки `pending` или `failed` ссылка остаётся на последнюю удачную версию. → `vacancies.id`, `ON DELETE SET NULL`. |
+| `status` | `text` | NOT NULL | `'pending'` | Где строка в разборе: `pending`, `done` или `failed`. Опрос с другим `content_hash` возвращает строку в `pending`. |
 | `attempts` | `integer` | NOT NULL | `0` | Сколько раз разбор строки заканчивался, удачно или нет. |
 | `processed_at` | `timestamptz` | NULL |  | Когда последний разбор закончился, с любым итогом. |
 | `last_error` | `text` | NULL |  | Ошибка разбора; есть ровно у строки в статусе `failed`. |
@@ -585,7 +585,6 @@ erDiagram
 | --- | --- | --- |
 | UNIQUE `provider_vacancies_vacancy_id_unique` | `(vacancy_id)` | У вакансии один источник; индекс служит и выборке строки по вакансии. |
 | UNIQUE `provider_vacancies_board_id_external_id_unique` | `(board_id, external_id)` | Одна вакансия доски — одна строка; по этому ключу опрос обновляет строку. |
-| CHECK `provider_vacancies_vacancy_id_check` | `"vacancy_id" IS NULL OR "status" = 'done'` | Ссылка на вакансию есть только у разобранной строки. |
 | CHECK `provider_vacancies_status_check` | `"status" IN ('pending', 'done', 'failed')` | Только известные статусы (`PROVIDER_VACANCY_STATUSES`). |
 | CHECK `provider_vacancies_workplace_check` | `"workplace" IN ('remote', 'hybrid', 'onsite')` | Только известные форматы работы (`WORKPLACES`). |
 | CHECK `provider_vacancies_salary_period_check` | `"salary_period" IN ('hour', 'day', 'week', 'month', 'year')` | Только известные периоды вилки (`SALARY_PERIODS`). |

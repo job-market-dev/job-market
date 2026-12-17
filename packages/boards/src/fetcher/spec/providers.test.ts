@@ -7,9 +7,9 @@ import { Effect, Exit, Fiber, Layer, Option, Schema } from 'effect';
 import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
-import type { NewProviderVacancy } from '../../provider-vacancy/provider-vacancy.ts';
-import { BoardFetchError } from '../board-fetch-error.ts';
-import { fetchBoardVacancies } from '../providers.ts';
+import type { NewProviderVacancy } from '../../provider-vacancy/schemas.ts';
+import { BoardFetchError } from '../errors.ts';
+import { fetchBoardVacancies } from '../internal/providers.ts';
 
 type BoardAddress = Pick<Board, 'provider' | 'url'>;
 

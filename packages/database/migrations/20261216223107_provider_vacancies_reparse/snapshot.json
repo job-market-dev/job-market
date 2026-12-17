@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "a9ed04b7-7e6b-4dce-ac58-f242f7c10806",
+  "prevIds": [
+    "d8266c24-b973-4a93-8d86-72a32e4af73a"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "api_boards",
+        "provider_vacancies"
+      ],
+      "writes": [
+        "s|ck|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check",
+        "n|ck|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check",
+        "e|ck|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check",
+        "n|con|api_boards.provider_vacancies.provider_vacancies_vacancy_id_check"
+      ],
+      "reads": [
+        "n|tbl|api_boards.provider_vacancies",
+        "n|sch|api_boards",
+        "e|col|api_boards.provider_vacancies.vacancy_id",
+        "e|col|api_boards.provider_vacancies.status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"api_boards\",\"provider_vacancies\",\"provider_vacancies_vacancy_id_check\"]"
+    }
+  ]
+}
