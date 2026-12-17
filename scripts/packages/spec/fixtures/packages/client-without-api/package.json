@@ -1,0 +1,7 @@
+{
+  "name": "@fixture/client-without-api",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  }
+}

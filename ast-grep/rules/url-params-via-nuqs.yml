@@ -1,0 +1,14 @@
+id: url-params-via-nuqs
+language: tsx
+severity: error
+message: 'Параметры адреса — только через nuqs: парсеры страницы одним объектом из nuqs/server, сервер читает createLoader, ссылки собирает createSerializer, клиент меняет useQueryStates (apps/web/AGENTS.md, «Параметры адреса»).'
+files:
+  - 'apps/web/src/**/*.ts'
+  - 'apps/web/src/**/*.tsx'
+rule:
+  any:
+    - pattern: new URLSearchParams($$$)
+    - pattern: useSearchParams($$$)
+    - pattern: await searchParams
+    - pattern: $ROUTER.push(`$$$`)
+    - pattern: $ROUTER.replace(`$$$`)

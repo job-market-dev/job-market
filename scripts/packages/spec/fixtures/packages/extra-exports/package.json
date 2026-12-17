@@ -1,0 +1,8 @@
+{
+  "name": "@fixture/extra-exports",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./internal": "./src/thing/internal/sql.ts"
+  }
+}

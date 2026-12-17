@@ -14,8 +14,8 @@ const BERLIN = 2_950_159;
 
 function place(
   raw: string,
-  words: Partial<Omit<typeof PlaceWords.Type, 'raw'>>,
-): typeof PlaceWords.Type {
+  words: Partial<Omit<PlaceWords, 'raw'>>,
+): PlaceWords {
   return {
     raw,
     country: null,
@@ -58,7 +58,7 @@ const vacancyPlacesOf = Effect.fn('vacancyPlacesOf')(function* (
 });
 
 const saveWithPlaces = Effect.fn('saveWithPlaces')(function* (
-  places: readonly (typeof PlaceWords.Type)[],
+  places: readonly PlaceWords[],
 ) {
   const vacancyService = yield* Vacancies;
   return yield* vacancyService.save(

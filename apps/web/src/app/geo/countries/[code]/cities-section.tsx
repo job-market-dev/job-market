@@ -18,6 +18,7 @@ import { PageLinks } from '../../../page-links.tsx';
 import { CITIES_PAGE_SIZE } from '../../place-data.ts';
 import type { CityItem, CityPage } from '../../place-data.ts';
 import { ArchivedBadge, Section, formatNumber } from '../../ui.tsx';
+import { serializeCountrySearch } from './country-url.ts';
 
 type CitiesSectionProps = Readonly<{
   countryCode: string;
@@ -117,9 +118,7 @@ export function CitiesSection({
         <PageLinks
           page={page}
           total={pages}
-          query={
-            name === '' ? '' : new URLSearchParams({ city: name }).toString()
-          }
+          query={serializeCountrySearch({ city: name }).slice(1)}
         />
       ) : null}
     </Section>

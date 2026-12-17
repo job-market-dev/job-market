@@ -1,0 +1,22 @@
+id: no-pass-through-effect-fn
+language: tsx
+severity: error
+message: 'Effect.fn только зовёт другую функцию и возвращает её результат. Не заводи такую функцию: зови исходную или отдай метод из файла methods/<метод>.ts (AGENTS.md, «Методы сервиса»).'
+rule:
+  any:
+    - pattern: Effect.fn($NAME)(function* ($$$PARAMS) { return yield* $CALL; }, $$$PIPE)
+    - pattern: Effect.fn($NAME)(function* ($$$PARAMS) { return yield* $CALL; })
+    - pattern: Effect.fnUntraced(function* ($$$PARAMS) { return yield* $CALL; })
+    - pattern: Effect.fnUntraced(function* ($$$PARAMS) { return yield* $CALL; }, $$$PIPE)
+    - pattern: Effect.gen(function* () { return yield* $CALL; })
+constraints:
+  CALL:
+    not:
+      any:
+        - pattern: $X.pipe($$$)
+        - pattern: Effect.$M($$$)
+        - has:
+            field: function
+            has:
+              field: object
+              kind: call_expression

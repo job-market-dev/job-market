@@ -18,24 +18,27 @@
 
 - **Пакет зависит только от пакетов ниже себя:** `tooling` ← `infra` ← `domain` ← `pipeline` ← `orchestration` ← `app` (`apps/web`). Тег — в `turbo.json` пакета, нарушение ловит `pnpm check`.
 - **В базу ходят только через `Db` из `@job-market/database`.** `pg` и `@effect/sql-pg` импортирует только `database`: пул соединений один.
-- **Код пакета — сервисы.** Сервис — `Context.Service` с `make`: зависимости `make` берёт через `yield*`, методы их не требуют. Тот, кто зовёт метод, не знает, что внутри база или HTTP, а тест подменяет сервис целиком. Чистые расчёты остаются функциями.
+- **Код пакета — сервисы.** Сервис — `Context.Service` с `make`: зависимости метод берёт через `yield*` в своём конструкторе (см. «Методы сервиса»), вызов метода их не требует. Тот, кто зовёт метод, не знает, что внутри база или HTTP, а тест подменяет сервис целиком. Чистые расчёты остаются функциями.
 - **Сервис зовёт только то, что получил в `make`.** У других сервисов он импортирует только контракты: типы, схемы, ошибки, теги — не функции и не запросы.
 - **SQL к таблице пишет только сервис этой таблицы.** Сценарий (`Scheduler`, `Fetcher`, `Parser`) зовёт его методы. Исключение — транзакция: её открывает сценарий, потому что только он знает, какие записи идут вместе.
-- **Сервис — в своей папке пакета:** сервис сценария (`scheduler/`) или сущность (`board/`) с сервисом таблицы и её контрактами.
+- **Сервис — в своей папке пакета:** сервис сценария (`scheduler/`) или сущность (`board/`) с сервисом таблицы и её контрактами. Как устроена папка — «Структура модуля» ниже.
 - **`layer` готов к запуску** и сам ставит продакшен-зависимости. `layerWithoutDependencies` — только если зависимости подставляет кто-то другой (тест, eval). Сервис, реализацию которого даёт приложение, — только тег.
 - **Эффект запускает только `runEffect` из `apps/web/src/runtime.ts`, он же пишет в лог итог и сбой.** Точка входа (роут, крон, страница, скрипт) — `Effect.fn`, а не сервис; её рантайм — константа модуля точки входа. Своих обёрток с `Effect.exit` и логом итога не пиши: `Effect.run*`, `Effect.exit`, `Exit.*` вне `runtime.ts`, скриптов и тестов запрещает линтер.
 
 ```ts
+// scheduler/methods/run.ts
+export const run = Effect.gen(function* () {
+  const boards = yield* Boards;
+  const fetcher = yield* Fetcher;
+  return Effect.fn('Scheduler.run')(function* () {
+    const due = yield* boards.claimDue(BOARDS_PER_RUN);
+    return yield* Effect.forEach(due, (board) => fetcher.run(board), { concurrency: POLL_CONCURRENCY });
+  });
+});
+
+// scheduler/scheduler.ts
 export class Scheduler extends Context.Service<Scheduler>()('@job-market/boards/Scheduler', {
-  make: Effect.gen(function* () {
-    const boards = yield* Boards;
-    const fetcher = yield* Fetcher;
-    const run = Effect.fn('Scheduler.run')(function* () {
-      const due = yield* boards.claimDue(BOARDS_PER_RUN);
-      return yield* Effect.forEach(due, (board) => fetcher.run(board), { concurrency: POLL_CONCURRENCY });
-    });
-    return { run };
-  }),
+  make: Effect.all({ run }),
 }) {
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
   static readonly layer = this.layerWithoutDependencies.pipe(Layer.provide([Boards.layer, Fetcher.layer]));
@@ -47,6 +50,61 @@ const run = await runEffect(cronRuntime, Scheduler.use((scheduler) => scheduler.
   name: 'API boards run',
 });
 ```
+
+### Структура модуля
+
+Обычный пакет (`vacancies`, `boards`) раскладывается по одному шаблону. Служебные пакеты (`database`, `geo`, `*-config`) под него не попадают: их список в `scripts/packages/structure.ts`. Модуль — папка пакета с одним делом: сущность (`vacancy/`, `provider-vacancy/`) или сценарий (`fetcher/`, `scheduler/`).
+
+```
+packages/<пакет>/src/
+  index.ts              вход пакета, одна строка: export * as <Пакет> from './api.ts'
+  api.ts                список всего публичного
+  client.ts             вход для браузера, если нужен: export * as <Пакет> from './client-api.ts'
+  client-api.ts         то же без сервисов
+  spec/                 утилиты тестов, общие для пакета
+  <дело>/
+    <сервис>.ts         сервис, файл назван по сервису; make только собирает методы
+    methods/<метод>.ts  один метод — один файл
+    schemas.ts          схемы + тип с тем же именем
+    types.ts            типы без схемы
+    errors.ts           ошибки
+    constants.ts        константы
+    functions.ts        чистые функции
+    internal/           служебный код, нужный только этой папке
+    spec/               тесты папки и её *.test-utils.ts
+```
+
+| Что это | Куда |
+|---|---|
+| сервис (`Context.Service`) | `<дело>/<сервис>.ts` |
+| метод сервиса | `<дело>/methods/<метод>.ts` |
+| схема, видная в сигнатуре метода сервиса или из другой папки | `schemas.ts` |
+| тип без схемы, видный так же | `types.ts` |
+| ошибка (`Schema.TaggedError`), любая | `errors.ts` |
+| константа, видная из другой папки или снаружи | `constants.ts` |
+| чистая функция без Effect, которую зовут из другой папки или снаружи | `functions.ts` |
+| всё, что нужно только своей папке: SQL, перекладывание полей, разбор ответов провайдеров, промпты, внутренние схемы и константы | `internal/`, имя файла по смыслу |
+
+- **Как выбрать место:** код нужен только своей папке — `internal/`; виден дальше — файл своей категории. Файл заводят, только если в него есть что положить.
+- **У схемы тип с тем же именем:** `export const Salary = Schema.Struct(...)` и `export type Salary = typeof Salary.Type`. В коде пиши `Salary`, а не `typeof Salary.Type`. Схема без типа роняет `packages:check`; `no-redeclare` поэтому выключен — не включай его.
+- **В `methods/` имя файла — имя метода** (`methods/latest-usd.ts` экспортирует `latestUsd`). Сервисов в папке несколько (`parser/`: `Parser`, `Extractor`) — `methods/` общая, имена методов не повторяются.
+- **Кто что импортирует:** `methods/` — только файл сервиса своей папки; `internal/` — только файлы своей папки (и тесты); другая папка пакета — файл сервиса и файлы категорий. Служебный код, нужный двум папкам, становится функцией в `functions.ts` папки, к которой относится.
+- Раскладку проверяет `pnpm check`: `packages:check` (имена файлов и папок, входы, порядок `api.ts`, тип у каждой схемы) и ast-grep (`module-*`: что лежит в файлах категорий, `internal/` не уходит из папки).
+
+### Публичный API пакета
+
+- **Снаружи пакет — одно имя, имя пакета в PascalCase:** `import { Vacancies } from '@job-market/vacancies'`, дальше `Vacancies.Vacancies.layer`, `Vacancies.ListedVacancy`, `Vacancies.normalizeSalary(...)`. Других имён, переименований и глубоких путей нет — `packages:check`.
+- **Браузерный код (`'use client'` и всё, что он импортирует) берёт пакет из `/client`:** `import { Vacancies } from '@job-market/vacancies/client'`. Там то же имя без сервисов, поэтому в бандл не попадают база и драйвер.
+- **`api.ts` и `client-api.ts` — только строки `export { ... } from`, без переименований** (ast-grep `package-api-reexports`). Порядок: сервисы, `schemas`, `types`, `errors`, `constants`, `functions`; категорию видно по концу пути. В `api.ts` после сервисов — `export * from './client-api.ts'`.
+- **Экспортируют минимум:** только то, что импортирует другой пакет или `apps/web`. Схема, тип или функция, нужные только внутри пакета, в `api.ts` не попадают.
+- **Наружу не попадают:** `methods/`, `internal/`, тестовые утилиты, `make` и слои отдельными экспортами (слой — статическое поле сервиса `layer`).
+
+### Методы сервиса
+
+- **Каждый метод — свой файл `methods/<метод>.ts`.** Файл экспортирует конструктор метода под именем метода: `Effect.gen`, который берёт зависимости через `yield*` и возвращает `Effect.fn('<Сервис>.<метод>')`. Запросам из `internal/` с `yield* Db` базу отдаёт второй аргумент: `Effect.provideService(Db, db)`.
+- **`make` только собирает методы:** `make: Effect.all({ list, facets, save })` или `Effect.gen` с `list: yield* list`. Тела метода, `Effect.fn` и стрелок в `make` нет — `pnpm check` (правило `no-method-body-in-make`).
+- **Метод зовут только через сервис.** Файл из `methods/` импортирует только файл сервиса своего модуля, путём `./methods/<метод>.ts`; вход пакета его не экспортирует — `pnpm check` (`method-only-in-service`).
+- **Нет `Effect.fn`, которая только зовёт другую функцию и возвращает её результат** — `pnpm check` (`no-pass-through-effect-fn`). Вместо обёртки перенеси тело в конструктор метода.
 
 ### Имена
 
@@ -67,7 +125,7 @@ const run = await runEffect(cronRuntime, Scheduler.use((scheduler) => scheduler.
 
 | Нужно | Пиши | Не пиши |
 | --- | --- | --- |
-| функция с эффектом | `Effect.fn('имя')(function* (...) { ... })` | функцию, которая возвращает `Effect.gen` |
+| функция с эффектом | `Effect.fn('имя')(function* (...) { ... })`; метод сервиса — конструктор в `methods/<метод>.ts` | функцию, которая возвращает `Effect.gen` |
 | настройка, секрет | `Config`, секрет — `Config.Redacted` | `process.env` |
 | текущее время | `Clock`, `DateTime` | `Date.now()`, `new Date()` — ломают `TestClock` |
 | повтор, таймаут | `Schedule`, `Effect.timeout` | `setTimeout` |

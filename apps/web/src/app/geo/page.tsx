@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { getOverview } from './geo-data.ts';
 import type { CountrySummary, GeoOverview } from './geo-data.ts';
 import { runGeoQuery } from './geo-runtime.ts';
+import { loadGeoSearch } from './geo-url.ts';
 import {
   ContinentFilter,
   CountriesTable,
@@ -11,12 +12,10 @@ import {
   Totals,
 } from './overview-tables.tsx';
 import { PlaceSearch } from './place-search.tsx';
-import { CONTINENTS, LoadError, Section } from './ui.tsx';
+import { LoadError, Section } from './ui.tsx';
 
 type GeoPageProps = Readonly<{
-  searchParams: Promise<
-    Readonly<Record<string, string | readonly string[] | undefined>>
-  >;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>;
 
 function onContinent(
@@ -55,13 +54,8 @@ function Directory({
 export default async function GeoPage({
   searchParams,
 }: GeoPageProps): Promise<ReactNode> {
-  const params = await searchParams;
-  const query = (typeof params['q'] === 'string' ? params['q'] : '').trim();
-  const continentParam = params['continent'];
-  const continent =
-    typeof continentParam === 'string' && continentParam in CONTINENTS
-      ? continentParam
-      : null;
+  const { q, continent } = await loadGeoSearch(searchParams);
+  const query = q.trim();
 
   const overview = await runGeoQuery(getOverview(), 'Geo overview', {
     action: 'getOverview',

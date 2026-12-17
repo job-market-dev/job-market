@@ -38,6 +38,7 @@
   "ignore": [
     "scripts/spike-search.mjs",
     "scripts/docs/spec/fixtures/**",
+    "scripts/packages/spec/fixtures/**",
     "docs/**"
   ],
   "ignoreDependencies": [

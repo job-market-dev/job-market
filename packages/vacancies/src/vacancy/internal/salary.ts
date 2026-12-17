@@ -18,7 +18,7 @@ export type SalaryMonthUsd = {
 const NO_SALARY_MONTH_USD: SalaryMonthUsd = { min: null, max: null };
 
 export function salaryMonthUsd(
-  salary: typeof Salary.Type | null,
+  salary: Salary | null,
   storedUsdRate?: number,
 ): SalaryMonthUsd {
   if (salary === null) return NO_SALARY_MONTH_USD;

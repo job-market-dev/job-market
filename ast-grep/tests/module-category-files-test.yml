@@ -1,0 +1,32 @@
+id: module-errors-file
+valid:
+  - "export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', { cause: Schema.Defect() }) {}"
+invalid:
+  - "export type GeoReason = 'timeout';"
+  - "export const GEO_TIMEOUT = 5;"
+---
+id: module-types-file
+valid:
+  - "export type ParseReport = 'done' | 'failed' | 'skipped';"
+invalid:
+  - "export const GRADES = ['junior'] as const;"
+  - "export function gradeOf(x: string) { return x; }"
+---
+id: module-constants-file
+valid:
+  - "export const VACANCY_PAGE_SIZE = 20;"
+invalid:
+  - "export function pageCount(total: number) { return total / 20; }"
+---
+id: module-schemas-file
+valid:
+  - "export const Salary = Schema.Struct({ min: Schema.Number });"
+  - "export type Salary = typeof Salary.Type;"
+invalid:
+  - "export function salaryOf(x: unknown) { return x; }"
+---
+id: module-functions-file
+valid:
+  - "export function normalizeSalary(salary: Salary) { return salary; }"
+invalid:
+  - "export const load = Effect.gen(function* () { return 1; });"

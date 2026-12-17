@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { NewProviderVacancy } from './schemas.ts';
 
 type HashedFields = Omit<
-  typeof NewProviderVacancy.Type,
+  NewProviderVacancy,
   'externalId' | 'raw' | 'contentHash'
 >;
 

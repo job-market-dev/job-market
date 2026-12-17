@@ -73,7 +73,7 @@ export const upsert = Effect.gen(function* () {
   const db = yield* Db;
   return Effect.fn('ProviderVacancies.upsert')(function* (
     boardId: string,
-    jobs: readonly (typeof NewProviderVacancy.Type)[],
+    jobs: readonly NewProviderVacancy[],
   ) {
     if (jobs.length === 0) return NOTHING_UPSERTED;
     const rows = yield* db

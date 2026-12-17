@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from 'react';
 
 import type { CountrySummary, GeoTotals, RegionSummary } from './geo-data.ts';
+import { serializeGeoSearch } from './geo-url.ts';
 import {
   ArchivedBadge,
   CONTINENTS,
@@ -129,7 +130,7 @@ export function ContinentFilter({
         <Badge
           key={code}
           component="a"
-          href={`/geo?continent=${code}#countries`}
+          href={`${serializeGeoSearch('/geo', { continent: code })}#countries`}
           variant={continent === code ? 'filled' : 'light'}
         >
           {CONTINENTS[code]}:{' '}

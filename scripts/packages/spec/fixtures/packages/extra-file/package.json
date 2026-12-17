@@ -1,0 +1,7 @@
+{
+  "name": "@fixture/extra-file",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  }
+}

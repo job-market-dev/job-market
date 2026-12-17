@@ -21,7 +21,7 @@ export const run = Effect.gen(function* () {
 
   const record = Effect.fn('Fetcher.record')(function* (
     board: Board,
-    jobs: readonly (typeof NewProviderVacancy.Type)[],
+    jobs: readonly NewProviderVacancy[],
   ) {
     const upserted = yield* providerVacancies.upsert(board.id, jobs);
     const { closed, vacancyIds } = yield* providerVacancies.closeMissing(

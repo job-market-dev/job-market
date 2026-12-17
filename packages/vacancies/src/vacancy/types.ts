@@ -24,7 +24,7 @@ export type NewVacancy = {
   readonly companyId: string | null;
   readonly salarySource: SalarySource | null;
   readonly sourceDescription: string;
-  readonly fields: typeof VacancyFields.Type;
+  readonly fields: VacancyFields;
 };
 
 export type OccupationLeaf = {

@@ -1,0 +1,7 @@
+{
+  "name": "@fixture/schema-without-type",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  }
+}
