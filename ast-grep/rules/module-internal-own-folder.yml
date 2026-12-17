@@ -1,0 +1,13 @@
+id: module-internal-own-folder
+language: tsx
+severity: error
+message: 'internal/ — служебный код одной папки. Из другой папки его не импортируют: нужное другим вынеси в schemas/types/errors/constants/functions.ts (AGENTS.md, «Структура модуля»).'
+files:
+  - 'packages/*/src/**/*.ts'
+ignores:
+  - 'packages/*/src/**/spec/**'
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: ^['"](\.\./)+[^.'"/][^/'"]*/internal/

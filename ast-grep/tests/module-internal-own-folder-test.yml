@@ -1,0 +1,8 @@
+id: module-internal-own-folder
+valid:
+  - "import { filterSqlsOf } from './internal/list-sql.ts';"
+  - "import { filterSqlsOf } from '../internal/list-sql.ts';"
+  - "import { salaryMonthUsd } from './salary.ts';"
+invalid:
+  - "import { providerVacancyInstructions } from '../parser/internal/prompt.ts';"
+  - "import { newVacancyOf } from '../../parser/internal/new-vacancy.ts';"

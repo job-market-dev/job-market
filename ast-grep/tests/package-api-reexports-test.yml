@@ -1,0 +1,9 @@
+id: package-api-reexports
+valid:
+  - "export { Vacancies } from './vacancy/vacancies.ts';"
+  - "export type { ListedVacancy } from './vacancy/types.ts';"
+  - "export * from './client-api.ts';"
+invalid:
+  - "export { Vacancies as VacancyStore } from './vacancy/vacancies.ts';"
+  - "export const PAGE = 20;"
+  - "import { Vacancies } from './vacancy/vacancies.ts';"

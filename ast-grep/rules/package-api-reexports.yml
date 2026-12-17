@@ -1,0 +1,19 @@
+id: package-api-reexports
+language: tsx
+severity: error
+message: 'api.ts и client-api.ts — только список export { ... } from без переименований: так публичный API пакета читается одним взглядом (AGENTS.md, «Публичный API пакета»).'
+files:
+  - 'packages/*/src/api.ts'
+  - 'packages/*/src/client-api.ts'
+rule:
+  any:
+    - kind: import_statement
+    - kind: export_specifier
+      has:
+        field: alias
+        regex: .
+    - kind: export_statement
+      not:
+        has:
+          field: source
+          kind: string

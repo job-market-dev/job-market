@@ -1,0 +1,63 @@
+id: module-errors-file
+language: tsx
+severity: error
+message: 'В errors.ts только ошибки: export class X extends Schema.TaggedError<X>()(...) (AGENTS.md, «Структура модуля»).'
+files:
+  - 'packages/*/src/**/errors.ts'
+rule:
+  kind: export_statement
+  not:
+    has:
+      kind: class_declaration
+      has:
+        kind: class_heritage
+        regex: Schema\.TaggedError
+---
+id: module-types-file
+language: tsx
+severity: error
+message: 'В types.ts только типы. Схема — в schemas.ts, константа — в constants.ts, функция — в functions.ts (AGENTS.md, «Структура модуля»).'
+files:
+  - 'packages/*/src/**/types.ts'
+rule:
+  kind: export_statement
+  has:
+    any:
+      - kind: lexical_declaration
+      - kind: function_declaration
+      - kind: class_declaration
+---
+id: module-constants-file
+language: tsx
+severity: error
+message: 'В constants.ts только константы (export const). Функция — в functions.ts, класс-ошибка — в errors.ts (AGENTS.md, «Структура модуля»).'
+files:
+  - 'packages/*/src/**/constants.ts'
+rule:
+  kind: export_statement
+  has:
+    any:
+      - kind: function_declaration
+      - kind: class_declaration
+---
+id: module-schemas-file
+language: tsx
+severity: error
+message: 'В schemas.ts только схемы и их типы. Функция — в functions.ts (AGENTS.md, «Структура модуля»).'
+files:
+  - 'packages/*/src/**/schemas.ts'
+rule:
+  kind: export_statement
+  has:
+    kind: function_declaration
+---
+id: module-functions-file
+language: tsx
+severity: error
+message: 'В functions.ts только чистые функции, без Effect. Функция с эффектом — метод сервиса в methods/ (AGENTS.md, «Структура модуля»).'
+files:
+  - 'packages/*/src/**/functions.ts'
+rule:
+  any:
+    - pattern: Effect.$M
+    - kind: yield_expression
