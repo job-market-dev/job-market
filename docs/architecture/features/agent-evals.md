@@ -19,6 +19,24 @@ sequenceDiagram
   participant G as EvalGitHub
   participant DB as Db
   participant A as GitHub Actions
+  U->>+P: открыть /evals
+  P->>+R: list()
+  R->>+DB: SELECT evals.runs ORDER BY id DESC LIMIT 100
+  DB-->>-R: прогоны
+  R-->>-P: последние прогоны
+  P->>+T: countsByRun(id прогонов)
+  T->>+DB: SELECT evals.trials GROUP BY run_id, config, status, verdict
+  DB-->>-T: счётчики
+  T-->>-P: попытки по конфигам
+  P-->>-U: список прогонов
+  U->>+P: открыть редактор /evals/configs/имя или /evals/configs/new
+  P->>+G: layerFiles()
+  G-->>-P: AGENTS.md и skills в main или ошибка: тогда только свои файлы конфига и предупреждение
+  opt показать файл из main
+    P->>+G: fileText(путь), путь проверен filePathProblem
+    G-->>-P: текст файла или ошибка
+  end
+  P-->>-U: редактор
   U->>+P: сохранить конфиг на /evals/configs
   P->>+C: create или update(конфиг)
   C->>+DB: INSERT или UPDATE evals.configs
