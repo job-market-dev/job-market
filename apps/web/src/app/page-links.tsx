@@ -1,10 +1,11 @@
 'use client';
 
 import { Pagination } from '@mantine/core';
+import { usePathname } from 'next/navigation';
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 
-import { pageHref } from './page-href.ts';
+import { serializePage } from './page-href.ts';
 
 type PageLinksProps = Readonly<{
   page: number;
@@ -15,9 +16,11 @@ type PageLinksProps = Readonly<{
 type Control = 'first' | 'previous' | 'next' | 'last';
 
 export function PageLinks({ page, total, query }: PageLinksProps): ReactNode {
+  const pathname = usePathname();
   const href = useCallback(
-    (target: number): string => pageHref(query, target),
-    [query],
+    (target: number): string =>
+      serializePage(`${pathname}?${query}`, { page: target }),
+    [pathname, query],
   );
   const itemProps = useCallback(
     (target: number) => ({ component: 'a', href: href(target) }),

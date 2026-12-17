@@ -1,4 +1,5 @@
-export function pageHref(query: string, page: number): string {
-  const parts = [query, page > 1 ? `page=${page}` : ''];
-  return `?${parts.filter((part) => part !== '').join('&')}`;
-}
+import { createSerializer, parseAsInteger } from 'nuqs/server';
+
+export const serializePage = createSerializer({
+  page: parseAsInteger.withDefault(1),
+});

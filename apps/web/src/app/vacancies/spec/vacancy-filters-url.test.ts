@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { pageHref } from '../../page-href.ts';
+import { serializePage } from '../../page-href.ts';
 import {
   VACANCY_FILTERS,
   countedOptionsOf,
@@ -139,6 +139,15 @@ describe('vacancy-filters-url', () => {
     });
   });
 
+  test('С3. Фильтр даты: одно значение из нескольких', () => {
+    assert.deepEqual(filtersOf('?posted=30d,1d').posted, ['1d']);
+    assert.deepEqual(filtersOf('?posted=xyz,7d').posted, ['7d']);
+    assert.deepEqual(
+      filterPillsOf(filtersOf('?posted=30d,1d')).map(({ label }) => label),
+      ['За сутки'],
+    );
+  });
+
   test('С12. Мусор в адресе', () => {
     const filters = filtersOf('?posted=xyz&grade=boss&company=123&extra=foo');
 
@@ -176,10 +185,13 @@ describe('vacancy-filters-url', () => {
 
   test('С13. Переключатель страниц хранит фильтры', () => {
     const filters = filtersOf('?grade=senior');
-    const href = pageHref(serializeSearch(filters).slice(1), 2);
+    const base = `/vacancies?${serializeSearch(filters).slice(1)}`;
+    const href = serializePage(base, { page: 2 });
 
-    assert.equal(href, '?grade=senior&page=2');
-    assert.deepEqual(loadVacancySearch(href), {
+    assert.equal(href, '/vacancies?grade=senior&page=2');
+    assert.equal(serializePage(base, { page: 1 }), '/vacancies?grade=senior');
+    assert.equal(serializePage('/vacancies?', { page: 1 }), '/vacancies');
+    assert.deepEqual(loadVacancySearch(new URL(href, 'https://site.test')), {
       ...NO_FILTERS,
       grade: ['senior'],
       page: 2,

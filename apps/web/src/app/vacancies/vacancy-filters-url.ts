@@ -152,6 +152,18 @@ function many<Value extends string>(values: readonly Value[]) {
   return parseAsArrayOf(parseAsStringLiteral(values)).withDefault([]);
 }
 
+const postedPeriods = parseAsArrayOf(parseAsStringLiteral(POSTED_PERIODS));
+
+const onePostedPeriod = createParser({
+  parse: (value) => {
+    const periods = postedPeriods.parse(value) ?? [];
+    const period = POSTED_PERIODS.find((known) => periods.includes(known));
+    return period === undefined ? null : [period];
+  },
+  serialize: postedPeriods.serialize,
+  eq: postedPeriods.eq,
+}).withDefault([]);
+
 const filterParsers = {
   grade: many(GRADES),
   workplace: many(WORKPLACES),
@@ -159,7 +171,7 @@ const filterParsers = {
   hours: many(WORK_HOURS),
   contract: many(CONTRACT_TYPES),
   company: parseAsArrayOf(companyId).withDefault([]),
-  posted: many(POSTED_PERIODS),
+  posted: onePostedPeriod,
   extra: many(EXTRA_FLAGS),
 } satisfies Record<FilterParam, unknown>;
 
