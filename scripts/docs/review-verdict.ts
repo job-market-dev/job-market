@@ -117,4 +117,6 @@ if (values.comment !== undefined) {
       : report;
   writeFileSync(values.comment, `${COMMENT_MARKER}\n${body}\n`);
 }
-if (blocking.length > 0) process.exitCode = 1;
+const BLOCKING_EXIT_CODE = 2;
+
+if (blocking.length > 0) process.exitCode = BLOCKING_EXIT_CODE;

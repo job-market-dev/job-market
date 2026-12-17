@@ -244,6 +244,7 @@ function itemFindings(
   const { places, errors } = locateAll(root, verdict.evidence);
   if (verdict.verdict === 'неверно') {
     const fromPr =
+      places.length === 0 ||
       (changed.get(item.page)?.has(item.line) ?? false) ||
       touchesAny(changed, places);
     return [

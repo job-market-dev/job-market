@@ -213,7 +213,13 @@ jobs:
             exit 0
           fi
           mkdir -p "$RUNNER_TEMP/answers"
-          node scripts/docs/review-verdict.ts --items "$RUNNER_TEMP/review-items.json" --answers "$RUNNER_TEMP/answers" --base "$BASE" --comment "$comment" || echo "failed=true" >> "$GITHUB_OUTPUT"
+          node scripts/docs/review-verdict.ts --items "$RUNNER_TEMP/review-items.json" --answers "$RUNNER_TEMP/answers" --base "$BASE" --comment "$comment" && code=0 || code=$?
+          if [ "$code" = "2" ]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" != "0" ]; then
+            echo "::error::Скрипт итога упал, это сбой проверки, а не расхождение документации"
+            exit "$code"
+          fi
 
       - name: Comment
         if: always() && steps.verdict.conclusion == 'success'
@@ -223,7 +229,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           ONLY_UPDATE: ${{ steps.verdict.outputs.only_update }}
         run: |
-          id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- docs-review -->")))] | last | .id // ""')
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- docs-review -->"))) | .id' | tail -n1)
           body=$(jq -n --rawfile body "$RUNNER_TEMP/comment.md" '{body: $body}')
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" --input - <<<"$body" >/dev/null

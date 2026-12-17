@@ -242,6 +242,13 @@ describe('findingsOf', () => {
     );
   });
 
+  test('«неверно» without a found quote blocks: the code is gone', () => {
+    assert.deepEqual(
+      findings({ items: [{ id: item.id, verdict: 'неверно', evidence: [], note: 'кода нет' }] }),
+      [['blocking', 'неверно: кода нет']],
+    );
+  });
+
   test('«неверно» blocks when the PR changed any occurrence of the quote', () => {
     assert.deepEqual(
       findings(
