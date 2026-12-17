@@ -20,8 +20,7 @@ const saveEvalConfig = Effect.fn('saveEvalConfig')(function* (
   );
   const configs = yield* AgentEvals.EvalConfigs;
   if (mode === 'create') yield* configs.create(config);
-  else if (!(yield* configs.update(config)))
-    return yield* new AgentEvals.ConfigNameTaken({ name: config.name });
+  else if (!(yield* configs.update(config))) return null;
   return config.name;
 });
 
@@ -35,14 +34,10 @@ export async function saveConfig(
   });
   if (Schema.isSchemaError(result)) return { error: result.message };
   if (result instanceof AgentEvals.ConfigNameTaken)
-    return {
-      error:
-        mode === 'create'
-          ? `Конфиг ${result.name} уже есть: выберите другое имя`
-          : `Конфига ${result.name} нет`,
-    };
+    return { error: `Конфиг ${result.name} уже есть: выберите другое имя` };
   if (result instanceof Error)
     return { error: 'Не удалось сохранить. Подробности — в логах Vercel.' };
+  if (result === null) return { error: 'Этого конфига больше нет в базе' };
   redirect(`/evals/configs/${result}`);
 }
 

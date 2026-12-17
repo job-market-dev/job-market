@@ -51,6 +51,7 @@ if (!Number.isInteger(runId) || runId < 1)
 const startRun = Effect.fn('evalsCi.startRun')(function* () {
   const runs = yield* AgentEvals.EvalRuns;
   const plan = yield* runs.start(runId, values['github-run-url'] ?? null);
+  if (plan === null) throw new Error(`Прогона #${runId} нет в базе`);
   writeFileSync(required('out', values.out), JSON.stringify(plan, null, 2));
   return `прогон #${runId}: ${plan.tasks.length} задач × ${plan.configs.length} конфигов × ${plan.repeats}`;
 });

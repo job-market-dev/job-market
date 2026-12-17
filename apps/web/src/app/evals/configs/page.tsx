@@ -15,6 +15,7 @@ import type { ReactNode } from 'react';
 import { LoadError } from '../evals-errors.tsx';
 import { dateTime } from '../evals-format.ts';
 import { loadConfigList } from './config-data.ts';
+import { serializeConfigParams } from './config-url.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ function ConfigCard({
           <Text size="sm" lineClamp={4}>
             {config.description === '' ? 'Без описания' : config.description}
           </Text>
-          <Group gap={6}>
+          <Group gap="xs">
             <Badge tt="none" variant="light">
               {settings.model}
             </Badge>
@@ -74,7 +75,9 @@ function ConfigCard({
           <Group gap="xs">
             <Button
               component="a"
-              href={`/evals/configs/new?from=${config.name}`}
+              href={serializeConfigParams('/evals/configs/new', {
+                from: config.name,
+              })}
               size="xs"
               variant="default"
             >
@@ -101,7 +104,7 @@ export default async function EvalConfigsPage(): Promise<ReactNode> {
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="flex-end">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Title order={1}>Конфиги</Title>
           <Text c="dimmed">
             Конфиг — всё, чем один запуск агента отличается от другого: модель,

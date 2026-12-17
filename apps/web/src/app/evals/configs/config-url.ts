@@ -1,4 +1,4 @@
-import { createLoader, parseAsString } from 'nuqs/server';
+import { createLoader, createSerializer, parseAsString } from 'nuqs/server';
 
 export const configParsers = {
   from: parseAsString,
@@ -6,3 +6,5 @@ export const configParsers = {
 };
 
 export const loadConfigParams = createLoader(configParsers);
+
+export const serializeConfigParams = createSerializer(configParsers);

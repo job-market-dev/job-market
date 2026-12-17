@@ -112,7 +112,6 @@ export function DiffToolbar({
         <ActionIcon
           variant="default"
           size="lg"
-          mb={2}
           aria-label="Поменять местами"
           onClick={swap}
         >

@@ -21,7 +21,7 @@ export default async function NewEvalConfigPage({
     return <LoadError what="конфиг, с которого делается копия" />;
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
+      <Stack gap="xs">
         <Title order={1}>Новый конфиг</Title>
         <Text c="dimmed">
           Копия {config.name}: поменяйте то, что хотите проверить, и дайте

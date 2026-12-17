@@ -34,7 +34,7 @@ export default async function NewEvalRunPage(): Promise<ReactNode> {
   if (result instanceof Error) return <LoadError what="задачи и конфиги" />;
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
+      <Stack gap="xs">
         <Title order={1}>Новый прогон</Title>
         <Text c="dimmed">
           Каждая попытка — агент решает задачу с настройками конфига, потом

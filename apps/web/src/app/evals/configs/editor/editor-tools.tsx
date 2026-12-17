@@ -93,7 +93,7 @@ export function ToolsSection({
           ))}
         </Group>
       </CheckboxGroup>
-      <Stack gap={4}>
+      <Stack gap="xs">
         <TagsInput
           label="Другие разрешения"
           description="Любые правила CLI как есть, например mcp__server__tool или Bash(docker compose:*). Enter — добавить."

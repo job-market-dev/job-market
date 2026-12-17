@@ -72,7 +72,7 @@ function CostAlert({
       color={trials > AgentEvals.TRIAL_LIMIT ? 'red' : 'blue'}
       variant="light"
     >
-      <Stack gap={4}>
+      <Stack gap="xs">
         <Text>
           {chosenTasks.length} задач × {configs} конфигов × {repeats} повторов ={' '}
           <b>{trials} попыток</b> (лимит {AgentEvals.TRIAL_LIMIT}).
@@ -163,7 +163,7 @@ export function NewRunForm({ tasks, configs }: NewRunFormProps): ReactNode {
           onChange={setBaseline}
           disabled={chosenConfigs.length < 2}
         />
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Text size="sm" fw={500}>
             Повторов каждого сочетания
           </Text>

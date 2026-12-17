@@ -25,6 +25,14 @@ const newRun = (overrides: Partial<NewRun> = {}): NewRun => ({
 });
 
 describe('EvalRuns', () => {
+  test('starting a run that is not in the database gives null', () =>
+    withRuns(
+      Effect.gen(function* () {
+        const runs = yield* EvalRuns;
+        assert.equal(yield* runs.start(999_999, null), null);
+      }),
+    ));
+
   test('a new run keeps config snapshots and start hands them to the workflow', () =>
     withRuns(
       Effect.gen(function* () {
@@ -35,8 +43,9 @@ describe('EvalRuns', () => {
           id,
           'https://github.com/x/actions/runs/1',
         );
+        assert.notEqual(plan, null);
         assert.deepEqual(
-          plan.configs.map((config) => config.name),
+          plan?.configs.map((config) => config.name),
           ['current', 'bare'],
         );
         const started = yield* runs.get(id);

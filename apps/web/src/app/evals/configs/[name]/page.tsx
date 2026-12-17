@@ -28,7 +28,7 @@ export default async function EvalConfigPage({
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="flex-end">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Title order={1}>Конфиг {config.name}</Title>
           <Text c="dimmed">
             {config.basedOn === null

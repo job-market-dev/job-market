@@ -21,8 +21,7 @@ export const start = Effect.gen(function* () {
       })
       .where(eq(evalRuns.id, id))
       .returning()).at(0);
-    if (row === undefined)
-      return yield* Effect.die(new Error(`Прогона #${id} нет в базе`));
+    if (row === undefined) return null;
     const run = yield* runSummaryOf(row);
     const plan: RunPlan = {
       id: run.id,

@@ -52,40 +52,24 @@ function useDiffFile(
   }, [pair, leftLabel, rightLabel]);
 }
 
-function statusWord(pair: FilePair): string {
-  if (pair.skipped !== null) return 'пропущен';
-  if (pair.same) return 'одинаковы';
-  if (pair.left === null) return 'только справа';
-  if (pair.right === null) return 'только слева';
-  return 'различаются';
+type FileStatus = { readonly word: string; readonly color: string };
+
+function fileStatusOf(pair: FilePair): FileStatus | undefined {
+  if (pair.skipped !== null) return { word: 'пропущен', color: 'gray' };
+  if (pair.same) return { word: 'одинаковы', color: 'teal' };
+  if (pair.left === null) return { word: 'только справа', color: 'green' };
+  if (pair.right === null) return { word: 'только слева', color: 'red' };
+  return undefined;
 }
 
-function FileStatus({ pair }: Readonly<{ pair: FilePair }>): ReactNode {
-  if (pair.skipped !== null)
-    return (
-      <Badge color="gray" variant="light">
-        пропущен
-      </Badge>
-    );
-  if (pair.same)
-    return (
-      <Badge color="teal" variant="light">
-        одинаковы
-      </Badge>
-    );
-  if (pair.left === null)
-    return (
-      <Badge color="green" variant="light">
-        только справа
-      </Badge>
-    );
-  if (pair.right === null)
-    return (
-      <Badge color="red" variant="light">
-        только слева
-      </Badge>
-    );
-  return null;
+function FileStatusBadge({ pair }: Readonly<{ pair: FilePair }>): ReactNode {
+  const status = fileStatusOf(pair);
+  if (status === undefined) return null;
+  return (
+    <Badge color={status.color} variant="light">
+      {status.word}
+    </Badge>
+  );
 }
 
 export function FileLink({ pair }: Readonly<{ pair: FilePair }>): ReactNode {
@@ -101,7 +85,7 @@ export function FileLink({ pair }: Readonly<{ pair: FilePair }>): ReactNode {
     <NavLink
       href={`#${anchorOf(pair.path)}`}
       label={label}
-      description={statusWord(pair)}
+      description={fileStatusOf(pair)?.word ?? 'различаются'}
     />
   );
 }
@@ -146,7 +130,7 @@ export function FileDiff({
           <Text ff="monospace" size="sm" fw={600}>
             {pair.path}
           </Text>
-          <FileStatus pair={pair} />
+          <FileStatusBadge pair={pair} />
           {file === null ? null : <Counts file={file} />}
         </Group>
         <Tooltip label={open ? 'Свернуть' : 'Развернуть'}>

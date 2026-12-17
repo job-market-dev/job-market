@@ -26,7 +26,7 @@
 - `apps/web/src/runtime.ts` — `runEffect` и `runtimeFor`: запуск эффектов и лог итога.
 - `apps/web/src/app/layout.tsx` — корневой layout и тема Mantine.
 - `apps/web/src/app/page.tsx` — главная: только ссылки на `/geo` и `/vacancies`.
-- `apps/web/src/proxy.ts` — пароль Basic Auth на `/evals` (`EVALS_PASSWORD`); без переменной раздел закрыт.
+- `apps/web/src/proxy.ts`, `apps/web/src/evals-password.ts` — пароль Basic Auth на `/evals` (`EVALS_PASSWORD`); без переменной раздел закрыт.
 
 ## Как поддерживать
 

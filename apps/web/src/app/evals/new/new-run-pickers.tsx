@@ -54,7 +54,7 @@ function TaskCard({
     >
       <Group wrap="nowrap" align="flex-start">
         <CheckboxIndicator disabled={!task.validated} />
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Text fw={600}>
             Задача {task.id} · issue #{task.issue}
           </Text>
@@ -84,7 +84,7 @@ function ConfigCard({
     <CheckboxCard checked={checked} onChange={change} p="md" radius="md">
       <Group wrap="nowrap" align="flex-start">
         <CheckboxIndicator />
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Text fw={600}>{config.name}</Text>
           <Text size="sm" c="dimmed" lineClamp={3}>
             {config.description === '' ? 'без описания' : config.description}

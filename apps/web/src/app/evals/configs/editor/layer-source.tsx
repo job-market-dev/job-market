@@ -33,7 +33,7 @@ export function LayerSourcePicker({
   );
   return (
     <RadioGroup label={label} value={value} onChange={change}>
-      <Stack gap={6} mt="xs">
+      <Stack gap="xs" mt="xs">
         {AgentEvals.LAYER_SOURCES.map((source) => (
           <Radio key={source} value={source} label={SOURCE_LABELS[source]} />
         ))}

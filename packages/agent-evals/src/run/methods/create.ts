@@ -15,6 +15,17 @@ export const create = Effect.gen(function* () {
       return yield* new RunNotAllowed({
         reason: `В прогоне ${trials} попыток, можно не больше ${TRIAL_LIMIT}`,
       });
+    return yield* db.transaction(() =>
+      Effect.gen(function* () {
+        yield* db.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext('evals.runs.create'))`,
+        );
+        return yield* insertIfIdle(run);
+      }),
+    );
+  });
+
+  function* insertIfIdle(run: NewRun) {
     const active = (yield* db
       .select({ id: evalRuns.id })
       .from(evalRuns)
@@ -46,5 +57,5 @@ export const create = Effect.gen(function* () {
     if (created === undefined)
       return yield* Effect.die(new Error('INSERT прогона не вернул id'));
     return created.id;
-  });
+  }
 });

@@ -17,10 +17,6 @@ description: Когда агенту читать этот skill.
 ---
 `;
 
-function skillPathOf(value: string): string {
-  return AgentEvals.skillFilePath(value);
-}
-
 function SkillRow({
   skill,
   inMain,
@@ -38,7 +34,7 @@ function SkillRow({
     });
   }, [update, disabled, settings.skills_disabled, skill]);
   return (
-    <Stack gap={4}>
+    <Stack gap="xs">
       <Switch
         label={`${skill}${disabled ? ' — выключен' : ''}`}
         checked={!disabled}
@@ -111,7 +107,7 @@ export function SkillsSection(props: LayerProps): ReactNode {
       <AddFile
         label="Свой skill"
         placeholder="effect-services"
-        pathOf={skillPathOf}
+        pathOf={AgentEvals.skillFilePath}
         onAdd={add}
       />
     </EditorSection>

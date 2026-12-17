@@ -9,7 +9,7 @@ export function EditorSection({
   return (
     <Card withBorder radius="md" padding="lg">
       <Stack gap="md">
-        <Stack gap={4}>
+        <Stack gap="xs">
           <Title order={3}>{title}</Title>
           <Text size="sm" c="dimmed">
             {hint}
