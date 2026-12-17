@@ -4,6 +4,7 @@ import type { SQL } from 'drizzle-orm';
 
 import type { NewVacancy } from '../types.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
+import type { LocatedPlaces } from './places.ts';
 import type { SalaryMonthUsd } from './salary.ts';
 
 type SearchWeight = 'A' | 'B' | 'C' | 'D';
@@ -24,6 +25,7 @@ export function searchVectorOf(newVacancy: NewVacancy): SQL {
     [
       weightedText(fields.title, 'A'),
       weightedText(fields.company ?? '', 'B'),
+      weightedText(fields.skills.map((skill) => skill.raw).join('\n'), 'B'),
       weightedText(described, 'C'),
       weightedText(newVacancy.sourceDescription, 'D'),
     ],
@@ -33,6 +35,7 @@ export function searchVectorOf(newVacancy: NewVacancy): SQL {
 
 export function newVacancyOf(
   newVacancy: NewVacancy,
+  places: LocatedPlaces,
   occupationId: string,
   monthUsd: SalaryMonthUsd,
 ): Omit<database.NewVacancy, 'searchVector'> {
@@ -55,8 +58,8 @@ export function newVacancyOf(
     companyUrl: fields.companyUrl,
     hiringParty: fields.hiringParty,
     workplace: fields.workplace,
-    isRemoteFromAnywhere: newVacancy.places.isRemoteFromAnywhere,
-    locations: [...newVacancy.places.raws],
+    isRemoteFromAnywhere: places.isRemoteFromAnywhere,
+    locations: [...places.raws],
     workHours: [...fields.workHours],
     contractTypes: [...fields.contractTypes],
     salaryMin: fields.salary?.min ?? null,

@@ -26,10 +26,13 @@ const saveWithFields = Effect.fn('saveWithFields')(function* (
   fields: Partial<(typeof newVacancy)['fields']>,
 ) {
   const vacancyService = yield* Vacancies;
-  return yield* vacancyService.save({
-    ...newVacancy,
-    fields: { ...newVacancy.fields, ...fields },
-  });
+  return yield* vacancyService.save(
+    {
+      ...newVacancy,
+      fields: { ...newVacancy.fields, ...fields },
+    },
+    null,
+  );
 });
 
 const saveGradesAndWorkplaces = Effect.fn('saveGradesAndWorkplaces')(
@@ -64,17 +67,23 @@ const saveCompanyOnTwoBoards = Effect.fn('saveCompanyOnTwoBoards')(
   function* () {
     const vacancyService = yield* Vacancies;
     const companyId = yield* insertCompany('Quokkasoft');
-    const greenhouseId = yield* vacancyService.save({
-      ...newVacancy,
-      companyId,
-      sourceName: 'Greenhouse',
-    });
-    const ashbyId = yield* vacancyService.save({
-      ...newVacancy,
-      companyId,
-      sourceName: 'Ashby',
-    });
-    const otherId = yield* vacancyService.save(newVacancy);
+    const greenhouseId = yield* vacancyService.save(
+      {
+        ...newVacancy,
+        companyId,
+        sourceName: 'Greenhouse',
+      },
+      null,
+    );
+    const ashbyId = yield* vacancyService.save(
+      {
+        ...newVacancy,
+        companyId,
+        sourceName: 'Ashby',
+      },
+      null,
+    );
+    const otherId = yield* vacancyService.save(newVacancy, null);
     return { companyId, companyIds: [greenhouseId, ashbyId], otherId };
   },
 );
@@ -94,17 +103,19 @@ const matchesWeighted = Effect.fn('matchesWeighted')(function* (
 });
 
 describe('Vacancies.save', () => {
-  test('weights the title A, the company B, the extracted sections C and the source description D', async () => {
+  test('weights the title A, the company and skills B, the extracted sections C and the source description D', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
-        const vacancyId = yield* vacancyService.save(newVacancy);
+        const vacancyId = yield* vacancyService.save(newVacancy, null);
 
         const matches = yield* Effect.forEach(
           [
             'platform:A',
             'quokkasoft:B',
             'quokkasoft:A',
+            'terraform:B',
+            'terraform:A',
             'observability:C',
             'sabbatical:C',
             'kubernetes:D',
@@ -114,7 +125,17 @@ describe('Vacancies.save', () => {
           { concurrency: 1 },
         );
 
-        assert.deepEqual(matches, [true, true, false, true, true, true, false]);
+        assert.deepEqual(matches, [
+          true,
+          true,
+          false,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+        ]);
       }).pipe(Effect.provide(testVacancies)),
     );
   });
@@ -126,13 +147,16 @@ describe('Vacancies.list', () => {
       Effect.gen(function* () {
         const db = yield* Db;
         const vacancyService = yield* Vacancies;
-        const openId = yield* vacancyService.save(newVacancy);
-        const closedId = yield* vacancyService.save(newVacancy);
-        const duplicateId = yield* vacancyService.save(newVacancy);
-        yield* vacancyService.save({
-          ...newVacancy,
-          expiresAt: new Date('2026-12-05T00:00:00Z'),
-        });
+        const openId = yield* vacancyService.save(newVacancy, null);
+        const closedId = yield* vacancyService.save(newVacancy, null);
+        const duplicateId = yield* vacancyService.save(newVacancy, null);
+        yield* vacancyService.save(
+          {
+            ...newVacancy,
+            expiresAt: new Date('2026-12-05T00:00:00Z'),
+          },
+          null,
+        );
         yield* db
           .update(vacancies)
           .set({
@@ -160,14 +184,20 @@ describe('Vacancies.list', () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
-        const todayId = yield* vacancyService.save({
-          ...newVacancy,
-          postedAt: new Date('2026-12-10T08:00:00Z'),
-        });
-        yield* vacancyService.save({
-          ...newVacancy,
-          postedAt: new Date('2026-11-30T08:00:00Z'),
-        });
+        const todayId = yield* vacancyService.save(
+          {
+            ...newVacancy,
+            postedAt: new Date('2026-12-10T08:00:00Z'),
+          },
+          null,
+        );
+        yield* vacancyService.save(
+          {
+            ...newVacancy,
+            postedAt: new Date('2026-11-30T08:00:00Z'),
+          },
+          null,
+        );
         yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
         const page = yield* vacancyService.list(
           { ...noFilters, posted: ['7d'] },
@@ -222,11 +252,25 @@ describe('Vacancies.list: грейд, формат, занятость, форм
           ...newVacancy,
           fields: { ...newVacancy.fields, workplace: 'remote' as const },
         };
-        const anywhereId = yield* vacancyService.save({
-          ...remote,
-          places: { ...remote.places, isRemoteFromAnywhere: true },
-        });
-        yield* vacancyService.save(remote);
+        const anywhereId = yield* vacancyService.save(
+          {
+            ...remote,
+            fields: {
+              ...remote.fields,
+              places: [
+                {
+                  raw: 'Worldwide',
+                  country: null,
+                  city: null,
+                  region: 'Worldwide',
+                  remote: true,
+                },
+              ],
+            },
+          },
+          null,
+        );
+        yield* vacancyService.save(remote, null);
 
         const ids = yield* listedIds({
           ...noFilters,
@@ -269,19 +313,28 @@ describe('Vacancies.facets', () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const vacancyService = yield* Vacancies;
-        yield* vacancyService.save({
-          ...newVacancy,
-          postedAt: new Date('2026-12-10T08:00:00Z'),
-        });
-        yield* vacancyService.save({
-          ...newVacancy,
-          postedAt: new Date('2026-11-30T08:00:00Z'),
-        });
-        yield* vacancyService.save({
-          ...newVacancy,
-          postedAt: new Date('2026-12-10T09:00:00Z'),
-          expiresAt: new Date('2026-12-10T10:00:00Z'),
-        });
+        yield* vacancyService.save(
+          {
+            ...newVacancy,
+            postedAt: new Date('2026-12-10T08:00:00Z'),
+          },
+          null,
+        );
+        yield* vacancyService.save(
+          {
+            ...newVacancy,
+            postedAt: new Date('2026-11-30T08:00:00Z'),
+          },
+          null,
+        );
+        yield* vacancyService.save(
+          {
+            ...newVacancy,
+            postedAt: new Date('2026-12-10T09:00:00Z'),
+            expiresAt: new Date('2026-12-10T10:00:00Z'),
+          },
+          null,
+        );
         yield* TestClock.setTime(Date.parse('2026-12-10T12:00:00Z'));
         const page = yield* vacancyService.list(
           { ...noFilters, posted: ['1d'] },

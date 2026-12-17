@@ -61,17 +61,15 @@ const saveWithPlaces = Effect.fn('saveWithPlaces')(function* (
   places: readonly (typeof PlaceWords.Type)[],
 ) {
   const vacancyService = yield* Vacancies;
-  const located = yield* vacancyService.locatePlaces(places);
-  return yield* vacancyService.save({
-    ...newVacancy,
-    places: located,
-    fields: { ...newVacancy.fields, places },
-  });
+  return yield* vacancyService.save(
+    { ...newVacancy, fields: { ...newVacancy.fields, places } },
+    null,
+  );
 });
 
 const office = { regionCode: null, countryCode: null, cityId: null };
 
-describe('Vacancies.locatePlaces and Vacancies.save', () => {
+describe('Vacancies.save: places', () => {
   test('every place becomes a row by the outcome of the directory', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {

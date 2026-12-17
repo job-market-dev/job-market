@@ -1,7 +1,7 @@
 import { Vacancies } from '@job-market/vacancies';
 
-import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
-import type { ModelVacancyFields } from './extractor.ts';
+import type { ProviderVacancyToParse } from '../../provider-vacancy/types.ts';
+import type { ModelVacancyFields } from './prompt.ts';
 
 type SalaryFields = typeof Vacancies.Salary.Type;
 type ModelAnswer = typeof ModelVacancyFields.Type;
@@ -42,7 +42,6 @@ function salaryOf(
 export function newVacancyOf(
   providerVacancy: ProviderVacancyToParse,
   answer: ModelAnswer,
-  places: Vacancies.LocatedPlaces,
 ): Vacancies.NewVacancy {
   const { salary, salarySource } = salaryOf(providerVacancy, answer);
   return {
@@ -52,7 +51,6 @@ export function newVacancyOf(
     postedAt: providerVacancy.publishedAt,
     expiresAt: providerVacancy.expiresAt,
     companyId: providerVacancy.companyId,
-    places,
     salarySource,
     sourceDescription: providerVacancy.content,
     fields: {

@@ -1,11 +1,9 @@
 import type { SalaryPeriod, Workplace } from '@job-market/database/values';
 import { Effect, Schema } from 'effect';
 
-import {
-  NewProviderVacancy,
-  contentHashOf,
-} from '../provider-vacancy/provider-vacancy.ts';
-import { BoardFetchError } from './board-fetch-error.ts';
+import { contentHashOf } from '../../provider-vacancy/functions.ts';
+import { NewProviderVacancy } from '../../provider-vacancy/schemas.ts';
+import { BoardFetchError } from '../errors.ts';
 import { htmlToMarkdown } from './html-to-markdown.ts';
 import {
   boardSlug,

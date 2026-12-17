@@ -12,7 +12,6 @@ export type {
   ExtraFlag,
   Grade,
   ListedVacancy,
-  LocatedPlaces,
   NewVacancy,
   OccupationLeaf,
   PostedPeriod,

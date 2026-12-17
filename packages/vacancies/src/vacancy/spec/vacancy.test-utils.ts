@@ -11,7 +11,6 @@ export const newVacancy: NewVacancy = {
   postedAt: new Date('2026-12-01T10:00:00Z'),
   expiresAt: null,
   companyId: null,
-  places: { locations: [], isRemoteFromAnywhere: false, raws: [] },
   salarySource: null,
   sourceDescription: 'We use Kubernetes every day.',
   fields: {
@@ -38,6 +37,7 @@ export const newVacancy: NewVacancy = {
     responsibilities: ['Run the observability stack'],
     requirements: [],
     benefits: ['Paid sabbatical'],
+    skills: [{ raw: 'Terraform', required: true }],
   },
 };
 

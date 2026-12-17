@@ -2,10 +2,11 @@ import { Db } from '@job-market/database';
 import { Context, Effect, Layer } from 'effect';
 
 import { CurrencyRates } from '../currency-rate/currency-rates.ts';
+import { close } from './methods/close.ts';
 import { facets } from './methods/facets.ts';
 import { list } from './methods/list.ts';
 import { loadOccupationLeaves } from './methods/load-occupation-leaves.ts';
-import { locatePlaces } from './methods/locate-places.ts';
+import { reopen } from './methods/reopen.ts';
 import { save } from './methods/save.ts';
 
 export class Vacancies extends Context.Service<Vacancies>()(
@@ -14,10 +15,11 @@ export class Vacancies extends Context.Service<Vacancies>()(
     make: Effect.gen(function* () {
       return {
         loadOccupationLeaves: yield* loadOccupationLeaves,
-        locatePlaces: yield* locatePlaces,
         save: yield* save,
         list: yield* list,
         facets: yield* facets,
+        close: yield* close,
+        reopen: yield* reopen,
       };
     }),
   },

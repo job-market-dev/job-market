@@ -2,7 +2,7 @@ import type { BoardProvider } from '@job-market/database/values';
 import { Effect, Schema, SchemaGetter, SchemaTransformation } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
-import { BoardFetchError } from './board-fetch-error.ts';
+import { BoardFetchError } from '../errors.ts';
 
 const REQUEST_TIMEOUT = '30 seconds';
 

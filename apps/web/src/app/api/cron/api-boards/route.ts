@@ -1,4 +1,4 @@
-import { Scheduler } from '@job-market/boards';
+import { Boards } from '@job-market/boards';
 import { Effect, Layer } from 'effect';
 
 import { providerVacancyQueueLayer } from '../../../../provider-vacancy-queue.ts';
@@ -8,11 +8,11 @@ import { hasCronSecret } from '../cron-secret.ts';
 export const maxDuration = 300;
 
 const cronRuntime = runtimeFor(
-  Scheduler.layer.pipe(Layer.provide(providerVacancyQueueLayer)),
+  Boards.Scheduler.layer.pipe(Layer.provide(providerVacancyQueueLayer)),
 );
 
 const runScheduler = Effect.fn('runScheduler')(function* () {
-  const scheduler = yield* Scheduler;
+  const scheduler = yield* Boards.Scheduler;
   return yield* scheduler.run();
 });
 
@@ -23,11 +23,21 @@ export async function GET(request: Request): Promise<Response> {
   const run = await runEffect(cronRuntime, runScheduler(), {
     module: 'cron-api-boards',
     name: 'API boards run',
-    summary: ({ boards, failedBoards, fetched, inserted, queued }) => ({
+    summary: ({
       boards,
       failedBoards,
       fetched,
       inserted,
+      changed,
+      closed,
+      queued,
+    }) => ({
+      boards,
+      failedBoards,
+      fetched,
+      inserted,
+      changed,
+      closed,
       queued,
     }),
   });

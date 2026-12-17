@@ -1,4 +1,4 @@
-import type { Vacancy, vacancyLocations } from '@job-market/database';
+import type { Vacancy } from '@job-market/database';
 import type {
   ContractType,
   SalarySource,
@@ -15,17 +15,6 @@ import type {
 } from './constants.ts';
 import type { VacancyFields } from './schemas.ts';
 
-export type NewVacancyLocation = Omit<
-  typeof vacancyLocations.$inferInsert,
-  'vacancyId'
->;
-
-export type LocatedPlaces = {
-  readonly locations: readonly NewVacancyLocation[];
-  readonly isRemoteFromAnywhere: boolean;
-  readonly raws: readonly string[];
-};
-
 export type NewVacancy = {
   readonly source: VacancySource;
   readonly sourceUrl: string;
@@ -33,7 +22,6 @@ export type NewVacancy = {
   readonly postedAt: Date;
   readonly expiresAt: Date | null;
   readonly companyId: string | null;
-  readonly places: LocatedPlaces;
   readonly salarySource: SalarySource | null;
   readonly sourceDescription: string;
   readonly fields: typeof VacancyFields.Type;

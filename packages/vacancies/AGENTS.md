@@ -1,6 +1,6 @@
 # `@job-market/vacancies`
 
-Контракт полей вакансии, её запись в `vacancies` с местами и вилкой в USD, курсы валют. Как это работает — [разбор вакансии](../../docs/architecture/features/vacancy-parsing.md) и [курсы валют](../../docs/architecture/features/currency-rates.md).
+Контракт полей вакансии, её запись в `vacancies` с местами, навыками и вилкой в USD, курсы валют. Как это работает — [разбор вакансии](../../docs/architecture/features/vacancy-parsing.md) и [курсы валют](../../docs/architecture/features/currency-rates.md).
 
 ## Границы
 
@@ -16,4 +16,6 @@
 - **Вилка без валюты не пишется:** сумма без валюты не сравнима с другими.
 - **`fingerprint` — по нему ищут кандидатов в дубли:** поменяешь его состав или нормализацию — старые вакансии перестанут совпадать с новыми.
 - **«Откуда угодно» — не строка `vacancy_locations`, а `is_remote_from_anywhere = true`:** `CHECK` таблицы мест не даёт записать его ни распознанным, ни нераспознанным.
+- **`Vacancies.save` с `vacancyId` пишет поверх той же вакансии только столбцы из `newVacancyOf`:** добавишь туда `closed_at`, `duplicate_of_id` или `created_at` — переразбор их затрёт.
+- **`close` не трогает уже закрытую вакансию, `reopen` открывает только закрытую с `closed_reason = gone`:** закрытие по другой причине (`manual`, `expired`) опрос не отменяет.
 - **`search_vector` не читай `select()` без списка столбцов:** драйвер не разбирает бинарный `tsvector` (`PgTypesCodecError`).

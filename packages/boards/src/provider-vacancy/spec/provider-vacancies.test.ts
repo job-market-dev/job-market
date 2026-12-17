@@ -13,7 +13,7 @@ import { boardVacancy } from '../../spec/schedule.test-utils.ts';
 import { ProviderVacancies } from '../provider-vacancies.ts';
 
 describe('ProviderVacancies.upsert', () => {
-  test('a repeated upsert updates the rows of the board but not their parsing state', async () => {
+  test('a repeated upsert with the same content hash updates raw but not the parsing state', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const providerVacancies = yield* ProviderVacancies;
@@ -38,9 +38,12 @@ describe('ProviderVacancies.upsert', () => {
           lastError: 'model timeout',
         });
 
-        const renamed = boardVacancy('1', 'Senior Engineer');
+        const sameContent = {
+          ...boardVacancy('1', 'Engineer'),
+          raw: { id: '1', updated: true },
+        };
         yield* providerVacancies.upsert(boardId, [
-          renamed,
+          sameContent,
           boardVacancy('2', 'Designer'),
         ]);
         const secondRun = yield* providerVacanciesOf(boardId);
@@ -51,8 +54,8 @@ describe('ProviderVacancies.upsert', () => {
         );
         const [updated] = secondRun;
         assert.ok(updated !== undefined);
-        assert.equal(updated.title, 'Senior Engineer');
-        assert.equal(updated.contentHash, renamed.contentHash);
+        assert.deepEqual(updated.raw, sameContent.raw);
+        assert.equal(updated.contentHash, firstRun[0]?.contentHash);
         assert.equal(updated.status, 'failed');
         assert.equal(updated.attempts, 5);
         assert.equal(updated.lastError, 'model timeout');
@@ -61,7 +64,7 @@ describe('ProviderVacancies.upsert', () => {
     );
   });
 
-  test('counts only rows new to the board as inserted and returns every row still pending', async () => {
+  test('counts new and changed rows apart and returns every row still pending with its hash', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const providerVacancies = yield* ProviderVacancies;
@@ -83,20 +86,25 @@ describe('ProviderVacancies.upsert', () => {
           boardVacancy('2', 'Designer'),
           boardVacancy('3', 'Manager'),
         ]);
-        const manager = (yield* providerVacanciesOf(boardId)).find(
-          (row) => row.externalId === '3',
-        );
+        const [renamedEngineer, , manager] =
+          yield* providerVacanciesOf(boardId);
 
-        assert.ok(manager !== undefined);
-        assert.equal(first.inserted, 2);
+        assert.ok(renamedEngineer !== undefined && manager !== undefined);
+        assert.deepEqual([first.inserted, first.changed], [2, 0]);
         assert.deepEqual(
-          first.pendingIds.toSorted(),
+          first.pending.map((row) => row.id).toSorted(),
           [engineer.id, designer.id].toSorted(),
         );
-        assert.equal(second.inserted, 1);
+        assert.deepEqual([second.inserted, second.changed], [1, 1]);
         assert.deepEqual(
-          second.pendingIds.toSorted(),
-          [engineer.id, manager.id].toSorted(),
+          second.pending.toSorted((a, b) => a.id.localeCompare(b.id)),
+          [
+            {
+              id: renamedEngineer.id,
+              contentHash: renamedEngineer.contentHash,
+            },
+            { id: manager.id, contentHash: manager.contentHash },
+          ].toSorted((a, b) => a.id.localeCompare(b.id)),
         );
       }).pipe(Effect.provide(ProviderVacancies.layerWithoutDependencies)),
     );

@@ -1,54 +1,29 @@
-import type { Board } from '@job-market/database';
+import { Db } from '@job-market/database';
+import { Vacancies } from '@job-market/vacancies';
 import { Context, Effect, Layer } from 'effect';
-import { FetchHttpClient, HttpClient } from 'effect/http';
+import { FetchHttpClient } from 'effect/http';
 
-import { Queue } from '../parser/queue.ts';
 import { ProviderVacancies } from '../provider-vacancy/provider-vacancies.ts';
-import { fetchBoardVacancies } from './providers.ts';
-
-const QUEUE_SEND_CONCURRENCY = 10;
-
-export type BoardFetch = {
-  readonly fetched: number;
-  readonly inserted: number;
-  readonly queued: number;
-};
+import { run } from './methods/run.ts';
 
 export class Fetcher extends Context.Service<Fetcher>()(
   '@job-market/boards/Fetcher',
   {
     make: Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const providerVacancies = yield* ProviderVacancies;
-      const queue = yield* Queue;
-
-      const run = Effect.fn('Fetcher.run')(function* (board: Board) {
-        const vacancies = yield* fetchBoardVacancies(board).pipe(
-          Effect.provideService(HttpClient.HttpClient, client),
-        );
-        const { inserted, pendingIds } = yield* providerVacancies.upsert(
-          board.id,
-          vacancies,
-        );
-        yield* Effect.forEach(pendingIds, (id) => queue.send(id), {
-          concurrency: QUEUE_SEND_CONCURRENCY,
-          discard: true,
-        });
-        const fetch: BoardFetch = {
-          fetched: vacancies.length,
-          inserted,
-          queued: pendingIds.length,
-        };
-        return fetch;
-      });
-
-      return { run };
+      return {
+        run: yield* run,
+      };
     }),
   },
 ) {
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
 
   static readonly layer = this.layerWithoutDependencies.pipe(
-    Layer.provide([FetchHttpClient.layer, ProviderVacancies.layer]),
+    Layer.provide([
+      FetchHttpClient.layer,
+      Db.layer,
+      ProviderVacancies.layer,
+      Vacancies.Vacancies.layer,
+    ]),
   );
 }
