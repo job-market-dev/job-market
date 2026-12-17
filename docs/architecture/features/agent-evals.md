@@ -31,7 +31,7 @@ sequenceDiagram
   DB-->>-C: настройки
   C-->>-P: копии конфигов
   P->>+R: create(задачи, копии, повторы)
-  R->>+DB: SELECT идущие прогоны, INSERT evals.runs
+  R->>+DB: транзакция под pg_advisory_xact_lock: SELECT идущие прогоны, INSERT evals.runs
   DB-->>-R: id прогона
   R-->>-P: id или RunNotAllowed
   P->>+G: dispatch(id)
@@ -41,7 +41,7 @@ sequenceDiagram
   A->>+R: start(id), addTasks(задачи с файлами эталона)
   R->>+DB: UPDATE evals.runs SET running, INSERT evals.run_tasks
   DB-->>-R: план прогона
-  R-->>-A: задачи, копии конфигов, повторы
+  R-->>-A: задачи, копии конфигов, повторы или null, если прогона нет
   A->>+T: queue(id, задача × конфиг × повтор)
   T->>+DB: INSERT ON CONFLICT DO NOTHING evals.trials
   DB-->>-T: попытки в очереди
