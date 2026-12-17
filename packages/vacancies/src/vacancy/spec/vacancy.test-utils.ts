@@ -1,8 +1,8 @@
 import { Layer } from 'effect';
 
 import { currencyRatesWithoutApi } from '../../spec/currency-rates.test-utils.ts';
+import type { NewVacancy } from '../contracts.ts';
 import { Vacancies } from '../vacancies.ts';
-import type { NewVacancy } from '../vacancy.ts';
 
 export const newVacancy: NewVacancy = {
   source: 'api',

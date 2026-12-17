@@ -1,6 +1,6 @@
 'use client';
 
-import type { Vacancies } from '@job-market/vacancies/contracts';
+import type { Vacancies } from '@job-market/vacancies/client';
 import {
   Button,
   Checkbox,

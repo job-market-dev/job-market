@@ -3,10 +3,10 @@ import type { SQL } from 'drizzle-orm';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { DateTime, Effect, Record } from 'effect';
 
-import type { VacancyFilters } from '../filters.ts';
+import type { VacancyFilters } from '../contracts.ts';
+import type { FilterCounts, VacancyFacets } from '../contracts.ts';
 import { filterSqlsOf, liveVacancyOf } from '../list-sql.ts';
 import type { FilterParam, FilterSql } from '../list-sql.ts';
-import type { FilterCounts, VacancyFacets } from '../vacancy.ts';
 
 const countValues = Effect.fn('countValues')(function* (
   where: SQL | undefined,

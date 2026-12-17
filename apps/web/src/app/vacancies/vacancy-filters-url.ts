@@ -3,7 +3,7 @@ import {
   WORKPLACES,
   WORK_HOURS,
 } from '@job-market/database/values';
-import { Vacancies } from '@job-market/vacancies/contracts';
+import { Vacancies } from '@job-market/vacancies/client';
 import { Schema } from 'effect';
 import {
   createLoader,

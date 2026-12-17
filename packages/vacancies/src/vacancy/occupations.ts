@@ -2,7 +2,7 @@ import { Db, occupations } from '@job-market/database';
 import type { Occupation } from '@job-market/database';
 import { Effect } from 'effect';
 
-import type { OccupationLeaf } from './vacancy.ts';
+import type { OccupationLeaf } from './contracts.ts';
 
 const UNSORTED_OCCUPATION_ID = 'root';
 

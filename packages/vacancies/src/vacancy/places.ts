@@ -4,7 +4,7 @@ import type {
   LocatedPlaces,
   NewVacancyLocation,
   PlaceWords,
-} from './vacancy.ts';
+} from './contracts.ts';
 
 export type NamedPlace = {
   readonly words: typeof PlaceWords.Type;

@@ -11,8 +11,6 @@ import {
 } from '@job-market/database/values';
 import { Schema } from 'effect';
 
-import type { VacancyFilters } from './filters.ts';
-
 const MAX_EXPERIENCE_YEARS = 30;
 const LANGUAGE_CODE = /^[a-z]{2}$/u;
 const HTTP_PROTOCOLS = new Set(['http:', 'https:']);
@@ -290,3 +288,63 @@ export type CompanyOption = { readonly id: string; readonly name: string };
 export type VacancyFacets = {
   readonly [Param in keyof VacancyFilters]: FilterCounts;
 } & { readonly companies: readonly CompanyOption[] };
+
+export const POSTED_PERIODS = ['1d', '3d', '7d', '30d'] as const;
+export type PostedPeriod = (typeof POSTED_PERIODS)[number];
+
+export const GRADES = [...SENIORITIES, 'unknown'] as const;
+export type Grade = (typeof GRADES)[number];
+
+export const ANYWHERE_FLAGS = ['1'] as const;
+export type AnywhereFlag = (typeof ANYWHERE_FLAGS)[number];
+
+export const EXTRA_FLAGS = [
+  'relocation',
+  'visa',
+  'equity',
+  'no_agency',
+] as const;
+export type ExtraFlag = (typeof EXTRA_FLAGS)[number];
+
+export type VacancyFilters = {
+  readonly grade: readonly Grade[];
+  readonly workplace: readonly Workplace[];
+  readonly anywhere: readonly AnywhereFlag[];
+  readonly hours: readonly WorkHours[];
+  readonly contract: readonly ContractType[];
+  readonly company: readonly string[];
+  readonly posted: readonly PostedPeriod[];
+  readonly extra: readonly ExtraFlag[];
+};
+
+type SalaryFields = typeof Salary.Type;
+
+const CURRENCY_CODE = /^[A-Z]{3}$/u;
+
+function positiveBound(bound: number | null): number | null {
+  return bound !== null && Number.isFinite(bound) && bound > 0 ? bound : null;
+}
+
+function blankToNull(text: string | null): string | null {
+  const trimmed = text?.trim() ?? '';
+  return trimmed === '' ? null : trimmed;
+}
+
+export function normalizeSalary(
+  salary: SalaryFields,
+): SalaryFields | undefined {
+  const min = positiveBound(salary.min);
+  const max = positiveBound(salary.max);
+  if (min === null && max === null) return undefined;
+  if (min !== null && max !== null && min > max) return undefined;
+  const currency = salary.currency?.trim().toUpperCase() ?? '';
+  if (!CURRENCY_CODE.test(currency)) return undefined;
+  return {
+    min,
+    max,
+    currency,
+    period: salary.period,
+    raw: blankToNull(salary.raw),
+    gross: salary.gross,
+  };
+}

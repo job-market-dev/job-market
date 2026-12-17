@@ -4,7 +4,7 @@ import type {
   WorkHours,
   Workplace,
 } from '@job-market/database/values';
-import type { Vacancies } from '@job-market/vacancies/contracts';
+import type { Vacancies } from '@job-market/vacancies/client';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'Стажёр',

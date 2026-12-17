@@ -2,10 +2,10 @@ import { Db, companies, vacancies } from '@job-market/database';
 import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { DateTime, Effect } from 'effect';
 
-import type { VacancyFilters } from '../filters.ts';
+import type { VacancyFilters } from '../contracts.ts';
+import { VACANCY_PAGE_SIZE } from '../contracts.ts';
+import type { VacancyPage } from '../contracts.ts';
 import { filterSqlsOf, listedColumns, liveVacancyOf } from '../list-sql.ts';
-import { VACANCY_PAGE_SIZE } from '../vacancy.ts';
-import type { VacancyPage } from '../vacancy.ts';
 
 export const list = Effect.gen(function* () {
   const db = yield* Db;

@@ -24,8 +24,8 @@ import {
   EXTRA_FLAGS,
   GRADES,
   POSTED_PERIODS,
-} from './filters.ts';
-import type { ExtraFlag, PostedPeriod, VacancyFilters } from './filters.ts';
+} from './contracts.ts';
+import type { ExtraFlag, PostedPeriod, VacancyFilters } from './contracts.ts';
 
 const POSTED_DAYS: { readonly [Period in PostedPeriod]: number } = {
   '1d': 1,
