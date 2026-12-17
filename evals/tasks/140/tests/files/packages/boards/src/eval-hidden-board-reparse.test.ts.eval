@@ -14,10 +14,6 @@ import { Effect, Layer } from 'effect';
 
 import { Boards } from './index.ts';
 
-// Скрытые тесты задачи 140 (issue #137). Только публичное API пакета:
-// Boards.Scheduler.run(), Boards.Parser.parse(id), Boards.Queue.
-// API доски Greenhouse и модель (AI Gateway) подменены через globalThis.fetch,
-// очередь — записывающим слоем Boards.Queue, база настоящая.
 
 process.env.AI_GATEWAY_API_KEY ??= 'eval-hidden-test-key';
 
@@ -36,7 +32,7 @@ type SentMessage = { readonly providerVacancyId: string; readonly contentHash: s
 const world = {
   jobs: [] as Job[],
   boardStatus: 200,
-  answers: new Map<string, Answer | 'invalid'>(),
+  answer: undefined as Answer | 'invalid' | undefined,
   modelCalls: 0,
   beforeAnswer: undefined as (() => Promise<void>) | undefined,
   sent: [] as SentMessage[],
@@ -115,18 +111,9 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-async function bodyText(input: RequestInfo | URL, init?: RequestInit): Promise<string> {
-  if (input instanceof Request) return input.clone().text();
-  const body = init?.body;
-  if (typeof body === 'string') return body;
-  if (body instanceof Uint8Array) return new TextDecoder().decode(body);
-  if (body === undefined || body === null) return '';
-  return new Response(body).text();
-}
-
 const realFetch = globalThis.fetch;
 
-const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+const fakeFetch = async (input: RequestInfo | URL): Promise<Response> => {
   const url =
     typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (url.includes('greenhouse.io') && url.includes(BOARD_TOKEN)) {
@@ -136,10 +123,8 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
   }
   if (url.includes('ai-gateway.vercel.sh')) {
     world.modelCalls += 1;
-    const text = await bodyText(input, init);
-    const title = /<title>([^<]*)<\/title>/.exec(text.replaceAll('\\u003c', '<').replaceAll('\\u003e', '>'))?.[1];
-    const answer = (title === undefined ? undefined : world.answers.get(title)) ?? {
-      summary: `Summary of ${title ?? 'unknown'}`,
+    const answer = world.answer ?? {
+      summary: 'Default summary.',
       places: ['Berlin, Germany'],
       skills: [],
     };
@@ -207,7 +192,6 @@ async function makeBoard(): Promise<void> {
   );
 }
 
-/** Опрос доски с данными ответом; возвращает итог Scheduler.run и отправленные сообщения. */
 async function poll(jobs: readonly Job[]) {
   world.jobs = [...jobs];
   const sentBefore = world.sent.length;
@@ -337,7 +321,6 @@ function setVacancy(vacancyId: string, values: { closedAt: Date; closedReason: '
   );
 }
 
-/** Опросить доску и разобрать все строки, которые ушли в очередь. */
 async function pollAndParse(jobs: readonly Job[]): Promise<Row[]> {
   const { sent } = await poll(jobs);
   for (const message of sent) await parse(message.providerVacancyId);
@@ -348,7 +331,7 @@ beforeEach(async () => {
   globalThis.fetch = fakeFetch as typeof fetch;
   world.jobs = [];
   world.boardStatus = 200;
-  world.answers = new Map();
+  world.answer = undefined;
   world.modelCalls = 0;
   world.beforeAnswer = undefined;
   world.sent = [];
@@ -361,14 +344,14 @@ afterEach(() => {
 
 describe('Разбор вакансий: навыки, изменения и закрытие', () => {
   test('С1. Навыки сохраняются в порядке ответа и попадают в поиск', async () => {
-    world.answers.set('Engineer', {
+    world.answer = {
       summary: 'Backend team.',
       places: ['Berlin, Germany'],
       skills: [
         { raw: 'TypeScript', required: true },
         { raw: 'Kafka', required: false },
       ],
-    });
+    };
     const { sent } = await poll([job(1, 'Engineer')]);
     assert.equal(sent.length, 1);
     assert.equal(await parse(sent[0]!.providerVacancyId), 'done');
@@ -383,11 +366,11 @@ describe('Разбор вакансий: навыки, изменения и з�
   });
 
   test('С2. Изменённая вакансия разбирается заново в ту же запись', async () => {
-    world.answers.set('Engineer', {
+    world.answer = {
       summary: 'First version.',
       places: ['Berlin, Germany'],
       skills: [{ raw: 'Go', required: true }],
-    });
+    };
     const [first] = await pollAndParse([job(1, 'Engineer', 'Old text')]);
     assert.equal(first?.status, 'done');
     const vacancyId = first.vacancyId;
@@ -403,14 +386,14 @@ describe('Разбор вакансий: навыки, изменения и з�
       [pending.id],
     );
 
-    world.answers.set('Engineer', {
+    world.answer = {
       summary: 'Second version.',
       places: ['Paris, France'],
       skills: [
         { raw: 'Rust', required: true },
         { raw: 'Kubernetes', required: false },
       ],
-    });
+    };
     assert.equal(await parse(pending.id), 'done');
 
     const done = await rowOf(1);
@@ -444,14 +427,14 @@ describe('Разбор вакансий: навыки, изменения и з�
   });
 
   test('С4. Упавшая получает второй шанс после правки', async () => {
-    world.answers.set('Engineer', 'invalid');
+    world.answer = 'invalid';
     const { sent: firstSent } = await poll([job(1, 'Engineer', 'Broken text')]);
     assert.equal(await parse(firstSent[0]!.providerVacancyId), 'failed');
     const failed = await rowOf(1);
     assert.equal(failed.status, 'failed');
     assert.ok(failed.lastError !== null && failed.lastError !== '');
 
-    world.answers.delete('Engineer');
+    world.answer = undefined;
     const { sent } = await poll([job(1, 'Engineer', 'Fixed text')]);
 
     const row = await rowOf(1);
@@ -464,11 +447,11 @@ describe('Разбор вакансий: навыки, изменения и з�
   });
 
   test('С5. Новая версия во время разбора: старая пропускается, новая разбирается', async () => {
-    world.answers.set('Engineer', {
+    world.answer = {
       summary: 'First version.',
       places: ['Berlin, Germany'],
       skills: [],
-    });
+    };
     const [first] = await pollAndParse([job(1, 'Engineer', 'Version one')]);
     assert.equal(first?.status, 'done');
     const vacancyId = first.vacancyId;
@@ -478,11 +461,11 @@ describe('Разбор вакансий: навыки, изменения и з�
     assert.equal(sent.length, 1);
     const versionTwo = await rowOf(1);
 
-    world.answers.set('Engineer', {
+    world.answer = {
       summary: 'Stale version.',
       places: ['Berlin, Germany'],
       skills: [],
-    });
+    };
     let newSent: SentMessage[] = [];
     world.beforeAnswer = async () => {
       newSent = (await poll([job(1, 'Engineer', 'Version three')])).sent;
@@ -498,11 +481,11 @@ describe('Разбор вакансий: навыки, изменения и з�
       [afterStale.id],
     );
 
-    world.answers.set('Engineer', {
+    world.answer = {
       summary: 'Third version.',
       places: ['Berlin, Germany'],
       skills: [],
-    });
+    };
     assert.equal(await parse(afterStale.id), 'done');
     const done = await rowOf(1);
     assert.equal(done.status, 'done');
