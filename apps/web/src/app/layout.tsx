@@ -5,6 +5,7 @@ import {
   mantineHtmlProps,
 } from '@mantine/core';
 import type { Metadata } from 'next';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import type { ReactNode } from 'react';
 
 import { theme } from '@/theme';
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: RootLayoutProps): ReactNode {
         <ColorSchemeScript />
       </head>
       <body>
-        <MantineProvider theme={theme}>{children}</MantineProvider>
+        <NuqsAdapter>
+          <MantineProvider theme={theme}>{children}</MantineProvider>
+        </NuqsAdapter>
       </body>
     </html>
   );

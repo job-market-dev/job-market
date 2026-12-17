@@ -1,6 +1,5 @@
 import { Db } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
-import type { NewVacancy } from '@job-market/vacancies';
 import { Cause, Context, Effect, Layer, Result } from 'effect';
 import { AiError } from 'effect/ai';
 
@@ -27,12 +26,12 @@ export class Parser extends Context.Service<Parser>()(
     make: Effect.gen(function* () {
       const db = yield* Db;
       const providerVacancies = yield* ProviderVacancies;
-      const vacancies = yield* Vacancies;
+      const vacancies = yield* Vacancies.Vacancies;
       const extractor = yield* Extractor;
 
       const saveAndLink = Effect.fn('Parser.saveAndLink')(function* (
         providerVacancyId: string,
-        newVacancy: NewVacancy,
+        newVacancy: Vacancies.NewVacancy,
       ) {
         const vacancyId = yield* vacancies.save(newVacancy);
         yield* providerVacancies.link(providerVacancyId, vacancyId);
@@ -91,7 +90,7 @@ export class Parser extends Context.Service<Parser>()(
     Layer.provide([
       Db.layer,
       ProviderVacancies.layer,
-      Vacancies.layer,
+      Vacancies.Vacancies.layer,
       Extractor.layer,
     ]),
   );

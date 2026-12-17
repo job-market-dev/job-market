@@ -4,8 +4,8 @@ import { describe, test } from 'node:test';
 import {
   occupationLeavesOf,
   resolvedOccupationId,
-} from '../occupation-catalog.ts';
-import type { OccupationNode } from '../occupation-catalog.ts';
+} from '../internal/occupations.ts';
+import type { OccupationNode } from '../internal/occupations.ts';
 
 function node(
   id: string,

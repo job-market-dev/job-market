@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { vacancyFingerprint } from '../fingerprint.ts';
+import { vacancyFingerprint } from '../internal/fingerprint.ts';
 
 describe('vacancyFingerprint', () => {
   test('ignores case, punctuation and spacing of the company and the title', () => {

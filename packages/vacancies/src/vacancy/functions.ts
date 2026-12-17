@@ -1,4 +1,4 @@
-import type { Salary } from './vacancy-fields.ts';
+import type { Salary } from './schemas.ts';
 
 type SalaryFields = typeof Salary.Type;
 

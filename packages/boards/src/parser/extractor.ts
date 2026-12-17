@@ -1,6 +1,5 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
-import { VacancyFields } from '@job-market/vacancies';
-import type { OccupationLeaf } from '@job-market/vacancies';
+import { Vacancies } from '@job-market/vacancies';
 import { Config, Context, Duration, Effect, Layer, Struct } from 'effect';
 import { LanguageModel, Prompt } from 'effect/ai';
 import { FetchHttpClient } from 'effect/http';
@@ -15,7 +14,7 @@ const MODEL_CALL_TIMEOUT = Duration.seconds(60);
 
 const EXTRACTOR_MODEL_ID = 'anthropic/claude-haiku-5.5';
 
-export const ModelVacancyFields = VacancyFields.mapFields(
+export const ModelVacancyFields = Vacancies.VacancyFields.mapFields(
   Struct.omit(['title', 'company']),
 );
 
@@ -37,7 +36,7 @@ export class Extractor extends Context.Service<Extractor>()(
 
       const extract = Effect.fn('Extractor.extract')(function* (
         providerVacancy: ProviderVacancyToParse,
-        occupationLeaves: readonly OccupationLeaf[],
+        occupationLeaves: readonly Vacancies.OccupationLeaf[],
       ) {
         const { value } = yield* model.generateObject({
           objectName: 'vacancy',

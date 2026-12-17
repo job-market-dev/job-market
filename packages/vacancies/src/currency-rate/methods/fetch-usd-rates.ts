@@ -1,5 +1,5 @@
-import { Context, Effect, Layer, Schema } from 'effect';
-import { FetchHttpClient, HttpClient } from 'effect/http';
+import { Effect, Schema } from 'effect';
+import { HttpClient } from 'effect/http';
 
 const CURRENCY_API_URL =
   'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json';
@@ -44,32 +44,14 @@ function usdRatesOf(response: typeof CurrencyApiResponse.Type): UsdRates {
   return { date: response.date, rates };
 }
 
-export class CurrencyRateFetcher extends Context.Service<CurrencyRateFetcher>()(
-  '@job-market/vacancies/CurrencyRateFetcher',
-  {
-    make: Effect.gen(function* () {
-      const client = (yield* HttpClient.HttpClient).pipe(
-        HttpClient.filterStatusOk,
-      );
-
-      const fetchUsdRates = Effect.fn('CurrencyRateFetcher.fetchUsdRates')(
-        function* () {
-          return yield* client.get(CURRENCY_API_URL).pipe(
-            Effect.flatMap((response) => response.json),
-            Effect.flatMap(Schema.decodeUnknownEffect(CurrencyApiResponse)),
-            Effect.map(usdRatesOf),
-            Effect.timeout(REQUEST_TIMEOUT),
-          );
-        },
-      );
-
-      return { fetchUsdRates };
-    }),
-  },
-) {
-  static readonly layerWithoutDependencies = Layer.effect(this, this.make);
-
-  static readonly layer = this.layerWithoutDependencies.pipe(
-    Layer.provide(FetchHttpClient.layer),
-  );
-}
+export const fetchUsdRates = Effect.gen(function* () {
+  const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
+  return Effect.fn('CurrencyRateFetcher.fetchUsdRates')(function* () {
+    return yield* client.get(CURRENCY_API_URL).pipe(
+      Effect.flatMap((response) => response.json),
+      Effect.flatMap(Schema.decodeUnknownEffect(CurrencyApiResponse)),
+      Effect.map(usdRatesOf),
+      Effect.timeout(REQUEST_TIMEOUT),
+    );
+  });
+});

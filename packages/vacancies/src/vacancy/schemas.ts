@@ -44,9 +44,9 @@ export const Seniority = Schema.Literals(SENIORITIES);
 export const Workplace = Schema.Literals(WORKPLACES);
 export const WorkHours = Schema.Literals(WORK_HOURS);
 export const ContractType = Schema.Literals(CONTRACT_TYPES);
-export const HiringParty = Schema.Literals(HIRING_PARTIES);
-export const SalaryPeriod = Schema.Literals(SALARY_PERIODS);
-export const LanguageLevel = Schema.Literals(LANGUAGE_LEVELS);
+const HiringParty = Schema.Literals(HIRING_PARTIES);
+const SalaryPeriod = Schema.Literals(SALARY_PERIODS);
+const LanguageLevel = Schema.Literals(LANGUAGE_LEVELS);
 
 export const Salary = Schema.Struct({
   min: Schema.Finite.pipe(

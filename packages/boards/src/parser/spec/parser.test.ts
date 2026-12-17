@@ -20,9 +20,22 @@ import { Parser } from '../parser.ts';
 
 type Extract = Parameters<typeof Extractor.of>[0]['extract'];
 
+const currencyRates = Vacancies.CurrencyRates.layerWithoutDependencies.pipe(
+  Layer.provide(
+    Layer.succeed(
+      Vacancies.CurrencyRateFetcher,
+      Vacancies.CurrencyRateFetcher.of({
+        fetchUsdRates: () => Effect.die('Разбор не загружает курсы'),
+      }),
+    ),
+  ),
+);
+
 const tables = Layer.mergeAll(
   ProviderVacancies.layerWithoutDependencies,
-  Vacancies.layerWithoutDependencies,
+  Vacancies.Vacancies.layerWithoutDependencies.pipe(
+    Layer.provide(currencyRates),
+  ),
 );
 
 function parse(providerVacancyId: string, extract: Extract) {

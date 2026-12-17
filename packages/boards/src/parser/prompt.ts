@@ -1,10 +1,12 @@
-import type { OccupationLeaf } from '@job-market/vacancies';
+import type { Vacancies } from '@job-market/vacancies';
 
 import type { ProviderVacancyToParse } from '../provider-vacancy/provider-vacancy.ts';
 
 const OCCUPATION_PATH_SEPARATOR = ' › ';
 
-function occupationsForModel(leaves: readonly OccupationLeaf[]): string {
+function occupationsForModel(
+  leaves: readonly Vacancies.OccupationLeaf[],
+): string {
   return leaves
     .map(
       (leaf) =>
@@ -14,7 +16,7 @@ function occupationsForModel(leaves: readonly OccupationLeaf[]): string {
 }
 
 export function providerVacancyInstructions(
-  leaves: readonly OccupationLeaf[],
+  leaves: readonly Vacancies.OccupationLeaf[],
 ): string {
   return `Ты извлекаешь поля вакансии для агрегатора вакансий.
 Вакансия пришла с доски компании через API: каждая — ровно одна вакансия, классифицировать её не нужно.
