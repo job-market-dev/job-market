@@ -130,7 +130,7 @@ function scriptedExec(hiddenRuns: readonly boolean[]): Exec {
           'packages/geo/src/place.test.ts\npackages/api-boards/src/board-pipeline.test.ts\n',
         seconds: 0,
       };
-    if (command.startsWith('git diff'))
+    if (command.startsWith('git diff --no-renames'))
       return {
         code: 0,
         output: 'packages/api-boards/src/board-pipeline.test.ts\n',
