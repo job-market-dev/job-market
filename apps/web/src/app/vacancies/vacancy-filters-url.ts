@@ -12,6 +12,14 @@ import {
 } from '@job-market/vacancies/filters';
 import type { VacancyFilters } from '@job-market/vacancies/filters';
 import { Schema } from 'effect';
+import {
+  createLoader,
+  createParser,
+  createSerializer,
+  parseAsArrayOf,
+  parseAsInteger,
+  parseAsStringLiteral,
+} from 'nuqs/server';
 
 import {
   ANYWHERE_LABELS,
@@ -23,7 +31,7 @@ import {
   WORK_HOURS_LABELS,
 } from './vacancy-labels.ts';
 
-type FilterParam = keyof VacancyFilters;
+export type FilterParam = keyof VacancyFilters;
 
 type FilterOption<Value extends string> = {
   readonly value: Value;
@@ -41,10 +49,6 @@ type FilterEntry<Param extends FilterParam> = {
   readonly options: readonly FilterOption<VacancyFilters[Param][number]>[];
 };
 
-type SearchValue = string | readonly string[] | undefined;
-
-export type SearchParams = Readonly<Record<string, SearchValue>>;
-
 export type CountedOption = FilterOption<string> & {
   readonly count: number | undefined;
   readonly disabled: boolean;
@@ -53,7 +57,8 @@ export type CountedOption = FilterOption<string> & {
 export type FilterPill = {
   readonly key: string;
   readonly label: string;
-  readonly query: string;
+  readonly param: FilterParam;
+  readonly rest: readonly string[];
 };
 
 const isCompanyId = Schema.is(Schema.String.check(Schema.isGUID()));
@@ -126,7 +131,9 @@ export function vacancyFiltersOf(
   return VACANCY_FILTERS.map((entry) =>
     entry.param === 'company'
       ? {
-          ...entry,
+          param: entry.param,
+          title: entry.title,
+          choice: entry.choice,
           options: companies.map(({ id, name }) => ({
             value: id,
             label: name,
@@ -136,69 +143,34 @@ export function vacancyFiltersOf(
   );
 }
 
-function searchWords(search: SearchParams, param: string): ReadonlySet<string> {
-  const raw = search[param];
-  return new Set(
-    (typeof raw === 'string' ? [raw] : (raw ?? [])).flatMap((value) =>
-      value.split(','),
-    ),
-  );
+const companyId = createParser({
+  parse: (value) => (isCompanyId(value) ? value : null),
+  serialize: String,
+});
+
+function many<Value extends string>(values: readonly Value[]) {
+  return parseAsArrayOf(parseAsStringLiteral(values)).withDefault([]);
 }
 
-function selectedValues<Value extends string>(
-  {
-    param,
-    choice,
-    options,
-  }: {
-    readonly param: string;
-    readonly choice: FilterChoice;
-    readonly options: readonly FilterOption<Value>[];
-  },
-  search: SearchParams,
-): readonly Value[] {
-  const words = searchWords(search, param);
-  const selected = options.flatMap(({ value }) =>
-    words.has(value) ? [value] : [],
-  );
-  return choice.kind === 'one' ? selected.slice(0, 1) : selected;
-}
+const filterParsers = {
+  grade: many(GRADES),
+  workplace: many(WORKPLACES),
+  anywhere: many(ANYWHERE_FLAGS),
+  hours: many(WORK_HOURS),
+  contract: many(CONTRACT_TYPES),
+  company: parseAsArrayOf(companyId).withDefault([]),
+  posted: many(POSTED_PERIODS),
+  extra: many(EXTRA_FLAGS),
+} satisfies Record<FilterParam, unknown>;
 
-export function parseFilters(search: SearchParams): VacancyFilters {
-  return {
-    grade: selectedValues(FILTERS.grade, search),
-    workplace: selectedValues(FILTERS.workplace, search),
-    anywhere: selectedValues(FILTERS.anywhere, search),
-    hours: selectedValues(FILTERS.hours, search),
-    contract: selectedValues(FILTERS.contract, search),
-    company: [...searchWords(search, 'company')].filter((word) =>
-      isCompanyId(word),
-    ),
-    posted: selectedValues(FILTERS.posted, search),
-    extra: selectedValues(FILTERS.extra, search),
-  };
-}
+export const searchParsers = {
+  ...filterParsers,
+  page: parseAsInteger.withDefault(1),
+};
 
-export const NO_FILTERS = parseFilters({});
+export const loadVacancySearch = createLoader(searchParsers);
 
-export function serializeFilters(filters: VacancyFilters): string {
-  return VACANCY_FILTERS.flatMap(({ param }) => {
-    const values = filters[param];
-    return values.length === 0
-      ? []
-      : [
-          `${param}=${values.map((value) => encodeURIComponent(value)).join(',')}`,
-        ];
-  }).join('&');
-}
-
-export function withFilter(
-  filters: VacancyFilters,
-  param: FilterParam,
-  values: readonly string[],
-): VacancyFilters {
-  return parseFilters({ ...filters, [param]: values });
-}
+export const serializeSearch = createSerializer(searchParsers);
 
 export function filterPillsOf(
   filters: VacancyFilters,
@@ -211,13 +183,8 @@ export function filterPillsOf(
       .map(({ value, label }) => ({
         key: `${param}:${value}`,
         label,
-        query: serializeFilters(
-          withFilter(
-            filters,
-            param,
-            selected.filter((other) => other !== value),
-          ),
-        ),
+        param,
+        rest: selected.filter((other) => other !== value),
       }));
   });
 }

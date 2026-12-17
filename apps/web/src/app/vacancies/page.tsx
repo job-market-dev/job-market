@@ -23,8 +23,7 @@ import type { ReactNode } from 'react';
 
 import { runEffect, runtimeFor } from '../../runtime.ts';
 import { PageLinks } from '../page-links.tsx';
-import { parseFilters, serializeFilters } from './vacancy-filters-url.ts';
-import type { SearchParams } from './vacancy-filters-url.ts';
+import { loadVacancySearch, serializeSearch } from './vacancy-filters-url.ts';
 import { FilterColumn, FilterPills } from './vacancy-filters.tsx';
 import {
   cardFactsOf,
@@ -45,13 +44,8 @@ const FILTERS_SPAN = { base: 12, md: 3 };
 const RESULTS_SPAN = { base: 12, md: 9 };
 
 type VacanciesPageProps = Readonly<{
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>;
-
-function readPage(value: SearchParams[string]): number {
-  const page = typeof value === 'string' ? Number(value) : 1;
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
 
 function VacancyTitle({
   title,
@@ -171,6 +165,7 @@ function VacanciesContent({
   page,
   now,
   filters,
+  query,
   companies,
 }: Readonly<{
   vacancies: readonly ListedVacancy[];
@@ -178,6 +173,7 @@ function VacanciesContent({
   page: number;
   now: Date;
   filters: VacancyFilters;
+  query: string;
   companies: readonly CompanyOption[];
 }>): ReactNode {
   if (total === 0) {
@@ -199,11 +195,7 @@ function VacanciesContent({
         <VacancyCards vacancies={vacancies} now={now} />
       )}
       {pages > 1 || page > pages ? (
-        <PageLinks
-          page={Math.min(page, pages)}
-          total={pages}
-          query={serializeFilters(filters)}
-        />
+        <PageLinks page={Math.min(page, pages)} total={pages} query={query} />
       ) : null}
     </>
   );
@@ -228,9 +220,8 @@ const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
 export default async function VacanciesPage({
   searchParams,
 }: VacanciesPageProps): Promise<ReactNode> {
-  const search = await searchParams;
-  const page = readPage(search['page']);
-  const filters = parseFilters(search);
+  const { page: rawPage, ...filters } = await loadVacancySearch(searchParams);
+  const page = Math.max(rawPage, 1);
   const result = await runEffect(
     vacanciesRuntime,
     loadVacanciesPage(filters, page),
@@ -264,6 +255,7 @@ export default async function VacanciesPage({
                 page={page}
                 now={result.now}
                 filters={filters}
+                query={serializeSearch(filters).slice(1)}
                 companies={result.facets.companies}
               />
             )}
