@@ -55,6 +55,8 @@ export async function archiveConfig(name: string): Promise<SaveConfigState> {
 export async function mainFileText(
   path: string,
 ): Promise<{ readonly text: string } | { readonly error: string }> {
+  const problem = AgentEvals.filePathProblem(path);
+  if (problem !== undefined) return { error: problem };
   const result = await runEffect(
     evalsRuntime,
     AgentEvals.EvalGitHub.use((github) => github.fileText(path)),
