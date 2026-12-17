@@ -1,13 +1,13 @@
-import { CurrencyRates } from '@job-market/vacancies';
+import { Vacancies } from '@job-market/vacancies';
 import { Effect } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
 import { hasCronSecret } from '../cron-secret.ts';
 
-const cronRuntime = runtimeFor(CurrencyRates.layer);
+const cronRuntime = runtimeFor(Vacancies.CurrencyRates.layer);
 
 const refreshCurrencyRates = Effect.fn('refreshCurrencyRates')(function* () {
-  const currencyRates = yield* CurrencyRates;
+  const currencyRates = yield* Vacancies.CurrencyRates;
   return yield* currencyRates.refresh();
 });
 

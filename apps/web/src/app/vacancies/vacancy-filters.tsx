@@ -1,10 +1,6 @@
 'use client';
 
-import type {
-  CompanyOption,
-  VacancyFacets,
-  VacancyFilters,
-} from '@job-market/vacancies';
+import type { Vacancies } from '@job-market/vacancies/contracts';
 import {
   Button,
   Checkbox,
@@ -30,11 +26,11 @@ import type {
   FilterPill,
 } from './vacancy-filters-url.ts';
 
-type FiltersProps = Readonly<{ filters: VacancyFilters }>;
+type FiltersProps = Readonly<{ filters: Vacancies.VacancyFilters }>;
 
 type FilterEntry = ReturnType<typeof vacancyFiltersOf>[number];
 
-type FacetsProps = Readonly<{ facets: VacancyFacets | undefined }>;
+type FacetsProps = Readonly<{ facets: Vacancies.VacancyFacets | undefined }>;
 
 function useSetFilter(): (
   param: FilterParam | null,
@@ -198,7 +194,7 @@ export function FilterPills({
   filters,
   companies,
 }: FiltersProps &
-  Readonly<{ companies: readonly CompanyOption[] }>): ReactNode {
+  Readonly<{ companies: readonly Vacancies.CompanyOption[] }>): ReactNode {
   const setFilter = useSetFilter();
   const reset = useCallback(() => {
     setFilter(null);

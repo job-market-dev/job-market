@@ -4,12 +4,7 @@ import type {
   WorkHours,
   Workplace,
 } from '@job-market/database/values';
-import type {
-  AnywhereFlag,
-  ExtraFlag,
-  Grade,
-  PostedPeriod,
-} from '@job-market/vacancies/filters';
+import type { Vacancies } from '@job-market/vacancies/contracts';
 
 export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   intern: 'Стажёр',
@@ -21,7 +16,7 @@ export const SENIORITY_LABELS: Readonly<Record<Seniority, string>> = {
   head: 'Head',
 };
 
-export const GRADE_LABELS: Readonly<Record<Grade, string>> = {
+export const GRADE_LABELS: Readonly<Record<Vacancies.Grade, string>> = {
   ...SENIORITY_LABELS,
   unknown: 'Не указан',
 };
@@ -32,9 +27,10 @@ export const WORKPLACE_LABELS: Readonly<Record<Workplace, string>> = {
   onsite: 'В офисе',
 };
 
-export const ANYWHERE_LABELS: Readonly<Record<AnywhereFlag, string>> = {
-  '1': 'Удалённо из любой страны',
-};
+export const ANYWHERE_LABELS: Readonly<Record<Vacancies.AnywhereFlag, string>> =
+  {
+    '1': 'Удалённо из любой страны',
+  };
 
 export const WORK_HOURS_LABELS: Readonly<Record<WorkHours, string>> = {
   full_time: 'Полная занятость',
@@ -48,7 +44,7 @@ export const CONTRACT_TYPE_LABELS: Readonly<Record<ContractType, string>> = {
   temporary: 'Срочный найм',
 };
 
-export const EXTRA_LABELS: Readonly<Record<ExtraFlag, string>> = {
+export const EXTRA_LABELS: Readonly<Record<Vacancies.ExtraFlag, string>> = {
   relocation: 'Релокация',
   visa: 'Виза',
   equity: 'Опционы',
@@ -63,7 +59,7 @@ export const PERKS = [
 
 export const AGENCY_LABEL = 'Агентство';
 
-export const POSTED_LABELS: Readonly<Record<PostedPeriod, string>> = {
+export const POSTED_LABELS: Readonly<Record<Vacancies.PostedPeriod, string>> = {
   '1d': 'За сутки',
   '3d': 'За 3 дня',
   '7d': 'За неделю',
