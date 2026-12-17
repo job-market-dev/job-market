@@ -31,14 +31,11 @@ export const parse = Effect.gen(function* () {
     providerVacancy: ProviderVacancyToParse,
     newVacancy: NewVacancy,
   ) {
-    yield* providerVacancies.lockToLink(
+    const linkedVacancyId = yield* providerVacancies.lockToLink(
       providerVacancy.id,
       providerVacancy.contentHash,
     );
-    const vacancyId = yield* vacancies.save(
-      newVacancy,
-      providerVacancy.vacancyId,
-    );
+    const vacancyId = yield* vacancies.save(newVacancy, linkedVacancyId);
     yield* providerVacancies.link(providerVacancy.id, vacancyId);
   });
 

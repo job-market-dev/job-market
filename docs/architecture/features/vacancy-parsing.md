@@ -50,8 +50,8 @@ sequenceDiagram
         RJ-->>P: ProviderVacancyAlreadyParsed, ROLLBACK
         P-->>R: skipped
       else строка pending с тем же хешем и открыта
-        RJ-->>P: строка заблокирована
-        P->>+V: save(NewVacancy, vacancyId строки или null)
+        RJ-->>P: строка заблокирована, её vacancyId или null
+        P->>+V: save(NewVacancy, vacancyId заблокированной строки)
         V->>+D: SELECT occupations, currency_rates, INSERT или UPDATE vacancies, заменить vacancy_locations и vacancy_skills
         D-->>-V: id вакансии
         V-->>-P: id вакансии

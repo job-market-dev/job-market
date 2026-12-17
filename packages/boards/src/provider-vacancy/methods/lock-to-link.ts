@@ -12,11 +12,13 @@ export const lockToLink = Effect.gen(function* () {
     contentHash: string,
   ) {
     const locked = yield* db
-      .select({ id: providerVacancies.id })
+      .select({ vacancyId: providerVacancies.vacancyId })
       .from(providerVacancies)
       .where(and(pendingWithHash(providerVacancyId, contentHash), IS_OPEN))
       .for('update');
-    if (locked.length === 0)
+    const [row] = locked;
+    if (row === undefined)
       return yield* new ProviderVacancyAlreadyParsed({ providerVacancyId });
+    return row.vacancyId;
   });
 });

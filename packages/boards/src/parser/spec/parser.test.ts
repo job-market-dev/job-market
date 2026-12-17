@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { Db } from '@job-market/database';
 import { Effect } from 'effect';
 import { AiError } from 'effect/ai';
 
@@ -322,6 +323,38 @@ describe('Parser.parse', () => {
         assert.equal(parsed.length, 1);
         assert.equal(row.vacancyId, parsed[0]?.id);
         assert.equal(row.attempts, 1);
+      }),
+    );
+  });
+
+  test('a row linked and made pending again during the parse saves into its vacancy, not a second one', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId, companyId } = yield* createBoardWithVacancies([
+          'Engineer',
+        ]);
+        const [pending] = yield* providerVacanciesOf(boardId);
+        assert.ok(pending !== undefined);
+        const db = yield* Db;
+        const extractLinked = yield* extractLinkedByParallelRun().pipe(
+          Effect.provide(tables),
+        );
+
+        const report = yield* parse(pending.id, (providerVacancy) =>
+          Effect.gen(function* () {
+            const answer = yield* extractLinked(providerVacancy);
+            yield* updateProviderVacancy(pending.id, { status: 'pending' });
+            return answer;
+          }).pipe(Effect.provideService(Db, db), Effect.orDie),
+        );
+
+        const [row] = yield* providerVacanciesOf(boardId);
+        const parsed = yield* vacanciesOfCompany(companyId);
+        assert.ok(row !== undefined);
+        assert.equal(report, 'done');
+        assert.equal(parsed.length, 1);
+        assert.equal(row.vacancyId, parsed[0]?.id);
+        assert.equal(row.status, 'done');
       }),
     );
   });

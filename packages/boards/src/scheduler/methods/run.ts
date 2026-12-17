@@ -12,34 +12,36 @@ export const run = Effect.gen(function* () {
   const boards = yield* Boards;
   const fetcher = yield* Fetcher;
 
-  const pollOrLogFailure = Effect.fn('Scheduler.poll')(
-    function* (board: Board) {
-      const startedAt = yield* Clock.currentTimeMillis;
-      const fetch = yield* fetcher.run(board);
-      const boardPoll: BoardPoll = {
+  const poll = Effect.fn('Scheduler.poll')(function* (board: Board) {
+    const startedAt = yield* Clock.currentTimeMillis;
+    const fetch = yield* fetcher.run(board);
+    const boardPoll: BoardPoll = {
+      boardId: board.id,
+      provider: board.provider,
+      url: board.url,
+      ...fetch,
+      durationMs: (yield* Clock.currentTimeMillis) - startedAt,
+    };
+    yield* Effect.logInfo('API board polled').pipe(
+      Effect.annotateLogs(boardPoll),
+    );
+    return boardPoll;
+  });
+
+  const pollOrLogFailure = Effect.fn('Scheduler.pollOrLogFailure')(function* (
+    board: Board,
+  ) {
+    return yield* poll(board).pipe(
+      Effect.catch((error) =>
+        Effect.logError('API board poll failed', Cause.fail(error)),
+      ),
+      Effect.annotateLogs({
         boardId: board.id,
         provider: board.provider,
         url: board.url,
-        ...fetch,
-        durationMs: (yield* Clock.currentTimeMillis) - startedAt,
-      };
-      yield* Effect.logInfo('API board polled').pipe(
-        Effect.annotateLogs(boardPoll),
-      );
-      return boardPoll;
-    },
-    (poll, board) =>
-      poll.pipe(
-        Effect.catch((error) =>
-          Effect.logError('API board poll failed', Cause.fail(error)),
-        ),
-        Effect.annotateLogs({
-          boardId: board.id,
-          provider: board.provider,
-          url: board.url,
-        }),
-      ),
-  );
+      }),
+    );
+  });
 
   return Effect.fn('Scheduler.run')(function* () {
     const due = yield* boards.claimDue(BOARDS_PER_RUN);
