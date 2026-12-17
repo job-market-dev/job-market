@@ -12,4 +12,11 @@ rule:
 constraints:
   CALL:
     not:
-      pattern: $X.pipe($$$)
+      any:
+        - pattern: $X.pipe($$$)
+        - pattern: Effect.$M($$$)
+        - has:
+            field: function
+            has:
+              field: object
+              kind: call_expression

@@ -4,6 +4,8 @@ valid:
   - "const b = Effect.fn('b')(function* () { const v = yield* load(); return v + 1; }, withDb);"
   - "const c = Effect.gen(function* () { const db = yield* Db; return { list: makeList(db) }; });"
   - "const d = Effect.fn('d')(function* (b: Board) { return yield* poll(b).pipe(Effect.catch(logFailure)); });"
+  - "const l = Effect.fn('Boards.list')(function* () { return yield* db.select().from(boards).where(eq(boards.enabled, true)); });"
+  - "const c = Effect.fn('c')(function* (ids: string[]) { return yield* Effect.forEach(ids, close, { concurrency: 4 }); });"
 invalid:
   - "const list = Effect.fn('Vacancies.list')(function* (filters: F, page: number) { return yield* loadLiveVacancyPage(filters, page, yield* DateTime.now); }, withDb);"
   - "const leaves = Effect.fn('Vacancies.loadOccupationLeaves')(function* () { return yield* loadOccupationLeaves(); }, withDb);"
