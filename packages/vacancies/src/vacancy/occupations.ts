@@ -2,18 +2,14 @@ import { Db, occupations } from '@job-market/database';
 import type { Occupation } from '@job-market/database';
 import { Effect } from 'effect';
 
+import type { OccupationLeaf } from './vacancy.ts';
+
 const UNSORTED_OCCUPATION_ID = 'root';
 
 export type OccupationNode = Pick<
   Occupation,
   'id' | 'parentId' | 'name' | 'description' | 'archivedAt'
 >;
-
-export type OccupationLeaf = {
-  readonly id: string;
-  readonly path: readonly string[];
-  readonly description: string;
-};
 
 function leafNodesOf(
   nodes: readonly OccupationNode[],

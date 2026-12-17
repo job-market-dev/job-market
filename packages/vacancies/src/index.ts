@@ -1,28 +1,28 @@
+export { CurrencyRateFetcher } from './currency-rate/currency-rate-fetcher.ts';
+export { CurrencyRates } from './currency-rate/currency-rates.ts';
+export type { VacancyFilters } from './vacancy/filters.ts';
+export { normalizeSalary } from './vacancy/salary.ts';
+export { Vacancies } from './vacancy/vacancies.ts';
 export {
   ContractType,
+  GeoError,
   HiringParty,
   LanguageLevel,
   PlaceWords,
   Salary,
   SalaryPeriod,
   Seniority,
+  VACANCY_PAGE_SIZE,
   VacancyFields,
   WorkHours,
   Workplace,
-} from './vacancy-fields.ts';
-export { normalizeSalary } from './normalize-salary.ts';
-export { Vacancies } from './vacancies.ts';
-export { VACANCY_PAGE_SIZE } from './vacancy-list-sql.ts';
+} from './vacancy/vacancy.ts';
 export type {
   CompanyOption,
   FilterCounts,
   ListedVacancy,
+  LocatedPlaces,
+  NewVacancy,
+  OccupationLeaf,
   VacancyFacets,
-} from './vacancy-list-sql.ts';
-export type { VacancyFilters } from './vacancy-filters.ts';
-export type { NewVacancy } from './new-vacancy.ts';
-export { GeoError } from './vacancy-places.ts';
-export type { LocatedPlaces } from './vacancy-places.ts';
-export type { OccupationLeaf } from './occupation-catalog.ts';
-export { CurrencyRateFetcher } from './currency-rate-fetcher.ts';
-export { refreshCurrencyRates } from './currency-rates.ts';
+} from './vacancy/vacancy.ts';

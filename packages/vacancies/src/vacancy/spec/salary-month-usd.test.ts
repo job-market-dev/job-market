@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import type { SalaryPeriod } from '@job-market/database/values';
 
-import { salaryMonthUsd } from '../salary-month-usd.ts';
+import { salaryMonthUsd } from '../salary.ts';
 
 function salary(
   period: SalaryPeriod | null,

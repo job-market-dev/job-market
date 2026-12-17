@@ -116,9 +116,13 @@ flowchart LR
   end
 
   subgraph vacancies["@job-market/vacancies · domain"]
-    Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · locatePlaces · save · list · facets</small>"]
-    refreshCurrencyRates["refreshCurrencyRates"]
-    CurrencyRateFetcher["<b>CurrencyRateFetcher</b><br/><small>fetchUsdRates</small>"]
+    subgraph vacancy["vacancy/"]
+      Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · locatePlaces · save · list · facets</small>"]
+    end
+    subgraph currencyRate["currency-rate/"]
+      CurrencyRates["<b>CurrencyRates</b><br/><small>latestUsd · refresh</small>"]
+      CurrencyRateFetcher["<b>CurrencyRateFetcher</b><br/><small>fetchUsdRates</small>"]
+    end
   end
 
   subgraph geo["@job-market/geo · domain"]
@@ -161,9 +165,10 @@ flowchart LR
   Extractor --> gateway
   Parser -->|"save"| Vacancies
   Vacancies --> resolvePlaces
+  Vacancies -->|"latestUsd"| CurrencyRates
 
-  routeRates --> refreshCurrencyRates
-  refreshCurrencyRates --> CurrencyRateFetcher
+  routeRates -->|"refresh"| CurrencyRates
+  CurrencyRates --> CurrencyRateFetcher
   CurrencyRateFetcher --> rates
 
   routeAgent -->|"workflow_dispatch"| githubApi
@@ -179,7 +184,7 @@ flowchart LR
   ProviderVacancies --> Db
   Parser -->|"транзакция"| Db
   Vacancies --> Db
-  refreshCurrencyRates --> Db
+  CurrencyRates --> Db
   resolvePlaces --> Db
   searchPlaces --> Db
   Db --> neon
@@ -194,7 +199,7 @@ flowchart LR
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `Scheduler.run`. |
 | `route queues/parse-provider-vacancy` | `apps/web` | Потребитель очереди `parse-provider-vacancy`: на сообщение `{ providerVacancyId }` зовёт `Parser.parse`. |
 | `providerVacancyQueueLayer` | `apps/web` | Реализация тега `Queue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue`. |
-| `route cron/currency-rates` | `apps/web` | Крон раз в день: `refreshCurrencyRates`. |
+| `route cron/currency-rates` | `apps/web` | Крон раз в день: `CurrencyRates.refresh`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
 | `Scheduler` | `@job-market/boards` · `scheduler/` | `run()`: берёт доски, которым пора (`Boards.claimDue`), и для каждой зовёт `Fetcher.run`; итог — сколько досок опрошено и упало, сколько вакансий новых. |
 | `Fetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`, пишет их `ProviderVacancies.upsert`, id всех строк доски, которые ещё `pending`, кладёт в `Queue`. |
@@ -203,9 +208,9 @@ flowchart LR
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями, `list(фильтры, page)` — страница живых вакансий под фильтрами и их общее число, `facets(фильтры)` — число живых вакансий у каждого значения каждого фильтра и список компаний с живыми вакансиями. |
-| `refreshCurrencyRates` | `@job-market/vacancies` | Загружает курсы к USD и записывает их в `currency_rates`. |
-| `CurrencyRateFetcher` | `@job-market/vacancies` | Сервис: запрашивает курсы валют к USD из внешнего API. |
+| `Vacancies` | `@job-market/vacancies` · `vacancy/` | Сервис вакансий: `loadOccupationLeaves()`, `locatePlaces(названия)`, `save(NewVacancy)` с зарплатой в USD и локациями, `list(фильтры, page)` — страница живых вакансий под фильтрами и их общее число, `facets(фильтры)` — число живых вакансий у каждого значения каждого фильтра и список компаний с живыми вакансиями. |
+| `CurrencyRates` | `@job-market/vacancies` · `currency-rate/` | Сервис таблицы `currency_rates`: `refresh()` загружает курсы к USD через `CurrencyRateFetcher` и записывает их, `latestUsd(валюта, дата)` — последний курс не позже даты. |
+| `CurrencyRateFetcher` | `@job-market/vacancies` · `currency-rate/` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |
 | `searchPlaces` | `@job-market/geo` | Ищет места по строке запроса для страницы `/geo`. |
 | `Db` | `@job-market/database` | Сервис: клиент Drizzle к Postgres по `DATABASE_URL`. |

@@ -6,10 +6,10 @@ import { eq, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
+import type { VacancyFilters } from '../filters.ts';
 import { Vacancies } from '../vacancies.ts';
-import type { VacancyFilters } from '../vacancy-filters.ts';
-import { runInRolledBackTransaction } from './db.test-utils.ts';
-import { newVacancy } from './vacancy.test-utils.ts';
+import { newVacancy, testVacancies } from './vacancy.test-utils.ts';
 
 const noFilters: VacancyFilters = {
   grade: [],
@@ -115,7 +115,7 @@ describe('Vacancies.save', () => {
         );
 
         assert.deepEqual(matches, [true, true, false, true, true, true, false]);
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 });
@@ -152,10 +152,7 @@ describe('Vacancies.list', () => {
           page.vacancies.map(({ id }) => id),
           [openId],
         );
-      }).pipe(
-        Effect.provide(Vacancies.layerWithoutDependencies),
-        Effect.provide(TestClock.layer()),
-      ),
+      }).pipe(Effect.provide(testVacancies), Effect.provide(TestClock.layer())),
     );
   });
 
@@ -182,10 +179,7 @@ describe('Vacancies.list', () => {
           page.vacancies.map(({ id }) => id),
           [todayId],
         );
-      }).pipe(
-        Effect.provide(Vacancies.layerWithoutDependencies),
-        Effect.provide(TestClock.layer()),
-      ),
+      }).pipe(Effect.provide(testVacancies), Effect.provide(TestClock.layer())),
     );
   });
 });
@@ -203,7 +197,7 @@ describe('Vacancies.list: грейд, формат, занятость, форм
         });
 
         assert.deepEqual(ids, [juniorRemoteId]);
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 
@@ -216,7 +210,7 @@ describe('Vacancies.list: грейд, формат, занятость, форм
         const ids = yield* listedIds({ ...noFilters, grade: ['unknown'] });
 
         assert.deepEqual(ids, [noGradeId]);
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 
@@ -241,7 +235,7 @@ describe('Vacancies.list: грейд, формат, занятость, форм
         });
 
         assert.deepEqual(ids, [anywhereId]);
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 
@@ -265,7 +259,7 @@ describe('Vacancies.list: грейд, формат, занятость, форм
 
         assert.deepEqual(byHours, [fullTimeId]);
         assert.deepEqual(byContract, [fullTimeId]);
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 });
@@ -307,10 +301,7 @@ describe('Vacancies.facets', () => {
           '30d': 2,
         });
         assert.deepEqual(selected.posted, unselected.posted);
-      }).pipe(
-        Effect.provide(Vacancies.layerWithoutDependencies),
-        Effect.provide(TestClock.layer()),
-      ),
+      }).pipe(Effect.provide(testVacancies), Effect.provide(TestClock.layer())),
     );
   });
 
@@ -327,7 +318,7 @@ describe('Vacancies.facets', () => {
         assert.equal(facets.grade['junior'], 1);
         assert.equal(facets.grade['middle'], 1);
         assert.deepEqual(facets.workplace, { remote: 1, hybrid: 0, onsite: 0 });
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 });
@@ -378,7 +369,7 @@ describe('Vacancies: «Дополнительно» и компания', () => 
           equity: 0,
           no_agency: 2,
         });
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 
@@ -395,7 +386,7 @@ describe('Vacancies: «Дополнительно» и компания', () => 
         ]);
         assert.deepEqual(facets.company, { [companyId]: 2 });
         assert.deepEqual(ids.toSorted(), companyIds.toSorted());
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 
@@ -417,7 +408,7 @@ describe('Vacancies: «Дополнительно» и компания', () => 
           unknown.vacancies.map(({ id }) => id).toSorted(),
           [...companyIds, otherId].toSorted(),
         );
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 });

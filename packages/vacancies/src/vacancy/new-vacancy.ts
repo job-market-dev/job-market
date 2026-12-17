@@ -1,25 +1,10 @@
 import type * as database from '@job-market/database';
-import type { SalarySource, VacancySource } from '@job-market/database/values';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { vacancyFingerprint } from './fingerprint.ts';
-import type { SalaryMonthUsd } from './salary-month-usd.ts';
-import type { VacancyFields } from './vacancy-fields.ts';
-import type { LocatedPlaces } from './vacancy-places.ts';
-
-export type NewVacancy = {
-  readonly source: VacancySource;
-  readonly sourceUrl: string;
-  readonly sourceName: string;
-  readonly postedAt: Date;
-  readonly expiresAt: Date | null;
-  readonly companyId: string | null;
-  readonly places: LocatedPlaces;
-  readonly salarySource: SalarySource | null;
-  readonly sourceDescription: string;
-  readonly fields: typeof VacancyFields.Type;
-};
+import type { SalaryMonthUsd } from './salary.ts';
+import type { NewVacancy } from './vacancy.ts';
 
 type SearchWeight = 'A' | 'B' | 'C' | 'D';
 

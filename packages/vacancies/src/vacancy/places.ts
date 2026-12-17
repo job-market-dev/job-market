@@ -1,23 +1,10 @@
-import type { vacancyLocations } from '@job-market/database';
 import type { ResolvedPlace } from '@job-market/geo/server';
-import { Schema } from 'effect';
 
-import type { PlaceWords } from './vacancy-fields.ts';
-
-export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', {
-  cause: Schema.Defect(),
-}) {}
-
-type NewVacancyLocation = Omit<
-  typeof vacancyLocations.$inferInsert,
-  'vacancyId'
->;
-
-export type LocatedPlaces = {
-  readonly locations: readonly NewVacancyLocation[];
-  readonly isRemoteFromAnywhere: boolean;
-  readonly raws: readonly string[];
-};
+import type {
+  LocatedPlaces,
+  NewVacancyLocation,
+  PlaceWords,
+} from './vacancy.ts';
 
 export type NamedPlace = {
   readonly words: typeof PlaceWords.Type;

@@ -2,9 +2,10 @@ import { Db } from '@job-market/database';
 import { resolvePlaces } from '@job-market/geo/server';
 import { Effect } from 'effect';
 
-import type { PlaceWords } from './vacancy-fields.ts';
-import { GeoError, locatedPlacesOf } from './vacancy-places.ts';
-import type { NamedPlace } from './vacancy-places.ts';
+import { locatedPlacesOf } from '../places.ts';
+import type { NamedPlace } from '../places.ts';
+import { GeoError } from '../vacancy.ts';
+import type { PlaceWords } from '../vacancy.ts';
 
 export const locatePlaces = Effect.gen(function* () {
   const db = yield* Db;

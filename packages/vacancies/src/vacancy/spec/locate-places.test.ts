@@ -5,10 +5,10 @@ import { Db, vacancies, vacancyLocations } from '@job-market/database';
 import { asc, eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
+import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import { Vacancies } from '../vacancies.ts';
-import type { PlaceWords } from '../vacancy-fields.ts';
-import { runInRolledBackTransaction } from './db.test-utils.ts';
-import { newVacancy } from './vacancy.test-utils.ts';
+import type { PlaceWords } from '../vacancy.ts';
+import { newVacancy, testVacancies } from './vacancy.test-utils.ts';
 
 const BERLIN = 2_950_159;
 
@@ -133,7 +133,7 @@ describe('Vacancies.locatePlaces and Vacancies.save', () => {
             raw: 'Springfield',
           },
         ]);
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 
@@ -156,7 +156,7 @@ describe('Vacancies.locatePlaces and Vacancies.save', () => {
           ),
           ['2 Berlin'],
         );
-      }).pipe(Effect.provide(Vacancies.layerWithoutDependencies)),
+      }).pipe(Effect.provide(testVacancies)),
     );
   });
 });

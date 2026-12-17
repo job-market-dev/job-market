@@ -1,11 +1,12 @@
 import { Db } from '@job-market/database';
 import { Context, Effect, Layer } from 'effect';
 
-import { facets } from './facets.method.ts';
-import { list } from './list.method.ts';
-import { loadOccupationLeaves } from './load-occupation-leaves.method.ts';
-import { locatePlaces } from './locate-places.method.ts';
-import { save } from './save.method.ts';
+import { CurrencyRates } from '../currency-rate/currency-rates.ts';
+import { facets } from './methods/facets.ts';
+import { list } from './methods/list.ts';
+import { loadOccupationLeaves } from './methods/load-occupation-leaves.ts';
+import { locatePlaces } from './methods/locate-places.ts';
+import { save } from './methods/save.ts';
 
 export class Vacancies extends Context.Service<Vacancies>()(
   '@job-market/vacancies/Vacancies',
@@ -24,6 +25,6 @@ export class Vacancies extends Context.Service<Vacancies>()(
   static readonly layerWithoutDependencies = Layer.effect(this, this.make);
 
   static readonly layer = this.layerWithoutDependencies.pipe(
-    Layer.provide(Db.layer),
+    Layer.provide([Db.layer, CurrencyRates.layer]),
   );
 }

@@ -1,14 +1,15 @@
 import { Db, vacancies, vacancyLocations } from '@job-market/database';
 import { DateTime, Effect } from 'effect';
 
-import { latestUsdRate } from './currency-rates.ts';
-import { newVacancyOf, searchVectorOf } from './new-vacancy.ts';
-import type { NewVacancy } from './new-vacancy.ts';
-import { resolveOccupation } from './occupation-catalog.ts';
-import { salaryMonthUsd } from './salary-month-usd.ts';
+import { CurrencyRates } from '../../currency-rate/currency-rates.ts';
+import { newVacancyOf, searchVectorOf } from '../new-vacancy.ts';
+import { resolveOccupation } from '../occupations.ts';
+import { salaryMonthUsd } from '../salary.ts';
+import type { NewVacancy } from '../vacancy.ts';
 
 export const save = Effect.gen(function* () {
   const db = yield* Db;
+  const currencyRates = yield* CurrencyRates;
   return Effect.fn('Vacancies.save')(
     function* (newVacancy: NewVacancy) {
       const { fields } = newVacancy;
@@ -18,7 +19,7 @@ export const save = Effect.gen(function* () {
       const storedUsdRate =
         currency === null || currency === 'USD'
           ? undefined
-          : yield* latestUsdRate(currency, today);
+          : yield* currencyRates.latestUsd(currency, today);
       const monthUsd = salaryMonthUsd(fields.salary, storedUsdRate);
       const [row] = yield* db
         .insert(vacancies)

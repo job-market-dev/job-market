@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Vacancies } from '@job-market/vacancies';
+import {
+  CurrencyRateFetcher,
+  CurrencyRates,
+  Vacancies,
+} from '@job-market/vacancies';
 import { Effect, Layer } from 'effect';
 import { AiError } from 'effect/ai';
 
@@ -20,9 +24,20 @@ import { Parser } from '../parser.ts';
 
 type Extract = Parameters<typeof Extractor.of>[0]['extract'];
 
+const currencyRates = CurrencyRates.layerWithoutDependencies.pipe(
+  Layer.provide(
+    Layer.succeed(
+      CurrencyRateFetcher,
+      CurrencyRateFetcher.of({
+        fetchUsdRates: () => Effect.die('Разбор не загружает курсы'),
+      }),
+    ),
+  ),
+);
+
 const tables = Layer.mergeAll(
   ProviderVacancies.layerWithoutDependencies,
-  Vacancies.layerWithoutDependencies,
+  Vacancies.layerWithoutDependencies.pipe(Layer.provide(currencyRates)),
 );
 
 function parse(providerVacancyId: string, extract: Extract) {

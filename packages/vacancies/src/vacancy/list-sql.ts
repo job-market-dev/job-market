@@ -1,5 +1,4 @@
 import { companies, vacancies } from '@job-market/database';
-import type { Vacancy } from '@job-market/database';
 import {
   CONTRACT_TYPES,
   WORKPLACES,
@@ -25,12 +24,8 @@ import {
   EXTRA_FLAGS,
   GRADES,
   POSTED_PERIODS,
-} from './vacancy-filters.ts';
-import type {
-  ExtraFlag,
-  PostedPeriod,
-  VacancyFilters,
-} from './vacancy-filters.ts';
+} from './filters.ts';
+import type { ExtraFlag, PostedPeriod, VacancyFilters } from './filters.ts';
 
 const POSTED_DAYS: { readonly [Period in PostedPeriod]: number } = {
   '1d': 1,
@@ -135,37 +130,6 @@ export function filterSqlsOf(
   };
 }
 
-export const VACANCY_PAGE_SIZE = 20;
-
-export type ListedVacancy = Pick<
-  Vacancy,
-  | 'id'
-  | 'title'
-  | 'sourceUrl'
-  | 'sourceName'
-  | 'company'
-  | 'postedAt'
-  | 'workplace'
-  | 'locations'
-  | 'seniorities'
-  | 'workHours'
-  | 'contractTypes'
-  | 'salaryMin'
-  | 'salaryMax'
-  | 'salaryCurrency'
-  | 'salaryPeriod'
-  | 'hiringParty'
-  | 'relocation'
-  | 'visaSponsorship'
-  | 'equity'
-  | 'summary'
->;
-
-export type VacancyPage = {
-  readonly vacancies: readonly ListedVacancy[];
-  readonly total: number;
-};
-
 export const listedColumns = {
   id: vacancies.id,
   title: vacancies.title,
@@ -190,11 +154,3 @@ export const listedColumns = {
   equity: vacancies.equity,
   summary: vacancies.summary,
 };
-
-export type FilterCounts = { readonly [value: string]: number };
-
-export type CompanyOption = { readonly id: string; readonly name: string };
-
-export type VacancyFacets = {
-  readonly [Param in keyof VacancyFilters]: FilterCounts;
-} & { readonly companies: readonly CompanyOption[] };

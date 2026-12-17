@@ -1,4 +1,8 @@
-import type { NewVacancy } from '../new-vacancy.ts';
+import { Layer } from 'effect';
+
+import { currencyRatesWithoutApi } from '../../spec/currency-rates.test-utils.ts';
+import { Vacancies } from '../vacancies.ts';
+import type { NewVacancy } from '../vacancy.ts';
 
 export const newVacancy: NewVacancy = {
   source: 'api',
@@ -36,3 +40,7 @@ export const newVacancy: NewVacancy = {
     benefits: ['Paid sabbatical'],
   },
 };
+
+export const testVacancies = Vacancies.layerWithoutDependencies.pipe(
+  Layer.provide(currencyRatesWithoutApi),
+);

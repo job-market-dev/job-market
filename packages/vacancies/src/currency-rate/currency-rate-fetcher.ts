@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
-import { fetchUsdRates } from './fetch-usd-rates.method.ts';
+import { fetchUsdRates } from './methods/fetch-usd-rates.ts';
 
 export class CurrencyRateFetcher extends Context.Service<CurrencyRateFetcher>()(
   '@job-market/vacancies/CurrencyRateFetcher',
