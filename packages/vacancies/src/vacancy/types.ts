@@ -1,5 +1,11 @@
 import type { Vacancy, vacancyLocations } from '@job-market/database';
-import type { SalarySource, VacancySource } from '@job-market/database/values';
+import type {
+  ContractType,
+  SalarySource,
+  VacancySource,
+  WorkHours,
+  Workplace,
+} from '@job-market/database/values';
 
 import type {
   ANYWHERE_FLAGS,
@@ -7,12 +13,7 @@ import type {
   GRADES,
   POSTED_PERIODS,
 } from './constants.ts';
-import type {
-  ContractType,
-  VacancyFields,
-  WorkHours,
-  Workplace,
-} from './schemas.ts';
+import type { VacancyFields } from './schemas.ts';
 
 export type NewVacancyLocation = Omit<
   typeof vacancyLocations.$inferInsert,

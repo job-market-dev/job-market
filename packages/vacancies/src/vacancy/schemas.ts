@@ -40,19 +40,14 @@ const nonEmptyText = Schema.String.check(
   }),
 );
 
-export type Seniority = typeof Seniority.Type;
 export const Seniority = Schema.Literals(SENIORITIES);
-export type Workplace = typeof Workplace.Type;
 export const Workplace = Schema.Literals(WORKPLACES);
-export type WorkHours = typeof WorkHours.Type;
 export const WorkHours = Schema.Literals(WORK_HOURS);
-export type ContractType = typeof ContractType.Type;
 export const ContractType = Schema.Literals(CONTRACT_TYPES);
 const HiringParty = Schema.Literals(HIRING_PARTIES);
 const SalaryPeriod = Schema.Literals(SALARY_PERIODS);
 const LanguageLevel = Schema.Literals(LANGUAGE_LEVELS);
 
-export type Salary = typeof Salary.Type;
 export const Salary = Schema.Struct({
   min: Schema.Finite.pipe(
     Schema.NullOr,
@@ -112,7 +107,6 @@ const listItems = (what: string) =>
     describe(`${what}: пункт — одна фраза текста на его языке, без маркера`),
   );
 
-export type VacancyFields = typeof VacancyFields.Type;
 export const VacancyFields = Schema.Struct({
   title: nonEmptyText.pipe(describe('Название роли как в вакансии')),
   company: Schema.String.pipe(

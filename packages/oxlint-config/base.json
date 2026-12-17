@@ -27,7 +27,6 @@
   },
   "rules": {
     "eslint/require-await": "off",
-    "eslint/no-redeclare": "off",
     "typescript/consistent-return": "off",
     "max-lines": [
       "error",
