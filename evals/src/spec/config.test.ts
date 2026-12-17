@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { bypassesFilter, layerPathProblem, parseConfig } from '../config.ts';
+import {
+  bypassesFilter,
+  layerPathProblem,
+  parseConfig,
+  skillNameProblem,
+} from '../config.ts';
 import { configFixture } from './config.test-utils.ts';
 
 const snapshot = (settings: Record<string, unknown>) => ({
@@ -49,6 +54,9 @@ describe('config', () => {
     assert.equal(layerPathProblem('apps/web/AGENTS.md'), undefined);
     assert.notEqual(layerPathProblem('.git/config'), undefined);
     assert.notEqual(layerPathProblem('CLAUDE.md'), undefined);
+    assert.equal(skillNameProblem('open-pr'), undefined);
+    for (const skill of ['', '.', '..', '../../..', 'a/b', 'a\\b'])
+      assert.notEqual(skillNameProblem(skill), undefined, skill);
     assert.notEqual(layerPathProblem('/etc/passwd'), undefined);
   });
 });

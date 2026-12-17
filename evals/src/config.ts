@@ -62,6 +62,24 @@ function readList(
   return fail(name, field, 'должно быть списком строк');
 }
 
+export function skillNameProblem(skill: string): string | undefined {
+  if (skill === '' || skill === '.' || skill === '..' || /[\\/]/u.test(skill))
+    return `имя skill «${skill}» должно быть одним именем папки, без /, \\ и ..`;
+  return undefined;
+}
+
+function readSkillNames(
+  name: string,
+  data: Record<string, unknown>,
+): readonly string[] {
+  const skills = readList(name, data, 'skills_disabled');
+  for (const skill of skills) {
+    const problem = skillNameProblem(skill);
+    if (problem !== undefined) fail(name, 'skills_disabled', problem);
+  }
+  return skills;
+}
+
 export function layerPathProblem(path: string): string | undefined {
   const parts = path.split('/');
   if (
@@ -117,7 +135,7 @@ function readSettings(name: string, value: unknown): ConfigSettings {
     agents_md_root: readSource(name, value, 'agents_md_root'),
     agents_md_packages: readSource(name, value, 'agents_md_packages'),
     skills: readSource(name, value, 'skills'),
-    skills_disabled: readList(name, value, 'skills_disabled'),
+    skills_disabled: readSkillNames(name, value),
     files: readFiles(name, value),
     allowed_tools: tools,
     disallowed_tools: readList(name, value, 'disallowed_tools'),

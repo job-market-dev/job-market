@@ -15,6 +15,12 @@ export function filePathProblem(path: string): string | undefined {
   return undefined;
 }
 
+export function skillNameProblem(skill: string): string | undefined {
+  if (skill === '' || skill === '.' || skill === '..' || /[\\/]/u.test(skill))
+    return `Имя skill «${skill}» — одно имя папки, без /, \\ и ..`;
+  return undefined;
+}
+
 export function skillFilePath(skill: string): string {
   return `${SKILLS_DIR}/${skill}/SKILL.md`;
 }

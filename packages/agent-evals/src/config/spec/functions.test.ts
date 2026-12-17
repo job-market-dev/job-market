@@ -7,6 +7,7 @@ import {
   fileOverride,
   filePathProblem,
   settingsText,
+  skillNameProblem,
   skillOf,
   toolGroupsOf,
   toolsOf,
@@ -21,6 +22,12 @@ describe('config functions', () => {
     assert.equal(fileGroupOf('.claude/skills/open-pr/SKILL.md'), 'skills');
     assert.equal(skillOf('.claude/skills/open-pr/SKILL.md'), 'open-pr');
     assert.equal(fileGroupOf('.claude/settings.json'), 'other');
+  });
+
+  test('a skill name is one folder name', () => {
+    assert.equal(skillNameProblem('open-pr'), undefined);
+    for (const skill of ['', '.', '..', '../../..', 'a/b'])
+      assert.notEqual(skillNameProblem(skill), undefined, skill);
   });
 
   test('paths must stay inside the repository', () => {

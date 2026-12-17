@@ -6,7 +6,7 @@ import {
   LAYER_SOURCES,
   PROMPT_PLACEHOLDERS,
 } from './constants.ts';
-import { filePathProblem } from './functions.ts';
+import { filePathProblem, skillNameProblem } from './functions.ts';
 
 const nonBlank = (message: string) =>
   Schema.String.check(
@@ -27,6 +27,10 @@ const ConfigName = Schema.String.check(
 
 const filePath = Schema.String.check(
   Schema.makeFilter((path: string) => filePathProblem(path) ?? true),
+);
+
+const skillName = Schema.String.check(
+  Schema.makeFilter((skill: string) => skillNameProblem(skill) ?? true),
 );
 
 export const AgentFile = Schema.Struct({
@@ -51,7 +55,7 @@ export const EvalConfigSettings = Schema.Struct({
   agents_md_root: LayerSource,
   agents_md_packages: LayerSource,
   skills: LayerSource,
-  skills_disabled: Schema.Array(Schema.String),
+  skills_disabled: Schema.Array(skillName),
   files: Schema.Array(AgentFile),
   allowed_tools: Schema.Array(nonBlank('Пустое имя инструмента')),
   disallowed_tools: Schema.Array(nonBlank('Пустое имя инструмента')),
