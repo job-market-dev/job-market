@@ -70,7 +70,14 @@ describe('newVacancyOf', () => {
 
   test('no salary or a nonsense salary of the model leaves the salary and its source empty', () => {
     for (const salary of [
-      null,
+      {
+        min: null,
+        max: null,
+        currency: null,
+        period: null,
+        raw: null,
+        gross: null,
+      },
       {
         min: 220_000,
         max: 180_000,
@@ -87,5 +94,32 @@ describe('newVacancyOf', () => {
       assert.equal(newVacancy.fields.salary, null);
       assert.equal(newVacancy.salarySource, null);
     }
+  });
+
+  test('an empty country, city or region of a place becomes null', () => {
+    const newVacancy = newVacancyOf(
+      providerVacancyToParse(),
+      modelAnswer({
+        places: [
+          {
+            raw: 'Remote — EU',
+            country: '',
+            city: ' ',
+            region: 'EU',
+            remote: true,
+          },
+        ],
+      }),
+    );
+
+    assert.deepEqual(newVacancy.fields.places, [
+      {
+        raw: 'Remote — EU',
+        country: null,
+        city: null,
+        region: 'EU',
+        remote: true,
+      },
+    ]);
   });
 });

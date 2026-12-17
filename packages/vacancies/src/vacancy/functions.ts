@@ -6,7 +6,7 @@ function positiveBound(bound: number | null): number | null {
   return bound !== null && Number.isFinite(bound) && bound > 0 ? bound : null;
 }
 
-function blankToNull(text: string | null): string | null {
+export function blankToNull(text: string | null): string | null {
   const trimmed = text?.trim() ?? '';
   return trimmed === '' ? null : trimmed;
 }

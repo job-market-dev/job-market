@@ -32,7 +32,7 @@ const lisbon = {
   raw: 'Lisbon, Portugal',
   country: 'Portugal',
   city: 'Lisbon',
-  region: null,
+  region: '',
   remote: false,
 };
 

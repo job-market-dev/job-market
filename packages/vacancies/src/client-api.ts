@@ -1,5 +1,6 @@
 export {
   ContractType,
+  PlaceWords,
   Salary,
   Seniority,
   VacancyFields,
@@ -25,4 +26,4 @@ export {
   POSTED_PERIODS,
   VACANCY_PAGE_SIZE,
 } from './vacancy/constants.ts';
-export { normalizeSalary } from './vacancy/functions.ts';
+export { blankToNull, normalizeSalary } from './vacancy/functions.ts';
