@@ -249,6 +249,22 @@ describe('findingsOf', () => {
     );
   });
 
+  test('«неверно» with a quote that is not found is old debt', () => {
+    assert.deepEqual(
+      findings({
+        items: [
+          {
+            id: item.id,
+            verdict: 'неверно',
+            evidence: [{ file: EVIDENCE_FILE, quote: 'four' }],
+            note: 'не так',
+          },
+        ],
+      }),
+      [['debt', `неверно: не так (в ${EVIDENCE_FILE} нет цитаты «four»)`]],
+    );
+  });
+
   test('«неверно» blocks when the PR changed any occurrence of the quote', () => {
     assert.deepEqual(
       findings(
