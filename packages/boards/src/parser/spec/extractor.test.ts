@@ -11,7 +11,12 @@ import {
   Option,
   Stream,
 } from 'effect';
-import { AiError, LanguageModel } from 'effect/ai';
+import {
+  AiError,
+  AnthropicStructuredOutput,
+  LanguageModel,
+  Tool,
+} from 'effect/ai';
 import type { Response as AiResponse } from 'effect/ai';
 import { TestClock } from 'effect/testing';
 
@@ -20,6 +25,10 @@ import {
   modelAnswer,
 } from '../../spec/provider-vacancy.test-utils.ts';
 import { Extractor } from '../extractor.ts';
+import {
+  MAX_MODEL_UNION_FIELDS,
+  ModelVacancyFields,
+} from '../internal/prompt.ts';
 
 function fakeModel(
   answer: () => Effect.Effect<AiResponse.PartEncoded[], AiError.AiError>,
@@ -99,5 +108,27 @@ describe('Extractor.extract', () => {
     );
 
     assert.ok(Cause.isTimeoutError(error));
+  });
+});
+
+function unionFieldsOf(jsonSchema: unknown): number {
+  if (typeof jsonSchema !== 'object' || jsonSchema === null) return 0;
+  const isUnion =
+    ('anyOf' in jsonSchema && Array.isArray(jsonSchema.anyOf)) ||
+    ('type' in jsonSchema && Array.isArray(jsonSchema.type));
+  const own = isUnion ? 1 : 0;
+  return Object.values(jsonSchema).reduce<number>(
+    (count, child) => count + unionFieldsOf(child),
+    own,
+  );
+}
+
+describe('ModelVacancyFields', () => {
+  test(`has at most ${MAX_MODEL_UNION_FIELDS} fields with null or a union: Anthropic rejects more`, () => {
+    const jsonSchema = Tool.getJsonSchemaFromSchema(ModelVacancyFields, {
+      transformer: AnthropicStructuredOutput.toCodecAnthropic,
+    });
+
+    assert.ok(unionFieldsOf(jsonSchema) <= MAX_MODEL_UNION_FIELDS);
   });
 });

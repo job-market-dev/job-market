@@ -30,13 +30,26 @@ function salaryOf(
   const providerSalary = providerSalaryOf(providerVacancy);
   if (providerSalary !== undefined)
     return { salary: providerSalary, salarySource: 'provider' };
-  const textSalary =
-    answer.salary === null
-      ? undefined
-      : Vacancies.normalizeSalary(answer.salary);
+  const textSalary = Vacancies.normalizeSalary(answer.salary);
   if (textSalary !== undefined)
     return { salary: textSalary, salarySource: 'text' };
   return { salary: null, salarySource: null };
+}
+
+function blankToNull(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+function placeWordsOf(
+  place: ModelAnswer['places'][number],
+): Vacancies.VacancyFields['places'][number] {
+  return {
+    ...place,
+    country: blankToNull(place.country),
+    city: blankToNull(place.city),
+    region: blankToNull(place.region),
+  };
 }
 
 export function newVacancyOf(
@@ -55,6 +68,7 @@ export function newVacancyOf(
     sourceDescription: providerVacancy.content,
     fields: {
       ...answer,
+      places: answer.places.map(placeWordsOf),
       title: providerVacancy.title,
       company: providerVacancy.companyName,
       workplace: providerVacancy.workplace ?? answer.workplace,

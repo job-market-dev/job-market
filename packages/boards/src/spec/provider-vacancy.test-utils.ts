@@ -63,7 +63,7 @@ export function modelAnswer(
         raw: 'Berlin, Germany',
         country: 'Germany',
         city: 'Berlin',
-        region: null,
+        region: '',
         remote: false,
       },
     ],
