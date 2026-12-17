@@ -1,5 +1,5 @@
 import type { SalaryPeriod } from '@job-market/database/values';
-import type { ListedVacancy } from '@job-market/vacancies';
+import type { Vacancies } from '@job-market/vacancies';
 
 import {
   CONTRACT_TYPE_LABELS,
@@ -66,7 +66,7 @@ export function webUrl(url: string): string | undefined {
     : undefined;
 }
 
-export function cardFactsOf(vacancy: ListedVacancy): CardFacts {
+export function cardFactsOf(vacancy: Vacancies.ListedVacancy): CardFacts {
   const workplace =
     vacancy.workplace === null
       ? undefined

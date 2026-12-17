@@ -3,14 +3,7 @@ import {
   WORKPLACES,
   WORK_HOURS,
 } from '@job-market/database/values';
-import type { CompanyOption, FilterCounts } from '@job-market/vacancies';
-import {
-  ANYWHERE_FLAGS,
-  EXTRA_FLAGS,
-  GRADES,
-  POSTED_PERIODS,
-} from '@job-market/vacancies/filters';
-import type { VacancyFilters } from '@job-market/vacancies/filters';
+import { Vacancies } from '@job-market/vacancies/client';
 import { Schema } from 'effect';
 import {
   createLoader,
@@ -31,7 +24,7 @@ import {
   WORK_HOURS_LABELS,
 } from './vacancy-labels.ts';
 
-export type FilterParam = keyof VacancyFilters;
+export type FilterParam = keyof Vacancies.VacancyFilters;
 
 type FilterOption<Value extends string> = {
   readonly value: Value;
@@ -46,7 +39,9 @@ type FilterEntry<Param extends FilterParam> = {
   readonly param: Param;
   readonly title: string | undefined;
   readonly choice: FilterChoice;
-  readonly options: readonly FilterOption<VacancyFilters[Param][number]>[];
+  readonly options: readonly FilterOption<
+    Vacancies.VacancyFilters[Param][number]
+  >[];
 };
 
 export type CountedOption = FilterOption<string> & {
@@ -77,7 +72,7 @@ const FILTERS: { readonly [Param in FilterParam]: FilterEntry<Param> } = {
     param: 'grade',
     title: 'Грейд',
     choice: MANY,
-    options: optionsOf(GRADES, GRADE_LABELS),
+    options: optionsOf(Vacancies.GRADES, GRADE_LABELS),
   },
   workplace: {
     param: 'workplace',
@@ -89,7 +84,7 @@ const FILTERS: { readonly [Param in FilterParam]: FilterEntry<Param> } = {
     param: 'anywhere',
     title: undefined,
     choice: MANY,
-    options: optionsOf(ANYWHERE_FLAGS, ANYWHERE_LABELS),
+    options: optionsOf(Vacancies.ANYWHERE_FLAGS, ANYWHERE_LABELS),
   },
   hours: {
     param: 'hours',
@@ -113,20 +108,20 @@ const FILTERS: { readonly [Param in FilterParam]: FilterEntry<Param> } = {
     param: 'posted',
     title: 'Опубликована',
     choice: { kind: 'one', anyLabel: 'За всё время' },
-    options: optionsOf(POSTED_PERIODS, POSTED_LABELS),
+    options: optionsOf(Vacancies.POSTED_PERIODS, POSTED_LABELS),
   },
   extra: {
     param: 'extra',
     title: 'Дополнительно',
     choice: MANY,
-    options: optionsOf(EXTRA_FLAGS, EXTRA_LABELS),
+    options: optionsOf(Vacancies.EXTRA_FLAGS, EXTRA_LABELS),
   },
 };
 
 export const VACANCY_FILTERS = Object.values(FILTERS);
 
 export function vacancyFiltersOf(
-  companies: readonly CompanyOption[],
+  companies: readonly Vacancies.CompanyOption[],
 ): typeof VACANCY_FILTERS {
   return VACANCY_FILTERS.map((entry) =>
     entry.param === 'company'
@@ -152,12 +147,16 @@ function many<Value extends string>(values: readonly Value[]) {
   return parseAsArrayOf(parseAsStringLiteral(values)).withDefault([]);
 }
 
-const postedPeriods = parseAsArrayOf(parseAsStringLiteral(POSTED_PERIODS));
+const postedPeriods = parseAsArrayOf(
+  parseAsStringLiteral(Vacancies.POSTED_PERIODS),
+);
 
 const onePostedPeriod = createParser({
   parse: (value) => {
     const periods = postedPeriods.parse(value) ?? [];
-    const period = POSTED_PERIODS.find((known) => periods.includes(known));
+    const period = Vacancies.POSTED_PERIODS.find((known) =>
+      periods.includes(known),
+    );
     return period === undefined ? null : [period];
   },
   serialize: postedPeriods.serialize,
@@ -165,14 +164,14 @@ const onePostedPeriod = createParser({
 }).withDefault([]);
 
 const filterParsers = {
-  grade: many(GRADES),
+  grade: many(Vacancies.GRADES),
   workplace: many(WORKPLACES),
-  anywhere: many(ANYWHERE_FLAGS),
+  anywhere: many(Vacancies.ANYWHERE_FLAGS),
   hours: many(WORK_HOURS),
   contract: many(CONTRACT_TYPES),
   company: parseAsArrayOf(companyId).withDefault([]),
   posted: onePostedPeriod,
-  extra: many(EXTRA_FLAGS),
+  extra: many(Vacancies.EXTRA_FLAGS),
 } satisfies Record<FilterParam, unknown>;
 
 export const searchParsers = {
@@ -185,8 +184,8 @@ export const loadVacancySearch = createLoader(searchParsers);
 export const serializeSearch = createSerializer(searchParsers);
 
 export function filterPillsOf(
-  filters: VacancyFilters,
-  companies: readonly CompanyOption[] = [],
+  filters: Vacancies.VacancyFilters,
+  companies: readonly Vacancies.CompanyOption[] = [],
 ): readonly FilterPill[] {
   return vacancyFiltersOf(companies).flatMap(({ param, options }) => {
     const selected: readonly string[] = filters[param];
@@ -204,7 +203,7 @@ export function filterPillsOf(
 export function countedOptionsOf(
   options: readonly FilterOption<string>[],
   selected: readonly string[],
-  counts?: FilterCounts,
+  counts?: Vacancies.FilterCounts,
 ): readonly CountedOption[] {
   return options.map(({ value, label }) => {
     const count = counts === undefined ? undefined : (counts[value] ?? 0);

@@ -1,9 +1,4 @@
-import { VACANCY_PAGE_SIZE, Vacancies } from '@job-market/vacancies';
-import type {
-  CompanyOption,
-  ListedVacancy,
-  VacancyFilters,
-} from '@job-market/vacancies';
+import { Vacancies } from '@job-market/vacancies';
 import {
   Alert,
   Anchor,
@@ -37,7 +32,7 @@ import { AGENCY_LABEL } from './vacancy-labels.ts';
 
 export const dynamic = 'force-dynamic';
 
-const vacanciesRuntime = runtimeFor(Vacancies.layer);
+const vacanciesRuntime = runtimeFor(Vacancies.Vacancies.layer);
 
 const FILTERS_SPAN = { base: 12, md: 3 };
 
@@ -73,7 +68,7 @@ function Badges({
 function VacancyCard({
   vacancy,
   now,
-}: Readonly<{ vacancy: ListedVacancy; now: Date }>): ReactNode {
+}: Readonly<{ vacancy: Vacancies.ListedVacancy; now: Date }>): ReactNode {
   const href = webUrl(vacancy.sourceUrl);
   const salary = formatSalary({
     min: vacancy.salaryMin,
@@ -149,7 +144,10 @@ function VacancyCard({
 function VacancyCards({
   vacancies,
   now,
-}: Readonly<{ vacancies: readonly ListedVacancy[]; now: Date }>): ReactNode {
+}: Readonly<{
+  vacancies: readonly Vacancies.ListedVacancy[];
+  now: Date;
+}>): ReactNode {
   return (
     <Stack gap="md">
       {vacancies.map((vacancy) => (
@@ -168,13 +166,13 @@ function VacanciesContent({
   query,
   companies,
 }: Readonly<{
-  vacancies: readonly ListedVacancy[];
+  vacancies: readonly Vacancies.ListedVacancy[];
   total: number;
   page: number;
   now: Date;
-  filters: VacancyFilters;
+  filters: Vacancies.VacancyFilters;
   query: string;
-  companies: readonly CompanyOption[];
+  companies: readonly Vacancies.CompanyOption[];
 }>): ReactNode {
   if (total === 0) {
     return (
@@ -184,7 +182,7 @@ function VacanciesContent({
       </>
     );
   }
-  const pages = Math.ceil(total / VACANCY_PAGE_SIZE);
+  const pages = Math.ceil(total / Vacancies.VACANCY_PAGE_SIZE);
   return (
     <>
       <Text>{foundVacancies(total)}</Text>
@@ -202,10 +200,10 @@ function VacanciesContent({
 }
 
 const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
-  filters: VacancyFilters,
+  filters: Vacancies.VacancyFilters,
   page: number,
 ) {
-  const vacancies = yield* Vacancies;
+  const vacancies = yield* Vacancies.Vacancies;
   const { vacancyPage, facets } = yield* Effect.all(
     {
       vacancyPage: vacancies.list(filters, page),

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { occupationLeavesOf, resolvedOccupationId } from '../occupations.ts';
-import type { OccupationNode } from '../occupations.ts';
+import {
+  occupationLeavesOf,
+  resolvedOccupationId,
+} from '../internal/occupations.ts';
+import type { OccupationNode } from '../internal/occupations.ts';
 
 function node(
   id: string,

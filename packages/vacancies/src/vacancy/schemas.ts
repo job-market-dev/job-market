@@ -1,5 +1,3 @@
-import type { Vacancy, vacancyLocations } from '@job-market/database';
-import type { SalarySource, VacancySource } from '@job-market/database/values';
 import {
   CONTRACT_TYPES,
   HIRING_PARTIES,
@@ -10,8 +8,6 @@ import {
   WORKPLACES,
 } from '@job-market/database/values';
 import { Schema } from 'effect';
-
-import type { VacancyFilters } from './filters.ts';
 
 const MAX_EXPERIENCE_YEARS = 30;
 const LANGUAGE_CODE = /^[a-z]{2}$/u;
@@ -44,14 +40,19 @@ const nonEmptyText = Schema.String.check(
   }),
 );
 
+export type Seniority = typeof Seniority.Type;
 export const Seniority = Schema.Literals(SENIORITIES);
+export type Workplace = typeof Workplace.Type;
 export const Workplace = Schema.Literals(WORKPLACES);
+export type WorkHours = typeof WorkHours.Type;
 export const WorkHours = Schema.Literals(WORK_HOURS);
+export type ContractType = typeof ContractType.Type;
 export const ContractType = Schema.Literals(CONTRACT_TYPES);
-export const HiringParty = Schema.Literals(HIRING_PARTIES);
-export const SalaryPeriod = Schema.Literals(SALARY_PERIODS);
-export const LanguageLevel = Schema.Literals(LANGUAGE_LEVELS);
+const HiringParty = Schema.Literals(HIRING_PARTIES);
+const SalaryPeriod = Schema.Literals(SALARY_PERIODS);
+const LanguageLevel = Schema.Literals(LANGUAGE_LEVELS);
 
+export type Salary = typeof Salary.Type;
 export const Salary = Schema.Struct({
   min: Schema.Finite.pipe(
     Schema.NullOr,
@@ -111,6 +112,7 @@ const listItems = (what: string) =>
     describe(`${what}: пункт — одна фраза текста на его языке, без маркера`),
   );
 
+export type VacancyFields = typeof VacancyFields.Type;
 export const VacancyFields = Schema.Struct({
   title: nonEmptyText.pipe(describe('Название роли как в вакансии')),
   company: Schema.String.pipe(
@@ -211,76 +213,3 @@ export const VacancyFields = Schema.Struct({
   requirements: listItems('Что нужно уметь и знать'),
   benefits: listItems('Что дают: условия, бонусы'),
 });
-
-export class GeoError extends Schema.TaggedError<GeoError>()('GeoError', {
-  cause: Schema.Defect(),
-}) {}
-
-export type NewVacancyLocation = Omit<
-  typeof vacancyLocations.$inferInsert,
-  'vacancyId'
->;
-
-export type LocatedPlaces = {
-  readonly locations: readonly NewVacancyLocation[];
-  readonly isRemoteFromAnywhere: boolean;
-  readonly raws: readonly string[];
-};
-
-export type NewVacancy = {
-  readonly source: VacancySource;
-  readonly sourceUrl: string;
-  readonly sourceName: string;
-  readonly postedAt: Date;
-  readonly expiresAt: Date | null;
-  readonly companyId: string | null;
-  readonly places: LocatedPlaces;
-  readonly salarySource: SalarySource | null;
-  readonly sourceDescription: string;
-  readonly fields: typeof VacancyFields.Type;
-};
-
-export type OccupationLeaf = {
-  readonly id: string;
-  readonly path: readonly string[];
-  readonly description: string;
-};
-
-export const VACANCY_PAGE_SIZE = 20;
-
-export type ListedVacancy = Pick<
-  Vacancy,
-  | 'id'
-  | 'title'
-  | 'sourceUrl'
-  | 'sourceName'
-  | 'company'
-  | 'postedAt'
-  | 'workplace'
-  | 'locations'
-  | 'seniorities'
-  | 'workHours'
-  | 'contractTypes'
-  | 'salaryMin'
-  | 'salaryMax'
-  | 'salaryCurrency'
-  | 'salaryPeriod'
-  | 'hiringParty'
-  | 'relocation'
-  | 'visaSponsorship'
-  | 'equity'
-  | 'summary'
->;
-
-export type VacancyPage = {
-  readonly vacancies: readonly ListedVacancy[];
-  readonly total: number;
-};
-
-export type FilterCounts = { readonly [value: string]: number };
-
-export type CompanyOption = { readonly id: string; readonly name: string };
-
-export type VacancyFacets = {
-  readonly [Param in keyof VacancyFilters]: FilterCounts;
-} & { readonly companies: readonly CompanyOption[] };

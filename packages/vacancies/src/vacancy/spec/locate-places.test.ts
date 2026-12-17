@@ -6,8 +6,8 @@ import { asc, eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
+import type { PlaceWords } from '../schemas.ts';
 import { Vacancies } from '../vacancies.ts';
-import type { PlaceWords } from '../vacancy.ts';
 import { newVacancy, testVacancies } from './vacancy.test-utils.ts';
 
 const BERLIN = 2_950_159;

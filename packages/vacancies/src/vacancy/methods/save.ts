@@ -2,10 +2,10 @@ import { Db, vacancies, vacancyLocations } from '@job-market/database';
 import { DateTime, Effect } from 'effect';
 
 import { CurrencyRates } from '../../currency-rate/currency-rates.ts';
-import { newVacancyOf, searchVectorOf } from '../new-vacancy.ts';
-import { resolveOccupation } from '../occupations.ts';
-import { salaryMonthUsd } from '../salary.ts';
-import type { NewVacancy } from '../vacancy.ts';
+import { newVacancyOf, searchVectorOf } from '../internal/new-vacancy.ts';
+import { resolveOccupation } from '../internal/occupations.ts';
+import { salaryMonthUsd } from '../internal/salary.ts';
+import type { NewVacancy } from '../types.ts';
 
 export const save = Effect.gen(function* () {
   const db = yield* Db;

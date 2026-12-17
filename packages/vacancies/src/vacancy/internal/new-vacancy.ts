@@ -2,9 +2,9 @@ import type * as database from '@job-market/database';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
+import type { NewVacancy } from '../types.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
 import type { SalaryMonthUsd } from './salary.ts';
-import type { NewVacancy } from './vacancy.ts';
 
 type SearchWeight = 'A' | 'B' | 'C' | 'D';
 

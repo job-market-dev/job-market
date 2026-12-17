@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { normalizeSalary } from '../salary.ts';
+import { normalizeSalary } from '../functions.ts';
 
 const salary = {
   min: 120_000,

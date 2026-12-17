@@ -9,7 +9,6 @@ import {
   vacancies,
 } from '@job-market/database';
 import { Vacancies } from '@job-market/vacancies';
-import type { LocatedPlaces } from '@job-market/vacancies';
 import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 
@@ -86,7 +85,7 @@ export function modelAnswer(
   };
 }
 
-export const noPlaces: LocatedPlaces = {
+export const noPlaces: Vacancies.LocatedPlaces = {
   locations: [],
   isRemoteFromAnywhere: false,
   raws: [],
@@ -144,7 +143,7 @@ export const createBoardWithVacancies = Effect.fn('createBoardWithVacancies')(
 export const extractLinkedByParallelRun = Effect.fn(
   'extractLinkedByParallelRun',
 )(function* () {
-  const vacancyService = yield* Vacancies;
+  const vacancyService = yield* Vacancies.Vacancies;
   const providerVacancyService = yield* ProviderVacancies;
   return (providerVacancy: ProviderVacancyToParse) =>
     Effect.gen(function* () {

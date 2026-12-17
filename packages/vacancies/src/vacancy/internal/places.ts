@@ -1,10 +1,7 @@
 import type { ResolvedPlace } from '@job-market/geo/server';
 
-import type {
-  LocatedPlaces,
-  NewVacancyLocation,
-  PlaceWords,
-} from './vacancy.ts';
+import type { PlaceWords } from '../schemas.ts';
+import type { LocatedPlaces, NewVacancyLocation } from '../types.ts';
 
 export type NamedPlace = {
   readonly words: typeof PlaceWords.Type;
