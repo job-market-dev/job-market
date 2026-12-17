@@ -25,6 +25,22 @@ sequenceDiagram
   DB-->>-C: имя конфига или ни одной строки
   C-->>-P: готово, ConfigNameTaken (create) или false (update: конфига нет)
   P-->>-U: страница конфига или ошибка у формы
+  opt убрать конфиг
+    U->>+P: Убрать на странице конфига
+    P->>+C: archive(имя)
+    C->>+DB: UPDATE evals.configs SET archived_at
+    DB-->>-C: готово
+    C-->>-P: готово, list больше не показывает конфиг, update снимает архив
+    P-->>-U: список конфигов
+  end
+  U->>+P: открыть /evals/new
+  P->>+G: tasks()
+  G-->>-P: задачи из evals/tasks в main
+  P->>+C: list()
+  C->>+DB: SELECT evals.configs WHERE archived_at IS NULL
+  DB-->>-C: конфиги
+  C-->>-P: конфиги
+  P-->>-U: форма запуска
   U->>+P: Запустить на /evals/new
   P->>+C: get(имя) для каждого конфига
   C->>+DB: SELECT evals.configs WHERE name
