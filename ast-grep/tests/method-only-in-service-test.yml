@@ -1,9 +1,12 @@
 id: method-only-in-service
 valid:
   - |
-    import { list } from './list.method.ts';
+    import { list } from './methods/list.ts';
     export class Vacancies extends Context.Service<Vacancies>()('@job-market/vacancies/Vacancies', { make: Effect.all({ list }) }) {}
-  - "import { liveVacancyOf } from './vacancy-list-sql.ts';"
+  - "import { filterSqlsOf } from '../list-sql.ts';"
 invalid:
-  - "import { list } from './list.method.ts';"
-  - "import { list } from '../list.method.ts';"
+  - "import { list } from './methods/list.ts';"
+  - "import { list } from '../methods/list.ts';"
+  - |
+    import { latestUsd } from '../currency-rate/methods/latest-usd.ts';
+    export class Vacancies extends Context.Service<Vacancies>()('@job-market/vacancies/Vacancies', { make: Effect.all({ latestUsd }) }) {}

@@ -1,9 +1,9 @@
 id: no-method-body-in-make
 language: tsx
 severity: error
-message: 'Тело метода не пишут в make. Каждый метод — свой файл .method.ts, make только собирает их через Effect.all({ ... }) или yield* (AGENTS.md, «Методы сервиса»).'
+message: 'Тело метода не пишут в make. Каждый метод — свой файл methods/<метод>.ts, make только собирает их через Effect.all({ ... }) или yield* (AGENTS.md, «Структура модуля»).'
 files:
-  - packages/vacancies/**
+  - packages/**
 rule:
   any:
     - pattern: Effect.fn($$$)
