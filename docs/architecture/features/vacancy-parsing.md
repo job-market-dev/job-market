@@ -37,10 +37,6 @@ sequenceDiagram
     alt ответ по схеме
       M-->>X: поля вакансии и навыки
       X-->>P: поля вакансии, навыки и названия мест
-      P->>+V: locatePlaces(названия мест)
-      V->>+D: SELECT geo_aliases, geo_cities, geo_regions
-      D-->>-V: места справочника
-      V-->>-P: места вакансии
       P->>P: newVacancyOf, поля строки поверх ответа модели
       Note over P,D: одна транзакция, открывает Parser
       P->>RJ: lockToLink(providerVacancyId, contentHash)
@@ -52,7 +48,7 @@ sequenceDiagram
       else строка pending с тем же хешем и открыта
         RJ-->>P: строка заблокирована, её vacancyId или null
         P->>+V: save(NewVacancy, vacancyId заблокированной строки)
-        V->>+D: SELECT occupations, currency_rates, INSERT или UPDATE vacancies, заменить vacancy_locations и vacancy_skills
+        V->>+D: SELECT geo_aliases, geo_cities, geo_regions, occupations, currency_rates, INSERT или UPDATE vacancies, заменить vacancy_locations и vacancy_skills
         D-->>-V: id вакансии
         V-->>-P: id вакансии
         P->>+RJ: link(providerVacancyId, vacancyId)
@@ -84,14 +80,16 @@ sequenceDiagram
   end
 ```
 
-Шаг `Vacancies.save` крупно — здесь сохраняются навыки:
+Шаг `Vacancies.save` крупно — здесь ищутся места и сохраняются навыки:
 
 ```mermaid
 sequenceDiagram
   participant P as Parser
   participant V as Vacancies
   participant D as Db
-  P->>+V: save(NewVacancy с навыками, vacancyId)
+  P->>+V: save(NewVacancy с навыками и названиями мест, vacancyId)
+  V->>+D: SELECT geo_aliases, geo_cities, geo_regions
+  D-->>-V: места справочника
   alt новая вакансия, vacancyId null
     V->>D: INSERT vacancies, search_vector с навыками
     D-->>V: id вакансии
