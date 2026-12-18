@@ -16,6 +16,7 @@ nav:
       - База данных: architecture/database.md
       - Фичи:
           - Опрос досок вакансий: architecture/features/board-polling.md
+          - Опрос доски: architecture/features/board-fetch.md
           - Разбор вакансий моделью: architecture/features/vacancy-parsing.md
           - Курсы валют: architecture/features/currency-rates.md
           - Список вакансий: architecture/features/vacancy-list.md

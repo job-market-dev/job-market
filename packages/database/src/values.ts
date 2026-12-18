@@ -71,6 +71,9 @@ export type GeoAliasSource = (typeof GEO_ALIAS_SOURCES)[number];
 export const BOARD_PROVIDERS = ['greenhouse', 'ashby'] as const;
 export type BoardProvider = (typeof BOARD_PROVIDERS)[number];
 
+export const BOARD_POLL_STATUSES = ['ok', 'failed'] as const;
+export type BoardPollStatus = (typeof BOARD_POLL_STATUSES)[number];
+
 export const PROVIDER_VACANCY_STATUSES = ['pending', 'done', 'failed'] as const;
 export type ProviderVacancyStatus = (typeof PROVIDER_VACANCY_STATUSES)[number];
 
