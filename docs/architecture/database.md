@@ -25,6 +25,7 @@ erDiagram
   geo_regions |o--o{ geo_aliases : "region_code"
   geo_cities |o--o{ geo_aliases : "city_id"
   companies ||--o{ api_boards_boards : "company_id"
+  api_boards_boards ||--o{ api_boards_board_polls : "board_id"
   api_boards_boards ||--o{ api_boards_provider_vacancies : "board_id"
   vacancies |o--o| api_boards_provider_vacancies : "vacancy_id"
   evals_runs ||--o{ evals_run_tasks : "run_id"
@@ -178,6 +179,19 @@ erDiagram
     text last_error
     timestamptz created_at
     timestamptz updated_at
+  }
+  api_boards_board_polls {
+    uuid id PK
+    uuid board_id FK
+    text status
+    timestamptz started_at
+    timestamptz finished_at
+    integer fetched
+    integer inserted
+    integer changed
+    integer closed
+    integer queued
+    text error
   }
   api_boards_provider_vacancies {
     uuid id PK
@@ -581,12 +595,12 @@ erDiagram
 | `name` | `text` | NOT NULL |  | Название доски для людей; идёт в `vacancies.source_name`. |
 | `company_id` **FK** | `uuid` | NOT NULL |  | Компания доски: все вакансии доски — её. → `companies.id`, `ON DELETE RESTRICT`. |
 | `enabled` | `boolean` | NOT NULL | `true` | Опрашивать ли доску. Доску с вакансиями не удаляют, а выключают. |
-| `interval_minutes` | `integer` | NOT NULL | `1440` | Через сколько минут после взятия в опрос доску опросить снова. |
-| `next_run_at` | `timestamptz` | NOT NULL | `now()` | Не раньше какого момента опрос. Крон сдвигает его на `interval_minutes` вперёд в момент, когда берёт доску, поэтому параллельный запуск ту же доску не возьмёт. |
-| `last_fetched_at` | `timestamptz` | NULL |  | Конец последнего опроса, удачного или нет. Сейчас не пишется: опрос пишет итог только в лог. |
-| `last_success_at` | `timestamptz` | NULL |  | Конец последнего удачного опроса. Сейчас не пишется. |
-| `consecutive_failures` | `integer` | NOT NULL | `0` | Сколько опросов подряд упали. Сейчас не пишется и всегда 0. |
-| `last_error` | `text` | NULL |  | Ошибка последнего неудачного опроса. Сейчас не пишется: сбой опроса виден только в логе. |
+| `interval_minutes` | `integer` | NOT NULL | `1440` | Через сколько минут после конца удачного опроса доску опросить снова. |
+| `next_run_at` | `timestamptz` | NOT NULL | `now()` | Не раньше какого момента опрос. Крон, ставя доску в очередь опроса, сдвигает его на 1 час вперёд — срок, за который опрос должен прийти, поэтому параллельный запуск ту же доску не возьмёт, а доску, чей опрос не дошёл до итога, через час возьмёт снова; окончательное значение ставит итог опроса: удача — конец опроса + `interval_minutes`, сбой — конец опроса + пауза от 30 минут, вдвое больше на каждый сбой подряд, не больше суток. |
+| `last_fetched_at` | `timestamptz` | NULL |  | Конец последнего опроса с итогом `ok` или `failed`. |
+| `last_success_at` | `timestamptz` | NULL |  | Конец последнего удачного опроса. |
+| `consecutive_failures` | `integer` | NOT NULL | `0` | Сколько опросов подряд закончились итогом `failed`; удачный опрос сбрасывает в 0. |
+| `last_error` | `text` | NULL |  | Ошибка последнего опроса, если его итог `failed`; удачный опрос очищает. |
 | `created_at` | `timestamptz` | NOT NULL | `now()` | Когда доску добавили. |
 | `updated_at` | `timestamptz` | NOT NULL | `now()` | Когда строку меняли последний раз. |
 
@@ -598,6 +612,33 @@ erDiagram
 | CHECK `boards_interval_minutes_check` | `"interval_minutes" >= 15` | Опрашивать чаще раза в 15 минут нельзя. |
 | CHECK `boards_consecutive_failures_check` | `"consecutive_failures" >= 0` | Счётчик сбоев не отрицательный. |
 | INDEX `boards_next_run_at_index` | `(next_run_at) WHERE "enabled"` | Поиск включённых досок, которые пора опросить. |
+
+### api_boards.board_polls
+
+История опросов досок: строка на каждый опрос с итогом `ok` или `failed`. Не чистится.
+
+Тип строки — `BoardPoll`, новой строки для вставки — `NewBoardPoll` (`@job-market/database`).
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `id` **PK** | `uuid` | NOT NULL | `gen_random_uuid()` | Id опроса. |
+| `board_id` **FK** | `uuid` | NOT NULL |  | Опрошенная доска. → `api_boards.boards.id`, `ON DELETE RESTRICT`. |
+| `status` | `text` | NOT NULL |  | Итог опроса: `ok` или `failed`. |
+| `started_at` | `timestamptz` | NOT NULL |  | Начало опроса. |
+| `finished_at` | `timestamptz` | NOT NULL |  | Конец опроса. |
+| `fetched` | `integer` | NULL |  | Сколько вакансий отдала доска; NULL при `failed`. |
+| `inserted` | `integer` | NULL |  | Сколько строк `provider_vacancies` добавлено; NULL при `failed`. |
+| `changed` | `integer` | NULL |  | Сколько строк `provider_vacancies` изменилось; NULL при `failed`. |
+| `closed` | `integer` | NULL |  | Сколько строк `provider_vacancies` закрыто; NULL при `failed`. |
+| `queued` | `integer` | NULL |  | Сколько строк ушло в очередь разбора; NULL при `failed`. |
+| `error` | `text` | NULL |  | Текст ошибки; есть ровно у `failed`. |
+
+| Ограничение | Условие | Смысл |
+| --- | --- | --- |
+| CHECK `board_polls_status_check` | `"status" IN ('ok', 'failed')` | Только известные итоги (`BOARD_POLL_STATUSES`). |
+| CHECK `board_polls_error_check` | `("status" = 'failed') = ("error" IS NOT NULL)` | Ошибка есть ровно у упавшего опроса. |
+| CHECK `board_polls_counts_check` | `num_nonnulls("fetched", "inserted", "changed", "closed", "queued") = CASE "status" WHEN 'ok' THEN 5 ELSE 0 END` | Числа есть все у `ok` и ни одного у `failed`. |
+| INDEX `board_polls_board_id_started_at_index` | `(board_id, started_at DESC)` | Последние опросы доски. |
 
 ### api_boards.provider_vacancies
 

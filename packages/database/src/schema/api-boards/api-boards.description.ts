@@ -1,5 +1,5 @@
 import { describeTable } from '../../describe-table.ts';
-import { boards, providerVacancies } from './api-boards.ts';
+import { boardPolls, boards, providerVacancies } from './api-boards.ts';
 
 export const apiBoardsDescriptions = [
   describeTable(boards, {
@@ -14,16 +14,15 @@ export const apiBoardsDescriptions = [
       enabled:
         'Опрашивать ли доску. Доску с вакансиями не удаляют, а выключают.',
       intervalMinutes:
-        'Через сколько минут после взятия в опрос доску опросить снова.',
+        'Через сколько минут после конца удачного опроса доску опросить снова.',
       nextRunAt:
-        'Не раньше какого момента опрос. Крон сдвигает его на `interval_minutes` вперёд в момент, когда берёт доску, поэтому параллельный запуск ту же доску не возьмёт.',
-      lastFetchedAt:
-        'Конец последнего опроса, удачного или нет. Сейчас не пишется: опрос пишет итог только в лог.',
-      lastSuccessAt: 'Конец последнего удачного опроса. Сейчас не пишется.',
+        'Не раньше какого момента опрос. Крон, ставя доску в очередь опроса, сдвигает его на 1 час вперёд — срок, за который опрос должен прийти, поэтому параллельный запуск ту же доску не возьмёт, а доску, чей опрос не дошёл до итога, через час возьмёт снова; окончательное значение ставит итог опроса: удача — конец опроса + `interval_minutes`, сбой — конец опроса + пауза от 30 минут, вдвое больше на каждый сбой подряд, не больше суток.',
+      lastFetchedAt: 'Конец последнего опроса с итогом `ok` или `failed`.',
+      lastSuccessAt: 'Конец последнего удачного опроса.',
       consecutiveFailures:
-        'Сколько опросов подряд упали. Сейчас не пишется и всегда 0.',
+        'Сколько опросов подряд закончились итогом `failed`; удачный опрос сбрасывает в 0.',
       lastError:
-        'Ошибка последнего неудачного опроса. Сейчас не пишется: сбой опроса виден только в логе.',
+        'Ошибка последнего опроса, если его итог `failed`; удачный опрос очищает.',
       createdAt: 'Когда доску добавили.',
       updatedAt: 'Когда строку меняли последний раз.',
     },
@@ -36,6 +35,32 @@ export const apiBoardsDescriptions = [
       boards_consecutive_failures_check: 'Счётчик сбоев не отрицательный.',
       boards_next_run_at_index:
         'Поиск включённых досок, которые пора опросить.',
+    },
+  }),
+  describeTable(boardPolls, {
+    table:
+      'История опросов досок: строка на каждый опрос с итогом `ok` или `failed`. Не чистится.',
+    columns: {
+      id: 'Id опроса.',
+      boardId: 'Опрошенная доска.',
+      status: 'Итог опроса: `ok` или `failed`.',
+      startedAt: 'Начало опроса.',
+      finishedAt: 'Конец опроса.',
+      fetched: 'Сколько вакансий отдала доска; NULL при `failed`.',
+      inserted:
+        'Сколько строк `provider_vacancies` добавлено; NULL при `failed`.',
+      changed:
+        'Сколько строк `provider_vacancies` изменилось; NULL при `failed`.',
+      closed: 'Сколько строк `provider_vacancies` закрыто; NULL при `failed`.',
+      queued: 'Сколько строк ушло в очередь разбора; NULL при `failed`.',
+      error: 'Текст ошибки; есть ровно у `failed`.',
+    },
+    constraints: {
+      board_polls_status_check:
+        'Только известные итоги (`BOARD_POLL_STATUSES`).',
+      board_polls_error_check: 'Ошибка есть ровно у упавшего опроса.',
+      board_polls_counts_check: 'Числа есть все у `ok` и ни одного у `failed`.',
+      board_polls_board_id_started_at_index: 'Последние опросы доски.',
     },
   }),
   describeTable(providerVacancies, {

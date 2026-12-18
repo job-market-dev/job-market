@@ -3,7 +3,7 @@ import { handleCallback } from '@vercel/queue';
 import { Effect, Schema } from 'effect';
 
 import { runEffect, runtimeFor } from '../../../../runtime.ts';
-import { retryAfterFailure } from './retry-after-failure.ts';
+import { retryAfterFailure } from '../retry-after-failure.ts';
 
 export const maxDuration = 300;
 

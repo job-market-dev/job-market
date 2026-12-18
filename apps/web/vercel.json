@@ -24,6 +24,15 @@
           "retryAfterSeconds": 60
         }
       ]
+    },
+    "src/app/api/queues/poll-board/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "poll-board",
+          "retryAfterSeconds": 60
+        }
+      ]
     }
   }
 }

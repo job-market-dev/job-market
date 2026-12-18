@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import {
+  BOARD_POLL_STATUSES,
   BOARD_PROVIDERS,
   PROVIDER_VACANCY_STATUSES,
   SALARY_PERIODS,
@@ -70,6 +71,46 @@ export const boards = apiBoards.table(
 
 export type Board = typeof boards.$inferSelect;
 export type NewBoard = typeof boards.$inferInsert;
+
+export const boardPolls = apiBoards.table(
+  'board_polls',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    boardId: uuid()
+      .notNull()
+      .references(() => boards.id, { onDelete: 'restrict' }),
+    status: text({ enum: BOARD_POLL_STATUSES }).notNull(),
+    startedAt: timestamp({ withTimezone: true }).notNull(),
+    finishedAt: timestamp({ withTimezone: true }).notNull(),
+    fetched: integer(),
+    inserted: integer(),
+    changed: integer(),
+    closed: integer(),
+    queued: integer(),
+    error: text(),
+  },
+  (table) => [
+    check(
+      'board_polls_status_check',
+      sql`"status" IN (${sqlTextList(BOARD_POLL_STATUSES)})`,
+    ),
+    check(
+      'board_polls_error_check',
+      sql`("status" = 'failed') = ("error" IS NOT NULL)`,
+    ),
+    check(
+      'board_polls_counts_check',
+      sql`num_nonnulls("fetched", "inserted", "changed", "closed", "queued") = CASE "status" WHEN 'ok' THEN 5 ELSE 0 END`,
+    ),
+    index('board_polls_board_id_started_at_index').on(
+      table.boardId,
+      table.startedAt.desc(),
+    ),
+  ],
+);
+
+export type BoardPoll = typeof boardPolls.$inferSelect;
+export type NewBoardPoll = typeof boardPolls.$inferInsert;
 
 export const providerVacancies = apiBoards.table(
   'provider_vacancies',

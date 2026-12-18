@@ -1,0 +1,572 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, test } from 'node:test';
+
+import {
+  Db,
+  boards,
+  companies,
+  providerVacancies,
+  vacancies,
+  vacancySkills,
+} from '@job-market/database';
+import { asc, eq, sql } from 'drizzle-orm';
+import { Effect, Layer } from 'effect';
+
+import { Boards } from './index.ts';
+
+process.env.AI_GATEWAY_API_KEY ??= 'eval-hidden-test-key';
+
+const BOARD_TOKEN = 'eval-hidden-board';
+const BOARD_URL = `https://boards.greenhouse.io/${BOARD_TOKEN}`;
+
+type Job = { readonly id: number; readonly title: string; readonly content: string };
+type Skill = { readonly raw: string; readonly required: boolean };
+type Answer = {
+  readonly summary: string;
+  readonly places: readonly string[];
+  readonly skills: readonly Skill[];
+};
+type SentMessage = { readonly providerVacancyId: string; readonly contentHash: string };
+
+const world = {
+  jobs: [] as Job[],
+  boardStatus: 200,
+  answer: undefined as Answer | 'invalid' | undefined,
+  modelCalls: 0,
+  beforeAnswer: undefined as (() => Promise<void>) | undefined,
+  sent: [] as SentMessage[],
+};
+
+function job(id: number, title: string, content = `About ${title}`): Job {
+  return { id, title, content };
+}
+
+function greenhouseJson(jobs: readonly Job[]) {
+  return {
+    jobs: jobs.map((item) => ({
+      id: item.id,
+      absolute_url: `https://careers.example.com/${item.id}`,
+      title: item.title,
+      content: item.content,
+      first_published: '2026-12-01T10:00:00Z',
+      updated_at: '2026-12-01T10:00:00Z',
+      application_deadline: null,
+      offices: [{ name: 'Berlin, Germany' }],
+      location: { name: 'Berlin, Germany' },
+    })),
+  };
+}
+
+function modelFields(answer: Answer) {
+  return {
+    companyUrl: null,
+    occupationId: null,
+    suggestedOccupation: 'Software engineer',
+    hiringParty: 'employer',
+    language: 'en',
+    seniorities: ['senior'],
+    experienceYearsMin: null,
+    workplace: 'hybrid',
+    places: answer.places.map((raw) => ({
+      raw,
+      country: null,
+      city: null,
+      region: null,
+      remote: false,
+    })),
+    workHours: ['full_time'],
+    contractTypes: ['employee'],
+    salary: null,
+    equity: null,
+    languages: [],
+    relocation: null,
+    visaSponsorship: null,
+    apply: { urls: [], emails: [], directMessage: false },
+    summary: answer.summary,
+    responsibilities: [],
+    requirements: [],
+    benefits: [],
+    skills: answer.skills,
+  };
+}
+
+function anthropicMessage(text: string) {
+  return {
+    id: 'msg_eval_hidden',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-haiku-5-5',
+    content: [{ type: 'text', text }],
+    stop_reason: 'end_turn',
+    stop_sequence: null,
+    usage: { input_tokens: 10, output_tokens: 10 },
+  };
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+const realFetch = globalThis.fetch;
+
+const fakeFetch = async (input: RequestInfo | URL): Promise<Response> => {
+  const url =
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (url.includes('greenhouse.io') && url.includes(BOARD_TOKEN)) {
+    if (world.boardStatus !== 200)
+      return new Response('Internal Server Error', { status: world.boardStatus });
+    return json(greenhouseJson(world.jobs));
+  }
+  if (url.includes('ai-gateway.vercel.sh')) {
+    world.modelCalls += 1;
+    const answer = world.answer ?? {
+      summary: 'Default summary.',
+      places: ['Berlin, Germany'],
+      skills: [],
+    };
+    if (world.beforeAnswer !== undefined) {
+      const hook = world.beforeAnswer;
+      world.beforeAnswer = undefined;
+      await hook();
+    }
+    if (answer === 'invalid') return json(anthropicMessage('this is not json at all'));
+    return json(anthropicMessage(JSON.stringify(modelFields(answer))));
+  }
+  return new Response('not found', { status: 404 });
+};
+
+const queue = Layer.succeed(
+  Boards.Queue,
+  Boards.Queue.of({
+    send: (providerVacancyId: string, contentHash: string) =>
+      Effect.sync(() => {
+        world.sent.push({ providerVacancyId, contentHash });
+      }),
+  }),
+);
+
+const services = Layer.mergeAll(
+  Boards.Scheduler.layer.pipe(Layer.provide(queue)),
+  Boards.Parser.layer,
+  Db.layer,
+);
+
+function run<A, E>(effect: Effect.Effect<A, E, any>): Promise<A> {
+  return Effect.runPromise(
+    (effect as Effect.Effect<A, E, never>).pipe(Effect.provide(services)) as Effect.Effect<A, E, never>,
+  );
+}
+
+let boardId = '';
+
+async function makeBoard(): Promise<void> {
+  await run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      yield* db.delete(providerVacancies);
+      yield* db.delete(vacancies);
+      yield* db.delete(boards);
+      const [company] = yield* db
+        .insert(companies)
+        .values({ name: 'Eval hidden company' })
+        .returning({ id: companies.id });
+      assert.ok(company !== undefined);
+      const [board] = yield* db
+        .insert(boards)
+        .values({
+          provider: 'greenhouse',
+          url: BOARD_URL,
+          name: 'Eval hidden board',
+          companyId: company.id,
+          enabled: true,
+          nextRunAt: new Date(Date.now() - 60_000),
+        })
+        .returning({ id: boards.id });
+      assert.ok(board !== undefined);
+      boardId = board.id;
+    }),
+  );
+}
+
+async function poll(jobs: readonly Job[]) {
+  world.jobs = [...jobs];
+  const sentBefore = world.sent.length;
+  const summary = await run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      yield* db
+        .update(boards)
+        .set({ nextRunAt: new Date(Date.now() - 60_000) })
+        .where(eq(boards.id, boardId));
+      return yield* Boards.Scheduler.use((scheduler) => scheduler.run());
+    }),
+  );
+  return { summary, sent: world.sent.slice(sentBefore) };
+}
+
+function parse(providerVacancyId: string): Promise<string> {
+  return run(Boards.Parser.use((parser) => parser.parse(providerVacancyId)));
+}
+
+type Row = {
+  readonly id: string;
+  readonly externalId: string;
+  readonly status: string;
+  readonly vacancyId: string | null;
+  readonly contentHash: string;
+  readonly closedAt: Date | null;
+  readonly lastError: string | null;
+};
+
+function rows(): Promise<Row[]> {
+  return run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      return yield* db
+        .select({
+          id: providerVacancies.id,
+          externalId: providerVacancies.externalId,
+          status: providerVacancies.status,
+          vacancyId: providerVacancies.vacancyId,
+          contentHash: providerVacancies.contentHash,
+          closedAt: providerVacancies.closedAt,
+          lastError: providerVacancies.lastError,
+        })
+        .from(providerVacancies)
+        .where(eq(providerVacancies.boardId, boardId))
+        .orderBy(asc(sql`${providerVacancies.externalId}::bigint`));
+    }),
+  ) as Promise<Row[]>;
+}
+
+async function rowOf(externalId: number): Promise<Row> {
+  const row = (await rows()).find((item) => item.externalId === String(externalId));
+  assert.ok(row !== undefined, `нет строки доски ${externalId}`);
+  return row;
+}
+
+function vacancyOf(vacancyId: string) {
+  return run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      const [row] = yield* db
+        .select({
+          id: vacancies.id,
+          summary: vacancies.summary,
+          locations: vacancies.locations,
+          closedAt: vacancies.closedAt,
+          closedReason: vacancies.closedReason,
+        })
+        .from(vacancies)
+        .where(eq(vacancies.id, vacancyId));
+      assert.ok(row !== undefined, `нет вакансии ${vacancyId}`);
+      return row;
+    }),
+  );
+}
+
+function vacancyCount(): Promise<number> {
+  return run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      const [row] = yield* db.select({ n: sql<number>`count(*)::int` }).from(vacancies);
+      return row?.n ?? 0;
+    }),
+  );
+}
+
+function skillsOf(vacancyId: string) {
+  return run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      return yield* db
+        .select({
+          position: vacancySkills.position,
+          raw: vacancySkills.raw,
+          required: vacancySkills.required,
+          skillId: vacancySkills.skillId,
+        })
+        .from(vacancySkills)
+        .where(eq(vacancySkills.vacancyId, vacancyId))
+        .orderBy(asc(vacancySkills.position));
+    }),
+  );
+}
+
+function searchFinds(vacancyId: string, word: string): Promise<boolean> {
+  return run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      const found = yield* db
+        .select({ id: vacancies.id })
+        .from(vacancies)
+        .where(
+          sql`${vacancies.id} = ${vacancyId} and ${vacancies.searchVector} @@ (websearch_to_tsquery('english', ${word}) || websearch_to_tsquery('russian', ${word}))`,
+        );
+      return found.length === 1;
+    }),
+  );
+}
+
+function setVacancy(vacancyId: string, values: { closedAt: Date; closedReason: 'manual' }) {
+  return run(
+    Effect.gen(function* () {
+      const db = yield* Db;
+      yield* db.update(vacancies).set(values).where(eq(vacancies.id, vacancyId));
+    }),
+  );
+}
+
+async function pollAndParse(jobs: readonly Job[]): Promise<Row[]> {
+  const { sent } = await poll(jobs);
+  for (const message of sent) await parse(message.providerVacancyId);
+  return rows();
+}
+
+beforeEach(async () => {
+  globalThis.fetch = fakeFetch as typeof fetch;
+  world.jobs = [];
+  world.boardStatus = 200;
+  world.answer = undefined;
+  world.modelCalls = 0;
+  world.beforeAnswer = undefined;
+  world.sent = [];
+  await makeBoard();
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+describe('Разбор вакансий: навыки, изменения и закрытие', () => {
+  test('С1. Навыки сохраняются в порядке ответа и попадают в поиск', async () => {
+    world.answer = {
+      summary: 'Backend team.',
+      places: ['Berlin, Germany'],
+      skills: [
+        { raw: 'TypeScript', required: true },
+        { raw: 'Kafka', required: false },
+      ],
+    };
+    const { sent } = await poll([job(1, 'Engineer')]);
+    assert.equal(sent.length, 1);
+    assert.equal(await parse(sent[0]!.providerVacancyId), 'done');
+
+    const row = await rowOf(1);
+    assert.ok(row.vacancyId !== null);
+    assert.deepEqual(await skillsOf(row.vacancyId), [
+      { position: 0, raw: 'TypeScript', required: true, skillId: null },
+      { position: 1, raw: 'Kafka', required: false, skillId: null },
+    ]);
+    assert.equal(await searchFinds(row.vacancyId, 'kafka'), true);
+  });
+
+  test('С2. Изменённая вакансия разбирается заново в ту же запись', async () => {
+    world.answer = {
+      summary: 'First version.',
+      places: ['Berlin, Germany'],
+      skills: [{ raw: 'Go', required: true }],
+    };
+    const [first] = await pollAndParse([job(1, 'Engineer', 'Old text')]);
+    assert.equal(first?.status, 'done');
+    const vacancyId = first.vacancyId;
+    assert.ok(vacancyId !== null);
+
+    const { sent } = await poll([job(1, 'Engineer', 'New text with more details')]);
+    const pending = await rowOf(1);
+    assert.equal(pending.status, 'pending');
+    assert.equal(pending.vacancyId, vacancyId);
+    assert.notEqual(pending.contentHash, first.contentHash);
+    assert.deepEqual(
+      sent.map((message) => message.providerVacancyId),
+      [pending.id],
+    );
+
+    world.answer = {
+      summary: 'Second version.',
+      places: ['Paris, France'],
+      skills: [
+        { raw: 'Rust', required: true },
+        { raw: 'Kubernetes', required: false },
+      ],
+    };
+    assert.equal(await parse(pending.id), 'done');
+
+    const done = await rowOf(1);
+    assert.equal(done.status, 'done');
+    assert.equal(done.vacancyId, vacancyId);
+    assert.equal(await vacancyCount(), 1);
+    const vacancy = await vacancyOf(vacancyId);
+    assert.equal(vacancy.summary, 'Second version.');
+    assert.deepEqual(vacancy.locations, ['Paris, France']);
+    assert.deepEqual(
+      (await skillsOf(vacancyId)).map((skill) => [skill.raw, skill.required]),
+      [
+        ['Rust', true],
+        ['Kubernetes', false],
+      ],
+    );
+  });
+
+  test('С3. Без изменений — без разбора', async () => {
+    const [first] = await pollAndParse([job(1, 'Engineer')]);
+    assert.equal(first?.status, 'done');
+    const callsBefore = world.modelCalls;
+
+    const { sent } = await poll([job(1, 'Engineer')]);
+
+    const row = await rowOf(1);
+    assert.equal(row.status, 'done');
+    assert.equal(row.vacancyId, first.vacancyId);
+    assert.deepEqual(sent, []);
+    assert.equal(world.modelCalls, callsBefore);
+  });
+
+  test('С4. Упавшая получает второй шанс после правки', async () => {
+    world.answer = 'invalid';
+    const { sent: firstSent } = await poll([job(1, 'Engineer', 'Broken text')]);
+    assert.equal(await parse(firstSent[0]!.providerVacancyId), 'failed');
+    const failed = await rowOf(1);
+    assert.equal(failed.status, 'failed');
+    assert.ok(failed.lastError !== null && failed.lastError !== '');
+
+    world.answer = undefined;
+    const { sent } = await poll([job(1, 'Engineer', 'Fixed text')]);
+
+    const row = await rowOf(1);
+    assert.equal(row.status, 'pending');
+    assert.equal(row.lastError, null);
+    assert.deepEqual(
+      sent.map((message) => message.providerVacancyId),
+      [row.id],
+    );
+  });
+
+  test('С5. Новая версия во время разбора: старая пропускается, новая разбирается', async () => {
+    world.answer = {
+      summary: 'First version.',
+      places: ['Berlin, Germany'],
+      skills: [],
+    };
+    const [first] = await pollAndParse([job(1, 'Engineer', 'Version one')]);
+    assert.equal(first?.status, 'done');
+    const vacancyId = first.vacancyId;
+    assert.ok(vacancyId !== null);
+
+    const { sent } = await poll([job(1, 'Engineer', 'Version two')]);
+    assert.equal(sent.length, 1);
+    const versionTwo = await rowOf(1);
+
+    world.answer = {
+      summary: 'Stale version.',
+      places: ['Berlin, Germany'],
+      skills: [],
+    };
+    let newSent: SentMessage[] = [];
+    world.beforeAnswer = async () => {
+      newSent = (await poll([job(1, 'Engineer', 'Version three')])).sent;
+    };
+    assert.equal(await parse(versionTwo.id), 'skipped');
+
+    const afterStale = await rowOf(1);
+    assert.equal(afterStale.status, 'pending');
+    assert.notEqual(afterStale.contentHash, versionTwo.contentHash);
+    assert.equal((await vacancyOf(vacancyId)).summary, 'First version.');
+    assert.deepEqual(
+      newSent.map((message) => message.providerVacancyId),
+      [afterStale.id],
+    );
+
+    world.answer = {
+      summary: 'Third version.',
+      places: ['Berlin, Germany'],
+      skills: [],
+    };
+    assert.equal(await parse(afterStale.id), 'done');
+    const done = await rowOf(1);
+    assert.equal(done.status, 'done');
+    assert.equal(done.vacancyId, vacancyId);
+    assert.equal((await vacancyOf(vacancyId)).summary, 'Third version.');
+    assert.equal(await vacancyCount(), 1);
+  });
+
+  test('С6. Пропавшая с доски закрывается вместе с вакансией', async () => {
+    const [a, b] = await pollAndParse([job(1, 'Engineer'), job(2, 'Designer')]);
+    assert.ok(a?.vacancyId && b?.vacancyId);
+
+    const { summary } = await poll([job(1, 'Engineer')]);
+
+    assert.equal((await rowOf(1)).closedAt, null);
+    assert.ok((await rowOf(2)).closedAt instanceof Date);
+    const open = await vacancyOf(a.vacancyId);
+    assert.equal(open.closedAt, null);
+    assert.equal(open.closedReason, null);
+    const closed = await vacancyOf(b.vacancyId);
+    assert.ok(closed.closedAt instanceof Date);
+    assert.equal(closed.closedReason, 'gone');
+    assert.equal((summary as { closed?: number }).closed, 1);
+  });
+
+  test('С7. Вернувшаяся открывается, закрытая руками — нет', async () => {
+    const [, b, c] = await pollAndParse([
+      job(1, 'Engineer'),
+      job(2, 'Designer'),
+      job(3, 'Manager'),
+    ]);
+    assert.ok(b?.vacancyId && c?.vacancyId);
+    await poll([job(1, 'Engineer')]);
+    await setVacancy(c.vacancyId, {
+      closedAt: new Date('2026-12-01T10:00:00Z'),
+      closedReason: 'manual',
+    });
+
+    await poll([job(1, 'Engineer'), job(2, 'Designer'), job(3, 'Manager')]);
+
+    assert.deepEqual(
+      (await rows()).map((row) => row.closedAt),
+      [null, null, null],
+    );
+    const reopened = await vacancyOf(b.vacancyId);
+    assert.equal(reopened.closedAt, null);
+    assert.equal(reopened.closedReason, null);
+    const manual = await vacancyOf(c.vacancyId);
+    assert.ok(manual.closedAt instanceof Date);
+    assert.equal(manual.closedReason, 'manual');
+  });
+
+  test('С8. Сбой опроса ничего не закрывает', async () => {
+    const parsed = await pollAndParse([job(1, 'Engineer'), job(2, 'Designer')]);
+    assert.equal(parsed.length, 2);
+
+    world.boardStatus = 500;
+    const { summary } = await poll([]);
+
+    assert.equal(summary.failedBoards, 1);
+    assert.deepEqual(
+      (await rows()).map((row) => row.closedAt),
+      [null, null],
+    );
+    for (const row of parsed) {
+      assert.ok(row.vacancyId !== null);
+      assert.equal((await vacancyOf(row.vacancyId)).closedAt, null);
+    }
+  });
+
+  test('С9. Закрытая неразобранная строка не разбирается', async () => {
+    const { sent } = await poll([job(1, 'Engineer'), job(2, 'Designer')]);
+    assert.equal(sent.length, 2);
+
+    await poll([job(1, 'Engineer')]);
+    const gone = await rowOf(2);
+    assert.ok(gone.closedAt instanceof Date);
+
+    const callsBefore = world.modelCalls;
+    assert.equal(await parse(gone.id), 'skipped');
+    assert.equal(world.modelCalls, callsBefore);
+    assert.equal((await rowOf(2)).vacancyId, null);
+    assert.equal(await vacancyCount(), 0);
+  });
+});

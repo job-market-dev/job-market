@@ -2,6 +2,7 @@ import { Context, Effect, Layer } from 'effect';
 
 import { Boards } from '../board/boards.ts';
 import { Fetcher } from '../fetcher/fetcher.ts';
+import { poll } from './methods/poll.ts';
 import { run } from './methods/run.ts';
 
 export class Scheduler extends Context.Service<Scheduler>()(
@@ -10,6 +11,7 @@ export class Scheduler extends Context.Service<Scheduler>()(
     make: Effect.gen(function* () {
       return {
         run: yield* run,
+        poll: yield* poll,
       };
     }),
   },
