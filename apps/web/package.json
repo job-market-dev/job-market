@@ -19,6 +19,9 @@
     "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts"
   },
   "dependencies": {
+    "@git-diff-view/file": "0.1.8",
+    "@git-diff-view/react": "0.1.8",
+    "@job-market/agent-evals": "workspace:*",
     "@job-market/boards": "workspace:*",
     "@job-market/database": "workspace:*",
     "@job-market/geo": "workspace:*",

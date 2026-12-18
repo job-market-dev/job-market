@@ -33,6 +33,8 @@ flowchart LR
   queues -->|"POST /api/queues/poll-board и /api/queues/parse-provider-vacancy на сообщение"| system
   system -->|"запускает workflow claude-agent"| github
   dev -->|"задачи, ревью и слияние PR"| github
+  dev -->|"конфиги и прогоны эвалов на /evals"| system
+  system -->|"запускает workflow evals с номером прогона"| github
 ```
 
 ## Пакеты
@@ -50,6 +52,7 @@ flowchart TD
     boards["@job-market/boards<br>packages/boards"]
   end
   subgraph layer_domain["domain"]
+    agent_evals["@job-market/agent-evals<br>packages/agent-evals"]
     database["@job-market/database<br>packages/database"]
     geo["@job-market/geo<br>packages/geo"]
     vacancies["@job-market/vacancies<br>packages/vacancies"]
@@ -59,10 +62,12 @@ flowchart TD
     oxlint_config["@job-market/oxlint-config<br>packages/oxlint-config"]
     typescript_config["@job-market/typescript-config<br>packages/typescript-config"]
   end
+  web --> agent_evals
   web --> boards
   web --> database
   web --> geo
   web --> vacancies
+  agent_evals --> database
   boards --> database
   boards --> vacancies
   geo --> database
@@ -94,7 +99,15 @@ flowchart LR
     routeRates["route cron/currency-rates"]
     routeAgent["route cron/claude-agent"]
     queueLayer["providerVacancyQueueLayer<br/><small>send в Vercel Queues · ключ id:content_hash</small>"]
+    pageEvals["page /evals<br/><small>прогоны, попытки, конфиги · пароль</small>"]
     boardQueueLayer["boardQueueLayer<br/><small>send в Vercel Queues · ключ boardId:dueAt</small>"]
+  end
+
+  subgraph agentEvals["@job-market/agent-evals · domain"]
+    EvalConfigs["<b>EvalConfigs</b><br/><small>list · get · create · update · archive</small>"]
+    EvalRuns["<b>EvalRuns</b><br/><small>create · list · get · start · addTasks · task · finish</small>"]
+    EvalTrials["<b>EvalTrials</b><br/><small>queue · start · record · closeUnfinished · listByRun · countsByRun · get</small>"]
+    EvalGitHub["<b>EvalGitHub</b><br/><small>tasks · layerFiles · fileText · dispatch</small>"]
   end
 
   subgraph boards["@job-market/boards · pipeline"]
@@ -147,6 +160,15 @@ flowchart LR
 
   user --> pageVacancies
   user --> pageGeo
+  user --> pageEvals
+  pageEvals --> EvalConfigs
+  pageEvals --> EvalRuns
+  pageEvals --> EvalTrials
+  pageEvals --> EvalGitHub
+  EvalGitHub --> githubApi
+  EvalConfigs --> Db
+  EvalRuns --> Db
+  EvalTrials --> Db
   cron --> routeBoards
   cron --> routeRates
   cron --> routeAgent
@@ -227,3 +249,8 @@ flowchart LR
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |
 | `searchPlaces` | `@job-market/geo` | Ищет места по строке запроса для страницы `/geo`. |
 | `Db` | `@job-market/database` | Сервис: клиент Drizzle к Postgres по `DATABASE_URL`. |
+| `page /evals`, `page /evals/new`, `page /evals/runs/[id]`, `page /evals/trials/[id]`, `page /evals/configs`, `page /evals/configs/[name]`, `page /evals/configs/new` | `apps/web` | Эвалы агента за паролем `EVALS_PASSWORD`: список прогонов, запуск, итог прогона, попытка с диффом против эталона, конфиги и их редактор. |
+| `EvalConfigs` | `@job-market/agent-evals` · `config/` | Сервис таблицы `evals.configs`: конфиги агента для эвалов — модель, промпт, инструменты, источники AGENTS.md и skills, свои файлы. |
+| `EvalRuns` | `@job-market/agent-evals` · `run/` | Сервис таблиц `evals.runs` и `evals.run_tasks`: создаёт прогон (не больше 30 попыток, один идущий), отдаёт его план workflow, хранит задачи с файлами эталона, закрывает прогон. |
+| `EvalTrials` | `@job-market/agent-evals` · `trial/` | Сервис таблицы `evals.trials`: очередь попыток, отметка начала, итог с файлами и логом, списки для страниц. |
+| `EvalGitHub` | `@job-market/agent-evals` · `github/` | GitHub API по `GITHUB_DISPATCH_TOKEN`: задачи из `evals/tasks` в main, список AGENTS.md и skills, текст файла из main, запуск workflow `evals.yml`. |

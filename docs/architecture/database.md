@@ -28,6 +28,8 @@ erDiagram
   api_boards_boards ||--o{ api_boards_board_polls : "board_id"
   api_boards_boards ||--o{ api_boards_provider_vacancies : "board_id"
   vacancies |o--o| api_boards_provider_vacancies : "vacancy_id"
+  evals_runs ||--o{ evals_run_tasks : "run_id"
+  evals_runs ||--o{ evals_trials : "run_id"
   vacancies {
     uuid id PK
     text source
@@ -216,6 +218,55 @@ erDiagram
     text last_error
     timestamptz created_at
     timestamptz updated_at
+  }
+  evals_configs {
+    text name PK
+    text description
+    jsonb settings
+    text based_on
+    timestamptz created_at
+    timestamptz updated_at
+    timestamptz archived_at
+  }
+  evals_runs {
+    integer id PK
+    text goal
+    text status
+    text[] tasks
+    integer repeats
+    jsonb configs
+    text baseline_config
+    text github_run_url
+    text error
+    timestamptz created_at
+    timestamptz started_at
+    timestamptz finished_at
+  }
+  evals_run_tasks {
+    integer run_id PK, FK
+    text task PK
+    integer issue
+    text title
+    text instruction
+    text base_sha
+    text reference_sha
+    jsonb reference_files
+  }
+  evals_trials {
+    integer id PK
+    integer run_id FK
+    text task
+    text config
+    integer repeat
+    text status
+    text verdict
+    jsonb result
+    jsonb files
+    jsonb log
+    jsonb outputs
+    text job_url
+    timestamptz started_at
+    timestamptz finished_at
   }
 ```
 
@@ -632,3 +683,99 @@ erDiagram
 | CHECK `provider_vacancies_last_error_check` | `("status" = 'failed') = ("last_error" IS NOT NULL)` | Ошибка есть ровно у упавшего разбора. |
 | INDEX `provider_vacancies_pending_index` | `(board_id) WHERE "status" = 'pending'` | Неразобранные строки доски. |
 | INDEX `provider_vacancies_open_index` | `(board_id) WHERE "closed_at" IS NULL` | Открытые вакансии доски. |
+
+## Схема `evals`
+
+### evals.configs
+
+Конфиг агента для эвалов: модель, промпт исполнителя, инструменты, AGENTS.md, skills и свои файлы рабочей копии. Правится на странице `/evals/configs`; прогон берёт копию на момент запуска.
+
+Тип строки — `EvalConfig`, новой строки для вставки — `NewEvalConfig` (`@job-market/database`).
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `name` **PK** | `text` | NOT NULL |  | Имя конфига: латиница в нижнем регистре, цифры и дефис. По нему конфиг виден в прогонах. |
+| `description` | `text` | NOT NULL | `''` | Что проверяет конфиг, своими словами, сколько угодно длинно. |
+| `settings` | `jsonb` | NOT NULL |  | Настройки в формате JSON: `model`, `effort`, `prompt`, `append_system_prompt`, `agents_md_root`, `agents_md_packages`, `skills`, `skills_disabled`, `files`, `allowed_tools`, `disallowed_tools`. Форма — `EvalConfigSettings` из `@job-market/agent-evals`, её же читает `evals/src/config.ts`. |
+| `based_on` | `text` | NULL |  | Из какого конфига сделана копия; для сравнения на странице конфига. |
+| `created_at` | `timestamptz` | NOT NULL | `now()` | Когда конфиг создан. |
+| `updated_at` | `timestamptz` | NOT NULL | `now()` | Когда конфиг меняли последний раз. |
+| `archived_at` | `timestamptz` | NULL |  | Когда конфиг убрали из списков. Прогоны со старыми копиями остаются. |
+
+| Ограничение | Условие | Смысл |
+| --- | --- | --- |
+| CHECK `configs_name_check` | `"name" ~ '^[a-z0-9][a-z0-9-]{0,62}$'` | Имя годится для пути `refs/evals/<прогон>/<задача>/<конфиг>` и для адреса страницы. |
+
+### evals.runs
+
+Прогон эвалов: какие задачи, какие конфиги (копии на момент запуска) и сколько повторов. Создаёт страница `/evals/new`, дальше статус ведёт workflow Evals.
+
+Тип строки — `EvalRun`, новой строки для вставки — `NewEvalRun` (`@job-market/database`).
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `id` **PK** | `integer` | NOT NULL | GENERATED ALWAYS AS IDENTITY | Номер прогона; он же id прогона в `refs/evals/<id>`. |
+| `goal` | `text` | NOT NULL | `''` | Что проверяем этим прогоном, своими словами. |
+| `status` | `text` | NOT NULL | `'queued'` | `queued` — создан и ждёт workflow, `running` — workflow взял, `finished` — все попытки дошли до конца, `failed` — workflow не смог начать. |
+| `tasks` | `text[]` | NOT NULL |  | Задачи из `evals/tasks` (номера PR). |
+| `repeats` | `integer` | NOT NULL |  | Повторов на каждое сочетание задача × конфиг. |
+| `configs` | `jsonb` | NOT NULL |  | Копии конфигов на момент запуска: массив `{ name, description, settings }`. Поздняя правка конфига прогон не меняет. |
+| `baseline_config` | `text` | NULL |  | Конфиг, с которым сравниваются остальные на странице прогона. |
+| `github_run_url` | `text` | NULL |  | Запуск workflow Evals в GitHub Actions. |
+| `error` | `text` | NULL |  | Почему прогон не начался или прервался. |
+| `created_at` | `timestamptz` | NOT NULL | `now()` | Когда прогон создан. |
+| `started_at` | `timestamptz` | NULL |  | Когда workflow взял прогон. |
+| `finished_at` | `timestamptz` | NULL |  | Когда workflow закончил прогон. |
+
+| Ограничение | Условие | Смысл |
+| --- | --- | --- |
+| CHECK `runs_status_check` | `"status" IN ('queued', 'running', 'finished', 'failed')` | Только известные статусы (`EVAL_RUN_STATUSES`). |
+| CHECK `runs_repeats_check` | `"repeats" BETWEEN 1 AND 10` | Повторов от 1 до 10. |
+| INDEX `runs_status_index` | `(status)` | Поиск идущих прогонов: одновременно идёт только один. |
+
+### evals.run_tasks
+
+Задача прогона, как её видел workflow: текст для агента и файлы эталона. Пишет шаг plan workflow Evals.
+
+Тип строки — `EvalRunTask`, новой строки для вставки — `NewEvalRunTask` (`@job-market/database`).
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `run_id` **PK, FK** | `integer` | NOT NULL |  | Прогон. → `evals.runs.id`, `ON DELETE CASCADE`. |
+| `task` **PK** | `text` | NOT NULL |  | Задача (номер PR эталона). |
+| `issue` | `integer` | NOT NULL |  | Номер issue задачи. |
+| `title` | `text` | NOT NULL |  | Заголовок задачи. |
+| `instruction` | `text` | NOT NULL |  | Текст задачи, который получил агент. |
+| `base_sha` | `text` | NOT NULL |  | Коммит, от которого агент начинал. |
+| `reference_sha` | `text` | NOT NULL |  | Коммит эталона: код сразу после мержа PR задачи. |
+| `reference_files` | `jsonb` | NOT NULL |  | Файлы, которые поменял эталон: массив `{ path, before, after, skipped }` с полным текстом до и после. По ним строится дифф с эталоном. |
+
+### evals.trials
+
+Попытка: одна задача × один конфиг × один повтор. Workflow создаёт её в очереди, отмечает начало и пишет результат сразу после конца.
+
+Тип строки — `EvalTrial`, новой строки для вставки — `NewEvalTrial` (`@job-market/database`).
+
+| Столбец | Тип | NULL | По умолчанию | Описание |
+| --- | --- | --- | --- | --- |
+| `id` **PK** | `integer` | NOT NULL | GENERATED ALWAYS AS IDENTITY | Id попытки; по нему адрес страницы попытки. |
+| `run_id` **FK** | `integer` | NOT NULL |  | Прогон. → `evals.runs.id`, `ON DELETE CASCADE`. |
+| `task` | `text` | NOT NULL |  | Задача. |
+| `config` | `text` | NOT NULL |  | Имя конфига из копий прогона. |
+| `repeat` | `integer` | NOT NULL |  | Номер повтора с 1. |
+| `status` | `text` | NOT NULL | `'queued'` | `queued` — ждёт, `running` — агент работает, `done` — есть итог. |
+| `verdict` | `text` | NULL |  | `passed` — зачтена, `failed` — не зачтена, `error` — не дошла до оценки не по вине агента; есть только у `done`. |
+| `result` | `jsonb` | NULL |  | Итог в формате `evals/.../result.json`: тесты, проверки, ответы судьи, цена, пометки. |
+| `files` | `jsonb` | NULL |  | Файлы, которые поменял агент: массив `{ path, before, after, skipped }` с полным текстом до и после. |
+| `log` | `jsonb` | NULL |  | Сжатый лог агента: массив `{ kind, title, text }`. |
+| `outputs` | `jsonb` | NULL |  | Тексты для просмотра: промпт агента, вывод тестов и проверок. |
+| `job_url` | `text` | NULL |  | Задание попытки в GitHub Actions. |
+| `started_at` | `timestamptz` | NULL |  | Когда агент начал. |
+| `finished_at` | `timestamptz` | NULL |  | Когда записан итог. |
+
+| Ограничение | Условие | Смысл |
+| --- | --- | --- |
+| UNIQUE `trials_run_id_task_config_repeat_unique` | `(run_id, task, config, repeat)` | Сочетание в прогоне одно. |
+| CHECK `trials_status_check` | `"status" IN ('queued', 'running', 'done')` | Только известные статусы (`EVAL_TRIAL_STATUSES`). |
+| CHECK `trials_verdict_check` | `"verdict" IS NULL OR "verdict" IN ('passed', 'failed', 'error')` | Только известные итоги (`EVAL_VERDICTS`). |
+| CHECK `trials_verdict_when_done_check` | `("status" = 'done') = ("verdict" IS NOT NULL)` | Итог есть ровно у законченной попытки. |

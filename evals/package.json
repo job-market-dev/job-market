@@ -14,8 +14,7 @@
   },
   "dependencies": {
     "diff2html": "3.8.16",
-    "smol-toml": "1.9.1",
-    "yaml": "2.9.1"
+    "smol-toml": "1.9.1"
   },
   "devDependencies": {
     "@job-market/oxfmt-config": "workspace:*",

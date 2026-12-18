@@ -9,7 +9,7 @@ import {
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { loadConfig } from './config.ts';
+import { loadConfigFile } from './config.ts';
 import { isRecord, parseJson } from './json.ts';
 import { evalsDir } from './shell.ts';
 import { loadTask } from './task.ts';
@@ -45,13 +45,20 @@ export function buildPrompt(
 }
 
 export function buildFlags(config: ConfigSnapshot): string[] {
+  const settings = config.settings;
   return [
     '-p',
     '--model',
-    config.model,
-    ...(config.effort === null ? [] : ['--effort', config.effort]),
+    settings.model,
+    ...(settings.effort === null ? [] : ['--effort', settings.effort]),
     '--allowedTools',
-    config.allowed_tools.join(','),
+    settings.allowed_tools.join(','),
+    ...(settings.disallowed_tools.length === 0
+      ? []
+      : ['--disallowedTools', settings.disallowed_tools.join(',')]),
+    ...(settings.append_system_prompt === null
+      ? []
+      : ['--append-system-prompt', settings.append_system_prompt]),
     '--output-format',
     'stream-json',
     '--verbose',
@@ -141,10 +148,7 @@ export function runAgent(options: {
   readonly out: string;
   readonly claude: string;
 }): AgentSummary {
-  const prompt = buildPrompt(
-    readFileSync(join(evalsDir, 'src', 'prompt.md'), 'utf8'),
-    options.task,
-  );
+  const prompt = buildPrompt(options.config.settings.prompt, options.task);
   mkdirSync(options.out, { recursive: true });
   writeFileSync(join(options.out, 'prompt.md'), prompt);
   const transcriptPath = join(options.out, 'transcript.jsonl');
@@ -185,7 +189,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       task: { type: 'string' },
-      config: { type: 'string' },
+      'config-file': { type: 'string' },
       workdir: { type: 'string' },
       out: { type: 'string' },
       claude: { type: 'string', default: 'claude' },
@@ -193,15 +197,15 @@ function main(): void {
   });
   if (
     values.task === undefined ||
-    values.config === undefined ||
+    values['config-file'] === undefined ||
     values.workdir === undefined ||
     values.out === undefined
   ) {
-    throw new Error('нужны --task, --config, --workdir, --out');
+    throw new Error('нужны --task, --config-file, --workdir, --out');
   }
   const summary = runAgent({
     task: loadTask(values.task),
-    config: loadConfig(values.config),
+    config: loadConfigFile(values['config-file']),
     workdir: values.workdir,
     out: values.out,
     claude: values.claude,

@@ -3,21 +3,21 @@ name: Evals
 on:
   workflow_dispatch:
     inputs:
-      tasks:
-        description: Задачи (номера PR из evals/tasks через запятую) или all
-        default: all
-      configs:
-        description: Конфиги из evals/configs через запятую или all
-        default: all
-      repeats:
-        description: Повторов на каждое сочетание задача × конфиг
-        default: '3'
+      run:
+        description: Номер прогона из /evals (его создаёт страница «Новый прогон»)
+        required: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
 env:
   CLAUDE_CODE_VERSION: 2.1.345
+  RUN: ${{ inputs.run }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   plan:
@@ -26,8 +26,11 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       run_id: ${{ steps.plan.outputs.run_id }}
     steps:
+      - name: Check run number
+        run: '[[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::run — номер прогона, а не «$RUN»"; exit 1; }'
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -35,17 +38,27 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - id: plan
+      - name: Take run from database
         env:
-          TASKS: ${{ inputs.tasks || 'all' }}
-          CONFIGS: ${{ inputs.configs || 'all' }}
-          REPEATS: ${{ inputs.repeats || '3' }}
+          DATABASE_URL: ${{ secrets.EVALS_DATABASE_URL }}
         run: |
-          node evals/src/plan.ts --tasks "$TASKS" --configs "$CONFIGS" --repeats "$REPEATS" --run-number "${{ github.run_number }}" --expected "$RUNNER_TEMP/expected.json"
+          mkdir -p "$RUNNER_TEMP/plan"
+          node apps/web/scripts/evals-ci.ts start-run --run "$RUN" --out "$RUNNER_TEMP/plan/run.json" --github-run-url "$RUN_URL"
+      - id: plan
+        run: node evals/src/plan.ts --run-file "$RUNNER_TEMP/plan/run.json" --out "$RUNNER_TEMP/plan"
+      - name: Save plan to database
+        env:
+          DATABASE_URL: ${{ secrets.EVALS_DATABASE_URL }}
+        run: node apps/web/scripts/evals-ci.ts save-plan --run "$RUN" --plan "$RUNNER_TEMP/plan"
+      - name: Mark run failed
+        if: failure()
+        env:
+          DATABASE_URL: ${{ secrets.EVALS_DATABASE_URL }}
+        run: 'node apps/web/scripts/evals-ci.ts finish-run --run "$RUN" --error "Workflow не смог начать прогон: $RUN_URL"'
       - uses: actions/upload-artifact@v7
         with:
           name: evals-plan
-          path: ${{ runner.temp }}/expected.json
+          path: ${{ runner.temp }}/plan
 
   trial:
     needs: plan
@@ -79,6 +92,7 @@ jobs:
       TASK: ${{ matrix.task }}
       CONFIG: ${{ matrix.config }}
       REPEAT: ${{ matrix.repeat }}
+      JOB_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/job/${{ job.check_run_id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -90,16 +104,28 @@ jobs:
       - name: Install tools
         run: |
           echo "OUT=$RUNNER_TEMP/eval-out" >> "$GITHUB_ENV"
+          echo "CONFIG_FILE=$RUNNER_TEMP/plan/configs/$CONFIG.json" >> "$GITHUB_ENV"
           OUT="$RUNNER_TEMP/eval-out"
           npm i -g pnpm@10.33.0
           pnpm install --frozen-lockfile
           curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION" >/dev/null
           mkdir -p "$OUT"
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: evals-plan
+          path: ${{ runner.temp }}/plan
+
+      - name: Mark trial started
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.EVALS_DATABASE_URL }}
+        run: node apps/web/scripts/evals-ci.ts trial-started --run "$RUN_ID" --task "$TASK" --config "$CONFIG" --repeat "$REPEAT" --job-url "$JOB_URL"
+
       - name: Prepare working copy
         run: |
           sudo mkdir -p /srv/eval && sudo chown "$USER" /srv/eval
-          node evals/src/prepare.ts --task "$TASK" --config "$CONFIG" --workdir "$WORK" --out "$OUT"
+          node evals/src/prepare.ts --task "$TASK" --config-file "$CONFIG_FILE" --workdir "$WORK" --out "$OUT"
 
       - name: Sandbox (user agent, filtering proxy)
         env:
@@ -125,7 +151,7 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           AGENT_GH_TOKEN: ${{ github.token }}
-        run: node evals/src/run-agent.ts --task "$TASK" --config "$CONFIG" --workdir "$WORK" --out "$OUT" --claude /home/agent/.local/bin/claude
+        run: node evals/src/run-agent.ts --task "$TASK" --config-file "$CONFIG_FILE" --workdir "$WORK" --out "$OUT" --claude /home/agent/.local/bin/claude
 
       - name: Tests and checks
         id: grade
@@ -148,10 +174,18 @@ jobs:
         env:
           EVAL_SECRETS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
-          node evals/src/verdict.ts --run "$RUN_ID" --task "$TASK" --config "$CONFIG" --repeat "$REPEAT" --out "$OUT" \
-            --job-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          node evals/src/verdict.ts --run "$RUN_ID" --task "$TASK" --config-file "$CONFIG_FILE" --repeat "$REPEAT" --out "$OUT" --job-url "$JOB_URL"
           rm -rf "$OUT/judge-materials"
           node evals/src/store.ts --mask-only "$OUT"
+          node evals/src/record.ts --out "$OUT"
+
+      - name: Save trial to database
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.EVALS_DATABASE_URL }}
+        run: |
+          if [ ! -f "$OUT/record.json" ]; then echo "итога нет — попытку закроет шаг report"; exit 0; fi
+          node apps/web/scripts/evals-ci.ts save-trial --run "$RUN_ID" --record "$OUT/record.json" --job-url "$JOB_URL"
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -195,18 +229,23 @@ jobs:
         run: node evals/src/store.ts --artifacts artifacts --workflows-from origin/main --push
       - name: Build report
         run: |
-          jq --arg url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" 'map(. + {job_url: $url})' plan/expected.json > expected.json
+          jq --arg url "$RUN_URL" 'map(. + {job_url: $url})' plan/expected.json > expected.json
           node evals/src/report/report.ts --run "$RUN_ID" --expected expected.json --out "report/evals-$RUN_ID"
       - uses: actions/upload-artifact@v7
         with:
           name: evals-report-${{ needs.plan.outputs.run_id }}
           path: report
+      - name: Finish run in database
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.EVALS_DATABASE_URL }}
+        run: node apps/web/scripts/evals-ci.ts finish-run --run "$RUN_ID"
       - name: Summary
         run: |
           {
             echo "### Эвалы: прогон $RUN_ID"
             echo
-            echo "Страница — артефакт **evals-report-$RUN_ID**: скачать, распаковать, открыть index.html."
+            echo "Результаты — на странице /evals/runs/$RUN_ID сайта. Запасной вариант — артефакт **evals-report-$RUN_ID** (index.html)."
             echo "Локально: \`pnpm evals:report --run $RUN_ID --fetch\`."
             echo
             echo "| задача | конфиг | повтор | итог | скрытые тесты | P2P | J1–J4 | J5 | \$ | пометки |"

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { git } from '../../shell.ts';
+import { configFixture } from '../../spec/config.test-utils.ts';
 import type {
   JudgeAnswer,
   QuestionId,
@@ -229,16 +230,7 @@ function trialResult(spec: TrialSpec, task: TaskSpec): TrialResult {
     title: task.title,
     base_sha: task.baseSha,
     reference_sha: task.referenceSha,
-    config_snapshot: {
-      name: spec.config,
-      description: spec.config,
-      model: 'claude-opus-5-5',
-      effort: null,
-      agents_md_root: spec.config === 'bare' ? 'none' : 'main',
-      agents_md_packages: spec.config === 'bare' ? 'none' : 'base',
-      skills: spec.config === 'bare' ? 'none' : 'main',
-      allowed_tools: ['Read', 'Edit', 'Bash'],
-    },
+    config_snapshot: configFixture(spec.config === 'bare' ? 'bare' : 'current'),
     model: 'claude-opus-5-5',
     cli_version: '3.1.0',
     agent_status: 'done',

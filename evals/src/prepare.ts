@@ -3,10 +3,10 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { loadConfig } from './config.ts';
+import { layerPathProblem, loadConfigFile } from './config.ts';
 import { git, repoDir, shellQuote } from './shell.ts';
 import { loadTask } from './task.ts';
-import type { ConfigSnapshot } from './types.ts';
+import type { ConfigSnapshot, LayerFile } from './types.ts';
 
 export type Prepared = {
   readonly overlay: string;
@@ -67,7 +67,8 @@ export function applyLayer(options: {
   readonly repo: string;
   readonly mainRef: string;
 }): void {
-  const { workdir, config, repo, mainRef } = options;
+  const { workdir, repo, mainRef } = options;
+  const config = options.config.settings;
   const packageAgents = tracked(workdir, 'AGENTS.md').filter(
     (path) => path !== 'AGENTS.md',
   );
@@ -96,6 +97,24 @@ export function applyLayer(options: {
     for (const path of pathsAtRef(repo, mainRef, ['.claude/skills']))
       writeFromRef(repo, mainRef, path, workdir);
   }
+  for (const skill of config.skills_disabled)
+    rmSync(join(workdir, '.claude', 'skills', skill), {
+      recursive: true,
+      force: true,
+    });
+  for (const file of config.files) applyLayerFile(workdir, file);
+}
+
+function applyLayerFile(workdir: string, file: LayerFile): void {
+  const problem = layerPathProblem(file.path);
+  if (problem !== undefined) throw new Error(problem);
+  const target = join(workdir, file.path);
+  if (file.content === null) {
+    rmSync(target, { recursive: true, force: true });
+    return;
+  }
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, file.content);
 }
 
 export function prepareWorkdir(options: {
@@ -126,7 +145,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       task: { type: 'string' },
-      config: { type: 'string' },
+      'config-file': { type: 'string' },
       workdir: { type: 'string' },
       out: { type: 'string' },
       'main-ref': { type: 'string', default: 'HEAD' },
@@ -134,13 +153,13 @@ function main(): void {
   });
   if (
     values.task === undefined ||
-    values.config === undefined ||
+    values['config-file'] === undefined ||
     values.workdir === undefined
   ) {
-    throw new Error('нужны --task, --config, --workdir [--out]');
+    throw new Error('нужны --task, --config-file, --workdir [--out]');
   }
   const task = loadTask(values.task);
-  const config = loadConfig(values.config);
+  const config = loadConfigFile(values['config-file']);
   const prepared = prepareWorkdir({
     workdir: values.workdir,
     baseSha: task.baseSha,

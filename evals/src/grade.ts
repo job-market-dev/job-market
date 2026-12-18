@@ -13,6 +13,7 @@ import { isRecord, isStringArray, parseJson, readJsonFile } from './json.ts';
 import { defaultDatabaseUrl, runHiddenTests, runP2P } from './run-tests.ts';
 import { execLocal, git, repoDir, shellQuote, tail } from './shell.ts';
 import type { Exec } from './shell.ts';
+import { fileSnapshots, gitReader } from './snapshot.ts';
 import { loadTask } from './task.ts';
 import type { Task } from './task.ts';
 import type {
@@ -219,6 +220,17 @@ export function grade(options: {
   mkdirSync(out, { recursive: true });
   const { patch, files } = capturePatch(workdir);
   writeFileSync(join(out, 'patch.diff'), patch);
+  writeFileSync(
+    join(out, 'files.json'),
+    JSON.stringify(
+      fileSnapshots({
+        read: gitReader(workdir),
+        before: rootCommit(workdir),
+        after: '',
+        paths: files,
+      }),
+    ),
+  );
   const types = runScript(exec, workdir, 'check-types');
   const lint = runScript(exec, workdir, 'lint');
   const patterns = effectPatterns(exec, workdir, files);

@@ -1,0 +1,37 @@
+{
+  "name": "@job-market/agent-evals",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "check-types": "effect-tsgo tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "NODE_ENV=test node --env-file=.env.test --test 'src/**/spec/*.test.ts'"
+  },
+  "dependencies": {
+    "@job-market/database": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.5",
+    "effect": "4.1.4",
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@effect/sql-pg": "4.1.4",
+    "@effect/tsgo": "0.77.1",
+    "@job-market/oxfmt-config": "workspace:*",
+    "@job-market/oxlint-config": "workspace:*",
+    "@job-market/typescript-config": "workspace:*",
+    "@types/node": "24.19.2",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "oxlint-tsgolint": "7.0.2007",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { loadConfig } from '../config.ts';
 import { buildFlags, buildPrompt, summarizeTranscript } from '../run-agent.ts';
+import { configFixture } from './config.test-utils.ts';
 
 const transcript = (result: object) =>
   [
@@ -26,22 +26,42 @@ describe('run-agent', () => {
     const task = { issue: 83, instruction: 'Задача' };
     assert.equal(buildPrompt('{{issue}}: {{instruction}}', task), '83: Задача');
     assert.deepEqual(
-      buildFlags(loadConfig('current')).slice(0, 3),
-      buildFlags(loadConfig('bare')).slice(0, 3),
+      buildFlags(configFixture('current')).slice(0, 3),
+      buildFlags(configFixture('bare')).slice(0, 3),
     );
   });
 
   test('no effort in the config means no --effort flag', () => {
-    assert.ok(!buildFlags(loadConfig('current')).includes('--effort'));
+    assert.ok(!buildFlags(configFixture('current')).includes('--effort'));
     assert.ok(
-      buildFlags({ ...loadConfig('current'), effort: 'high' }).includes(
+      buildFlags(configFixture('current', { effort: 'high' })).includes(
         '--effort',
       ),
     );
   });
 
+  test('disallowed tools and the system prompt addition are passed only when set', () => {
+    const plain = buildFlags(configFixture('current'));
+    assert.ok(!plain.includes('--disallowedTools'));
+    assert.ok(!plain.includes('--append-system-prompt'));
+    const flags = buildFlags(
+      configFixture('current', {
+        disallowed_tools: ['WebFetch', 'Bash(rm:*)'],
+        append_system_prompt: 'Пиши кратко',
+      }),
+    );
+    assert.equal(
+      flags[flags.indexOf('--disallowedTools') + 1],
+      'WebFetch,Bash(rm:*)',
+    );
+    assert.equal(
+      flags[flags.indexOf('--append-system-prompt') + 1],
+      'Пиши кратко',
+    );
+  });
+
   test('allowedTools come from the config', () => {
-    const flags = buildFlags(loadConfig('current'));
+    const flags = buildFlags(configFixture('current'));
     const value = flags[flags.indexOf('--allowedTools') + 1] ?? '';
     assert.ok(value.includes('WebFetch'));
     assert.ok(value.includes('Bash(gh:*)'));

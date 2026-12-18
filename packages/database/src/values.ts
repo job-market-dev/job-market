@@ -88,3 +88,17 @@ export const VACANCY_LOCATION_RESOLUTIONS = [
 ] as const;
 export type VacancyLocationResolution =
   (typeof VACANCY_LOCATION_RESOLUTIONS)[number];
+
+export const EVAL_RUN_STATUSES = [
+  'queued',
+  'running',
+  'finished',
+  'failed',
+] as const;
+export type EvalRunStatus = (typeof EVAL_RUN_STATUSES)[number];
+
+export const EVAL_TRIAL_STATUSES = ['queued', 'running', 'done'] as const;
+export type EvalTrialStatus = (typeof EVAL_TRIAL_STATUSES)[number];
+
+export const EVAL_VERDICTS = ['passed', 'failed', 'error'] as const;
+export type EvalVerdict = (typeof EVAL_VERDICTS)[number];

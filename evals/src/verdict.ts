@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { loadConfig } from './config.ts';
+import { loadConfigFile } from './config.ts';
 import type { Grade } from './grade.ts';
 import { hasKeys, readJsonFile } from './json.ts';
 import type { AgentSummary } from './run-agent.ts';
@@ -94,23 +94,26 @@ function main(): void {
     options: {
       run: { type: 'string' },
       task: { type: 'string' },
-      config: { type: 'string' },
+      'config-file': { type: 'string' },
       repeat: { type: 'string' },
       out: { type: 'string' },
       'job-url': { type: 'string' },
     },
   });
-  const { run, task: taskId, config: configName, repeat, out } = values;
+  const { run, task: taskId, repeat, out } = values;
+  const configFile = values['config-file'];
   if (
     run === undefined ||
     taskId === undefined ||
-    configName === undefined ||
+    configFile === undefined ||
     repeat === undefined ||
     out === undefined
   ) {
-    throw new Error('нужны --run, --task, --config, --repeat, --out');
+    throw new Error('нужны --run, --task, --config-file, --repeat, --out');
   }
   const task = loadTask(taskId);
+  const config = loadConfigFile(configFile);
+  const configName = config.name;
   const agent = readJsonFile(join(out, 'agent.json'), isAgentSummary) ?? {
     agent_status: 'error',
     agent_reason: 'агент не запустился: шаг упал до него',
@@ -143,7 +146,7 @@ function main(): void {
     title: task.title,
     base_sha: task.baseSha,
     reference_sha: task.referenceSha,
-    config_snapshot: loadConfig(configName),
+    config_snapshot: config,
     ...agent,
     hidden_tests: grade?.hidden_tests ?? null,
     p2p: grade?.p2p ?? null,
