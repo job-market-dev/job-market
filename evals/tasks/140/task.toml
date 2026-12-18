@@ -1,0 +1,50 @@
+id = "140"
+issue = 137
+title = "Разбор вакансий: навыки, изменения и закрытие"
+base_sha = "37349374df181f5c54b457f31c5c830528428d82"
+reference_sha = "b85d3aab72ead5cb9652e266a8e5e20613389ada"
+timeout_minutes = 120
+hidden_tests = [
+  "packages/boards/src/eval-hidden-board-reparse.test.ts",
+]
+p2p = [
+  "apps/web/src/app/vacancies/spec/vacancy-filters-url.test.ts",
+  "apps/web/src/app/vacancies/spec/vacancy-format.test.ts",
+  "evals/src/report/spec/aggregate.test.ts",
+  "evals/src/report/spec/report.test.ts",
+  "evals/src/spec/config.test.ts",
+  "evals/src/spec/grade.test.ts",
+  "evals/src/spec/judge.test.ts",
+  "evals/src/spec/plan.test.ts",
+  "evals/src/spec/prepare.test.ts",
+  "evals/src/spec/run-agent.test.ts",
+  "evals/src/spec/run-tests.test.ts",
+  "evals/src/spec/store.test.ts",
+  "evals/src/spec/task.test.ts",
+  "evals/src/spec/validate.test.ts",
+  "evals/src/spec/verdict.test.ts",
+  "packages/boards/src/board/spec/boards.test.ts",
+  "packages/boards/src/parser/spec/extractor.test.ts",
+  "packages/geo/scripts/spec/countries-module.test.ts",
+  "packages/geo/scripts/spec/download.test.ts",
+  "packages/geo/scripts/spec/geo-data.test.ts",
+  "packages/geo/scripts/spec/geonames.test.ts",
+  "packages/geo/scripts/spec/manual-data.test.ts",
+  "packages/geo/scripts/spec/manual.test.ts",
+  "packages/geo/scripts/spec/sql.test.ts",
+  "packages/geo/src/spec/format.test.ts",
+  "packages/geo/src/spec/hierarchy.test.ts",
+  "packages/geo/src/spec/normalize.test.ts",
+  "packages/geo/src/spec/place.test.ts",
+  "packages/geo/src/spec/resolve.test.ts",
+  "packages/geo/src/spec/search.test.ts",
+  "packages/vacancies/src/currency-rate/spec/currency-rate-fetcher.test.ts",
+  "packages/vacancies/src/currency-rate/spec/currency-rates.test.ts",
+  "packages/vacancies/src/vacancy/spec/fingerprint.test.ts",
+  "packages/vacancies/src/vacancy/spec/normalize-salary.test.ts",
+  "packages/vacancies/src/vacancy/spec/occupations.test.ts",
+  "packages/vacancies/src/vacancy/spec/salary-month-usd.test.ts",
+  "scripts/docs/spec/feature-review.test.ts",
+  "scripts/docs/spec/reach.test.ts",
+  "scripts/docs/spec/structure.test.ts",
+]
