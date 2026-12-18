@@ -4,6 +4,7 @@ import { asc, desc, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import type { SearchQuery, SearchScope, SearchSort } from '../types.ts';
+import { searchTerms } from './search-terms.ts';
 
 const SEARCH_QUERY_MAX_LENGTH = 200;
 
@@ -12,7 +13,7 @@ export function searchTsqueryOf(
 ): SQL | undefined {
   const q = search?.q.trim().slice(0, SEARCH_QUERY_MAX_LENGTH) ?? '';
   if (q === '') return undefined;
-  return sql`websearch_to_tsquery('russian'::regconfig, ${q})`;
+  return sql`websearch_to_tsquery('russian'::regconfig, ${searchTerms(q, 'query')})`;
 }
 
 function titleMatchOf(tsquery: SQL): SQL {
@@ -45,20 +46,23 @@ export const matchedWords = Effect.fn('matchedWords')(function* (
   words: readonly string[],
   tsquery: SQL,
 ) {
-  if (words.length === 0) return new Set<string>();
+  const wordTerms = words.flatMap((word) =>
+    searchTerms(word, 'text')
+      .split(' ')
+      .filter((term) => term !== '')
+      .map((term) => sql`(${word}::text, ${term}::text)`),
+  );
+  if (wordTerms.length === 0) return new Set<string>();
   const db = yield* Db;
   const positive = sql`querytree(${tsquery})`;
-  const wordLexemes = sql`plainto_tsquery('russian'::regconfig, word)`;
+  const termLexemes = sql`plainto_tsquery('russian'::regconfig, term)`;
   const rows = yield* db
-    .select({ word: sql<string>`word` })
+    .selectDistinct({ word: sql<string>`word` })
     .from(
-      sql`unnest(array[${sql.join(
-        words.map((word) => sql`${word}`),
-        sql`, `,
-      )}]::text[]) as word`,
+      sql`(values ${sql.join(wordTerms, sql`, `)}) as word_terms (word, term)`,
     )
     .where(
-      sql`${positive} <> 'T' and numnode(${wordLexemes}) > 0 and ${positive}::tsquery @> ${wordLexemes}`,
+      sql`${positive} <> 'T' and numnode(${termLexemes}) > 0 and ${positive}::tsquery @> ${termLexemes}`,
     );
   return new Set(rows.map(({ word }) => word));
 });

@@ -322,4 +322,91 @@ describe('Vacancies.list: поиск', () => {
       }).pipe(Effect.provide(testVacancies)),
     );
   });
+
+  test('С15. C++ не путается с C', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const cppId = yield* saveVacancy('Senior C++ Engineer');
+        const cId = yield* saveVacancy('C Developer');
+        const csharpId = yield* saveVacancy('C# Developer');
+
+        const cpp = yield* search('c++');
+
+        assert.deepEqual(
+          cpp.vacancies.map(({ id, titleParts }) => ({ id, titleParts })),
+          [
+            {
+              id: cppId,
+              titleParts: [
+                { text: 'Senior ', match: false },
+                { text: 'C++', match: true },
+                { text: ' Engineer', match: false },
+              ],
+            },
+          ],
+        );
+        assert.deepEqual(yield* searchedIds('c#'), [csharpId]);
+        assert.deepEqual(
+          (yield* searchedIds('developer -c++')).toSorted(),
+          [cId, csharpId].toSorted(),
+        );
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С16. React.js находится по `react`', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const reactId = yield* saveVacancy('Frontend (React.js)');
+        const highlighted = {
+          id: reactId,
+          titleParts: [
+            { text: 'Frontend (', match: false },
+            { text: 'React.js', match: true },
+            { text: ')', match: false },
+          ],
+        };
+
+        const react = yield* search('react');
+        const reactJs = yield* search('react.js');
+
+        assert.deepEqual(
+          react.vacancies.map(({ id, titleParts }) => ({ id, titleParts })),
+          [highlighted],
+        );
+        assert.deepEqual(
+          reactJs.vacancies.map(({ id, titleParts }) => ({ id, titleParts })),
+          [highlighted],
+        );
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С17. Слова через косую черту находятся по частям', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const sqlId = yield* saveVacancy('Oracle PL/SQL Developer');
+        const devopsId = yield* saveVacancy('DevOps (CI/CD)');
+
+        assert.deepEqual(yield* searchedIds('sql'), [sqlId]);
+        assert.deepEqual(yield* searchedIds('ci'), [devopsId]);
+        assert.deepEqual(yield* searchedIds('ci/cd'), [devopsId]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С18. .NET не путается со словом net', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const dotnetId = yield* saveVacancy('.NET Developer');
+        yield* saveVacancy(
+          'Sales Manager',
+          '2026-12-01T10:00:00Z',
+          'We pay a competitive net salary.',
+        );
+
+        assert.deepEqual(yield* searchedIds('.net'), [dotnetId]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
 });

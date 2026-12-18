@@ -64,6 +64,7 @@ describe('Fetcher.run', () => {
         lockToLink: () => Effect.die('not used'),
         link: () => Effect.die('not used'),
         markFailed: () => Effect.die('not used'),
+        loadParsed: () => Effect.die('not used'),
       }),
     );
     const vacancies = Layer.succeed(
@@ -81,6 +82,7 @@ describe('Fetcher.run', () => {
           Effect.sync(() => {
             calls.push(`reopen ${vacancyIds.join()}`);
           }),
+        reindexSearch: () => Effect.die('not used'),
       }),
     );
     const { queue, sent } = recordingQueue();

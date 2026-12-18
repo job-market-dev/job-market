@@ -1,8 +1,9 @@
 import type { TitlePart } from '../types.ts';
 
-const WORD = /[\p{L}\p{N}]+/gu;
+const WORD =
+  /(?:(?<![\p{L}\p{N}.])\.)?[\p{L}\p{N}]+(?:[./][\p{L}\p{N}]+)*(?:(?<=\p{L})(?:\++|#)(?![\p{L}\p{N}]))?/gu;
 
-const WORD_SEPARATED = /([\p{L}\p{N}]+)/u;
+const WORD_SEPARATED = new RegExp(`(${WORD.source})`, 'u');
 
 export function titleWordsOf(title: string): readonly string[] {
   return title.match(WORD) ?? [];

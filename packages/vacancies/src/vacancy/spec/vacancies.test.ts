@@ -130,6 +130,42 @@ describe('Vacancies.save', () => {
   });
 });
 
+describe('Vacancies.reindexSearch', () => {
+  test('rebuilds the search vector from the stored fields, skills and the passed source description like save', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const db = yield* Db;
+        const vacancyService = yield* Vacancies;
+        const vacancyId = yield* vacancyService.save(newVacancy, null);
+        yield* db
+          .update(vacancies)
+          .set({ searchVector: sql`to_tsvector('simple'::regconfig, '')` })
+          .where(eq(vacancies.id, vacancyId));
+
+        yield* vacancyService.reindexSearch(
+          vacancyId,
+          'We write C++ every day.',
+        );
+
+        const matches = yield* Effect.forEach(
+          [
+            'platform:A',
+            'quokkasoft:B',
+            'terraform:B',
+            'observability:C',
+            'sabbatical:C',
+            'cplusplus:D',
+            'kubernetes',
+          ],
+          (query) => matchesWeighted(vacancyId, query),
+          { concurrency: 1 },
+        );
+        assert.deepEqual(matches, [true, true, true, true, true, true, false]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+});
+
 describe('Vacancies.list', () => {
   test('С1. Только живые вакансии', async () => {
     await runInRolledBackTransaction(

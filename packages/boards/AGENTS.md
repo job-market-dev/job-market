@@ -4,7 +4,7 @@
 
 ## Границы
 
-- **Наружу видны только `Scheduler`, `Parser` и тег `Queue`.** `Boards`, `Fetcher`, `ProviderVacancies`, `Extractor` внутренние, их слои ставят `layer` публичных сервисов.
+- **Наружу видны только `Scheduler`, `Parser`, `SearchReindex` и тег `Queue`.** `Boards`, `Fetcher`, `ProviderVacancies`, `Extractor` внутренние, их слои ставят `layer` публичных сервисов.
 - **Модель зовёт только `Extractor`;** `@effect/ai-anthropic` разрешён только этому пакету.
 - **Очереди в пакете нет — только тег `Queue`,** реализацию даёт `apps/web`.
 - **`vacancies` и места пакет не пишет сам** — только через `Vacancies` из `@job-market/vacancies`.
