@@ -78,7 +78,7 @@ sequenceDiagram
 
 | Таблица | Как | Зачем |
 | --- | --- | --- |
-| [`api_boards.boards`](../database.md#api_boardsboards) | читает, пишет | Какие доски пора опросить; сдвиг `next_run_at` на `interval_minutes`. |
+| [`api_boards.boards`](../database.md#api_boardsboards) | читает, пишет | Какие доски пора опросить; сдвиг `next_run_at` на `interval_minutes`. Доски и их компании в `companies` заводят миграции данных в `packages/database/migrations`: Airbnb и Ramp с интервалом сутки, доски из списков hypercareercompanies и hellonewjob — 6 часов, у каждой своя компания. |
 | [`api_boards.provider_vacancies`](../database.md#api_boardsprovider_vacancies) | пишет | Вакансии доски как есть: поля провайдера, весь ответ в `raw`, `content_hash`; изменённая строка снова `pending`, пропавшая — с `closed_at`. |
 | [`vacancies`](../database.md#vacancies) | пишет | `closed_at` и `closed_reason = gone` у вакансии пропавшей строки; у вернувшейся снимаются. |
 
