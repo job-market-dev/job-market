@@ -17,6 +17,7 @@ import {
   searchVectorTextOf,
   updateProviderVacancy,
   vacancyMatchesSearch,
+  vacancyUpdatedAtOf,
 } from '../../spec/provider-vacancy.test-utils.ts';
 import { SearchReindex } from '../search-reindex.ts';
 
@@ -87,13 +88,18 @@ describe('SearchReindex.run', () => {
           concurrency: 1,
         });
 
+        const updatedAtBefore = yield* vacancyUpdatedAtOf(doneId);
+
         const first = yield* reindex.run();
         const afterFirst = yield* searchVectorTextOf(doneId);
+        const updatedAtAfterFirst = yield* vacancyUpdatedAtOf(doneId);
         const second = yield* reindex.run();
 
         assert.deepEqual(first, { vacancies: 1 });
         assert.deepEqual(second, { vacancies: 1 });
         assert.equal(yield* searchVectorTextOf(doneId), afterFirst);
+        assert.deepEqual(updatedAtAfterFirst, updatedAtBefore);
+        assert.deepEqual(yield* vacancyUpdatedAtOf(doneId), updatedAtBefore);
         assert.equal(yield* vacancyMatchesSearch(doneId, 'cplusplus'), true);
         assert.equal(yield* vacancyMatchesSearch(doneId, 'terraform'), true);
         assert.equal(yield* vacancyMatchesSearch(doneId, 'done'), true);

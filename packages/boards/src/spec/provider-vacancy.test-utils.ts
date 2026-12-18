@@ -294,6 +294,18 @@ export const clearSearchVector = Effect.fn('clearSearchVector')(function* (
     .where(eq(vacancies.id, vacancyId));
 });
 
+export const vacancyUpdatedAtOf = Effect.fn('vacancyUpdatedAtOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  const [vacancy] = yield* db
+    .select({ updatedAt: vacancies.updatedAt })
+    .from(vacancies)
+    .where(eq(vacancies.id, vacancyId));
+  assert.ok(vacancy !== undefined);
+  return vacancy.updatedAt;
+});
+
 export const searchVectorTextOf = Effect.fn('searchVectorTextOf')(function* (
   vacancyId: string,
 ) {

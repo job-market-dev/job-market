@@ -12,6 +12,7 @@ const saveVacancy = Effect.fn('saveVacancy')(function* (
   title: string,
   postedAt: string = '2026-12-01T10:00:00Z',
   sourceDescription: string = newVacancy.sourceDescription,
+  skills: readonly string[] = newVacancy.fields.skills.map(({ raw }) => raw),
 ) {
   const vacancyService = yield* Vacancies;
   return yield* vacancyService.save(
@@ -19,7 +20,11 @@ const saveVacancy = Effect.fn('saveVacancy')(function* (
       ...newVacancy,
       postedAt: new Date(postedAt),
       sourceDescription,
-      fields: { ...newVacancy.fields, title },
+      fields: {
+        ...newVacancy.fields,
+        title,
+        skills: skills.map((raw) => ({ raw, required: true })),
+      },
     },
     null,
   );
@@ -98,8 +103,30 @@ describe('Vacancies.list: поиск', () => {
           '2026-12-05T10:00:00Z',
           'We stream events through Kafka. Kafka is everywhere: Kafka, Kafka, Kafka.',
         );
+        const inSkillsId = yield* saveVacancy(
+          'Data Engineer',
+          '2026-12-05T10:00:00Z',
+          'We stream events through Kafka, Flink and Spark.',
+          [
+            'Kafka',
+            'Flink',
+            'Spark',
+            'Kafka Streams',
+            'Flink SQL',
+            'Spark SQL',
+          ],
+        );
 
-        assert.deepEqual(yield* searchedIds('kafka'), [inTitleId, inTextId]);
+        assert.deepEqual(yield* searchedIds('kafka'), [
+          inTitleId,
+          inSkillsId,
+          inTextId,
+        ]);
+        assert.deepEqual(yield* searchedIds('kafka or flink or spark'), [
+          inTitleId,
+          inSkillsId,
+          inTextId,
+        ]);
       }).pipe(Effect.provide(testVacancies)),
     );
   });

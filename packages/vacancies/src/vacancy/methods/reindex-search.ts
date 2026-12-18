@@ -40,6 +40,7 @@ export const reindexSearch = Effect.gen(function* () {
           skills: skills.map(({ raw }) => raw),
           sourceDescription,
         }),
+        updatedAt: vacancies.updatedAt,
       })
       .where(eq(vacancies.id, vacancyId));
   });
