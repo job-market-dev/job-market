@@ -24,6 +24,11 @@ export type ProviderVacancyToParse = Pick<
   readonly companyName: string;
 };
 
+export type ParsedProviderVacancy = {
+  readonly vacancyId: string;
+  readonly content: string;
+};
+
 type PendingProviderVacancy = {
   readonly id: string;
   readonly contentHash: string;

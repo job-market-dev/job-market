@@ -19,4 +19,5 @@
 - **«Откуда угодно» — не строка `vacancy_locations`, а `is_remote_from_anywhere = true`:** `CHECK` таблицы мест не даёт записать его ни распознанным, ни нераспознанным.
 - **`Vacancies.save` с `vacancyId` пишет поверх той же вакансии только столбцы из `newVacancyOf`:** добавишь туда `closed_at`, `duplicate_of_id` или `created_at` — переразбор их затрёт.
 - **`close` не трогает уже закрытую вакансию, `reopen` открывает только закрытую с `closed_reason = gone`:** закрытие по другой причине (`manual`, `expired`) опрос не отменяет.
+- **Текст `search_vector`, запрос и слова названий для подсветки проходят один `searchTerms`:** запрос без него не найдёт `cplusplus` в индексе. Поменял правила `searchTerms` или состав `search_vector` — старые вакансии ищутся по старым, пока не запустить `search:reindex` (`apps/web`).
 - **`search_vector` не читай `select()` без списка столбцов:** драйвер не разбирает бинарный `tsvector` (`PgTypesCodecError`).

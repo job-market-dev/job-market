@@ -13,7 +13,7 @@
 | [Опрос доски](features/board-fetch.md) | Vercel Queues, на каждое сообщение `poll-board` | Забирает вакансии одной доски в `provider_vacancies`, новые кладёт в очередь разбора, итог пишет в историю `board_polls` и ставит следующий опрос. |
 | [Разбор вакансий моделью](features/vacancy-parsing.md) | Vercel Queues, на каждую новую строку `provider_vacancies` | Превращает строку `provider_vacancies` в вакансию `vacancies`. |
 | [Курсы валют](features/currency-rates.md) | Vercel Cron, раз в день | Загружает курсы валют к доллару в `currency_rates`. |
-| [Список вакансий](features/vacancy-list.md) | пользователь, страница `/vacancies` | Показывает живые вакансии с полями модели, новые сверху. |
+| [Поиск вакансий](features/vacancy-list.md) | пользователь, страница `/vacancies` | Показывает живые вакансии с полями модели: без запроса новые сверху, со строкой поиска — подходящие по релевантности с подсветкой в названии. |
 | [Гео-справочник](features/geo-directory.md) | пользователь, страницы `/geo` | Показывает страны, регионы найма, города и поиск места. |
 | [Запуск агента доски](features/board-agent.md) | Vercel Cron | Будит workflow агента доски задач в GitHub. |
 | [Исправление PR агентом](features/pr-fix-agent.md) | GitHub Actions, упавшая проверка на PR из ветки `claude/` | Агент правит PR до зелёных проверок, не больше 5 раундов. |

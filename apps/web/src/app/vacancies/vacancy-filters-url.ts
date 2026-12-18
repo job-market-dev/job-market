@@ -13,6 +13,7 @@ import {
   parseAsInteger,
   parseAsStringLiteral,
 } from 'nuqs/server';
+import type { LoaderInput, Nullable, inferParserType } from 'nuqs/server';
 
 import {
   ANYWHERE_LABELS,
@@ -20,6 +21,8 @@ import {
   EXTRA_LABELS,
   GRADE_LABELS,
   POSTED_LABELS,
+  SEARCH_SCOPE_LABELS,
+  SEARCH_SORT_LABELS,
   WORKPLACE_LABELS,
   WORK_HOURS_LABELS,
 } from './vacancy-labels.ts';
@@ -174,14 +177,84 @@ const filterParsers = {
   extra: many(Vacancies.EXTRA_FLAGS),
 } satisfies Record<FilterParam, unknown>;
 
+const searchText = createParser({
+  parse: (value) => value.trim(),
+  serialize: (value) => value.trim(),
+  eq: (left, right) => left.trim() === right.trim(),
+}).withDefault('');
+
+export const FILTERS_RESET: { readonly [Param in FilterParam]: null } = {
+  grade: null,
+  workplace: null,
+  anywhere: null,
+  hours: null,
+  contract: null,
+  company: null,
+  posted: null,
+  extra: null,
+};
+
 export const searchParsers = {
   ...filterParsers,
+  q: searchText,
+  in: parseAsStringLiteral(Vacancies.SEARCH_SCOPES).withDefault('all'),
+  sort: parseAsStringLiteral(Vacancies.SEARCH_SORTS),
   page: parseAsInteger.withDefault(1),
 };
 
-export const loadVacancySearch = createLoader(searchParsers);
+type SearchParams = inferParserType<typeof searchParsers>;
 
-export const serializeSearch = createSerializer(searchParsers);
+export type VacancySearchParams = Omit<SearchParams, 'sort'> & {
+  readonly sort: Vacancies.SearchSort;
+};
+
+const loadSearchParams = createLoader(searchParsers);
+
+const serializeSearchParams = createSerializer(searchParsers);
+
+function withSort(params: SearchParams): VacancySearchParams {
+  const relevance = params.q !== '' && params.sort !== 'new';
+  return { ...params, sort: relevance ? 'relevance' : 'new' };
+}
+
+async function loadLater(
+  input: Promise<LoaderInput>,
+): Promise<VacancySearchParams> {
+  return withSort(await loadSearchParams(input));
+}
+
+export function loadVacancySearch(input: LoaderInput): VacancySearchParams;
+export function loadVacancySearch(
+  input: Promise<LoaderInput>,
+): Promise<VacancySearchParams>;
+export function loadVacancySearch(
+  input: LoaderInput | Promise<LoaderInput>,
+): VacancySearchParams | Promise<VacancySearchParams> {
+  if (input instanceof Promise) return loadLater(input);
+  return withSort(loadSearchParams(input));
+}
+
+export function serializeSearch(
+  values: Partial<Nullable<SearchParams>>,
+): string {
+  const searched = (values.q?.trim() ?? '') !== '';
+  return serializeSearchParams({
+    ...values,
+    sort: searched && values.sort === 'new' ? 'new' : null,
+  });
+}
+
+export const SEARCH_SCOPE_OPTIONS = optionsOf(
+  Vacancies.SEARCH_SCOPES,
+  SEARCH_SCOPE_LABELS,
+);
+
+export function searchSortOptionsOf(
+  q: string,
+): readonly FilterOption<Vacancies.SearchSort>[] {
+  const sorts = optionsOf(Vacancies.SEARCH_SORTS, SEARCH_SORT_LABELS);
+  return q === '' ? sorts.filter(({ value }) => value !== 'relevance') : sorts;
+}
 
 export function filterPillsOf(
   filters: Vacancies.VacancyFilters,

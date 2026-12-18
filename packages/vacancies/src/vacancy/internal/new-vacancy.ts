@@ -6,31 +6,54 @@ import type { NewVacancy } from '../types.ts';
 import { vacancyFingerprint } from './fingerprint.ts';
 import type { LocatedPlaces } from './places.ts';
 import type { SalaryMonthUsd } from './salary.ts';
+import { searchTerms } from './search-terms.ts';
 
 type SearchWeight = 'A' | 'B' | 'C' | 'D';
 
+export type SearchedVacancy = Pick<
+  NewVacancy['fields'],
+  | 'title'
+  | 'company'
+  | 'summary'
+  | 'responsibilities'
+  | 'requirements'
+  | 'benefits'
+> & {
+  readonly skills: readonly string[];
+  readonly sourceDescription: string;
+};
+
 function weightedText(text: string, weight: SearchWeight): SQL {
-  return sql`setweight(to_tsvector('russian'::regconfig, ${text}::text) || to_tsvector('english'::regconfig, ${text}::text), ${sql.raw(`'${weight}'`)})`;
+  const terms = searchTerms(text, 'text');
+  return sql`setweight(to_tsvector('russian'::regconfig, ${terms}::text) || to_tsvector('english'::regconfig, ${terms}::text), ${sql.raw(`'${weight}'`)})`;
 }
 
-export function searchVectorOf(newVacancy: NewVacancy): SQL {
-  const { fields } = newVacancy;
+export function searchVectorOf(searched: SearchedVacancy): SQL {
   const described = [
-    fields.summary,
-    ...fields.responsibilities,
-    ...fields.requirements,
-    ...fields.benefits,
+    searched.summary,
+    ...searched.responsibilities,
+    ...searched.requirements,
+    ...searched.benefits,
   ].join('\n');
   return sql.join(
     [
-      weightedText(fields.title, 'A'),
-      weightedText(fields.company ?? '', 'B'),
-      weightedText(fields.skills.map((skill) => skill.raw).join('\n'), 'B'),
+      weightedText(searched.title, 'A'),
+      weightedText(searched.company ?? '', 'B'),
+      weightedText(searched.skills.join('\n'), 'B'),
       weightedText(described, 'C'),
-      weightedText(newVacancy.sourceDescription, 'D'),
+      weightedText(searched.sourceDescription, 'D'),
     ],
     sql` || `,
   );
+}
+
+export function searchedVacancyOf(newVacancy: NewVacancy): SearchedVacancy {
+  const { fields } = newVacancy;
+  return {
+    ...fields,
+    skills: fields.skills.map((skill) => skill.raw),
+    sourceDescription: newVacancy.sourceDescription,
+  };
 }
 
 export function newVacancyOf(

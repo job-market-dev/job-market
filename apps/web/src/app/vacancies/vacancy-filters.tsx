@@ -4,17 +4,24 @@ import type { Vacancies } from '@job-market/vacancies/client';
 import {
   Button,
   Checkbox,
+  Code,
   Group,
   Pill,
   Radio,
+  SegmentedControl,
+  Select,
   Stack,
   Text,
+  TextInput,
 } from '@mantine/core';
 import { useQueryStates } from 'nuqs';
-import { useCallback, useMemo, useTransition } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useMemo, useState, useTransition } from 'react';
+import type { ChangeEvent, ReactNode, SubmitEvent } from 'react';
 
 import {
+  SEARCH_SCOPE_OPTIONS,
+  FILTERS_RESET,
+  searchSortOptionsOf,
   countedOptionsOf,
   filterPillsOf,
   searchParsers,
@@ -32,20 +39,29 @@ type FilterEntry = ReturnType<typeof vacancyFiltersOf>[number];
 
 type FacetsProps = Readonly<{ facets: Vacancies.VacancyFacets | undefined }>;
 
-function useSetFilter(): (
-  param: FilterParam | null,
-  values?: readonly string[],
-) => void {
+function useSetSearch(): ReturnType<
+  typeof useQueryStates<typeof searchParsers>
+>[1] {
   const [, startTransition] = useTransition();
   const [, setSearch] = useQueryStates(searchParsers, {
     shallow: false,
     history: 'push',
     startTransition,
   });
+  return setSearch;
+}
+
+function useSetFilter(): (
+  param: FilterParam | null,
+  values?: readonly string[],
+) => void {
+  const setSearch = useSetSearch();
   return useCallback(
     (param, values = []) => {
       void setSearch(
-        param === null ? null : { [param]: [...values], page: null },
+        param === null
+          ? { ...FILTERS_RESET, page: null }
+          : { [param]: [...values], page: null },
       );
     },
     [setSearch],
@@ -210,5 +226,89 @@ export function FilterPills({
         Сбросить всё
       </Button>
     </Group>
+  );
+}
+
+type VacancySearchProps = Readonly<{
+  q: string;
+  scope: Vacancies.SearchScope;
+  sort: Vacancies.SearchSort;
+}>;
+
+export function VacancySearch({
+  q,
+  scope,
+  sort,
+}: VacancySearchProps): ReactNode {
+  const [text, setText] = useState(q);
+  const setSearch = useSetSearch();
+  const change = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setText(event.currentTarget.value);
+  }, []);
+  const submit = useCallback(
+    (event: SubmitEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      void setSearch({
+        q: text,
+        page: null,
+        ...(text.trim() === '' ? { sort: null } : {}),
+      });
+    },
+    [setSearch, text],
+  );
+  const selectScope = useCallback(
+    (value: string) => {
+      void setSearch({ in: value === 'title' ? 'title' : null, page: null });
+    },
+    [setSearch],
+  );
+  const selectSort = useCallback(
+    (value: string | null) => {
+      void setSearch({
+        sort: q !== '' && value === 'new' ? 'new' : null,
+        page: null,
+      });
+    },
+    [setSearch, q],
+  );
+  return (
+    <form onSubmit={submit}>
+      <Stack gap="xs">
+        <Group gap="sm" wrap="nowrap">
+          <TextInput
+            flex={1}
+            size="md"
+            type="search"
+            aria-label="Поиск вакансий"
+            placeholder="Например, kafka или frontend developer"
+            value={text}
+            onChange={change}
+          />
+          <Button type="submit" size="md">
+            Найти
+          </Button>
+        </Group>
+        <Text size="xs" c="dimmed">
+          Слова через пробел — все сразу, <Code>react or vue</Code> — любое из
+          них, <Code>python -django</Code> — без слова,{' '}
+          <Code>&quot;data engineer&quot;</Code> — точная фраза.
+        </Text>
+        <Group gap="sm">
+          <SegmentedControl
+            aria-label="Где искать"
+            data={SEARCH_SCOPE_OPTIONS}
+            value={scope}
+            onChange={selectScope}
+          />
+          <Select
+            aria-label="Сортировка"
+            data={searchSortOptionsOf(q)}
+            value={sort}
+            allowDeselect={false}
+            onChange={selectSort}
+          />
+        </Group>
+      </Stack>
+    </form>
   );
 }

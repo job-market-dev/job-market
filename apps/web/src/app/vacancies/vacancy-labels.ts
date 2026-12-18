@@ -65,3 +65,17 @@ export const POSTED_LABELS: Readonly<Record<Vacancies.PostedPeriod, string>> = {
   '7d': 'За неделю',
   '30d': 'За месяц',
 };
+
+export const SEARCH_SCOPE_LABELS: Readonly<
+  Record<Vacancies.SearchScope, string>
+> = {
+  all: 'Везде',
+  title: 'В названии',
+};
+
+export const SEARCH_SORT_LABELS: Readonly<
+  Record<Vacancies.SearchSort, string>
+> = {
+  relevance: 'По релевантности',
+  new: 'Сначала новые',
+};

@@ -16,7 +16,8 @@
     "test": "node --test 'src/**/spec/*.test.ts'",
     "db:up": "docker compose -f ../../compose.yaml up -d --wait postgres",
     "db:migrate": "node scripts/migrate.ts",
-    "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts"
+    "db:migrate:test": "NODE_ENV=test node scripts/migrate.ts",
+    "search:reindex": "node scripts/search-reindex.ts"
   },
   "dependencies": {
     "@job-market/boards": "workspace:*",

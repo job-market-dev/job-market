@@ -16,6 +16,10 @@ export type {
   NewVacancy,
   OccupationLeaf,
   PostedPeriod,
+  SearchQuery,
+  SearchScope,
+  SearchSort,
+  TitlePart,
   VacancyFacets,
   VacancyFilters,
 } from './vacancy/types.ts';
@@ -24,6 +28,8 @@ export {
   EXTRA_FLAGS,
   GRADES,
   POSTED_PERIODS,
+  SEARCH_SCOPES,
+  SEARCH_SORTS,
   VACANCY_PAGE_SIZE,
 } from './vacancy/constants.ts';
 export { blankToNull, normalizeSalary } from './vacancy/functions.ts';

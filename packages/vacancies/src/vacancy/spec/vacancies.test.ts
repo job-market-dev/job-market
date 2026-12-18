@@ -9,18 +9,7 @@ import { TestClock } from 'effect/testing';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import type { VacancyFilters } from '../types.ts';
 import { Vacancies } from '../vacancies.ts';
-import { newVacancy, testVacancies } from './vacancy.test-utils.ts';
-
-const noFilters: VacancyFilters = {
-  grade: [],
-  workplace: [],
-  anywhere: [],
-  hours: [],
-  contract: [],
-  company: [],
-  posted: [],
-  extra: [],
-};
+import { newVacancy, noFilters, testVacancies } from './vacancy.test-utils.ts';
 
 const saveWithFields = Effect.fn('saveWithFields')(function* (
   fields: Partial<(typeof newVacancy)['fields']>,
@@ -136,6 +125,42 @@ describe('Vacancies.save', () => {
           true,
           false,
         ]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+});
+
+describe('Vacancies.reindexSearch', () => {
+  test('rebuilds the search vector from the stored fields, skills and the passed source description like save', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const db = yield* Db;
+        const vacancyService = yield* Vacancies;
+        const vacancyId = yield* vacancyService.save(newVacancy, null);
+        yield* db
+          .update(vacancies)
+          .set({ searchVector: sql`to_tsvector('simple'::regconfig, '')` })
+          .where(eq(vacancies.id, vacancyId));
+
+        yield* vacancyService.reindexSearch(
+          vacancyId,
+          'We write C++ every day.',
+        );
+
+        const matches = yield* Effect.forEach(
+          [
+            'platform:A',
+            'quokkasoft:B',
+            'terraform:B',
+            'observability:C',
+            'sabbatical:C',
+            'cplusplus:D',
+            'kubernetes',
+          ],
+          (query) => matchesWeighted(vacancyId, query),
+          { concurrency: 1 },
+        );
+        assert.deepEqual(matches, [true, true, true, true, true, true, false]);
       }).pipe(Effect.provide(testVacancies)),
     );
   });

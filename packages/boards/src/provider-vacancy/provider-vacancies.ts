@@ -3,6 +3,7 @@ import { Context, Effect, Layer } from 'effect';
 
 import { closeMissing } from './methods/close-missing.ts';
 import { link } from './methods/link.ts';
+import { loadParsed } from './methods/load-parsed.ts';
 import { load } from './methods/load.ts';
 import { lockToLink } from './methods/lock-to-link.ts';
 import { markFailed } from './methods/mark-failed.ts';
@@ -19,6 +20,7 @@ export class ProviderVacancies extends Context.Service<ProviderVacancies>()(
         lockToLink: yield* lockToLink,
         link: yield* link,
         markFailed: yield* markFailed,
+        loadParsed: yield* loadParsed,
       };
     }),
   },

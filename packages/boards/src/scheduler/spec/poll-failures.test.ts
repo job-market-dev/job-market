@@ -35,6 +35,7 @@ describe('Scheduler.poll при ошибках записи', () => {
             }),
           ),
         reopen: () => Effect.die('not used'),
+        reindexSearch: () => Effect.die('not used'),
       }),
     );
 

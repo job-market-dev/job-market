@@ -8,6 +8,7 @@ import {
   Grid,
   GridCol,
   Group,
+  Mark,
   Stack,
   Text,
   Title,
@@ -19,7 +20,11 @@ import type { ReactNode } from 'react';
 import { runEffect, runtimeFor } from '../../runtime.ts';
 import { PageLinks } from '../page-links.tsx';
 import { loadVacancySearch, serializeSearch } from './vacancy-filters-url.ts';
-import { FilterColumn, FilterPills } from './vacancy-filters.tsx';
+import {
+  FilterColumn,
+  FilterPills,
+  VacancySearch,
+} from './vacancy-filters.tsx';
 import {
   cardFactsOf,
   exactDate,
@@ -42,14 +47,30 @@ type VacanciesPageProps = Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>;
 
+function TitleParts({
+  parts,
+}: Readonly<{ parts: readonly Vacancies.TitlePart[] }>): ReactNode {
+  return parts.map(({ text, match }, index) =>
+    match ? (
+      // oxlint-disable-next-line react/no-array-index-key -- куски названия не переставляются, а текст может повторяться
+      <Mark key={index}>{text}</Mark>
+    ) : (
+      text
+    ),
+  );
+}
+
 function VacancyTitle({
-  title,
+  parts,
   href,
-}: Readonly<{ title: string; href: string | undefined }>): ReactNode {
-  if (href === undefined) return title;
+}: Readonly<{
+  parts: readonly Vacancies.TitlePart[];
+  href: string | undefined;
+}>): ReactNode {
+  if (href === undefined) return <TitleParts parts={parts} />;
   return (
     <Anchor href={href} target="_blank" rel="noopener noreferrer" inherit>
-      {title}
+      <TitleParts parts={parts} />
     </Anchor>
   );
 }
@@ -83,7 +104,7 @@ function VacancyCard({
     <Card withBorder padding="lg" radius="md">
       <Stack gap="xs">
         <Title order={2} size="h4">
-          <VacancyTitle title={vacancy.title} href={href} />
+          <VacancyTitle parts={vacancy.titleParts} href={href} />
         </Title>
         {salary === undefined ? (
           <Text c="dimmed">Зарплата не указана</Text>
@@ -163,6 +184,7 @@ function VacanciesContent({
   page,
   now,
   filters,
+  searched,
   query,
   companies,
 }: Readonly<{
@@ -171,6 +193,7 @@ function VacanciesContent({
   page: number;
   now: Date;
   filters: Vacancies.VacancyFilters;
+  searched: boolean;
   query: string;
   companies: readonly Vacancies.CompanyOption[];
 }>): ReactNode {
@@ -178,7 +201,9 @@ function VacanciesContent({
     return (
       <>
         <FilterPills filters={filters} companies={companies} />
-        <Text c="dimmed">Вакансий не найдено</Text>
+        <Text c="dimmed">
+          {searched ? 'Ничего не найдено' : 'Вакансий не найдено'}
+        </Text>
       </>
     );
   }
@@ -202,12 +227,13 @@ function VacanciesContent({
 const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
   filters: Vacancies.VacancyFilters,
   page: number,
+  search: Vacancies.SearchQuery,
 ) {
   const vacancies = yield* Vacancies.Vacancies;
   const { vacancyPage, facets } = yield* Effect.all(
     {
-      vacancyPage: vacancies.list(filters, page),
-      facets: vacancies.facets(filters),
+      vacancyPage: vacancies.list(filters, page, search),
+      facets: vacancies.facets(filters, { q: search.q, in: search.in }),
     },
     { concurrency: 'unbounded' },
   );
@@ -218,11 +244,17 @@ const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
 export default async function VacanciesPage({
   searchParams,
 }: VacanciesPageProps): Promise<ReactNode> {
-  const { page: rawPage, ...filters } = await loadVacancySearch(searchParams);
+  const {
+    page: rawPage,
+    q,
+    in: scope,
+    sort,
+    ...filters
+  } = await loadVacancySearch(searchParams);
   const page = Math.max(rawPage, 1);
   const result = await runEffect(
     vacanciesRuntime,
-    loadVacanciesPage(filters, page),
+    loadVacanciesPage(filters, page, { q, in: scope, sort }),
     {
       module: 'vacancies',
       name: 'Vacancies page',
@@ -233,6 +265,7 @@ export default async function VacanciesPage({
   return (
     <Stack gap="lg">
       <Title order={1}>Вакансии</Title>
+      <VacancySearch key={q} q={q} scope={scope} sort={sort} />
       <Grid gap="xl">
         <GridCol span={FILTERS_SPAN}>
           <FilterColumn
@@ -253,7 +286,13 @@ export default async function VacanciesPage({
                 page={page}
                 now={result.now}
                 filters={filters}
-                query={serializeSearch(filters).slice(1)}
+                searched={q !== ''}
+                query={serializeSearch({
+                  ...filters,
+                  q,
+                  in: scope,
+                  sort,
+                }).slice(1)}
                 companies={result.facets.companies}
               />
             )}

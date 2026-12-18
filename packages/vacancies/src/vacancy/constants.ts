@@ -14,3 +14,7 @@ export const EXTRA_FLAGS = [
   'equity',
   'no_agency',
 ] as const;
+
+export const SEARCH_SCOPES = ['all', 'title'] as const;
+
+export const SEARCH_SORTS = ['relevance', 'new'] as const;

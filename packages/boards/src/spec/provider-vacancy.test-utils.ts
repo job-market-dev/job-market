@@ -293,3 +293,37 @@ export const updateVacancy = Effect.fn('updateVacancy')(function* (
   const db = yield* Db;
   yield* db.update(vacancies).set(fields).where(eq(vacancies.id, vacancyId));
 });
+
+export const clearSearchVector = Effect.fn('clearSearchVector')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  yield* db
+    .update(vacancies)
+    .set({ searchVector: sql`to_tsvector('simple'::regconfig, '')` })
+    .where(eq(vacancies.id, vacancyId));
+});
+
+export const vacancyUpdatedAtOf = Effect.fn('vacancyUpdatedAtOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  const [vacancy] = yield* db
+    .select({ updatedAt: vacancies.updatedAt })
+    .from(vacancies)
+    .where(eq(vacancies.id, vacancyId));
+  assert.ok(vacancy !== undefined);
+  return vacancy.updatedAt;
+});
+
+export const searchVectorTextOf = Effect.fn('searchVectorTextOf')(function* (
+  vacancyId: string,
+) {
+  const db = yield* Db;
+  const [vacancy] = yield* db
+    .select({ text: sql<string>`${vacancies.searchVector}::text` })
+    .from(vacancies)
+    .where(eq(vacancies.id, vacancyId));
+  assert.ok(vacancy !== undefined);
+  return vacancy.text;
+});

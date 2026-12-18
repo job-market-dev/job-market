@@ -80,12 +80,13 @@ flowchart TD
 ```mermaid
 flowchart LR
   user(["Пользователь сайта"])
+  dev(["Разработчик"])
   cron("Vercel Cron")
   queues("Vercel Queues<br/><small>топики poll-board, parse-provider-vacancy</small>")
 
   subgraph web["apps/web · app"]
-    pageVacancies["page /vacancies<br/><small>колонка фильтров, плашки</small>"]
-    filtersUrl["vacancy-filters-url<br/><small>адрес ⇄ фильтры, без базы</small>"]
+    pageVacancies["page /vacancies<br/><small>строка поиска, сортировка, колонка фильтров, плашки</small>"]
+    filtersUrl["vacancy-filters-url<br/><small>адрес ⇄ фильтры, q, in, sort, без базы</small>"]
     pageGeo["page /geo<br/><small>и страницы стран, регионов, городов</small>"]
     runGeoQuery["runGeoQuery"]
     routeBoards["route cron/api-boards"]
@@ -94,6 +95,7 @@ flowchart LR
     routeRates["route cron/currency-rates"]
     routeAgent["route cron/claude-agent"]
     queueLayer["providerVacancyQueueLayer<br/><small>send в Vercel Queues · ключ id:content_hash</small>"]
+    scriptReindex["script search:reindex"]
     boardQueueLayer["boardQueueLayer<br/><small>send в Vercel Queues · ключ boardId:dueAt</small>"]
   end
 
@@ -109,18 +111,22 @@ flowchart LR
       Boards["<b>Boards</b><br/><small>claimDue · load · recordPoll</small>"]
     end
     subgraph providerVacancy["provider-vacancy/"]
-      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · closeMissing · load · lockToLink · link · markFailed</small>"]
+      ProviderVacancies["<b>ProviderVacancies</b><br/><small>upsert · closeMissing · load · lockToLink · link · markFailed · loadParsed</small>"]
     end
     subgraph parser["parser/"]
       Parser["<b>Parser</b><br/><small>parse</small>"]
       Extractor["<b>Extractor</b><br/><small>extract · навыки</small>"]
       Queue["<b>Queue</b><br/><small>send · только тег</small>"]
     end
+    subgraph searchReindex["search-reindex/"]
+      SearchReindex["<b>SearchReindex</b><br/><small>run</small>"]
+    end
   end
 
   subgraph vacancies["@job-market/vacancies · domain"]
     subgraph vacancy["vacancy/"]
-      Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · save · list · facets · close · reopen</small>"]
+      Vacancies["<b>Vacancies</b><br/><small>loadOccupationLeaves · save · list · facets · close · reopen · reindexSearch</small>"]
+      searchTerms["searchTerms<br/><small>c++ → cplusplus, .net → dotnet, react.js → + react</small>"]
     end
     subgraph currencyRate["currency-rate/"]
       CurrencyRates["<b>CurrencyRates</b><br/><small>latestUsd · refresh</small>"]
@@ -151,6 +157,7 @@ flowchart LR
   cron --> routeRates
   cron --> routeAgent
   queues --> routeParse
+  dev --> scriptReindex
   queues -->|"POST на сообщение"| routePoll
 
   routeBoards --> Scheduler
@@ -175,6 +182,11 @@ flowchart LR
   Parser -->|"save: новая или обновление"| Vacancies
   Vacancies --> resolvePlaces
   Vacancies -->|"latestUsd"| CurrencyRates
+  Vacancies --> searchTerms
+
+  scriptReindex -->|"run"| SearchReindex
+  SearchReindex -->|"loadParsed: разобранные строки"| ProviderVacancies
+  SearchReindex -->|"reindexSearch"| Vacancies
 
   routeRates -->|"refresh"| CurrencyRates
   CurrencyRates --> CurrencyRateFetcher
@@ -187,13 +199,13 @@ flowchart LR
   runGeoQuery --> searchPlaces
 
   pageVacancies --> filtersUrl
-  pageVacancies -->|"list, facets"| Vacancies
+  pageVacancies -->|"list, facets с запросом"| Vacancies
   runGeoQuery --> Db
   Boards --> Db
   ProviderVacancies --> Db
   Fetcher -->|"транзакция"| Db
   Parser -->|"транзакция"| Db
-  Vacancies -->|"loadOccupationLeaves, save, list, facets, close, reopen"| Db
+  Vacancies -->|"loadOccupationLeaves, save, list, facets, close, reopen, reindexSearch"| Db
   CurrencyRates --> Db
   resolvePlaces --> Db
   searchPlaces --> Db
@@ -202,14 +214,15 @@ flowchart LR
 
 | Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
-| `page /vacancies` | `apps/web` | Страница списка вакансий, по 20 на страницу: колонка фильтров с числами у значений, плашки выбранных фильтров; данные берёт из `Vacancies.list` и `Vacancies.facets`. |
-| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и парсеры адреса nuqs `searchParsers`: `loadVacancySearch` (адрес → фильтры и `page`, неизвестное отброшено), `serializeSearch` (фильтры → адрес). |
+| `page /vacancies` | `apps/web` | Страница поиска вакансий, по 20 на страницу: строка поиска с подсказкой синтаксиса, выбор «где искать» и сортировки, колонка фильтров с числами у значений, плашки выбранных фильтров, подсветка найденных слов в названии; данные берёт из `Vacancies.list` и `Vacancies.facets`. |
+| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и парсеры адреса nuqs `searchParsers`: `loadVacancySearch` (адрес → фильтры, `q`, `in`, `sort` и `page`, неизвестное отброшено, пробелы по краям `q` обрезаны, `sort` итоговый с учётом `q`), `serializeSearch` (фильтры, `q`, `in` и `sort` → адрес без значений по умолчанию для текущего `q`). |
 | `page /geo`, `page /geo/countries/[code]`, `page /geo/regions/[code]`, `page /geo/cities/[id]` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `Scheduler.run`. |
 | `route queues/poll-board` | `apps/web` | Потребитель очереди `poll-board`: на сообщение `{ boardId }` зовёт `Scheduler.poll`. |
 | `route queues/parse-provider-vacancy` | `apps/web` | Потребитель очереди `parse-provider-vacancy`: на сообщение `{ providerVacancyId }` зовёт `Parser.parse`. |
 | `providerVacancyQueueLayer` | `apps/web` | Реализация тега `Queue`: `send('parse-provider-vacancy', { providerVacancyId })` из `@vercel/queue` с ключом идемпотентности `id:content_hash`. |
+| `script search:reindex` | `apps/web` | Скрипт разработчика `pnpm --filter @job-market/web search:reindex`: `SearchReindex.run` через `runEffect`, печатает, сколько вакансий перестроено. Нужен только `DATABASE_URL`. |
 | `boardQueueLayer` | `apps/web` | Реализация тега `BoardQueue`: `send('poll-board', { boardId })` из `@vercel/queue` с ключом идемпотентности `деплой:boardId:dueAt`. |
 | `route cron/currency-rates` | `apps/web` | Крон раз в день: `CurrencyRates.refresh`. |
 | `route cron/claude-agent` | `apps/web` | Крон: запускает workflow `claude-agent.yml` через GitHub API. |
@@ -217,11 +230,13 @@ flowchart LR
 | `BoardQueue` | `@job-market/boards` · `scheduler/` | Тег очереди опроса: `send(boardId, dueAt)`, `dueAt` — `next_run_at`, который поставил `claimDue`. Слоя в пакете нет, реализацию даёт `apps/web`. |
 | `Fetcher` | `@job-market/boards` · `fetcher/` | `run(board)`: забирает вакансии одной доски у провайдера из реестра `PROVIDERS`; в одной транзакции пишет их `ProviderVacancies.upsert`, закрывает пропавшие `ProviderVacancies.closeMissing` и `Vacancies.close`, открывает вернувшиеся `Vacancies.reopen`; после неё кладёт в `Queue` id и хеш строк доски, которые ещё `pending`. |
 | `Boards` | `@job-market/boards` · `board/` | Сервис таблиц `boards` и `board_polls`: `claimDue(limit)` → `Board[]`, сдвигает им `next_run_at` на час; `load(boardId)` → `Board` или ничего; `recordPoll(board, startedAt, итог)` — строка истории и счётчик сбоев, `last_error`, `next_run_at` доски. |
-| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых и изменённых строк, id и хеш строк, которые ещё `pending`, вакансии вернувшихся строк; `closeMissing(boardId, externalIds)` → число закрытых строк и их вакансии; `load(id)`, `lockToLink(id, contentHash)` — блокирует строку, если она `pending`, открыта и с тем же хешем, и возвращает её `vacancyId`, иначе `ProviderVacancyAlreadyParsed`; `link(id, vacancyId)`, `markFailed(id, contentHash, error)`. |
+| `ProviderVacancies` | `@job-market/boards` · `provider-vacancy/` | Сервис таблицы `provider_vacancies`: `upsert(boardId, jobs)` → число новых и изменённых строк, id и хеш строк, которые ещё `pending`, вакансии вернувшихся строк; `closeMissing(boardId, externalIds)` → число закрытых строк и их вакансии; `load(id)`, `lockToLink(id, contentHash)` — блокирует строку, если она `pending`, открыта и с тем же хешем, и возвращает её `vacancyId`, иначе `ProviderVacancyAlreadyParsed`; `link(id, vacancyId)`, `markFailed(id, contentHash, error)`; `loadParsed()` → `vacancyId` и `content` строк `done` с вакансией. |
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
+| `SearchReindex` | `@job-market/boards` · `search-reindex/` | `run()` → `{ vacancies }`: для каждой строки из `ProviderVacancies.loadParsed` зовёт `Vacancies.reindexSearch(vacancyId, content)`; строки `pending` и `failed` не трогает. Модель не зовёт. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии и навыки моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId, contentHash)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` · `vacancy/` | Сервис вакансий: `loadOccupationLeaves()`, `save(NewVacancy, vacancyId)` — новая вакансия или обновление той же, с местами по `resolvePlaces`, зарплатой в USD и навыками, `list(фильтры, page)` — страница живых вакансий под фильтрами и их общее число, `facets(фильтры)` — число живых вакансий у каждого значения каждого фильтра и список компаний с живыми вакансиями, `close(vacancyIds, reason)`, `reopen(vacancyIds)` — закрыть и открыть вакансии, закрытые с причиной `gone`. |
+| `Vacancies` | `@job-market/vacancies` · `vacancy/` | Сервис вакансий: `loadOccupationLeaves()`, `save(NewVacancy, vacancyId)` — новая вакансия или обновление той же, с местами по `resolvePlaces`, зарплатой в USD и навыками, `list(фильтры, page, search?)` — страница живых вакансий под фильтрами и запросом (везде или только в названии) и их общее число, с запросом по релевантности или новые сверху и с названием кусками `titleParts`, где совпавшие слова отмечены, `facets(фильтры, search?)` — число живых вакансий с запросом у каждого значения каждого фильтра и список компаний с живыми вакансиями, `close(vacancyIds, reason)`, `reopen(vacancyIds)` — закрыть и открыть вакансии, закрытые с причиной `gone`, `reindexSearch(vacancyId, sourceDescription)` — заново строит `search_vector` одной вакансии из её полей, навыков и переданного исходного текста, как `save`. |
+| `searchTerms` | `@job-market/vacancies` · `vacancy/` | Чистая функция: текст для `search_vector`, запрос и слова названий для подсветки — `+` и `#` в конце слова словами (`c++` → `cplusplus`), точка в начале словом (`.net` → `dotnet`), слово с точкой или косой чертой — целым и частями рядом (`react.js` → `react.js react js`); в запросе синтаксис сохраняется. |
 | `CurrencyRates` | `@job-market/vacancies` · `currency-rate/` | Сервис таблицы `currency_rates`: `refresh()` загружает курсы к USD через `CurrencyRateFetcher` и записывает их, `latestUsd(валюта, дата)` — последний курс не позже даты. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` · `currency-rate/` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |

@@ -8,7 +8,11 @@ import { eq, sql } from 'drizzle-orm';
 import { DateTime, Effect } from 'effect';
 
 import { CurrencyRates } from '../../currency-rate/currency-rates.ts';
-import { newVacancyOf, searchVectorOf } from '../internal/new-vacancy.ts';
+import {
+  newVacancyOf,
+  searchVectorOf,
+  searchedVacancyOf,
+} from '../internal/new-vacancy.ts';
 import { resolveOccupation } from '../internal/occupations.ts';
 import { locatePlaces } from '../internal/places.ts';
 import { salaryMonthUsd } from '../internal/salary.ts';
@@ -31,7 +35,7 @@ export const save = Effect.gen(function* () {
       const monthUsd = salaryMonthUsd(fields.salary, storedUsdRate);
       const columns = {
         ...newVacancyOf(newVacancy, places, occupationId, monthUsd),
-        searchVector: searchVectorOf(newVacancy),
+        searchVector: searchVectorOf(searchedVacancyOf(newVacancy)),
       };
       const [row] = yield* db
         .insert(vacancies)

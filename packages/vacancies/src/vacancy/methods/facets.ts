@@ -5,7 +5,8 @@ import { DateTime, Effect, Record } from 'effect';
 
 import { filterSqlsOf, liveVacancyOf } from '../internal/list-sql.ts';
 import type { FilterParam, FilterSql } from '../internal/list-sql.ts';
-import type { VacancyFilters } from '../types.ts';
+import { searchConditionOf, searchTsqueryOf } from '../internal/search-sql.ts';
+import type { SearchQuery, VacancyFilters } from '../types.ts';
 import type { FilterCounts, VacancyFacets } from '../types.ts';
 
 const countValues = Effect.fn('countValues')(function* (
@@ -54,12 +55,14 @@ const countCompanies = Effect.fn('countCompanies')(function* (
 export const facets = Effect.gen(function* () {
   const db = yield* Db;
   return Effect.fn('Vacancies.facets')(
-    function* (filters: VacancyFilters) {
+    function* (filters: VacancyFilters, search?: Omit<SearchQuery, 'sort'>) {
       const now = yield* DateTime.now;
       const filterSqls = filterSqlsOf(filters, now);
       const live = liveVacancyOf(now);
+      const searched = searchConditionOf(searchTsqueryOf(search), search?.in);
       const otherFiltersOf = (param: FilterParam): SQL | undefined =>
         and(
+          searched,
           ...Object.entries(filterSqls).map(([otherParam, { selected }]) =>
             otherParam === param ? undefined : selected,
           ),

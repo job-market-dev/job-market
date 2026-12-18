@@ -12,6 +12,8 @@ import type {
   EXTRA_FLAGS,
   GRADES,
   POSTED_PERIODS,
+  SEARCH_SCOPES,
+  SEARCH_SORTS,
 } from './constants.ts';
 import type { VacancyFields } from './schemas.ts';
 
@@ -55,7 +57,19 @@ export type ListedVacancy = Pick<
   | 'visaSponsorship'
   | 'equity'
   | 'summary'
->;
+> & { readonly titleParts: readonly TitlePart[] };
+
+export type TitlePart = { readonly text: string; readonly match: boolean };
+
+export type SearchScope = (typeof SEARCH_SCOPES)[number];
+
+export type SearchSort = (typeof SEARCH_SORTS)[number];
+
+export type SearchQuery = {
+  readonly q: string;
+  readonly in: SearchScope;
+  readonly sort: SearchSort;
+};
 
 export type VacancyPage = {
   readonly vacancies: readonly ListedVacancy[];

@@ -6,6 +6,7 @@ import { close } from './methods/close.ts';
 import { facets } from './methods/facets.ts';
 import { list } from './methods/list.ts';
 import { loadOccupationLeaves } from './methods/load-occupation-leaves.ts';
+import { reindexSearch } from './methods/reindex-search.ts';
 import { reopen } from './methods/reopen.ts';
 import { save } from './methods/save.ts';
 
@@ -20,6 +21,7 @@ export class Vacancies extends Context.Service<Vacancies>()(
         facets: yield* facets,
         close: yield* close,
         reopen: yield* reopen,
+        reindexSearch: yield* reindexSearch,
       };
     }),
   },
