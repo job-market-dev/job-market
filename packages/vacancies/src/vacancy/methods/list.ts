@@ -29,7 +29,7 @@ export const list = Effect.gen(function* () {
         ...Object.values(filterSqlsOf(filters, now)).map(
           ({ selected }) => selected,
         ),
-        searchConditionOf(tsquery),
+        searchConditionOf(tsquery, search?.in),
       );
       const [listed, [totals]] = yield* Effect.all(
         [
@@ -38,7 +38,7 @@ export const list = Effect.gen(function* () {
             .from(vacancies)
             .leftJoin(companies, eq(vacancies.companyId, companies.id))
             .where(isListed)
-            .orderBy(...listOrderOf(tsquery))
+            .orderBy(...listOrderOf(tsquery, search?.sort))
             .limit(VACANCY_PAGE_SIZE)
             .offset((page - 1) * VACANCY_PAGE_SIZE),
           db.select({ total: count() }).from(vacancies).where(isListed),

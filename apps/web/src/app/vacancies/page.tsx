@@ -233,7 +233,7 @@ const loadVacanciesPage = Effect.fn('loadVacanciesPage')(function* (
   const { vacancyPage, facets } = yield* Effect.all(
     {
       vacancyPage: vacancies.list(filters, page, search),
-      facets: vacancies.facets(filters),
+      facets: vacancies.facets(filters, { q: search.q, in: search.in }),
     },
     { concurrency: 'unbounded' },
   );
@@ -247,12 +247,14 @@ export default async function VacanciesPage({
   const {
     page: rawPage,
     q,
+    in: scope,
+    sort,
     ...filters
   } = await loadVacancySearch(searchParams);
   const page = Math.max(rawPage, 1);
   const result = await runEffect(
     vacanciesRuntime,
-    loadVacanciesPage(filters, page, { q }),
+    loadVacanciesPage(filters, page, { q, in: scope, sort }),
     {
       module: 'vacancies',
       name: 'Vacancies page',
@@ -263,7 +265,7 @@ export default async function VacanciesPage({
   return (
     <Stack gap="lg">
       <Title order={1}>Вакансии</Title>
-      <VacancySearch key={q} q={q} />
+      <VacancySearch key={q} q={q} scope={scope} sort={sort} />
       <Grid gap="xl">
         <GridCol span={FILTERS_SPAN}>
           <FilterColumn
@@ -285,7 +287,12 @@ export default async function VacanciesPage({
                 now={result.now}
                 filters={filters}
                 searched={q !== ''}
-                query={serializeSearch({ ...filters, q }).slice(1)}
+                query={serializeSearch({
+                  ...filters,
+                  q,
+                  in: scope,
+                  sort,
+                }).slice(1)}
                 companies={result.facets.companies}
               />
             )}

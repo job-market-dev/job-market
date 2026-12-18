@@ -3,28 +3,39 @@ import type { SQL } from 'drizzle-orm';
 import { asc, desc, sql } from 'drizzle-orm';
 import { Effect } from 'effect';
 
-import type { SearchQuery } from '../types.ts';
+import type { SearchQuery, SearchScope, SearchSort } from '../types.ts';
 
 const SEARCH_QUERY_MAX_LENGTH = 200;
 
 export function searchTsqueryOf(
-  search: SearchQuery | undefined,
+  search: Pick<SearchQuery, 'q'> | undefined,
 ): SQL | undefined {
   const q = search?.q.trim().slice(0, SEARCH_QUERY_MAX_LENGTH) ?? '';
   if (q === '') return undefined;
   return sql`websearch_to_tsquery('russian'::regconfig, ${q})`;
 }
 
-export function searchConditionOf(tsquery: SQL | undefined): SQL | undefined {
+function titleMatchOf(tsquery: SQL): SQL {
+  return sql`ts_filter(${vacancies.searchVector}, '{a}') @@ ${tsquery}`;
+}
+
+export function searchConditionOf(
+  tsquery: SQL | undefined,
+  scope: SearchScope = 'all',
+): SQL | undefined {
   if (tsquery === undefined) return undefined;
+  if (scope === 'title') return titleMatchOf(tsquery);
   return sql`${vacancies.searchVector} @@ ${tsquery}`;
 }
 
-export function listOrderOf(tsquery: SQL | undefined): readonly SQL[] {
+export function listOrderOf(
+  tsquery: SQL | undefined,
+  sort: SearchSort = 'relevance',
+): readonly SQL[] {
   const newest = [desc(vacancies.postedAt), asc(vacancies.id)];
-  if (tsquery === undefined) return newest;
+  if (tsquery === undefined || sort === 'new') return newest;
   return [
-    desc(sql`ts_filter(${vacancies.searchVector}, '{a}') @@ ${tsquery}`),
+    desc(titleMatchOf(tsquery)),
     desc(sql`ts_rank(${vacancies.searchVector}, ${tsquery})`),
     ...newest,
   ];

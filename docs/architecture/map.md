@@ -84,8 +84,8 @@ flowchart LR
   queues("Vercel Queues<br/><small>топик parse-provider-vacancy</small>")
 
   subgraph web["apps/web · app"]
-    pageVacancies["page /vacancies<br/><small>строка поиска, колонка фильтров, плашки</small>"]
-    filtersUrl["vacancy-filters-url<br/><small>адрес ⇄ фильтры и q, без базы</small>"]
+    pageVacancies["page /vacancies<br/><small>строка поиска, сортировка, колонка фильтров, плашки</small>"]
+    filtersUrl["vacancy-filters-url<br/><small>адрес ⇄ фильтры, q, in, sort, без базы</small>"]
     pageGeo["page /geo<br/><small>и страницы стран, регионов, городов</small>"]
     runGeoQuery["runGeoQuery"]
     routeBoards["route cron/api-boards"]
@@ -179,7 +179,7 @@ flowchart LR
   runGeoQuery --> searchPlaces
 
   pageVacancies --> filtersUrl
-  pageVacancies -->|"list с запросом, facets"| Vacancies
+  pageVacancies -->|"list, facets с запросом"| Vacancies
   runGeoQuery --> Db
   Boards --> Db
   ProviderVacancies --> Db
@@ -194,8 +194,8 @@ flowchart LR
 
 | Блок | Пакет · папка | Что делает |
 | --- | --- | --- |
-| `page /vacancies` | `apps/web` | Страница поиска вакансий, по 20 на страницу: строка поиска с подсказкой синтаксиса, колонка фильтров с числами у значений, плашки выбранных фильтров, подсветка найденных слов в названии; данные берёт из `Vacancies.list` и `Vacancies.facets`. |
-| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и парсеры адреса nuqs `searchParsers`: `loadVacancySearch` (адрес → фильтры, `q` и `page`, неизвестное отброшено, пробелы по краям `q` обрезаны), `serializeSearch` (фильтры и `q` → адрес). |
+| `page /vacancies` | `apps/web` | Страница поиска вакансий, по 20 на страницу: строка поиска с подсказкой синтаксиса, выбор «где искать» и сортировки, колонка фильтров с числами у значений, плашки выбранных фильтров, подсветка найденных слов в названии; данные берёт из `Vacancies.list` и `Vacancies.facets`. |
+| `vacancy-filters-url` | `apps/web` | Список фильтров `VACANCY_FILTERS` и парсеры адреса nuqs `searchParsers`: `loadVacancySearch` (адрес → фильтры, `q`, `in`, `sort` и `page`, неизвестное отброшено, пробелы по краям `q` обрезаны, `sort` итоговый с учётом `q`), `serializeSearch` (фильтры, `q`, `in` и `sort` → адрес без значений по умолчанию для текущего `q`). |
 | `page /geo`, `page /geo/countries/[code]`, `page /geo/regions/[code]`, `page /geo/cities/[id]` | `apps/web` | Гео-справочник: обзор регионов и стран, поиск места, страницы страны, региона и города. |
 | `runGeoQuery` | `apps/web` | Запускает запросы гео-страниц в их рантайме с `Db`. |
 | `route cron/api-boards` | `apps/web` | Крон раз в 15 минут: только `Scheduler.run`. |
@@ -210,7 +210,7 @@ flowchart LR
 | `Parser` | `@job-market/boards` · `parser/` | `parse(providerVacancyId)` → `ParseReport` (`done`, `failed` или `skipped`): разбирает одну строку и открывает транзакцию записи. |
 | `Extractor` | `@job-market/boards` · `parser/` | Извлекает поля вакансии и навыки моделью через Vercel AI Gateway. |
 | `Queue` | `@job-market/boards` · `parser/` | Тег очереди разбора: `send(providerVacancyId, contentHash)`. Слоя в пакете нет, реализацию даёт `apps/web`. |
-| `Vacancies` | `@job-market/vacancies` · `vacancy/` | Сервис вакансий: `loadOccupationLeaves()`, `save(NewVacancy, vacancyId)` — новая вакансия или обновление той же, с местами по `resolvePlaces`, зарплатой в USD и навыками, `list(фильтры, page, search?)` — страница живых вакансий под фильтрами и запросом и их общее число, с запросом по релевантности и с названием кусками `titleParts`, где совпавшие слова отмечены, `facets(фильтры)` — число живых вакансий у каждого значения каждого фильтра и список компаний с живыми вакансиями, `close(vacancyIds, reason)`, `reopen(vacancyIds)` — закрыть и открыть вакансии, закрытые с причиной `gone`. |
+| `Vacancies` | `@job-market/vacancies` · `vacancy/` | Сервис вакансий: `loadOccupationLeaves()`, `save(NewVacancy, vacancyId)` — новая вакансия или обновление той же, с местами по `resolvePlaces`, зарплатой в USD и навыками, `list(фильтры, page, search?)` — страница живых вакансий под фильтрами и запросом (везде или только в названии) и их общее число, с запросом по релевантности или новые сверху и с названием кусками `titleParts`, где совпавшие слова отмечены, `facets(фильтры, search?)` — число живых вакансий с запросом у каждого значения каждого фильтра и список компаний с живыми вакансиями, `close(vacancyIds, reason)`, `reopen(vacancyIds)` — закрыть и открыть вакансии, закрытые с причиной `gone`. |
 | `CurrencyRates` | `@job-market/vacancies` · `currency-rate/` | Сервис таблицы `currency_rates`: `refresh()` загружает курсы к USD через `CurrencyRateFetcher` и записывает их, `latestUsd(валюта, дата)` — последний курс не позже даты. |
 | `CurrencyRateFetcher` | `@job-market/vacancies` · `currency-rate/` | Сервис: запрашивает курсы валют к USD из внешнего API. |
 | `resolvePlaces` | `@job-market/geo` | Находит места справочника по названиям. |

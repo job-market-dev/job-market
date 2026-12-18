@@ -8,6 +8,8 @@ import {
   Group,
   Pill,
   Radio,
+  SegmentedControl,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -17,7 +19,9 @@ import { useCallback, useMemo, useState, useTransition } from 'react';
 import type { ChangeEvent, ReactNode, SubmitEvent } from 'react';
 
 import {
+  SEARCH_SCOPE_OPTIONS,
   FILTERS_RESET,
+  searchSortOptionsOf,
   countedOptionsOf,
   filterPillsOf,
   searchParsers,
@@ -225,7 +229,17 @@ export function FilterPills({
   );
 }
 
-export function VacancySearch({ q }: Readonly<{ q: string }>): ReactNode {
+type VacancySearchProps = Readonly<{
+  q: string;
+  scope: Vacancies.SearchScope;
+  sort: Vacancies.SearchSort;
+}>;
+
+export function VacancySearch({
+  q,
+  scope,
+  sort,
+}: VacancySearchProps): ReactNode {
   const [text, setText] = useState(q);
   const setSearch = useSetSearch();
   const change = useCallback((event: ChangeEvent<HTMLInputElement>) => {
@@ -237,6 +251,21 @@ export function VacancySearch({ q }: Readonly<{ q: string }>): ReactNode {
       void setSearch({ q: text, page: null });
     },
     [setSearch, text],
+  );
+  const selectScope = useCallback(
+    (value: string) => {
+      void setSearch({ in: value === 'title' ? 'title' : null, page: null });
+    },
+    [setSearch],
+  );
+  const selectSort = useCallback(
+    (value: string | null) => {
+      void setSearch({
+        sort: q !== '' && value === 'new' ? 'new' : null,
+        page: null,
+      });
+    },
+    [setSearch, q],
   );
   return (
     <form onSubmit={submit}>
@@ -260,6 +289,21 @@ export function VacancySearch({ q }: Readonly<{ q: string }>): ReactNode {
           них, <Code>python -django</Code> — без слова,{' '}
           <Code>&quot;data engineer&quot;</Code> — точная фраза.
         </Text>
+        <Group gap="sm">
+          <SegmentedControl
+            aria-label="Где искать"
+            data={SEARCH_SCOPE_OPTIONS}
+            value={scope}
+            onChange={selectScope}
+          />
+          <Select
+            aria-label="Сортировка"
+            data={searchSortOptionsOf(q)}
+            value={sort}
+            allowDeselect={false}
+            onChange={selectSort}
+          />
+        </Group>
       </Stack>
     </form>
   );

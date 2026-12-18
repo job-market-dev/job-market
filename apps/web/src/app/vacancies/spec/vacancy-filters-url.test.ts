@@ -7,6 +7,7 @@ import {
   countedOptionsOf,
   filterPillsOf,
   loadVacancySearch,
+  searchSortOptionsOf,
   serializeSearch,
   vacancyFiltersOf,
 } from '../vacancy-filters-url.ts';
@@ -206,7 +207,7 @@ describe('vacancy-filters-url: поиск', () => {
   });
 
   test('С13. Адрес хранит запрос', () => {
-    const third = loadVacancySearch('?page=3');
+    const { sort: _sort, ...third } = loadVacancySearch('?page=3');
     const searched = serializeSearch({ ...third, q: ' kafka ', page: null });
     const second = serializePage(`/vacancies${searched}`, { page: 2 });
 
@@ -215,7 +216,41 @@ describe('vacancy-filters-url: поиск', () => {
     assert.deepEqual(loadVacancySearch(new URL(second, 'https://site.test')), {
       ...NO_FILTERS,
       q: 'kafka',
+      sort: 'relevance',
       page: 2,
     });
+  });
+
+  test('С11. Только в названии', () => {
+    const inTitle = serializeSearch({ q: 'frontend', in: 'title' });
+    const everywhere = serializeSearch({ q: 'frontend', in: 'all' });
+
+    assert.equal(inTitle, '?q=frontend&in=title');
+    assert.equal(loadVacancySearch(inTitle).in, 'title');
+    assert.equal(everywhere, '?q=frontend');
+    assert.equal(loadVacancySearch(everywhere).in, 'all');
+    assert.equal(loadVacancySearch('?q=frontend&in=xyz').in, 'all');
+  });
+
+  test('С14. Выбор сортировки', () => {
+    const searched = loadVacancySearch('?q=kafka');
+    const newest = serializeSearch({ ...searched, sort: 'new', page: null });
+
+    assert.equal(searched.sort, 'relevance');
+    assert.equal(serializeSearch(searched), '?q=kafka');
+    assert.equal(newest, '?q=kafka&sort=new');
+    assert.equal(loadVacancySearch(newest).sort, 'new');
+    assert.equal(loadVacancySearch('?sort=relevance').sort, 'new');
+    assert.equal(loadVacancySearch('?sort=xyz').sort, 'new');
+    assert.equal(serializeSearch({ sort: 'new' }), '');
+    assert.equal(serializeSearch({ sort: 'relevance' }), '');
+    assert.deepEqual(
+      searchSortOptionsOf('').map(({ value }) => value),
+      ['new'],
+    );
+    assert.deepEqual(
+      searchSortOptionsOf('kafka').map(({ value }) => value),
+      ['relevance', 'new'],
+    );
   });
 });

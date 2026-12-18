@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import { Effect } from 'effect';
 
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
+import type { SearchQuery } from '../types.ts';
 import { Vacancies } from '../vacancies.ts';
 import { newVacancy, noFilters, testVacancies } from './vacancy.test-utils.ts';
 
@@ -24,14 +25,39 @@ const saveVacancy = Effect.fn('saveVacancy')(function* (
   );
 });
 
-const search = Effect.fn('search')(function* (q: string) {
+const search = Effect.fn('search')(function* (
+  q: string,
+  options: Partial<Omit<SearchQuery, 'q'>> = {},
+) {
   const vacancyService = yield* Vacancies;
-  return yield* vacancyService.list(noFilters, 1, { q });
+  return yield* vacancyService.list(noFilters, 1, {
+    q,
+    in: 'all',
+    sort: 'relevance',
+    ...options,
+  });
 });
 
-const searchedIds = Effect.fn('searchedIds')(function* (q: string) {
-  const page = yield* search(q);
+const searchedIds = Effect.fn('searchedIds')(function* (
+  q: string,
+  options: Partial<Omit<SearchQuery, 'q'>> = {},
+) {
+  const page = yield* search(q, options);
   return page.vacancies.map(({ id }) => id);
+});
+
+const saveGraded = Effect.fn('saveGraded')(function* (
+  title: string,
+  seniority: 'junior' | 'senior',
+) {
+  const vacancyService = yield* Vacancies;
+  return yield* vacancyService.save(
+    {
+      ...newVacancy,
+      fields: { ...newVacancy.fields, title, seniorities: [seniority] },
+    },
+    null,
+  );
 });
 
 describe('Vacancies.list: поиск', () => {
@@ -214,6 +240,85 @@ describe('Vacancies.list: поиск', () => {
         assert.deepEqual(blank, withoutSearch);
         assert.deepEqual(stopWord, { vacancies: [], total: 0 });
         assert.deepEqual(signs, { vacancies: [], total: 0 });
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С11. Только в названии', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const frontendId = yield* saveVacancy('Frontend Developer');
+        const backendId = yield* saveVacancy(
+          'Backend Developer',
+          '2026-12-01T10:00:00Z',
+          'You will pair with the frontend team every week.',
+        );
+
+        assert.deepEqual(yield* searchedIds('frontend', { in: 'title' }), [
+          frontendId,
+        ]);
+        assert.deepEqual(yield* searchedIds('frontend', { in: 'all' }), [
+          frontendId,
+          backendId,
+        ]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С12. Запрос и фильтры вместе', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        const seniorKafkaId = yield* saveGraded('Kafka Engineer', 'senior');
+        yield* saveGraded('Kafka Engineer', 'junior');
+        yield* saveGraded('Frontend Developer', 'senior');
+        const seniors = { ...noFilters, grade: ['senior' as const] };
+
+        const page = yield* vacancyService.list(seniors, 1, {
+          q: 'kafka',
+          in: 'all',
+          sort: 'relevance',
+        });
+        const facets = yield* vacancyService.facets(seniors, {
+          q: 'kafka',
+          in: 'all',
+        });
+        const withoutSearch = yield* vacancyService.facets(seniors);
+
+        assert.equal(page.total, 1);
+        assert.deepEqual(
+          page.vacancies.map(({ id }) => id),
+          [seniorKafkaId],
+        );
+        assert.equal(facets.grade['senior'], 1);
+        assert.equal(facets.grade['junior'], 1);
+        assert.equal(withoutSearch.grade['senior'], 2);
+        assert.equal(withoutSearch.grade['junior'], 1);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С14. Выбор сортировки', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const inTitleId = yield* saveVacancy(
+          'Kafka Engineer',
+          '2026-12-01T10:00:00Z',
+        );
+        const newerId = yield* saveVacancy(
+          'Backend Engineer',
+          '2026-12-05T10:00:00Z',
+          'We stream events through Kafka.',
+        );
+
+        assert.deepEqual(yield* searchedIds('kafka', { sort: 'relevance' }), [
+          inTitleId,
+          newerId,
+        ]);
+        assert.deepEqual(yield* searchedIds('kafka', { sort: 'new' }), [
+          newerId,
+          inTitleId,
+        ]);
       }).pipe(Effect.provide(testVacancies)),
     );
   });
