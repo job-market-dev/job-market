@@ -1,3 +1,7 @@
+import assert from 'node:assert/strict';
+
+import { Db, boardPolls, boards } from '@job-market/database';
+import { eq } from 'drizzle-orm';
 import { Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -51,3 +55,19 @@ export function boardVacancy(
     contentHash: contentHashOf(fields),
   };
 }
+
+export const boardOf = Effect.fn('boardOf')(function* (boardId: string) {
+  const db = yield* Db;
+  const [board] = yield* db.select().from(boards).where(eq(boards.id, boardId));
+  assert.ok(board !== undefined);
+  return board;
+});
+
+export const pollsOf = Effect.fn('pollsOf')(function* (boardId: string) {
+  const db = yield* Db;
+  return yield* db
+    .select()
+    .from(boardPolls)
+    .where(eq(boardPolls.boardId, boardId))
+    .orderBy(boardPolls.startedAt);
+});
