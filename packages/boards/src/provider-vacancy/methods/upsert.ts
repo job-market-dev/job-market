@@ -1,6 +1,6 @@
 import { Db, providerVacancies } from '@job-market/database';
 import { sql } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { Array as Arr, Effect } from 'effect';
 
 import type { NewProviderVacancy } from '../schemas.ts';
 import type { UpsertedProviderVacancies } from '../types.ts';
@@ -56,17 +56,7 @@ type UpsertedRow = {
   readonly reopened: boolean;
 };
 
-// Postgres держит весь INSERT с параметрами в памяти. Доска на тысячи вакансий
-// (content + raw) одним запросом даёт сотни мегабайт и «out of memory» на базе,
-// поэтому пишем частями.
 const ROWS_PER_INSERT = 100;
-
-function chunksOf<T>(items: readonly T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let start = 0; start < items.length; start += size)
-    chunks.push(items.slice(start, start + size));
-  return chunks;
-}
 
 function upsertedOf(rows: readonly UpsertedRow[]): UpsertedProviderVacancies {
   return {
@@ -89,7 +79,7 @@ export const upsert = Effect.gen(function* () {
   ) {
     if (jobs.length === 0) return NOTHING_UPSERTED;
     const chunks = yield* Effect.forEach(
-      chunksOf(jobs, ROWS_PER_INSERT),
+      Arr.chunksOf(jobs, ROWS_PER_INSERT),
       (chunk) =>
         db
           .insert(providerVacancies)

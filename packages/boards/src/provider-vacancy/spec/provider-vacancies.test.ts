@@ -12,7 +12,51 @@ import {
 import { boardVacancy } from '../../spec/schedule.test-utils.ts';
 import { ProviderVacancies } from '../provider-vacancies.ts';
 
+const CLOSED_AT = new Date('2026-12-02T00:00:00Z');
+
 describe('ProviderVacancies.upsert', () => {
+  test('a board larger than one insert part is written whole and counted across parts', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const providerVacancies = yield* ProviderVacancies;
+        const { boardId } = yield* createBoardWithVacancies([]);
+        const externalIds = Array.from({ length: 250 }, (_, index) =>
+          String(index).padStart(3, '0'),
+        );
+        const jobs = externalIds.map((id) => boardVacancy(id, `Job ${id}`));
+
+        const first = yield* providerVacancies.upsert(boardId, jobs);
+        const rows = yield* providerVacanciesOf(boardId);
+        assert.equal(first.inserted, 250);
+        assert.equal(first.changed, 0);
+        assert.equal(rows.length, 250);
+        assert.deepEqual(
+          first.pending.map((row) => row.id).toSorted(),
+          rows.map((row) => row.id).toSorted(),
+        );
+
+        const closedInMiddlePart = rows[150];
+        assert.ok(closedInMiddlePart !== undefined);
+        yield* updateProviderVacancy(closedInMiddlePart.id, {
+          closedAt: CLOSED_AT,
+        });
+        const second = yield* providerVacancies.upsert(
+          boardId,
+          jobs.map((job) =>
+            job.externalId === '249' ? boardVacancy('249', 'Renamed') : job,
+          ),
+        );
+        const secondRows = yield* providerVacanciesOf(boardId);
+
+        assert.equal(second.inserted, 0);
+        assert.equal(second.changed, 1);
+        assert.equal(secondRows.length, 250);
+        assert.equal(secondRows[249]?.title, 'Renamed');
+        assert.equal(secondRows[150]?.closedAt, null);
+      }).pipe(Effect.provide(ProviderVacancies.layerWithoutDependencies)),
+    );
+  });
+
   test('a repeated upsert with the same content hash updates raw but not the parsing state', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
