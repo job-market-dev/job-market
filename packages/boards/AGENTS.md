@@ -1,12 +1,12 @@
 # `@job-market/boards`
 
-Опрашивает доски компаний у провайдеров с открытым API и разбирает их вакансии моделью. Как это работает — [опрос досок](../../docs/architecture/features/board-polling.md), [опрос доски](../../docs/architecture/features/board-fetch.md) и [разбор вакансии](../../docs/architecture/features/vacancy-parsing.md).
+Опрашивает доски компаний у провайдеров с открытым API и разбирает их вакансии моделью. Как это работает — [постановка досок в очередь](../../docs/architecture/features/board-polling.md), [опрос доски](../../docs/architecture/features/board-fetch.md) и [разбор вакансии](../../docs/architecture/features/vacancy-parsing.md).
 
 ## Границы
 
-- **Наружу видны только `Scheduler`, `Parser` и тег `Queue`.** `Boards`, `Fetcher`, `ProviderVacancies`, `Extractor` внутренние, их слои ставят `layer` публичных сервисов.
+- **Наружу видны только `Scheduler`, `Parser` и теги `Queue` и `BoardQueue`.** `Boards`, `Fetcher`, `ProviderVacancies`, `Extractor` внутренние, их слои ставят `layer` публичных сервисов.
 - **Модель зовёт только `Extractor`;** `@effect/ai-anthropic` разрешён только этому пакету.
-- **Очереди в пакете нет — только тег `Queue`,** реализацию даёт `apps/web`.
+- **Очередей в пакете нет — только теги `Queue` (разбор) и `BoardQueue` (опрос),** реализации обеих даёт `apps/web`.
 - **`vacancies` и места пакет не пишет сам** — только через `Vacancies` из `@job-market/vacancies`.
 
 ## Инварианты

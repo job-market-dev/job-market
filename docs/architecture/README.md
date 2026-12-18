@@ -9,8 +9,8 @@
 
 | Фича | Кто запускает | Что делает |
 | --- | --- | --- |
-| [Опрос досок вакансий](features/board-polling.md) | Vercel Cron, каждые 15 минут | Берёт доски Greenhouse и Ashby, которым пора, и опрашивает каждую. |
-| [Опрос доски](features/board-fetch.md) | `Scheduler.run` крона, на каждую взятую доску | Забирает вакансии одной доски в `provider_vacancies`, новые кладёт в очередь разбора, итог пишет в историю `board_polls` и ставит следующий опрос. |
+| [Постановка досок в очередь](features/board-polling.md) | Vercel Cron, каждые 15 минут | Берёт доски Greenhouse и Ashby, которым пора, и ставит каждую в очередь опроса. |
+| [Опрос доски](features/board-fetch.md) | Vercel Queues, на каждое сообщение `poll-board` | Забирает вакансии одной доски в `provider_vacancies`, новые кладёт в очередь разбора, итог пишет в историю `board_polls` и ставит следующий опрос. |
 | [Разбор вакансий моделью](features/vacancy-parsing.md) | Vercel Queues, на каждую новую строку `provider_vacancies` | Превращает строку `provider_vacancies` в вакансию `vacancies`. |
 | [Курсы валют](features/currency-rates.md) | Vercel Cron, раз в день | Загружает курсы валют к доллару в `currency_rates`. |
 | [Список вакансий](features/vacancy-list.md) | пользователь, страница `/vacancies` | Показывает живые вакансии с полями модели, новые сверху. |

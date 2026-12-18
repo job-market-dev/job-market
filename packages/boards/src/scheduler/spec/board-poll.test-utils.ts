@@ -9,6 +9,7 @@ import {
   recordingQueue,
   testVacancies,
 } from '../../spec/poll.test-utils.ts';
+import { BoardQueue } from '../board-queue.ts';
 import { Scheduler } from '../scheduler.ts';
 
 export type GreenhouseAnswer = {
@@ -38,12 +39,24 @@ function greenhouseAnswering(answer: (boardUrl: string) => GreenhouseAnswer) {
   return { http, requests };
 }
 
-export function pollWith(
-  answer: (boardUrl: string) => GreenhouseAnswer,
-  boardId: string,
-) {
+type SentBoard = {
+  readonly boardId: string;
+  readonly dueAt: Date;
+};
+
+export function schedulerWith(answer: (boardUrl: string) => GreenhouseAnswer) {
   const { http, requests } = greenhouseAnswering(answer);
   const { queue, sent } = recordingQueue();
+  const sentBoards: SentBoard[] = [];
+  const boardQueue = Layer.succeed(
+    BoardQueue,
+    BoardQueue.of({
+      send: (boardId, dueAt) =>
+        Effect.sync(() => {
+          sentBoards.push({ boardId, dueAt });
+        }),
+    }),
+  );
   const scheduler = Scheduler.layerWithoutDependencies.pipe(
     Layer.provide([
       Boards.layerWithoutDependencies,
@@ -57,8 +70,17 @@ export function pollWith(
           ),
         ),
       ),
+      boardQueue,
     ]),
   );
+  return { scheduler, requests, sent, sentBoards };
+}
+
+export function pollWith(
+  answer: (boardUrl: string) => GreenhouseAnswer,
+  boardId: string,
+) {
+  const { scheduler, requests, sent } = schedulerWith(answer);
   return Scheduler.use((service) => service.poll(boardId)).pipe(
     Effect.provide(scheduler),
     Effect.map((report) => ({ report, requests, sent })),

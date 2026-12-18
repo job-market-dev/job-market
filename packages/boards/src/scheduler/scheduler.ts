@@ -9,10 +9,9 @@ export class Scheduler extends Context.Service<Scheduler>()(
   '@job-market/boards/Scheduler',
   {
     make: Effect.gen(function* () {
-      const pollBoard = yield* poll;
       return {
-        poll: pollBoard,
-        run: yield* run(pollBoard),
+        run: yield* run,
+        poll: yield* poll,
       };
     }),
   },

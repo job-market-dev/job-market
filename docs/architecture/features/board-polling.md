@@ -1,6 +1,6 @@
-# Опрос досок вакансий
+# Постановка досок в очередь
 
-Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/api-boards`, а тот — только `Scheduler.run`: планировщик берёт доски компаний, которым пора, и каждую отдаёт [опросу доски](board-fetch.md) `Scheduler.poll`, который забирает её вакансии, кладёт новые и изменённые в очередь разбора и пишет итог в историю.
+Vercel Cron каждые 15 минут вызывает роут `GET /api/cron/api-boards`, а тот — только `Scheduler.run`: планировщик берёт доски компаний, которым пора, и отправляет id каждой в очередь Vercel Queues `poll-board`. Саму доску опрашивает [опрос доски](board-fetch.md) — отдельный вызов на каждое сообщение.
 
 ## Сценарий
 
@@ -15,31 +15,26 @@ sequenceDiagram
   participant R as route cron/api-boards
   participant S as Scheduler
   participant B as Boards
+  participant BQ as BoardQueue
   participant D as Db
   C->>R: GET /api/cron/api-boards
   alt нет Bearer CRON_SECRET
     R-->>C: 401
   else секрет верный
     R->>+S: Scheduler.run()
-    S->>+B: claimDue(5)
-    B->>+D: UPDATE boards SET next_run_at = now + интервал WHERE пора, LIMIT 5, SKIP LOCKED RETURNING *
+    S->>+B: claimDue(50)
+    B->>+D: UPDATE boards SET next_run_at = now + 1 ч WHERE пора, LIMIT 50, SKIP LOCKED
     D-->>-B: строки досок
-    B-->>-S: Board[], до 5
-    loop каждая доска, до 5 одновременно
-      S->>S: poll(board.id), см. «Опрос доски»
-      alt ошибка poll
-        S->>S: лог API board poll failed, доска в failedBoards
-      else итог failed
-        S->>S: доска в failedBoards
-      else итог ok
-        S->>S: числа в итог запуска
-      end
+    B-->>-S: Board[], до 50
+    loop каждая доска, до 10 одновременно
+      S->>+BQ: send(boardId, dueAt)
+      BQ-->>-S: принято очередью
     end
-    S-->>-R: boards, failedBoards, fetched, inserted, changed, closed, queued
-    alt ошибка claimDue или сборки рантайма
+    S-->>-R: queued
+    alt ошибка claimDue или отправки
       R-->>C: 500
     else всё прошло
-      R-->>C: 200 JSON с итогами опроса
+      R-->>C: 200 JSON queued
     end
   end
 ```
@@ -48,13 +43,14 @@ sequenceDiagram
 
 | Таблица | Как | Зачем |
 | --- | --- | --- |
-| [`api_boards.boards`](../database.md#api_boardsboards) | читает, пишет | Какие доски пора опросить; сдвиг `next_run_at` на `interval_minutes`, пока доску опрашивают. Доски и их компании в `companies` заводят миграции данных в `packages/database/migrations`: Airbnb и Ramp с интервалом сутки, доски из списков hypercareercompanies и hellonewjob — 6 часов, у каждой своя компания. |
+| [`api_boards.boards`](../database.md#api_boardsboards) | читает, пишет | Какие доски пора опросить; сдвиг `next_run_at` на час, пока доска ждёт опроса. Доски и их компании в `companies` заводят миграции данных в `packages/database/migrations`: Airbnb и Ramp с интервалом сутки, доски из списков hypercareercompanies и hellonewjob — 6 часов, у каждой своя компания. |
 
 ## Правила
 
-- **Роут крона зовёт только `Scheduler.run`.** Разбор в кроне не идёт: каждую новую строку разбирает отдельный вызов потребителя очереди, поэтому долгий разбор не съедает `maxDuration` крона.
-- **За запуск — не больше 5 досок, все одной волной.** `Boards.claimDue(5)` одним `UPDATE` с `FOR UPDATE SKIP LOCKED` берёт включённые доски с `next_run_at <= now`, давно ждущие первыми, сразу сдвигает им `next_run_at` на `interval_minutes` и возвращает строки целиком, поэтому параллельный запуск эти доски не возьмёт. Окончательный `next_run_at` ставит сам опрос доски.
-- **Сбой одной доски не прерывает запуск.** Итог `failed` и ошибка `poll` — доска в `failedBoards`, ошибка `poll` ещё и в лог; остальные доски опрашиваются. После ошибки `poll` повтора нет: `next_run_at` остаётся сдвинутым `claimDue`. Ошибка самого `Boards.claimDue` валит запуск с ответом 500.
+- **Крон только ставит доски в очередь, до 50 за запуск.** Запросов к провайдерам и разбора в кроне нет: каждую доску опрашивает отдельный вызов потребителя очереди, поэтому сотня досок не упирается в `maxDuration` крона.
+- **`Boards.claimDue(50)` сдвигает `next_run_at` на 1 час вперёд — это срок, за который опрос должен прийти.** Одним `UPDATE` с `FOR UPDATE SKIP LOCKED` он берёт включённые доски с `next_run_at <= now`, давно ждущие первыми, и возвращает строки целиком, поэтому параллельный запуск эти доски не возьмёт. Окончательный `next_run_at` ставит сам опрос доски.
+- **Потерянное сообщение не теряет доску.** Если сообщение не ушло или опрос упал без записи, через час `claimDue` возьмёт доску снова. Ошибка `claimDue` или отправки валит запуск с ответом 500; уже отправленные сообщения остаются в очереди.
+- **Ключ идемпотентности сообщения — `деплой:boardId:dueAt`** (`VERCEL_DEPLOYMENT_ID`, `dueAt` — `next_run_at`, который поставил `claimDue`). Деплой в ключе нужен, потому что очередь доставляет сообщение только в отправивший его деплой; `dueAt` — чтобы следующий опрос той же доски не отбросился как повтор. В теле сообщения только `{ boardId }`.
 
 ## Код
 
