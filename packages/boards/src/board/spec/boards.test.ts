@@ -14,7 +14,7 @@ import {
 import { Boards } from '../boards.ts';
 
 describe('Boards.claimDue', () => {
-  test('claims the most overdue enabled boards up to the limit and moves them by their interval', async () => {
+  test('claims the most overdue enabled boards up to the limit and moves them an hour ahead', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
         const boards = yield* Boards;
@@ -24,11 +24,9 @@ describe('Boards.claimDue', () => {
         });
         const oldest = yield* createDueBoard({
           nextRunAt: minutesFrom(NOW, -200),
-          intervalMinutes: 60,
         });
         const older = yield* createDueBoard({
           nextRunAt: minutesFrom(NOW, -100),
-          intervalMinutes: 1440,
         });
         const overLimit = yield* createDueBoard({
           nextRunAt: minutesFrom(NOW, -50),
@@ -55,7 +53,7 @@ describe('Boards.claimDue', () => {
           ),
           [
             minutesFrom(NOW, 60),
-            minutesFrom(NOW, 1440),
+            minutesFrom(NOW, 60),
             minutesFrom(NOW, -50),
             minutesFrom(NOW, 1),
             minutesFrom(NOW, -300),

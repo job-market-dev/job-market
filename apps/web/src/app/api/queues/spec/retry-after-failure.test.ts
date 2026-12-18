@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { retryAfterFailure } from '../retry-after-failure.ts';
 
-const failure = new Error('parse failed');
+const failure = new Error('delivery failed');
 
 describe('retryAfterFailure', () => {
   test('повторяет через 1, 2, 4, 8, 16 минут после доставок 1–5', () => {

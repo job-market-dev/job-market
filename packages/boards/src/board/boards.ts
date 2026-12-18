@@ -2,6 +2,8 @@ import { Db } from '@job-market/database';
 import { Context, Effect, Layer } from 'effect';
 
 import { claimDue } from './methods/claim-due.ts';
+import { load } from './methods/load.ts';
+import { recordPoll } from './methods/record-poll.ts';
 
 export class Boards extends Context.Service<Boards>()(
   '@job-market/boards/Boards',
@@ -9,6 +11,8 @@ export class Boards extends Context.Service<Boards>()(
     make: Effect.gen(function* () {
       return {
         claimDue: yield* claimDue,
+        load: yield* load,
+        recordPoll: yield* recordPoll,
       };
     }),
   },

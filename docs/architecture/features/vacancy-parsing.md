@@ -1,6 +1,6 @@
 # Разбор вакансий моделью
 
-Превращает новую или изменённую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает; изменённая строка обновляет ту же вакансию. [Опрос досок](board-polling.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `Parser.parse`.
+Превращает новую или изменённую строку `api_boards.provider_vacancies` в вакансию `vacancies` с местами, профессией и вилкой в USD: модель извлекает поля из текста, код дописывает то, что уже знает; изменённая строка обновляет ту же вакансию. [Опрос доски](board-fetch.md) кладёт id каждой строки `pending` в очередь Vercel Queues `parse-provider-vacancy`, очередь на каждое сообщение вызывает роут `POST /api/queues/parse-provider-vacancy`, а тот — `Parser.parse`.
 
 ## Сценарий
 

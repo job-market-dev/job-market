@@ -1,86 +1,91 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Effect, Layer } from 'effect';
+import { Effect } from 'effect';
 
-import { Boards } from '../../board/boards.ts';
-import { BoardFetchError } from '../../fetcher/errors.ts';
-import { Fetcher } from '../../fetcher/fetcher.ts';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
-import { nextRunAtOf } from '../../spec/provider-vacancy.test-utils.ts';
 import {
   NOW,
+  boardOf,
   createDueBoard,
   minutesFrom,
   runAt,
 } from '../../spec/schedule.test-utils.ts';
 import { Scheduler } from '../scheduler.ts';
-
-function schedulerWithFetcher(failingUrls: ReadonlySet<string>) {
-  const fetcher = Layer.succeed(
-    Fetcher,
-    Fetcher.of({
-      run: (board) =>
-        failingUrls.has(board.url)
-          ? Effect.fail(
-              new BoardFetchError({
-                provider: board.provider,
-                url: board.url,
-                cause: new Error('offline'),
-              }),
-            )
-          : Effect.succeed({
-              fetched: 2,
-              inserted: 1,
-              changed: 1,
-              closed: 1,
-              queued: 1,
-            }),
-    }),
-  );
-  return Scheduler.layerWithoutDependencies.pipe(
-    Layer.provide([Boards.layerWithoutDependencies, fetcher]),
-  );
-}
+import { schedulerWith, twoJobs } from './board-poll.test-utils.ts';
 
 describe('Scheduler.run', () => {
-  test('a failed board is counted and does not stop the other boards', async () => {
+  test('С2. Крон только ставит доски в очередь', async () => {
     await runInRolledBackTransaction(
       Effect.gen(function* () {
-        const failing = yield* createDueBoard({
-          nextRunAt: minutesFrom(NOW, -20),
+        const due = yield* Effect.forEach(
+          [-30, -20, -10],
+          (minutes) => createDueBoard({ nextRunAt: minutesFrom(NOW, minutes) }),
+          { concurrency: 1 },
+        );
+        const disabled = yield* createDueBoard({ enabled: false });
+        const notDue = yield* createDueBoard({
+          nextRunAt: minutesFrom(NOW, 10),
         });
-        const healthy = yield* createDueBoard({
-          nextRunAt: minutesFrom(NOW, -10),
-        });
+        const { scheduler, requests, sent, sentBoards } = schedulerWith(
+          () => twoJobs,
+        );
 
         const run = yield* runAt(
           NOW,
-          Scheduler.use((scheduler) => scheduler.run()).pipe(
-            Effect.provide(schedulerWithFetcher(new Set([failing.url]))),
+          Scheduler.use((service) => service.run()).pipe(
+            Effect.provide(scheduler),
           ),
         );
 
-        assert.equal(run.failedBoards, 1);
+        assert.deepEqual(run, { queued: 3 });
         assert.deepEqual(
-          run.polls.map((poll) => [poll.boardId, poll.fetched, poll.inserted]),
-          [[healthy.boardId, 2, 1]],
+          sentBoards.map((message) => message.boardId).toSorted(),
+          due.map((board) => board.boardId).toSorted(),
         );
         assert.deepEqual(
-          [
-            run.boards,
-            run.fetched,
-            run.inserted,
-            run.changed,
-            run.closed,
-            run.queued,
-          ],
-          [1, 2, 1, 1, 1, 1],
+          sentBoards.map((message) => message.dueAt),
+          [minutesFrom(NOW, 60), minutesFrom(NOW, 60), minutesFrom(NOW, 60)],
+        );
+        assert.deepEqual(requests, []);
+        assert.deepEqual(sent, []);
+        assert.deepEqual(
+          (yield* boardOf(disabled.boardId)).nextRunAt,
+          minutesFrom(NOW, -60),
         );
         assert.deepEqual(
-          yield* nextRunAtOf(failing.boardId),
-          minutesFrom(NOW, 1440),
+          (yield* boardOf(notDue.boardId)).nextRunAt,
+          minutesFrom(NOW, 10),
         );
+      }),
+    );
+  });
+
+  test('С7. Потерянное сообщение не теряет доску', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const { boardId } = yield* createDueBoard({ intervalMinutes: 360 });
+        const { scheduler, sentBoards } = schedulerWith(() => twoJobs);
+        const runSchedulerAt = (time: Date) =>
+          runAt(
+            time,
+            Scheduler.use((service) => service.run()).pipe(
+              Effect.provide(scheduler),
+            ),
+          );
+
+        const first = yield* runSchedulerAt(NOW);
+        const beforeLeaseEnds = yield* runSchedulerAt(minutesFrom(NOW, 45));
+        const afterLeaseEnds = yield* runSchedulerAt(minutesFrom(NOW, 60));
+
+        assert.deepEqual(
+          [first, beforeLeaseEnds, afterLeaseEnds],
+          [{ queued: 1 }, { queued: 0 }, { queued: 1 }],
+        );
+        assert.deepEqual(sentBoards, [
+          { boardId, dueAt: minutesFrom(NOW, 60) },
+          { boardId, dueAt: minutesFrom(NOW, 120) },
+        ]);
       }),
     );
   });

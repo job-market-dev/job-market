@@ -95,12 +95,20 @@ type TestBoardSchedule = {
   readonly enabled?: boolean;
   readonly nextRunAt?: Date;
   readonly intervalMinutes?: number;
+  readonly consecutiveFailures?: number;
+  readonly lastError?: string;
 };
 
 export const createBoardWithVacancies = Effect.fn('createBoardWithVacancies')(
   function* (
     titles: readonly string[],
-    { enabled = true, nextRunAt, intervalMinutes }: TestBoardSchedule = {},
+    {
+      enabled = true,
+      nextRunAt,
+      intervalMinutes,
+      consecutiveFailures,
+      lastError,
+    }: TestBoardSchedule = {},
   ) {
     const db = yield* Db;
     const url = `https://boards.greenhouse.io/test-${randomUUID()}`;
@@ -119,6 +127,8 @@ export const createBoardWithVacancies = Effect.fn('createBoardWithVacancies')(
         enabled,
         nextRunAt,
         intervalMinutes,
+        consecutiveFailures,
+        lastError,
       })
       .returning({ id: boards.id });
     assert.ok(board !== undefined);
