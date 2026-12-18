@@ -1,8 +1,10 @@
+import type { Vacancies } from '@job-market/vacancies';
 import { Effect, Layer } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { Boards } from '../../board/boards.ts';
 import { Fetcher } from '../../fetcher/fetcher.ts';
+import type { Queue } from '../../parser/queue.ts';
 import { ProviderVacancies } from '../../provider-vacancy/provider-vacancies.ts';
 import {
   greenhouseJob,
@@ -44,9 +46,18 @@ type SentBoard = {
   readonly dueAt: Date;
 };
 
-export function schedulerWith(answer: (boardUrl: string) => GreenhouseAnswer) {
+type FetcherFakes = {
+  readonly queue?: Layer.Layer<Queue>;
+  readonly vacancies?: Layer.Layer<Vacancies.Vacancies>;
+};
+
+export function schedulerWith(
+  answer: (boardUrl: string) => GreenhouseAnswer,
+  fakes: FetcherFakes = {},
+) {
   const { http, requests } = greenhouseAnswering(answer);
-  const { queue, sent } = recordingQueue();
+  const recording = recordingQueue();
+  const { sent } = recording;
   const sentBoards: SentBoard[] = [];
   const boardQueue = Layer.succeed(
     BoardQueue,
@@ -65,8 +76,8 @@ export function schedulerWith(answer: (boardUrl: string) => GreenhouseAnswer) {
           Layer.mergeAll(
             http,
             ProviderVacancies.layerWithoutDependencies,
-            testVacancies,
-            queue,
+            fakes.vacancies ?? testVacancies,
+            fakes.queue ?? recording.queue,
           ),
         ),
       ),
@@ -79,8 +90,9 @@ export function schedulerWith(answer: (boardUrl: string) => GreenhouseAnswer) {
 export function pollWith(
   answer: (boardUrl: string) => GreenhouseAnswer,
   boardId: string,
+  fakes: FetcherFakes = {},
 ) {
-  const { scheduler, requests, sent } = schedulerWith(answer);
+  const { scheduler, requests, sent } = schedulerWith(answer, fakes);
   return Scheduler.use((service) => service.poll(boardId)).pipe(
     Effect.provide(scheduler),
     Effect.map((report) => ({ report, requests, sent })),
