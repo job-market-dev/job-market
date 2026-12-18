@@ -3,9 +3,11 @@ import { describe, test } from 'node:test';
 
 import { Effect } from 'effect';
 
+import { parse, tables } from '../../parser/spec/parser.test-utils.ts';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import {
   createBoardWithVacancies,
+  modelAnswer,
   providerVacanciesOf,
   updateProviderVacancy,
 } from '../../spec/provider-vacancy.test-utils.ts';
@@ -37,9 +39,16 @@ describe('ProviderVacancies.upsert', () => {
 
         const closedInMiddlePart = rows[150];
         assert.ok(closedInMiddlePart !== undefined);
+        yield* parse(closedInMiddlePart.id, () =>
+          Effect.succeed(modelAnswer()),
+        );
         yield* updateProviderVacancy(closedInMiddlePart.id, {
           closedAt: CLOSED_AT,
         });
+        const parsedRow = (yield* providerVacanciesOf(boardId)).find(
+          (row) => row.id === closedInMiddlePart.id,
+        );
+        assert.ok(typeof parsedRow?.vacancyId === 'string');
         const second = yield* providerVacancies.upsert(
           boardId,
           jobs.map((job) =>
@@ -53,7 +62,15 @@ describe('ProviderVacancies.upsert', () => {
         assert.equal(secondRows.length, 250);
         assert.equal(secondRows[249]?.title, 'Renamed');
         assert.equal(secondRows[150]?.closedAt, null);
-      }).pipe(Effect.provide(ProviderVacancies.layerWithoutDependencies)),
+        assert.deepEqual(second.reopenedVacancyIds, [parsedRow.vacancyId]);
+        assert.deepEqual(
+          second.pending.map((row) => row.id).toSorted(),
+          rows
+            .filter((row) => row.id !== closedInMiddlePart.id)
+            .map((row) => row.id)
+            .toSorted(),
+        );
+      }).pipe(Effect.provide(tables)),
     );
   });
 
