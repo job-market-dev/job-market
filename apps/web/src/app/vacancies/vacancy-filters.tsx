@@ -248,7 +248,11 @@ export function VacancySearch({
   const submit = useCallback(
     (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
-      void setSearch({ q: text, page: null });
+      void setSearch({
+        q: text,
+        page: null,
+        ...(text.trim() === '' ? { sort: null } : {}),
+      });
     },
     [setSearch, text],
   );
