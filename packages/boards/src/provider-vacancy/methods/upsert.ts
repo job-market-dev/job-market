@@ -56,6 +56,18 @@ type UpsertedRow = {
   readonly reopened: boolean;
 };
 
+// Postgres держит весь INSERT с параметрами в памяти. Доска на тысячи вакансий
+// (content + raw) одним запросом даёт сотни мегабайт и «out of memory» на базе,
+// поэтому пишем частями.
+const ROWS_PER_INSERT = 100;
+
+function chunksOf<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let start = 0; start < items.length; start += size)
+    chunks.push(items.slice(start, start + size));
+  return chunks;
+}
+
 function upsertedOf(rows: readonly UpsertedRow[]): UpsertedProviderVacancies {
   return {
     inserted: rows.filter((row) => row.inserted).length,
@@ -76,20 +88,25 @@ export const upsert = Effect.gen(function* () {
     jobs: readonly NewProviderVacancy[],
   ) {
     if (jobs.length === 0) return NOTHING_UPSERTED;
-    const rows = yield* db
-      .insert(providerVacancies)
-      .values(
-        jobs.map((job) => ({
-          ...job,
-          boardId,
-          locations: [...job.locations],
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [providerVacancies.boardId, providerVacancies.externalId],
-        set: UPDATED_ON_CONFLICT,
-      })
-      .returning(UPSERTED_COLUMNS);
-    return upsertedOf(rows);
+    const chunks = yield* Effect.forEach(
+      chunksOf(jobs, ROWS_PER_INSERT),
+      (chunk) =>
+        db
+          .insert(providerVacancies)
+          .values(
+            chunk.map((job) => ({
+              ...job,
+              boardId,
+              locations: [...job.locations],
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [providerVacancies.boardId, providerVacancies.externalId],
+            set: UPDATED_ON_CONFLICT,
+          })
+          .returning(UPSERTED_COLUMNS),
+      { concurrency: 1 },
+    );
+    return upsertedOf(chunks.flat());
   });
 });
