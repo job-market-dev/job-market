@@ -198,3 +198,24 @@ describe('vacancy-filters-url', () => {
     });
   });
 });
+
+describe('vacancy-filters-url: поиск', () => {
+  test('С10. Пустой и бессмысленный запрос', () => {
+    assert.equal(serializeSearch({ q: '   ' }), '');
+    assert.equal(loadVacancySearch('?q=%20%20%20').q, '');
+  });
+
+  test('С13. Адрес хранит запрос', () => {
+    const third = loadVacancySearch('?page=3');
+    const searched = serializeSearch({ ...third, q: ' kafka ', page: null });
+    const second = serializePage(`/vacancies${searched}`, { page: 2 });
+
+    assert.equal(searched, '?q=kafka');
+    assert.equal(second, '/vacancies?q=kafka&page=2');
+    assert.deepEqual(loadVacancySearch(new URL(second, 'https://site.test')), {
+      ...NO_FILTERS,
+      q: 'kafka',
+      page: 2,
+    });
+  });
+});

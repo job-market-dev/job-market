@@ -26,6 +26,7 @@ const bareVacancy: Vacancies.ListedVacancy = {
   visaSponsorship: null,
   equity: null,
   summary: 'Команда платформы.',
+  titleParts: [{ text: 'Platform Engineer', match: false }],
 };
 
 describe('cardFactsOf', () => {

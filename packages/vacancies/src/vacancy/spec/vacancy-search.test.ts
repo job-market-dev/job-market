@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { Effect } from 'effect';
+
+import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
+import { Vacancies } from '../vacancies.ts';
+import { newVacancy, noFilters, testVacancies } from './vacancy.test-utils.ts';
+
+const saveVacancy = Effect.fn('saveVacancy')(function* (
+  title: string,
+  postedAt: string = '2026-12-01T10:00:00Z',
+  sourceDescription: string = newVacancy.sourceDescription,
+) {
+  const vacancyService = yield* Vacancies;
+  return yield* vacancyService.save(
+    {
+      ...newVacancy,
+      postedAt: new Date(postedAt),
+      sourceDescription,
+      fields: { ...newVacancy.fields, title },
+    },
+    null,
+  );
+});
+
+const search = Effect.fn('search')(function* (q: string) {
+  const vacancyService = yield* Vacancies;
+  return yield* vacancyService.list(noFilters, 1, { q });
+});
+
+const searchedIds = Effect.fn('searchedIds')(function* (q: string) {
+  const page = yield* search(q);
+  return page.vacancies.map(({ id }) => id);
+});
+
+describe('Vacancies.list: поиск', () => {
+  test('С1. Запрос находит вакансию', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const kafkaId = yield* saveVacancy('Kafka Engineer');
+        yield* saveVacancy('Frontend Developer');
+
+        const page = yield* search('kafka');
+
+        assert.equal(page.total, 1);
+        assert.deepEqual(
+          page.vacancies.map(({ id, titleParts }) => ({ id, titleParts })),
+          [
+            {
+              id: kafkaId,
+              titleParts: [
+                { text: 'Kafka', match: true },
+                { text: ' Engineer', match: false },
+              ],
+            },
+          ],
+        );
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С2. Название важнее текста', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const inTitleId = yield* saveVacancy(
+          'Kafka Engineer',
+          '2026-12-01T10:00:00Z',
+        );
+        const inTextId = yield* saveVacancy(
+          'Backend Engineer',
+          '2026-12-05T10:00:00Z',
+          'We stream events through Kafka. Kafka is everywhere: Kafka, Kafka, Kafka.',
+        );
+
+        assert.deepEqual(yield* searchedIds('kafka'), [inTitleId, inTextId]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С3. При равной релевантности — свежее', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const olderId = yield* saveVacancy(
+          'Kafka Engineer',
+          '2026-12-01T10:00:00Z',
+        );
+        const newerId = yield* saveVacancy(
+          'Kafka Engineer',
+          '2026-12-05T10:00:00Z',
+        );
+
+        assert.deepEqual(yield* searchedIds('kafka'), [newerId, olderId]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С4. Слова через пробел — «и»', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const djangoId = yield* saveVacancy('Python Django Developer');
+        yield* saveVacancy('Python Developer');
+
+        assert.deepEqual(yield* searchedIds('python django'), [djangoId]);
+        assert.deepEqual(yield* searchedIds('python and django'), [djangoId]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С5. `or` — «или»', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const reactId = yield* saveVacancy('React Developer');
+        const vueId = yield* saveVacancy('Vue Developer');
+        yield* saveVacancy('Angular Developer');
+        const expected = [reactId, vueId].toSorted();
+
+        assert.deepEqual(
+          (yield* searchedIds('react or vue')).toSorted(),
+          expected,
+        );
+        assert.deepEqual(
+          (yield* searchedIds('react OR vue')).toSorted(),
+          expected,
+        );
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С6. Минус — «без»', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        yield* saveVacancy('Python Django Developer');
+        const pythonId = yield* saveVacancy('Python Developer');
+
+        assert.deepEqual(yield* searchedIds('python -django'), [pythonId]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С7. Кавычки — точная фраза', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const dataId = yield* saveVacancy('Data Engineer');
+        const platformId = yield* saveVacancy('Data Platform Engineer');
+
+        assert.deepEqual(yield* searchedIds('"data engineer"'), [dataId]);
+        assert.deepEqual(yield* searchedIds('engineer -"data engineer"'), [
+          platformId,
+        ]);
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С8. `or` делит весь запрос', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const ids = [
+          yield* saveVacancy('Python Django'),
+          yield* saveVacancy('Python Flask'),
+          yield* saveVacancy('Ruby Flask'),
+        ];
+
+        assert.deepEqual(
+          (yield* searchedIds('python django or flask')).toSorted(),
+          ids.toSorted(),
+        );
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С9. Формы слова и регистр не важны', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const russianId = yield* saveVacancy('Ведущий разработчик');
+        const englishId = yield* saveVacancy('Senior Developers Wanted');
+
+        const developers = yield* search('DEVELOPER');
+
+        assert.deepEqual(yield* searchedIds('разработчика'), [russianId]);
+        assert.deepEqual(
+          developers.vacancies.map(({ id, titleParts }) => ({
+            id,
+            titleParts,
+          })),
+          [
+            {
+              id: englishId,
+              titleParts: [
+                { text: 'Senior ', match: false },
+                { text: 'Developers', match: true },
+                { text: ' Wanted', match: false },
+              ],
+            },
+          ],
+        );
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+
+  test('С10. Пустой и бессмысленный запрос', async () => {
+    await runInRolledBackTransaction(
+      Effect.gen(function* () {
+        const vacancyService = yield* Vacancies;
+        yield* saveVacancy('Kafka Engineer');
+        yield* saveVacancy('Frontend Developer');
+
+        const withoutSearch = yield* vacancyService.list(noFilters, 1);
+        const blank = yield* search('   ');
+        const stopWord = yield* search('the');
+        const signs = yield* search('+++');
+
+        assert.equal(withoutSearch.total, 2);
+        assert.deepEqual(blank, withoutSearch);
+        assert.deepEqual(stopWord, { vacancies: [], total: 0 });
+        assert.deepEqual(signs, { vacancies: [], total: 0 });
+      }).pipe(Effect.provide(testVacancies)),
+    );
+  });
+});

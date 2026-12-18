@@ -9,18 +9,7 @@ import { TestClock } from 'effect/testing';
 import { runInRolledBackTransaction } from '../../spec/db.test-utils.ts';
 import type { VacancyFilters } from '../types.ts';
 import { Vacancies } from '../vacancies.ts';
-import { newVacancy, testVacancies } from './vacancy.test-utils.ts';
-
-const noFilters: VacancyFilters = {
-  grade: [],
-  workplace: [],
-  anywhere: [],
-  hours: [],
-  contract: [],
-  company: [],
-  posted: [],
-  extra: [],
-};
+import { newVacancy, noFilters, testVacancies } from './vacancy.test-utils.ts';
 
 const saveWithFields = Effect.fn('saveWithFields')(function* (
   fields: Partial<(typeof newVacancy)['fields']>,

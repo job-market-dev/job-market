@@ -174,8 +174,26 @@ const filterParsers = {
   extra: many(Vacancies.EXTRA_FLAGS),
 } satisfies Record<FilterParam, unknown>;
 
+const searchText = createParser({
+  parse: (value) => value.trim(),
+  serialize: (value) => value.trim(),
+  eq: (left, right) => left.trim() === right.trim(),
+}).withDefault('');
+
+export const FILTERS_RESET: { readonly [Param in FilterParam]: null } = {
+  grade: null,
+  workplace: null,
+  anywhere: null,
+  hours: null,
+  contract: null,
+  company: null,
+  posted: null,
+  extra: null,
+};
+
 export const searchParsers = {
   ...filterParsers,
+  q: searchText,
   page: parseAsInteger.withDefault(1),
 };
 

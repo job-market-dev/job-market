@@ -55,7 +55,11 @@ export type ListedVacancy = Pick<
   | 'visaSponsorship'
   | 'equity'
   | 'summary'
->;
+> & { readonly titleParts: readonly TitlePart[] };
+
+export type TitlePart = { readonly text: string; readonly match: boolean };
+
+export type SearchQuery = { readonly q: string };
 
 export type VacancyPage = {
   readonly vacancies: readonly ListedVacancy[];

@@ -18,7 +18,7 @@ nav:
           - Опрос досок вакансий: architecture/features/board-polling.md
           - Разбор вакансий моделью: architecture/features/vacancy-parsing.md
           - Курсы валют: architecture/features/currency-rates.md
-          - Список вакансий: architecture/features/vacancy-list.md
+          - Поиск вакансий: architecture/features/vacancy-list.md
           - Гео-справочник: architecture/features/geo-directory.md
           - Запуск агента доски: architecture/features/board-agent.md
           - Исправление PR агентом: architecture/features/pr-fix-agent.md

@@ -16,6 +16,8 @@ export type {
   NewVacancy,
   OccupationLeaf,
   PostedPeriod,
+  SearchQuery,
+  TitlePart,
   VacancyFacets,
   VacancyFilters,
 } from './vacancy/types.ts';
