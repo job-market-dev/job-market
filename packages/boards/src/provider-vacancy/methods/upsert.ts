@@ -1,6 +1,6 @@
 import { Db, providerVacancies } from '@job-market/database';
 import { sql } from 'drizzle-orm';
-import { Effect } from 'effect';
+import { Array as Arr, Effect } from 'effect';
 
 import type { NewProviderVacancy } from '../schemas.ts';
 import type { UpsertedProviderVacancies } from '../types.ts';
@@ -56,6 +56,8 @@ type UpsertedRow = {
   readonly reopened: boolean;
 };
 
+const ROWS_PER_INSERT = 100;
+
 function upsertedOf(rows: readonly UpsertedRow[]): UpsertedProviderVacancies {
   return {
     inserted: rows.filter((row) => row.inserted).length,
@@ -76,20 +78,25 @@ export const upsert = Effect.gen(function* () {
     jobs: readonly NewProviderVacancy[],
   ) {
     if (jobs.length === 0) return NOTHING_UPSERTED;
-    const rows = yield* db
-      .insert(providerVacancies)
-      .values(
-        jobs.map((job) => ({
-          ...job,
-          boardId,
-          locations: [...job.locations],
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [providerVacancies.boardId, providerVacancies.externalId],
-        set: UPDATED_ON_CONFLICT,
-      })
-      .returning(UPSERTED_COLUMNS);
-    return upsertedOf(rows);
+    const chunks = yield* Effect.forEach(
+      Arr.chunksOf(jobs, ROWS_PER_INSERT),
+      (chunk) =>
+        db
+          .insert(providerVacancies)
+          .values(
+            chunk.map((job) => ({
+              ...job,
+              boardId,
+              locations: [...job.locations],
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [providerVacancies.boardId, providerVacancies.externalId],
+            set: UPDATED_ON_CONFLICT,
+          })
+          .returning(UPSERTED_COLUMNS),
+      { concurrency: 1 },
+    );
+    return upsertedOf(chunks.flat());
   });
 });
